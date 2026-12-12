@@ -206,8 +206,7 @@
   background: #b82324;
 }
 
-/* Side racks converge towards the far edge. CSS projects all five surfaces
-   of each standing tile from a single local ground plane. */
+/* The same hand markup serves the straight and angled table views. */
 .rack-anchor {
   transform: scale(var(--rack-scale));
   position: absolute;
@@ -224,8 +223,6 @@
 .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 54%; }
 .rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -90deg; }
 .rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 90deg; }
-/* Side racks turn in the table plane. Yawing the CSS solids edge-on
-   makes adjacent faces compete for depth at fractional pixel positions. */
 .opponent-hand {
   display: flex;
   align-items: flex-end;
@@ -653,9 +650,68 @@
     --hub-height: clamp(62px, 19cqh, 116px);
     --hub-width: clamp(165px, 21cqw, 270px);
   }
-  .rack-anchor:is(.seat-1,.seat-3) { top: 54%; }
-  .rack-anchor.seat-3 { left: var(--side-axis); rotate: 3deg; }
-  .rack-anchor.seat-1 { right: var(--side-axis); rotate: -3deg; }
+  .rack-anchor.seat-3 { left: var(--side-axis); --direction: 1; }
+  .rack-anchor.seat-1 { right: var(--side-axis); --direction: -1; }
+
+  /* Project the three visible surfaces explicitly. Sorting intersecting
+     preserve-3d layers can drop the inward faces in WebKit. Local X runs
+     along the hand, Y towards its owner. The same height vector lifts a
+     standing tile by its length and a laid tile by its thickness. */
+  .rack-anchor:is(.seat-1,.seat-3) {
+    top: 54%;
+    --tile-w: min(5.45cqh, 50px);
+    --rise: calc(-.54 * var(--direction));
+    --outward: .30;
+    --along: calc(.88 * var(--direction));
+    --across: calc(-1 * var(--direction));
+
+    & .opponent-hand {
+      /* Both rows open towards the viewer. The short seams stay level. */
+      transform: translate(-50%, -50%) matrix(-.076, var(--along), var(--across), 0, 0, 0);
+    }
+    & :is(.opponent-hand, .concealed, .mj-tile--back, .meld, .stacked-kan, .meld-piece) {
+      transform-style: flat;
+    }
+    & .mj-tile--back { --lift: var(--body-height); }
+    & .meld-piece { --lift: var(--thickness); }
+    & :is(.mj-tile--back, .meld-piece) {
+      box-shadow: calc(1px * var(--direction)) 2px 3px #02171499,
+        calc(2px * var(--direction)) 4px 6px #010d0b60;
+    }
+    & :is(.tile-crown, .meld-piece > .mj-tile) {
+      z-index: 2;
+      transform: translate(calc(var(--rise) * var(--lift)), calc(var(--outward) * var(--lift)));
+    }
+    & :is(.tile-bamboo, .meld-edge.far) {
+      z-index: 1;
+      transform-origin: 0 0;
+      top: 0;
+      bottom: auto;
+      transform: matrix(1, 0, var(--rise), var(--outward), 0, 0);
+    }
+    & :is(.tile-end, .meld-end) {
+      transform-origin: 0 0;
+      transform: matrix(var(--rise), var(--outward), 0, 1, 0, 0);
+    }
+    & :is(.tile-front, .meld-edge.near) { display: none; }
+    & .meld-edge.far { background: linear-gradient(180deg, var(--profile)); }
+    & .tile-end {
+      background: linear-gradient(to bottom, #a56321, #c58435 28%, #845421 29%, #b5a784 30%, #e2d8bb 42%, #d0c3a4);
+    }
+    & .tile-bamboo {
+      background: linear-gradient(#925716, #c8852b 46%, #e9a54d 93%, #ffdb92);
+      box-shadow: inset 0 0 1px 1px #6a390783;
+    }
+    & .meld + .meld { margin-inline-start: calc(var(--tile-w) * .31); }
+  }
+  .rack-anchor.seat-3 .tile-bamboo {
+    background: linear-gradient(#87531d, #ab6726 35%, #db9436 94%, #f9cf7a);
+  }
+  .rack-anchor.seat-1 :is(.tile-end, .meld-end).right,
+  .rack-anchor.seat-3 :is(.tile-end, .meld-end).left { display: none; }
+  /* The right player's standing tiles project towards their first meld. */
+  .opponent-hand.seat-1 .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .82); }
+  .opponent-hand.seat-3 .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .40); }
   .center-seat .wind { font-size: clamp(9px, min(1.42cqw, 2.8cqh), 16px); }
   .center-seat .table-score { font-size: clamp(11px, min(1.55cqw, 3.35cqh), 19px); }
   .round-display b { font-size: clamp(9px, min(1.35cqw, 2.7cqh), 16px); }

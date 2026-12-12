@@ -65,6 +65,53 @@ function inspect() {
   });
 }
 
+// A visible DOM box alone doesn't guarantee that WebKit painted the side of a tile.
+async function inspectSideRacks(png) {
+  const image = new Image();
+  image.src = 'data:image/png;base64,' + png;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0);
+  function center(element) {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2, width, height };
+  }
+  function checkPaint({ x, y }, label, matches) {
+    const [r, g, b] = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+    if (!matches(r, g, b)) throw Error(label + ' missing at ' + [x, y] + ', RGB ' + [r, g, b]);
+  }
+  for (const seat of [1, 3]) {
+    const rack = document.querySelector('.opponent-hand.seat-' + seat);
+    const inward = seat === 3 ? 1 : -1;
+    const label = innerWidth + 'px, seat ' + seat;
+    const backs = [...rack.querySelectorAll('.mj-tile--back')];
+    if (backs.length !== 10) throw Error(label + ' incomplete standing row');
+    const crowns = backs.map((tile, i) => {
+      const crown = center(tile.querySelector('.tile-crown'));
+      const bamboo = center(tile.querySelector('.tile-bamboo'));
+      if ((bamboo.x - crown.x) * inward < .35 * crown.height || bamboo.y <= crown.y)
+        throw Error(label + ' back should face the table center');
+      checkPaint(crown, label + ' crown ' + i, (r, g, b) => r > 185 && g > 156 && b > 118);
+      checkPaint(bamboo, label + ' back ' + i, (r, g, b) => r > 118 && r - g > 30 && g - b > 27);
+      return crown;
+    });
+    const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
+    const slope = inward * (far.x - near.x) / (near.y - far.y);
+    if (!(slope > .05 && slope < .15)) throw Error(label + ' unexpected convergence ' + slope);
+
+    const piece = rack.querySelector('.meld-piece:not(.sideways)');
+    const face = center(piece.querySelector('.mj-tile'));
+    const lift = (center(piece).y - face.y) / (center(backs[0]).y - crowns[0].y);
+    if (face.width / face.height > 1.68 || !(lift > .4 && lift < .6))
+      throw Error(label + ' distorted meld or incorrect tile thickness');
+    const end = seat === 3 ? '.meld-piece:last-child .meld-end.right' : '.meld-piece:first-child .meld-end.left';
+    checkPaint(center(rack.querySelector(end)), label + ' meld end', (r, g, b) => r > 140 && g > 105 && b > 60);
+  }
+}
+
 async function inspectDiscardMotion() {
   const { feltHTML, rackHTML } = await import('/src/table.js');
   const { discardOrigin, playTableEvent } = await import('/src/table-effects.js');
@@ -130,13 +177,17 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
-      for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+      for (const [width, height] of [[1440, 900], [1231, 715], [390, 844], [844, 390]]) {
         await page.setViewportSize({ width, height });
         for (const [code, codes] of cases) {
           await page.evaluate(value => window.renderMelds(value), code);
           for (const [seat, result] of (await page.evaluate(inspect)).entries()) {
             assert.deepEqual(result, { codes, raised: true, visible: true, calledArtwork: true, kanDirection: true },
               [name, width, height, code, seat].join(' / '));
+          }
+          if (width >= 1200 && code === 'p550=') {
+            const capture = await page.screenshot({ scale: 'css' });
+            await page.evaluate(inspectSideRacks, capture.toString('base64'));
           }
         }
         await page.evaluate(inspectDiscardMotion);
