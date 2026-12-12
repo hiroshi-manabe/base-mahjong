@@ -1,6 +1,7 @@
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // A slot holds a whole row of six, including room for a sideways riichi.
 const ROWS = 5;
+const MAIN_ROWS = 3;
 const GAP = 0.65;
 const BANK_GAP = 3 * GAP;
 const EPS = 0.0001;
@@ -16,8 +17,8 @@ function roomForBanks(halfLength, bank, pitch, hubHalf) {
 }
 
 function order(a, b) {
-  // Keep ordinary rows together. A continuation bank fills outwards too.
-  return Math.abs(a.col) - Math.abs(b.col) || a.row - b.row || b.col - a.col;
+  // Fill one continuation at a time, in the same direction as the main rows.
+  return Math.abs(a.col) - Math.abs(b.col) || b.col - a.col || a.row - b.row;
 }
 
 function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edgeGap, corners) {
@@ -30,7 +31,7 @@ function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edge
     const left = Math.ceil((-along - x - EPS) / pitch);
     const right = Math.floor((along - bank - x + EPS) / pitch);
     // Slack along the long axis can also make room for a neighbouring bank.
-    for (let rowCount = ROWS; rowCount >= 1; rowCount--) {
+    for (let rowCount = ROWS; rowCount >= MAIN_ROWS; rowCount--) {
       const lastY = depth - rowCount * stride + GAP;
       if (lastY < 0 || (right - left + 1) * rowCount < ROWS) continue;
       for (const y of new Set([start, lastY, Math.max(0, start - stride), Math.max(0, start - 2 * stride)])) {
@@ -77,10 +78,13 @@ function intersectsVertical(h, v) {
 }
 
 function firstFive(slots, allowed) {
-  // Only take neighbouring banks so the reading order stays recognizable.
+  // A perpendicular river may have removed a slot in the middle. Require
+  // three consecutive rows at the same origin *after* rejecting collisions.
   const remaining = slots.filter(allowed);
   if (remaining.length < ROWS) return;
-  const chosen = [remaining.shift()];
+  const chosen = remaining.splice(0, MAIN_ROWS);
+  if (chosen.some((slot, i) => slot.col !== 0 || slot.row !== chosen[0].row + i)) return;
+  // Only the 19th and later visible tiles may continue to one side.
   while (chosen.length < ROWS) {
     const next = remaining.findIndex(slot => chosen.some(other =>
       Math.abs(slot.row - other.row) + Math.abs(slot.col - other.col) === 1));
@@ -90,28 +94,21 @@ function firstFive(slots, allowed) {
   return chosen;
 }
 
-// On a near-square felt, shift the outer two horizontal rows towards the
-// left. A fifth row fits beside the last one, past the end of the side river.
-// The side river uses an inner row and a two-by-two block at the edge.
-function steppedBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, height) {
+// On nearly square tables the corners can hold the two overflow rows.
+// Keep all four main rectangles intact and stagger only the overflow.
+function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, height) {
   const gap = GAP + .01; // leave room for fractional CSS coordinates
   const pitch = height + gap;
-  const inner = x - height - 2 * pitch;
-  const middle = inner + pitch;
-  const near = y - height - 3 * pitch;
-  if (near > hubY + height || inner > hubX + height) return;
-
-  const first = inner - bank - gap;
-  const outer = -middle + gap;
-  const end = y - bank;
-  const start = end - bank - gap;
+  const near = hubY + edge;
+  const side = hubX + edge;
+  const outer = Math.max(near + MAIN_ROWS * pitch, 2 * (bank + gap) - y);
+  const start = Math.min(0, bank + gap - y);
   const row = (x1, y1) => ({ x1, y1, x2: x1 + bank, y2: y1 + height });
-  const horizontal = [row(first, near), row(first, near + pitch), row(outer, near + 2 * pitch),
-    row(outer, near + 3 * pitch), row(outer + bank + gap, near + 3 * pitch)];
-  const vertical = [row(-bank / 2, inner), row(start, middle), row(start, middle + pitch),
-    row(end, middle), row(end, middle + pitch)];
+  const main = (along, depth) => Array.from({ length: MAIN_ROWS }, (_, i) => row(along, depth + i * pitch));
+  const horizontal = [...main(-bank / 2, near), row(-x, outer), row(-x + bank + gap, outer)];
+  const vertical = [...main(start, side), row(-y, x - height - pitch), row(-y, x - height)];
 
-  const occupied = [{ x1: -hubX - edge, x2: hubX + edge, y1: -hubY - edge, y2: hubY + edge }, ...corners];
+  const occupied = [{ x1: -hubX, x2: hubX, y1: -hubY, y2: hubY }, ...corners];
   for (const tileRow of [...horizontal, ...vertical.map(rotate)]) {
     for (const r of [tileRow, opposite(tileRow)]) {
       if (r.x1 < -x - EPS || r.x2 > x + EPS || r.y1 < -y - EPS || r.y2 > y + EPS ||
@@ -128,7 +125,7 @@ function pack(bounds, width) {
   const height = 1.34 * width;
   const horizontal = configurations(x, y, hubX, hubY, bank, height, edge, corners);
   const vertical = configurations(y, x, hubY, hubX, bank, height, edge, corners.map(rotate));
-  if (!horizontal.length || !vertical.length) return steppedBanks(bounds, width, bank, height);
+  if (!horizontal.length || !vertical.length) return cornerBanks(bounds, width, bank, height);
   let best;
   // Try both placements first: the scarce direction gets first use of its
   // available slots, and the perpendicular rivers fill around those slots.
@@ -148,7 +145,7 @@ function pack(bounds, width) {
       }
     }
   }
-  return best || steppedBanks(bounds, width, bank, height);
+  return best || cornerBanks(bounds, width, bank, height);
 }
 
 // A continuation column can force the grid against the outer edge. Slide
@@ -201,8 +198,10 @@ function updateLayout(felt) {
   });
   badgeProbe.remove();
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners };
-  let low = 0, high = Math.max(w, h) / 6, best;
-  while (high - low > .15) {
+  // Neither pair of seats can fit three rows above this common width.
+  const depth = Math.min(bounds.x - bounds.hubX, bounds.y - bounds.hubY) - edge;
+  let low = 0, high = (depth - (MAIN_ROWS - 1) * GAP) / (MAIN_ROWS * 1.34), best;
+  while (high - low > .02) {
     const mid = (high + low) / 2;
     const candidate = pack(bounds, mid);
     if (candidate) { low = mid; best = candidate; }

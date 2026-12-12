@@ -357,3 +357,37 @@ body.table-expanded #game-rail .rail-name img {
 #match-screen, body[data-screen="table"] dialog {
   touch-action: manipulation;
 }
+/* On short, wide screens the toolbar can share the width of the table,
+   leaving the full height available for the two opposing three-row rivers. */
+@media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
+  #match-screen #table {
+    --rail-width: calc(98px + env(safe-area-inset-right));
+    padding-inline-end: var(--rail-width);
+  }
+  #match-screen #game-rail {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--rail-width);
+    height: auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px calc(5px + env(safe-area-inset-right)) 4px 5px;
+    border: 0;
+    border-left: 1px solid #c19451;
+  }
+  #game-rail .rail-name h1 { display: none; }
+  #game-rail .rail-prefs { flex-direction: column; margin: 4px 0; gap: 5px; }
+  #game-rail .rail-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  #game-rail .rail-tool:not(.symbol-tool) { grid-column: 1 / -1; }
+  #game-rail .rail-tool:not(.symbol-tool) span:not(.icon) { display: inline; }
+  #game-rail .rail-prefs, #game-rail .rail-tools { width: 100%; }
+  #game-rail .rail-prefs button, #game-rail .rail-tool {
+    justify-content: center;
+    width: 100%;
+    min-height: min(44px, 12dvh);
+    padding: 2px;
+    gap: 3px;
+    font-size: 11px;
+  }
+}

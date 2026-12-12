@@ -11,15 +11,18 @@ const compactSizes = [
 const sizes = [
   ...compactSizes,
   [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
-  [1440, 900], [1280, 720], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
+  [1440, 900], [1280, 720], [1231, 715], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
   [390, 844], [320, 568], [844, 390], [568, 320], [568, 430], [667, 500],
 ];
 
 async function mount() {
   const { feltHTML, rackHTML } = await import('/src/table.js');
+  const { railHTML } = await import('/src/match-menu.js');
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;
+  document.querySelector('#game-rail').innerHTML = railHTML();
+  document.querySelector('.table-type').textContent = '東風戦';
   const sample = 'm1 z7 p0 s3 m4 s0 z1 m9 z6 p7 s1 z5 p6 s9 p8 z2'.split(' ');
   const sets = [
     { tiles: ['p5', 'p5', 'p0', 'p5'], calledIndex: 2, added: true },
@@ -182,6 +185,23 @@ async function checkSingleKans(page, label, compact) {
   }
 }
 
+async function checkShortLandscape(page, label) {
+  await page.evaluate(() => window.showTable(18, 1, 0, 'draw'));
+  assert.deepEqual(await page.evaluate(checkGeometry, true), [], label + ' / draw');
+  const usable = await page.evaluate(() => {
+    const rail = document.querySelector('#game-rail');
+    const rect = rail.getBoundingClientRect();
+    const buttons = [...rail.querySelectorAll('button')].filter(b => b.offsetWidth);
+    return rect.left >= document.querySelector('#felt').getBoundingClientRect().right - 1 &&
+      buttons.length >= 5 && buttons.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth &&
+          b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+  });
+  assert(usable, label + ' keeps the side toolbar clear of the table and tappable');
+}
+
 async function checkShortPortrait(page, name, width, height) {
   let rackHeight;
   for (const scene of ['pon', 'call', 'picker', 'draw']) {
@@ -269,10 +289,15 @@ try {
         await resizeTable(page, width, height);
         const compact = compactSizes.some(([w, h]) => width === w && height === h);
         if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
+        if (height <= 390) await checkShortLandscape(page, name + ' ' + width + '×' + height);
         if (compact) await checkShortPortrait(page, name, width, height);
         for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [30, -1]]) {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
           assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
+          if (width === 1231 && height === 715 && openSeat === 1) {
+            const tile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
+            assert(tile.width >= 37, 'The three rows should fill the available depth at 1231×715');
+          }
           if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {
             const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
             const openTile = await page.locator('.rack-anchor.seat-1 .meld-piece:not(.sideways) .mj-tile').first().boundingBox();

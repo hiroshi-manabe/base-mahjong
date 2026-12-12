@@ -3,7 +3,8 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-const sizes = [[1440, 900], [1280, 720], [900, 780], [768, 1024], [500, 690], [390, 844], [320, 568], [375, 515], [844, 390], [568, 320]];
+const sizes = [[1231, 715], [1440, 900], [1280, 720], [900, 780], [768, 1024], [500, 690],
+  [390, 844], [320, 568], [375, 515], [844, 390], [568, 320]];
 
 async function checkRivers() {
   const { feltHTML, rackHTML } = await import('/src/table.js');
@@ -34,6 +35,7 @@ async function checkRivers() {
       const nodes = felt.querySelectorAll('.river-anchor.seat-' + player.id + ' .mj-tile');
       if (nodes.length !== discards.length) throw Error('Visible discard count changed');
       let uprightSize;
+      let rowStart, baseline, end;
       nodes.forEach((tile, i) => {
         const d = discards[i];
         if (tile.dataset.face !== d.tile) throw Error('Discard order changed');
@@ -43,6 +45,24 @@ async function checkRivers() {
         if (!rect.width || rect.left < board.left - 1 || rect.top < board.top - 1
           || rect.right > board.right + 1 || rect.bottom > board.bottom + 1)
           throw Error('Seat/discard ' + key + ' lies outside the table');
+        // Measure the outer edge in the seat's own frame. A sideways riichi
+        // tile is wider and shorter but shares the other tiles' baseline.
+        if (i < 18) {
+          const start = [rect.left, -rect.bottom, -rect.right, rect.top][player.id];
+          const outer = [rect.bottom, rect.right, -rect.top, -rect.left][player.id];
+          if (i % 6 === 0) {
+            if (i === 0) rowStart = start;
+            else {
+              const gap = outer - baseline - Math.max(rect.width, rect.height);
+              if (Math.abs(start - rowStart) > .1 || gap < -.1 || gap > 1.5)
+                throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must start the next aligned row');
+            }
+            baseline = outer;
+          } else if (Math.abs(outer - baseline) > .1 || start < end - .1 || start > end + 1.5) {
+            throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must follow the previous tile in its row');
+          }
+          end = start + (player.id % 2 ? rect.height : rect.width);
+        }
         if (!tile.classList.contains('mj-tile--sideways')) {
           if (uprightSize && (Math.abs(rect.width - uprightSize.width) > .03 || Math.abs(rect.height - uprightSize.height) > .03))
             throw Error('Seat/discard ' + key + ' has a different tile size in its continuation bank');
@@ -113,7 +133,8 @@ async function checkRivers() {
     throw Error('The next discard must inherit a called riichi declaration');
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   checkPositions();
-  discard(3, 'p1');
+  // A called tile does not count towards the six visible tiles per row.
+  for (let i = 0; i < 6; i++) discard(3, 'p' + (i + 1));
 }
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
@@ -130,7 +151,7 @@ try {
         try { await page.evaluate(checkRivers); }
         catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
       }
-      console.log(name + ' kept all four rivers stationary through five rows, calls and riichi at ' + sizes.length + ' viewport sizes');
+      console.log(name + ' aligned the first three rows of six and kept all four rivers stationary through five rows, calls and riichi at ' + sizes.length + ' viewport sizes');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }
