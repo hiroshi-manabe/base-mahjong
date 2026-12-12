@@ -1,6 +1,6 @@
 ## Tile faces
 
-The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) by hiroshi-manabe. We use the [engraved designs at revision 8f52595](https://github.com/hiroshi-manabe/mahjong-tiles/tree/8f52595fea9261c1895af4cdec08c228cdc0b13b/engraved), including the standard undotted red fives. The white dragon is blank. The game renders the tile bodies and backs in CSS.
+The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) by hiroshi-manabe. We use the [engraved designs at revision 159098d](https://github.com/hiroshi-manabe/mahjong-tiles/tree/159098de443658cc7c53e2a9b2386d7e489eeadf/engraved), including the standard undotted red fives. The white dragon is blank. The game renders the tile bodies and backs in CSS.
 
 ## Automatic updates
 
