@@ -25,6 +25,10 @@ async function mount() {
       id, name, wind: '東南西北'[id], score: 25000, concealedCount: 10, discards: [],
       melds: [meldInfo(code, id)],
     }));
+    // Use unmarked faces to sample the body at each orientation.
+    if (code === 'z555=') {
+      for (const player of players) player.discards = [{ tile: 'z5' }, { tile: 'z5', riichi: true }];
+    }
     const state = {
       players, hand: ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'],
       turn: 0, roundWind: '東', handNumber: 2, remaining: 24, dora: ['z5'],
@@ -67,7 +71,7 @@ function inspect() {
 }
 
 // A visible DOM box alone doesn't guarantee that WebKit painted the side of a tile.
-async function inspectSideRacks(png) {
+async function inspectTileBodies({ png, angled }) {
   const image = new Image();
   image.src = 'data:image/png;base64,' + png;
   await image.decode();
@@ -93,6 +97,40 @@ async function inspectSideRacks(png) {
       checkPaint({ x: from.x + dx * i / steps, y: from.y + dy * i / steps }, label, matches);
     }
   }
+  const ivory = (r, g, b) => r > 150 && g > 135 && b > 103;
+  const amber = (r, g, b) => r > 155 && r - g > 30 && g - b > 27;
+  const standing = center(document.querySelector('.hand-tile [data-face="z5"]'));
+  const front = center(document.querySelector('.hand-tile [data-face="z5"] .mj-tile__face'));
+  checkBend(front, { x: standing.x, y: standing.y + standing.height * .44 }, 'player hand', ivory);
+  for (const tile of document.querySelectorAll('.opponent-hand.seat-2 .mj-tile--back')) {
+    const crown = center(tile.querySelector('.tile-crown'));
+    const body = center(tile.querySelector('.tile-solid'));
+    const back = { x: body.x, y: body.y + .28 * body.height };
+    checkPaint(crown, 'opposite crown', ivory);
+    checkPaint(back, 'opposite back', amber);
+    checkBend(crown, back, 'opposite shoulder', (r, g) => r > 145 && g > 88);
+  }
+  for (const piece of document.querySelectorAll('.own-melds .meld-piece, .opponent-hand.seat-2 .meld-piece')) {
+    const face = center(piece.querySelector('.mj-tile'));
+    const body = center(piece.querySelector('.tile-solid'));
+    // Stop in the ivory sidewall, above the amber layer even on a short
+    // sideways tile. Its projected height varies with the camera pitch.
+    const edge = face.y + face.height / 2;
+    const rim = body.y + body.height / 2 - edge;
+    if (rim < 1) throw Error('Missing exposed tile thickness');
+    checkBend(face, { x: body.x, y: edge + .4 * rim }, 'exposed face to edge', ivory);
+  }
+  const discards = document.querySelectorAll('.river .mj-tile');
+  if (discards.length !== 8) throw Error('Missing white discards');
+  for (const tile of discards) {
+    const face = center(tile);
+    const label = tile.closest('.river').dataset.inspectSeat + ' discard ' + tile.className;
+    checkBend({ x: face.x, y: face.y - .39 * face.height },
+      { x: face.x, y: face.y + .47 * face.height }, label, ivory);
+    checkBend({ x: face.x - .39 * face.width, y: face.y },
+      { x: face.x + .39 * face.width, y: face.y }, label, ivory);
+  }
+  if (!angled) return;
   for (const seat of [1, 3]) {
     const rack = document.querySelector('.opponent-hand.seat-' + seat);
     const inward = seat === 3 ? 1 : -1;
@@ -110,7 +148,7 @@ async function inspectSideRacks(png) {
       if ((bamboo.x - crown.x) * inward < .35 * crown.height || bamboo.y <= crown.y)
         throw Error(label + ' back should face the table center');
       checkPaint(crown, label + ' crown ' + i, (r, g, b) => r > 185 && g > 156 && b > 118);
-      checkPaint(bamboo, label + ' back ' + i, (r, g, b) => r > 155 && r - g > 30 && g - b > 27);
+      checkPaint(bamboo, label + ' back ' + i, amber);
       checkBend(crown, bamboo, label + ' shoulder ' + i, (r, g) => r > 155 && g > 93);
       return crown;
     });
@@ -205,11 +243,11 @@ try {
             assert.deepEqual(result, { codes, raised: true, visible: true, calledArtwork: true, kanDirection: true },
               [name, width, height, code, seat].join(' / '));
           }
-          if (angledSizes.includes(size) && code === 'z555=') {
+          if (code === 'z555=') {
             // WebKit may still have the previous viewport's frame after a resize.
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             const capture = await page.screenshot({ scale: 'css' });
-            await page.evaluate(inspectSideRacks, capture.toString('base64'));
+            await page.evaluate(inspectTileBodies, { png: capture.toString('base64'), angled: angledSizes.includes(size) });
           }
         }
         await page.evaluate(inspectDiscardMotion);

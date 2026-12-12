@@ -20,7 +20,7 @@ export function tile(code, { size = 'hand', sideways = false, classes = '' } = {
   if (size === 'back') {
     // A standing tile has a narrow ivory crown and a bamboo back facing the
     // centre of the table. Its player's face is never sent to this renderer.
-    return '<span class="mj-tile mj-tile--back" role="img" aria-label="伏せ牌"><i class="tile-crown"></i><i class="tile-bamboo"></i><i class="tile-front"></i><i class="tile-end left"></i><i class="tile-end right"></i></span>';
+    return '<span class="mj-tile mj-tile--back" role="img" aria-label="伏せ牌"><i class="tile-crown"></i><i class="tile-solid"></i></span>';
   }
   const value = String(code ?? '').slice(0, 2);
   const back = !validCode.test(value);

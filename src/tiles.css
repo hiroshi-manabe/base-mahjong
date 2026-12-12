@@ -30,19 +30,6 @@
   box-shadow: inset 0 1px 1px #fff, inset 1px 0 1px #fffdf5, inset -1px -1px 1px #b6ab94;
 }
 .mj-tile__ink { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
-/* Only the thickness of a standing hand tile exposes its bonded amber backing. */
-.hand .mj-tile {
-  background:
-    linear-gradient(90deg, #624d373a, transparent 8% 91%, #67543c4f),
-    linear-gradient(to top, #855824, #d49b4c calc(var(--mj-depth) * .29), #a7773c calc(var(--mj-depth) * .36),
-      #cbbfa7 calc(var(--mj-depth) * .42), #e5dcc8 calc(var(--mj-depth) * .74), #f5efe0 var(--mj-depth));
-  box-shadow: inset 0 -1px 1px #71543280, 1px 3px 3px #081311a8;
-}
-.hand .mj-tile__face {
-  background: linear-gradient(137deg, #fffefa 8%, #fdfcf6 49%, #f8f5ec 78%, #eae3d3);
-  box-shadow: inset 1px 1px 1px #fff, inset -1px -1px 1px #b5a995,
-    inset 0 calc(var(--mj-width) * -.035) calc(var(--mj-width) * .042) #aa9b7e38;
-}
 .mj-tile--sideways { width: var(--mj-height); height: calc(var(--mj-width) + var(--mj-depth)); }
 .mj-tile--sideways .mj-tile__ink {
   position: absolute;
@@ -57,80 +44,69 @@
   box-shadow: inset 1px 1px 1px #ffe7a3, inset -1px -1px 1px #a36523;
 }
 
-/* Standing solids share the same world coordinates as the exposed sets.
-   The crown lies in XY. The long bamboo and ivory faces rise along Z. */
-.mj-tile--back {
-  --body-height: calc(var(--mj-width) * 1.32);
-  --body-depth: calc(var(--mj-width) * var(--tile-thickness));
-  width: var(--mj-width);
-  height: var(--body-depth);
-  transform-style: preserve-3d;
-  border-radius: 11%;
-  background: #83612e;
-  box-shadow: 0 1px 1px #102216d6, 1px 3px 4px #03100a70;
+/* The table uses rounded solids. The engraved SVG remains a separate layer
+   so the marks keep their size and can still be inspected and highlighted.
+   Each 100% cell has a 2% gutter on either side (scripts/render-tiles.mjs). */
+.hand-tile > .mj-tile, .dora-line .mj-tile, .river .mj-tile::before, .tile-solid {
+  background-image: url('./art/table-tiles.png?inline');
+  background-position: calc((2% + 104% * var(--column, 0)) / 4.2)
+                       calc((2% + 104% * var(--pitch-row, 0)) / 4.2);
+  background-size: 520% 520%;
+  background-repeat: no-repeat;
 }
-.draw-pending .mj-tile--back:last-child { margin-inline-start: calc(var(--mj-width) * .23); }
-.mj-tile--back > i {
-  position: absolute;
-  display: block;
-  backface-visibility: visible;
-  box-sizing: border-box;
-  border-radius: max(1px, calc(var(--mj-width) * .06));
+.hand-tile > .mj-tile {
+  box-shadow: 1px 3px 3px #081311a8;
 }
-.tile-crown {
-  inset: 0;
-  transform: translateZ(var(--body-height));
-  background: linear-gradient(to bottom, #b17d32 0%, #efbc68 25%, #8c632f 29%, #e1d6ae 32%, #fff9de 44%, #f4efda 83%, #d9cfb4);
-  box-shadow: inset 1px 0 1px #fff8d884, inset -1px -1px 1px #8c80564a;
+.dora-line .mj-tile {
+  --column: 3;
+  box-shadow: 1px 2px 2px #09151270;
 }
-.tile-bamboo, .tile-front {
-  width: 100%;
-  height: var(--body-height);
-  bottom: 0;
-  transform-origin: bottom center;
-  transform: rotateX(-90deg);
+:is(.hand-tile, .dora-line, .river) .mj-tile__face {
+  background: none;
+  box-shadow: none;
 }
-.tile-front { background: linear-gradient(95deg, #c5bba2, #f6efdc 13%, #e4dbc3 83%, #b4a586); }
-.tile-bamboo {
-  bottom: 100%;
-  background: linear-gradient(105deg, #92652f30, transparent 9% 86%, #72471c40),
-    linear-gradient(168deg, #f4c77e, #e8af59 27%, #ce9140 68%, #aa7031);
-  box-shadow: inset 1px 1px 1px #ffe6b0, inset -1px -1.5px 1px #8b602f;
-}
-.tile-end {
-  top: 0;
-  width: var(--body-height);
-  height: var(--body-depth);
-  transform: rotateY(-90deg);
-  transform-origin: left center;
-  background: linear-gradient(to bottom, #ba7629 0%, #da9640 29%, #a17333 30%, #cfc7aa 32%, #eee8cb 39%, #e1d9b9 93%, #c4b999);
-  box-shadow: inset 0 0 1px #a59373;
-}
-.tile-end.left { left: 0; }
-.tile-end.right { left: 100%; }
 
-/* Lighting stays upper left on the screen as the illustrated face turns. */
-.seat-0 { --face-light: 138deg; --light-x: 1px; --light-y: 1px; }
-.seat-1 { --face-light: 228deg; --light-x: -1px; --light-y: 1px; }
-.seat-2 { --face-light: 318deg; --light-x: -1px; --light-y: -1px; }
-.seat-3 { --face-light: 48deg; --light-x: 1px; --light-y: -1px; }
-.river-anchor .river .mj-tile__face,
-.meld-piece:not(.face-down) > .mj-tile .mj-tile__face {
-  background: linear-gradient(var(--face-light, 138deg), #fffef7 10%, #faf6e9 68%, #e5dfcc);
-  box-shadow: inset var(--light-x, 1px) var(--light-y, 1px) 1px #fffff7,
-    inset calc(-1 * var(--light-x, 1px)) calc(-1 * var(--light-y, 1px)) 1px #b3a995;
+/* Rotate just the body back to screen coordinates. The face and its hit
+   box stay in the same fixed river slot, including sideways riichi tiles. */
+.river-anchor.seat-0 { --counter-turn: 0deg; }
+.river-anchor.seat-1 { --counter-turn: 90deg; }
+.river-anchor.seat-2 { --counter-turn: 180deg; }
+.river-anchor.seat-3 { --counter-turn: -90deg; }
+.river { isolation: isolate; }
+/* Keep every body behind the ink. Where a rim reaches the next slot,
+   paint from top to bottom on screen, including the two reversed seats. */
+:is(.river-anchor.seat-2 .river-row, .river-anchor.seat-1 .mj-tile) {
+  &:nth-child(1) { --body-layer: -1; }
+  &:nth-child(2) { --body-layer: -2; }
+  &:nth-child(3) { --body-layer: -3; }
+  &:nth-child(4) { --body-layer: -4; }
+  &:nth-child(5) { --body-layer: -5; }
+  &:nth-child(6) { --body-layer: -6; }
 }
-.river-anchor.seat-0 { --rim-x: 0; --rim-y: 1; }
-.river-anchor.seat-1 { --rim-x: -1; --rim-y: 0; }
-.river-anchor.seat-2 { --rim-x: 0; --rim-y: -1; }
-.river-anchor.seat-3 { --rim-x: 1; --rim-y: 0; }
-.river-anchor .river .mj-tile {
-  /* The shallow ivory edge always points down-screen. Painting it below
-     the top leaves every engraved face the same size after a quarter-turn. */
+.river .mj-tile {
   --rim: clamp(1px, calc(var(--tile-w) * .075), 3.5px);
-  --dx: calc(var(--rim-x) * var(--rim));
-  --dy: calc(var(--rim-y) * var(--rim));
-  box-shadow: calc(var(--dx) * .45) calc(var(--dy) * .45) #dfd4b8,
-    var(--dx) var(--dy) #b8aa89,
-    calc(var(--dx) + var(--light-x)) calc(var(--dy) + var(--light-y)) 2px #071d1799;
+  --screen-w: var(--mj-width);
+  --screen-h: var(--mj-height);
+  --column: 1;
+  background: none;
+  box-shadow: none;
+}
+.river-anchor:is(.seat-0,.seat-2) .mj-tile--sideways,
+.river-anchor:is(.seat-1,.seat-3) .mj-tile:not(.mj-tile--sideways) {
+  --screen-w: var(--mj-height);
+  --screen-h: var(--mj-width);
+  --column: 2;
+}
+.river .mj-tile::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: var(--body-layer, -1);
+  left: 50%;
+  top: 50%;
+  width: var(--screen-w);
+  height: calc(var(--screen-h) + var(--rim));
+  transform: translate(-50%, -50%) rotate(var(--counter-turn)) translateY(calc(var(--rim) / 2));
+  border-radius: var(--mj-radius);
+  box-shadow: 1px 1px 2px #071d1799;
 }

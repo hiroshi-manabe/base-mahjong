@@ -22,7 +22,9 @@
 
 月影麻雀で上家・下家を斜めに描くときは、左右の列をそれぞれ約5度開き、手牌と副露を同じ視点から描く。立てた牌は背と上面が見え、寝かせた牌は厚みの分だけ絵柄が卓から浮く。列の手前には端面を描き、奥側の牌が手前の牌を覆わないようにする。縦画面などで列がまっすぐなときは従来の表示を使う。
 
-[MJの副露](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg) や [雀魂の手牌](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) を参考に、隣の牌との隙間には影を残し、一枚の牌の角は光の変化で表す。斜め表示では、立てた牌、表向きの縦牌・横牌、伏せた牌の四通りを、角を丸めた立体から描き出す。牌の寸法や投影を変えたときは `node scripts/render-side-tiles.mjs` で [牌の本体](../src/art/side-tiles.png) を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。
+[MJの副露](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg) や [雀魂の手牌](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) を参考に、隣の牌との隙間には影を残し、一枚の牌の角は光の変化で表す。四家の手牌と副露、河、ドラ表示牌には、角を丸めた立体を各視点から描き出した画像を使う。対面の牌は背と上面、自分の牌は絵柄と足元のわずかな厚みが見える。河では立直の横向きの牌を含め、どの向きでも厚みが画面の下側に見えるようにする。
+
+牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で [正面と卓上の牌](../src/art/table-tiles.png) と [斜めの牌](../src/art/side-tiles.png) を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
 
 ## 河
 

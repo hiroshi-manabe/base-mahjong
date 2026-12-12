@@ -36,11 +36,15 @@ export function layDownHand(standing, laid) {
     });
   }
   // The upright hand shows 15° of edge. Compensate for its foreshortening.
+  laid.classList.add('turning');
   const turn = laid.animate([
     { '--hand-pitch': down ? '195deg' : '15deg', transform: 'scaleY(1.035)' },
     { '--hand-pitch': '38deg', transform: 'scaleY(1)' },
   ], { duration: down ? 340 : 260, easing: 'cubic-bezier(.32,.05,.38,1)' });
-  if (down) turn.onfinish = turn.oncancel = () => fronts.forEach(front => front.remove());
+  turn.onfinish = turn.oncancel = () => {
+    if (down) fronts.forEach(front => front.remove());
+    laid.classList.remove('turning');
+  };
 }
 
 // Read the rack before the draw disappears. Only the public discard flag is

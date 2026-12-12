@@ -39,7 +39,8 @@ export function openingHTML(s) {
 function tilePiece(code, size, sideways = false, solid = true) {
   const face = tile(code, { size, sideways });
   if (!solid) return face;
-  return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="meld-edge near" aria-hidden="true"></i><i class="meld-edge far" aria-hidden="true"></i><i class="meld-end left" aria-hidden="true"></i><i class="meld-end right" aria-hidden="true"></i></span>`;
+  const edges = size === 'hand' ? '<i class="meld-edge near"></i><i class="meld-edge far"></i>' : '';
+  return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i>${edges}</span>`;
 }
 
 export function meldHTML(meld, owner, size = 'mini', onTable = false) {

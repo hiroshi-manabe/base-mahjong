@@ -1,85 +1,90 @@
-/* Exposed sets rest on the same table plane as the standing racks. Rotating
-   the complete solid keeps the upper face above the viewer-facing edge at
-   every seat. The scoring sheet uses the unprojected tile illustrations. */
+/* The printed face and the animation anchor on the crown are positioned
+   independently of the rounded body. All lengths are in the rack's plane. */
 .opponent-hand { --meld-width: calc(var(--tile-w) * .91); }
-/* Leave a sightline past the last upright tile to the first exposed face. */
 .opponent-hand .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .5); }
-.own-melds { --meld-width: var(--tile-w); }
+.own-melds {
+  --meld-width: var(--tile-w);
+  --pitch: 38deg;
+  --pitch-row: 3;
+  --rotation: 0deg;
+}
 .own-melds .meld {
-  transform: rotateX(38deg);
+  transform: rotateX(var(--pitch));
   transform-origin: bottom center;
-  transform-style: preserve-3d;
 }
 .own-melds:has(.stacked-kan) { min-height: calc(var(--meld-width) * 1.82); }
-.meld .stacked-kan { transform-style: preserve-3d; }
+.own-melds .stacked-kan > :first-child { z-index: 1; }
+.laid-hand { --meld-width: var(--tile-w); }
+
+.mj-tile--back {
+  --foot-w: var(--mj-width);
+  --foot-h: calc(var(--mj-width) * var(--tile-thickness));
+  --elevation: calc(var(--mj-width) * 1.32);
+  --column: 0;
+}
+.draw-pending .mj-tile--back:last-child { margin-inline-start: calc(var(--mj-width) * .23); }
 .meld-piece {
   --length: calc(var(--meld-width) * 1.34);
   --thickness: calc(var(--meld-width) * var(--tile-thickness));
-  --sole: #976631;
-  --backing: #d5a059;
-  --seam: #a5814b;
-  --body: #d1c7ad;
-  --rim: #f6f0dc;
-  --profile: var(--sole), var(--backing) 15% 27%, var(--seam) 30%, var(--body) 33%, var(--rim) 93%, #e4dbc7;
+  --foot-w: var(--meld-width);
+  --foot-h: var(--length);
+  --elevation: var(--thickness);
+  --column: 2;
+}
+.meld-piece.sideways { --foot-w: var(--length); --foot-h: var(--meld-width); --column: 3; }
+.meld-piece.face-down { --column: 4; }
+.mj-tile--back, .meld-piece {
+  --lift: calc(var(--elevation) * tan(var(--pitch)));
+  position: relative;
   display: block;
   flex: none;
-  position: relative;
-  width: var(--meld-width);
-  height: var(--length);
-  transform-style: preserve-3d;
-  border-radius: calc(var(--meld-width) * .075);
-  box-shadow: var(--light-x, 1px) var(--light-y, 1px) 1px #061913ab,
-    calc(2 * var(--light-x, 1px)) calc(2 * var(--light-y, 1px)) 3px #06191352;
+  isolation: isolate;
+  width: var(--foot-w);
+  height: var(--foot-h);
+  background: none;
+  border-radius: calc(var(--tile-w) * .09);
+  box-shadow: 0 1px 3px #02171488;
 }
-.meld-piece.face-down {
-  --profile: #c8c0a4 0%, #ede7d0 57%, #d8cdb0 68%, var(--seam) 71%, var(--backing) 75%, #dca047 100%;
-}
-.meld-piece.sideways { width: var(--length); height: var(--meld-width); }
-.meld-piece > .mj-tile {
+.tile-crown, .meld-piece > .mj-tile {
   --mj-width: var(--meld-width);
   --mj-depth: 0px;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: translateZ(var(--thickness));
+  z-index: 1;
+  background: none;
+  box-shadow: none;
+  transform: rotate(calc(-1 * var(--rotation))) translateY(calc(-1 * var(--lift))) rotate(var(--rotation));
+}
+.meld-piece > .mj-tile .mj-tile__face {
   background: none;
   box-shadow: none;
 }
-.meld-piece > i {
-  display: block;
+.meld-piece .mj-tile__ink { scale: .96; }
+.tile-solid {
   position: absolute;
-  box-sizing: border-box;
-  border-radius: max(.65px, calc(var(--meld-width) * .048));
-  box-shadow: inset 0 0 1px #877a58;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  width: var(--foot-w);
+  height: calc(var(--foot-h) + var(--lift));
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--rotation))) translateY(calc(-.5 * var(--lift)));
 }
-.meld-edge {
-  bottom: 0;
-  width: 100%;
-  height: var(--thickness);
-  transform-origin: bottom;
-  transform: rotateX(-90deg);
-  background: linear-gradient(0deg, var(--profile));
+/* On a straight side rack, width and depth exchange places on screen. */
+.opponent-hand:is(.seat-1,.seat-3) {
+  & .tile-solid {
+    width: var(--foot-h);
+    height: calc(var(--foot-w) + var(--lift));
+  }
+  & .mj-tile--back { --column: 1; }
+  & .meld-piece:not(.face-down) { --column: 3; }
+  & .meld-piece.sideways { --column: 2; }
 }
-.meld-edge.far { bottom: 100%; }
-.meld-end {
-  top: 0;
-  width: var(--thickness);
-  height: 100%;
-  transform-origin: left center;
-  transform: rotateY(-90deg);
-  background: linear-gradient(#695b4214, #695b4214), linear-gradient(90deg, var(--profile));
-}
-.meld-end.left { left: 0; }
-.meld-end.right { left: 100%; }
-/* The two end caps turn toward different sides of the lamp after rotation. */
-.seat-1 .meld-end.left, .seat-3 .meld-end.right {
-  background: linear-gradient(#65553822, #65553822), linear-gradient(90deg, var(--profile));
-}
+.opponent-hand.seat-3 .mj-tile--back .tile-solid { transform: translate(-50%, -50%) rotate(-90deg) translateY(calc(-.5 * var(--lift))) scaleX(-1); }
 
-.laid-hand { --meld-width: var(--tile-w); }
-/* Project both faces and the visible edge from one angle. WebKit can flatten
-   nested 3D rotations mid-turn and show the underside through the back. */
+/* Only the player's hand turns continuously. During that brief movement
+   project the face and rim separately, then use the 38° solid at rest. */
 @property --hand-pitch {
   syntax: '<angle>';
   inherits: true;
@@ -87,35 +92,48 @@
 }
 .rack-pieces .laid-hand {
   --hand-pitch: 38deg;
+  --pitch-row: 3;
   --face-scale: cos(var(--hand-pitch));
   --edge-scale: sin(var(--hand-pitch));
-  /* Keep the standing rack's footprint as the tiles rotate about their centres. */
   padding-block: calc(var(--tile-w) * var(--mj-depth-ratio) / 2);
 }
 .hand .meld-piece {
   --face-offset: calc(var(--thickness) * var(--edge-scale) / 2);
   --edge-offset: calc(var(--length) * var(--face-scale) / 2);
-  transform-style: flat;
   box-shadow: none;
+}
+.hand .tile-solid {
+  height: calc(2 * (var(--face-offset) + var(--edge-offset)));
+  transform: translate(-50%, -50%);
 }
 .hand .meld-piece > .mj-tile {
   transform: translateY(calc(-1 * var(--face-offset))) scaleY(max(0, var(--face-scale)));
 }
 .hand .meld-piece > .mj-tile__face {
+  position: absolute;
   inset: 0;
   border-radius: inherit;
   transform: translateY(var(--face-offset)) scaleY(max(0, -1 * var(--face-scale)));
 }
-.hand .meld-end { display: none; }
-.hand .meld-edge {
+.hand.turning .tile-solid { display: none; }
+.hand.turning .meld-piece > .mj-tile .mj-tile__face {
+  background: linear-gradient(135deg, #fffef8, #f6f1e2);
+}
+.hand.turning .face-down > .mj-tile .mj-tile__face {
+  background: linear-gradient(#f0b45b, #d59237);
+}
+.hand.turning .meld-edge {
+  position: absolute;
   top: 50%;
-  bottom: auto;
-  transform-origin: center;
+  width: 100%;
+  height: var(--thickness);
+  border-radius: calc(var(--meld-width) * .06);
+  background: linear-gradient(#f4edda, #ded4bb 67%, #daa055 72%, #a26f33);
   transform: translateY(calc(-50% + var(--edge-offset))) scaleY(max(0, var(--edge-scale)));
 }
-.hand .meld-edge.far {
-  transform: translateY(calc(-50% - var(--edge-offset))) scaleY(min(0, var(--edge-scale)));
+.hand.turning .face-down .meld-edge {
+  background: linear-gradient(#e8aa4d, #d79c43 28%, #ede5cf 33%, #bdb497);
 }
-.hand .meld-piece.face-down .mj-tile--hidden .mj-tile__face {
-  background: linear-gradient(125deg, #f1bb65, #dd9a39 59%, #c98029);
+.hand.turning .meld-edge.far {
+  transform: translateY(calc(-50% - var(--edge-offset))) scaleY(min(0, var(--edge-scale)));
 }

@@ -189,7 +189,7 @@
 .river .mj-tile--sideways { height: var(--mj-width); }
 .river .mj-tile__face { inset: 0; }
 .river .latest-tile { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
-.shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
+.shade-discards .tsumogiri::before, .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
 .bet-anchor > .stick {
   position: absolute;
   --stick-height: clamp(6px, calc(var(--outward-hub) * .055), 13px);
@@ -230,18 +230,37 @@
   gap: calc(var(--tile-w) * .16);
   width: max-content;
   position: absolute;
-  transform-style: preserve-3d;
-  transform: translate(-50%, -50%) rotateX(45deg) rotateZ(var(--rotation));
+  --pitch: 45deg;
+  --pitch-row: 4;
+  transform: translate(-50%, -50%) rotateX(var(--pitch)) rotateZ(var(--rotation));
 }
 .concealed {
   display: flex;
   align-items: flex-end;
   gap: calc(var(--tile-w) * .022);
-  transform-style: preserve-3d;
 }
 .concealed:empty { display: none; }
-.opponent-hand .meld { transform-style: preserve-3d; }
 .opponent-hand .meld .mj-tile { --mj-width: calc(var(--tile-w) * .91); }
+.opponent-hand :is(.concealed, .meld, .stacked-kan) { isolation: isolate; }
+.opponent-hand .stacked-kan > .meld-piece:last-child { z-index: 1; }
+/* On the right the nearest tile comes first in call / draw order. Paint
+   from the far end without changing that order or the called tile's slot. */
+.opponent-hand.seat-1 :is(.concealed, .meld) {
+  & > :nth-child(1) { z-index: 14; }
+  & > :nth-child(2) { z-index: 13; }
+  & > :nth-child(3) { z-index: 12; }
+  & > :nth-child(4) { z-index: 11; }
+  & > :nth-child(5) { z-index: 10; }
+  & > :nth-child(6) { z-index: 9; }
+  & > :nth-child(7) { z-index: 8; }
+  & > :nth-child(8) { z-index: 7; }
+  & > :nth-child(9) { z-index: 6; }
+  & > :nth-child(10) { z-index: 5; }
+  & > :nth-child(11) { z-index: 4; }
+  & > :nth-child(12) { z-index: 3; }
+  & > :nth-child(13) { z-index: 2; }
+  & > :nth-child(14) { z-index: 1; }
+}
 .nameplate {
   cursor: pointer;
   text-align: left;
@@ -522,7 +541,7 @@
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
   .dora { left: 11cqh; }
   .nameplate.seat-1, .nameplate.seat-2 { right: 19cqh; }
-  .opponent-hand { transform: translate(-50%, -50%) rotateX(28deg) rotateZ(var(--rotation)); }
+  .opponent-hand { --pitch: 28deg; --pitch-row: 2; }
 }
 
 @media (max-width: 620px), (orientation: landscape) and (max-height: 550px) {
@@ -586,7 +605,7 @@
   .rack-anchor:is(.seat-1,.seat-3) { --tile-w: var(--side-tile); top: calc(50% + 13px); }
   .rack-anchor.seat-1 { right: calc(var(--side-tile) * .68 + 1px); }
   .rack-anchor.seat-3 { left: calc(var(--side-tile) * .68 + 1px); }
-  .opponent-hand { transform: translate(-50%, -50%) rotateX(24deg) rotateZ(var(--rotation)); }
+  .opponent-hand { --pitch: 24deg; --pitch-row: 1; }
   .dora, .nameplate.seat-2 { top: 3px; }
   .dora { left: 4px; display: grid; grid-template-columns: auto auto; gap: 0 5px; padding: 2px 5px; }
   .board-label { grid-area: 1 / 1; font-size: 9px; }
@@ -668,65 +687,26 @@
       /* Both rows open towards the viewer. The short seams stay level. */
       transform: translate(-50%, -50%) matrix(-.076, var(--along), var(--across), 0, 0, 0);
     }
-    & :is(.opponent-hand, .concealed, .mj-tile--back, .meld, .stacked-kan, .meld-piece) {
-      transform-style: flat;
-    }
-    & .mj-tile--back { --lift: var(--body-height); --pose: 0 0; }
-    & .meld-piece { --lift: var(--thickness); --pose: 100% 0; }
+    & .mj-tile--back { --pose: 0 0; }
+    & .meld-piece { --pose: 100% 0; }
     & .meld-piece.sideways { --pose: 0 100%; }
     & .meld-piece.face-down { --pose: 100% 100%; }
-    & :is(.concealed, .meld, .stacked-kan, .mj-tile--back, .meld-piece) { isolation: isolate; }
     & :is(.mj-tile--back, .meld-piece) {
-      background: none;
       box-shadow: calc(1px * var(--direction)) 2px 3px #02171499,
         calc(2px * var(--direction)) 4px 6px #010d0b60;
     }
     & :is(.tile-crown, .meld-piece > .mj-tile) {
-      z-index: 2;
-      transform: translate(calc(var(--rise) * var(--lift)), calc(var(--outward) * var(--lift)));
+      transform: translate(calc(var(--rise) * var(--elevation)), calc(var(--outward) * var(--elevation)));
     }
-    /* One rounded body per tile, including the end cap. Joining separately
-       outlined planes here leaves dark subpixel cracks, especially in WebKit.
-       The four poses are rendered by scripts/render-side-tiles.mjs. */
-    & :is(.tile-front, .tile-end, .meld-end, .meld-edge.near) { display: none; }
-    & :is(.tile-crown, .meld-piece > .mj-tile .mj-tile__face) {
-      background: none;
-      box-shadow: none;
-    }
-    & .meld-piece .mj-tile__ink { scale: .96; }
-    & :is(.tile-bamboo, .meld-edge.far) {
+    & .opponent-hand :is(.mj-tile--back, .meld-piece) > .tile-solid {
       top: 0;
-      bottom: auto;
-      left: calc(min(0, var(--rise)) * var(--lift));
-      width: calc(100% + .54 * var(--lift));
-      height: calc(100% + var(--outward) * var(--lift));
+      left: calc(min(0, var(--rise)) * var(--elevation));
+      width: calc(100% + .54 * var(--elevation));
+      height: calc(100% + var(--outward) * var(--elevation));
       transform: scaleX(var(--direction));
-      transform-origin: center;
-      border-radius: 0;
-      box-shadow: none;
       background: url('./art/side-tiles.png?inline') var(--pose) / 200% 200% no-repeat;
-      pointer-events: none;
     }
-    & .stacked-kan > .meld-piece:last-child { z-index: 1; }
     & .meld + .meld { margin-inline-start: calc(var(--tile-w) * .31); }
-  }
-  /* On the right the nearest tile comes first in call / draw order. Paint
-     from the far end without changing that order or the called tile's slot. */
-  .opponent-hand.seat-1 :is(.concealed, .meld) {
-    & > :nth-child(1) { z-index: 14; }
-    & > :nth-child(2) { z-index: 13; }
-    & > :nth-child(3) { z-index: 12; }
-    & > :nth-child(4) { z-index: 11; }
-    & > :nth-child(5) { z-index: 10; }
-    & > :nth-child(6) { z-index: 9; }
-    & > :nth-child(7) { z-index: 8; }
-    & > :nth-child(8) { z-index: 7; }
-    & > :nth-child(9) { z-index: 6; }
-    & > :nth-child(10) { z-index: 5; }
-    & > :nth-child(11) { z-index: 4; }
-    & > :nth-child(12) { z-index: 3; }
-    & > :nth-child(13) { z-index: 2; }
-    & > :nth-child(14) { z-index: 1; }
   }
   /* The right player's standing tiles project towards their first meld. */
   .opponent-hand.seat-1 .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .82); }
