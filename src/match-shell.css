@@ -215,7 +215,8 @@ body.table-expanded #game-rail .rail-name img {
 .record-river {
   padding: 15px 8px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, round(down, 100% / 6, 1px));
+  justify-content: center;
   background: #143b37;
   border: 1px solid #75846b;
   min-height: 90px;

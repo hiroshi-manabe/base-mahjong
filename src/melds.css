@@ -1,7 +1,7 @@
 /* The printed face and the animation anchor on the crown are positioned
    independently of the rounded body. All lengths are in the rack's plane. */
-.opponent-hand { --meld-width: calc(var(--tile-w) * .91); }
-.opponent-hand .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .5); }
+.opponent-hand { --meld-width: round(var(--rack-limit) * .91, 1px); }
+.opponent-hand .concealed:not(:empty) + .meld { margin-inline-start: round(var(--tile-w) * .5, 1px); }
 .own-melds {
   --meld-width: var(--tile-w);
   --pitch: 38deg;
@@ -22,9 +22,9 @@
   --elevation: calc(var(--mj-width) * 1.32);
   --column: 0;
 }
-.draw-pending .mj-tile--back:last-child { margin-inline-start: calc(var(--mj-width) * .23); }
+.draw-pending .mj-tile--back:last-child { margin-inline-start: round(var(--mj-width) * .23, 1px); }
 .meld-piece {
-  --length: calc(var(--meld-width) * 1.34);
+  --length: round(var(--meld-width) * 1.34, 1px);
   --thickness: calc(var(--meld-width) * var(--tile-thickness));
   --foot-w: var(--meld-width);
   --foot-h: var(--length);
@@ -47,6 +47,7 @@
 }
 .tile-crown, .meld-piece > .mj-tile {
   --mj-width: var(--meld-width);
+  --mj-height: var(--length);
   --mj-depth: 0px;
   position: absolute;
   inset: 0;

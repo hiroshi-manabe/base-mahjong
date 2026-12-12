@@ -26,11 +26,13 @@ async function mount() {
       melds: [meldInfo(code, id)],
     }));
     // Use unmarked faces to sample the body at each orientation.
-    if (code === 'z555=') {
-      for (const player of players) player.discards = [{ tile: 'z5' }, { tile: 'z5', riichi: true }];
+    const blank = code === 'z555=';
+    if (blank) {
+      for (const player of players)
+        player.discards = Array.from({ length: 7 }, (_, i) => ({ tile: 'z5', riichi: i === 6 }));
     }
     const state = {
-      players, hand: ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'],
+      players, hand: blank ? Array(10).fill('z5') : ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'],
       turn: 0, roundWind: '東', handNumber: 2, remaining: 24, dora: ['z5'],
       honba: 0, riichiSticks: 0, phase: 'playing', actions: [],
     };
@@ -80,12 +82,13 @@ async function inspectTileBodies({ png, angled }) {
   canvas.height = image.height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(image, 0, 0);
+  const scale = image.width / innerWidth;
   function center(element) {
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x: x + width / 2, y: y + height / 2, width, height };
   }
   function checkPaint({ x, y }, label, matches) {
-    const [r, g, b] = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+    const [r, g, b] = ctx.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data;
     if (!matches(r, g, b)) throw Error(label + ' missing at ' + [x, y] + ', RGB ' + [r, g, b]);
   }
   // Walk across the bend, including the pixels where separate planes used
@@ -99,6 +102,28 @@ async function inspectTileBodies({ png, angled }) {
   }
   const ivory = (r, g, b) => r > 150 && g > 135 && b > 103;
   const amber = (r, g, b) => r > 155 && r - g > 30 && g - b > 27;
+  // A uniform flex gap still painted a double-width seam after tile five.
+  // Scan between the first and last centres, so no outside shadows count.
+  function checkRow(selector, count, offset = 0) {
+    const tiles = [...document.querySelectorAll(selector)].map(center).sort((a, b) => a.x - b.x);
+    if (tiles.length !== count) throw Error('Incomplete row ' + selector);
+    const { x, y, height } = tiles[0];
+    const pitch = (tiles[1].x - x) * scale;
+    const line = ctx.getImageData(Math.floor(x * scale), Math.floor((y + height * offset) * scale),
+      Math.floor((tiles.at(-1).x - x) * scale), 1).data;
+    const seams = [];
+    for (let i = 0; i < line.length; i += 4) {
+      if (line[i] > 110) continue;
+      if (!i || line[i - 4] > 110) seams.push({ start: i / 4, width: 0 });
+      seams.at(-1).width++;
+    }
+    if (seams.length !== count - 1 || seams.some((s, i) =>
+      s.width !== seams[0].width || Math.abs(s.start - seams[0].start - pitch * i) > .1))
+      throw Error(selector + ' at ' + innerWidth + 'px ×' + scale + ' uneven seams: ' + JSON.stringify(seams));
+  }
+  checkRow('.opponent-hand.seat-2 .concealed .tile-solid', 10, .18);
+  checkRow('.hand-tile .mj-tile', 10);
+  checkRow('.river-anchor.seat-0 .river-row:first-child .mj-tile', 6);
   const standing = center(document.querySelector('.hand-tile [data-face="z5"]'));
   const front = center(document.querySelector('.hand-tile [data-face="z5"] .mj-tile__face'));
   checkBend(front, { x: standing.x, y: standing.y + standing.height * .44 }, 'player hand', ivory);
@@ -121,7 +146,7 @@ async function inspectTileBodies({ png, angled }) {
     checkBend(face, { x: body.x, y: edge + .4 * rim }, 'exposed face to edge', ivory);
   }
   const discards = document.querySelectorAll('.river .mj-tile');
-  if (discards.length !== 8) throw Error('Missing white discards');
+  if (discards.length !== 28) throw Error('Missing white discards');
   for (const tile of discards) {
     const face = center(tile);
     const label = tile.closest('.river').dataset.inspectSeat + ' discard ' + tile.className;
@@ -254,6 +279,15 @@ try {
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.evaluate(inspectDiscardMotion);
+      // Same viewport and density as the reported gap in the opposite hand.
+      const retina = await browser.newPage({ viewport: { width: 1231, height: 715 }, deviceScaleFactor: 2 });
+      await retina.goto(server.resolvedUrls.local[0]);
+      await retina.locator('body[data-screen="title"] #foyer button').first().waitFor();
+      await retina.evaluate(mount);
+      await retina.evaluate(() => window.renderMelds('z555='));
+      const capture = await retina.screenshot();
+      await retina.evaluate(inspectTileBodies, { png: capture.toString('base64'), angled: true });
+      await retina.close();
       console.log(name + ' passed the four-seat chi, pon, closed kan, open kan and added kan views');
     } finally { await browser.close(); }
   }

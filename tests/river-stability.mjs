@@ -47,22 +47,22 @@ async function checkRivers() {
           throw Error('Seat/discard ' + key + ' lies outside the table');
         // Measure the outer edge in the seat's own frame. A sideways riichi
         // tile is wider and shorter but shares the other tiles' baseline.
-        if (i < 18) {
-          const start = [rect.left, -rect.bottom, -rect.right, rect.top][player.id];
-          const outer = [rect.bottom, rect.right, -rect.top, -rect.left][player.id];
-          if (i % 6 === 0) {
-            if (i === 0) rowStart = start;
-            else {
-              const gap = outer - baseline - Math.max(rect.width, rect.height);
-              if (Math.abs(start - rowStart) > .1 || gap < -.1 || gap > 1.5)
-                throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must start the next aligned row');
-            }
-            baseline = outer;
-          } else if (Math.abs(outer - baseline) > .1 || start < end - .1 || start > end + 1.5) {
-            throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must follow the previous tile in its row');
+        const start = [rect.left, -rect.bottom, -rect.right, rect.top][player.id];
+        const outer = [rect.bottom, rect.right, -rect.top, -rect.left][player.id];
+        if ([rect.width, rect.height].some(n => Math.abs(n - Math.round(n)) > .03))
+          throw Error('Seat/discard ' + key + ' has fractional tile dimensions');
+        if (i % 6 === 0) {
+          if (i === 0) rowStart = start;
+          else if (i < 18) {
+            const gap = outer - baseline - Math.max(rect.width, rect.height);
+            if (Math.abs(start - rowStart) > .03 || Math.abs(gap - 1) > .03)
+              throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must start the next aligned row');
           }
-          end = start + (player.id % 2 ? rect.height : rect.width);
+          baseline = outer;
+        } else if (Math.abs(outer - baseline) > .03 || Math.abs(start - end - 1) > .03) {
+          throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must follow the previous tile by one pixel');
         }
+        end = start + (player.id % 2 ? rect.height : rect.width);
         if (!tile.classList.contains('mj-tile--sideways')) {
           if (uprightSize && (Math.abs(rect.width - uprightSize.width) > .03 || Math.abs(rect.height - uprightSize.height) > .03))
             throw Error('Seat/discard ' + key + ' has a different tile size in its continuation bank');

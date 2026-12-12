@@ -126,7 +126,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: calc(var(--tile-w) * .015);
+  gap: round(var(--tile-w) * .015, 1px);
   line-height: 1;
 }
 .win-hand .meld { gap: inherit; margin-left: calc(var(--tile-w) * .15); }
@@ -249,7 +249,7 @@
   gap: 1cqw;
 }
 .score-dora { flex-wrap: wrap; gap: .4cqw 2cqw; }
-.score-indicators { --tile-w: 3.23cqw; font-size: 1.87cqw; gap: .1cqw; }
+.score-indicators { --tile-w: 3.23cqw; font-size: 1.87cqw; gap: round(.1cqw, 1px); }
 .score-indicators > span:first-child { margin-right: .7cqw; }
 .score-win[data-show="settled"] .score-hero > :not(.score-art),
 .score-scene[data-show="settled"] [data-score="skip"],

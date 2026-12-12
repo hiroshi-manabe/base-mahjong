@@ -105,7 +105,23 @@ function checkGeometry(compact = false) {
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
   const handFaces = collect('.hand .mj-tile');
+  const shelf = bounds(document.querySelector('.rack-pieces'));
+  const hand = bounds(document.querySelector('.hand'));
+  const melds = collect('.own-melds')[0];
+  const drawn = document.querySelector('.hand-tile.drawn');
+  // Measure the projected step, including both axes on a diagonal rack.
+  // Unfilled dora slots share a baseline with the thicker exposed tiles.
+  const evenRows = nodes('.concealed, .hand, .dora-line').every(row => {
+    const tiles = [...row.children].filter(tile => tile !== drawn).map(bounds);
+    return tiles.every((tile, i) => Math.abs(tile.width - tiles[0].width) < .03 &&
+      (i < 2 || ['left', 'bottom'].every(axis => Math.abs(tile[axis] - tiles[i - 1][axis]
+        - (tiles[1][axis] - tiles[0][axis])) < .03)));
+  });
   const check = {
+    'each rack and indicator row uses a uniform tile width and step': evenRows,
+    'the player’s hand and melds are centered together':
+      Math.abs((hand.left - shelf.left) - (shelf.right - (melds || hand).right)) < .1,
+    'drawn tile has a separate gap': !drawn || bounds(drawn).left - bounds(drawn.previousElementSibling).right >= 3,
     'the entire concealed hand shares one baseline': handFaces.every(face => Math.abs(face.bottom - handFaces[0].bottom) < 1),
     'all faces lie on felt': [...players, ...rivers].every(face => inside(face, felt)),
     'entire human hand is visible': playerTiles.every(face => inside(face, viewport)),

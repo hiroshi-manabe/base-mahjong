@@ -86,7 +86,6 @@
   --near-room: 8px;
   --cy: calc((100cqh + var(--far-room) - var(--near-room)) / 2);
   --edge-gap: clamp(5px, .9cqh, 9px);
-  --river-gap: .65px;
   --tile-w: var(--discard-width, 18px);
   position: absolute;
   top: var(--cy);
@@ -171,8 +170,8 @@
   top: var(--bank-y);
   display: flex;
   align-items: flex-end;
-  gap: var(--river-gap);
-  height: calc(1.34 * var(--tile-w));
+  gap: var(--river-gap, 1px);
+  height: var(--discard-height, 24px);
   width: max-content;
 }
 .river-row:nth-child(1) { --bank-x: var(--horizontal-x0); --bank-y: var(--horizontal-y0); }
@@ -185,7 +184,7 @@
 .river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(3) { --bank-x: var(--vertical-x2); --bank-y: var(--vertical-y2); }
 .river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(4) { --bank-x: var(--vertical-x3); --bank-y: var(--vertical-y3); }
 .river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(5) { --bank-x: var(--vertical-x4); --bank-y: var(--vertical-y4); }
-.river .mj-tile { height: var(--mj-height); }
+.river .mj-tile { --mj-height: var(--discard-height, 24px); height: var(--mj-height); }
 .river .mj-tile--sideways { height: var(--mj-width); }
 .river .mj-tile__face { inset: 0; }
 .river .latest-tile { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
@@ -206,9 +205,11 @@
   background: #b82324;
 }
 
-/* The same hand markup serves the straight and angled table views. */
+/* Rasterization can round each edge to CSS pixels before projection, even
+   at 2x. Size the tiles once in the rack's plane. Leave the unused space
+   at the ends of the centered row and keep the anchor at its usual height. */
 .rack-anchor {
-  transform: scale(var(--rack-scale));
+  --rack-limit: calc(var(--tile-w) * var(--rack-scale));
   position: absolute;
   width: 0;
   height: 0;
@@ -224,10 +225,11 @@
 .rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -90deg; }
 .rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 90deg; }
 .opponent-hand {
+  --tile-w: round(down, var(--rack-limit), 1px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: calc(var(--tile-w) * .16);
+  gap: round(var(--tile-w) * .16, 1px);
   width: max-content;
   position: absolute;
   --pitch: 45deg;
@@ -237,10 +239,9 @@
 .concealed {
   display: flex;
   align-items: flex-end;
-  gap: calc(var(--tile-w) * .022);
+  gap: 1px;
 }
 .concealed:empty { display: none; }
-.opponent-hand .meld .mj-tile { --mj-width: calc(var(--tile-w) * .91); }
 .opponent-hand :is(.concealed, .meld, .stacked-kan) { isolation: isolate; }
 .opponent-hand .stacked-kan > .meld-piece:last-child { z-index: 1; }
 /* On the right the nearest tile comes first in call / draw order. Paint
@@ -374,13 +375,16 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(4px, 1.6cqw, 20px);
+  gap: round(clamp(4px, 1.6cqw, 20px), 1px);
 }
 .hand {
   display: flex;
   align-items: flex-end;
-  gap: clamp(.4px, .12cqw, 1.8px);
-  --tile-w: min(6.8cqw, 8.9svh, 91px);
+  --hand-gap: clamp(1px, round(.12cqw, 1px), 2px);
+  --draw-gap: round(down, clamp(3px, 1.15cqw, 17px), 1px);
+  --hand-limit: min(6.8cqw, 8.9svh, 91px);
+  --tile-w: round(down, min(var(--hand-limit), (100cqw - 13 * var(--hand-gap) - var(--draw-gap)) / 14), 1px);
+  gap: var(--hand-gap);
   --mj-depth-ratio: .19;
 }
 .hand-tile {
@@ -394,14 +398,14 @@
   cursor: pointer;
   transition: transform .13s ease-out;
 }
-.hand-tile.drawn { margin-left: clamp(3px, 1.15cqw, 17px); }
+.hand-tile.drawn { margin-left: var(--draw-gap); }
 .hand-tile:focus-visible, .hand-tile.selected { z-index: 1; transform: translateY(-7px); outline: 2px solid #f7cb77; outline-offset: 1px; }
 @media (hover: hover) {
   .hand-tile:not(:disabled):hover { z-index: 1; transform: translateY(-7px); filter: brightness(1.04); }
 }
 .hand:has(button:not(:disabled)) button:disabled { filter: brightness(.68); }
 .meld, .own-melds { display: inline-flex; align-items: flex-end; gap: 1px; }
-.own-melds { --tile-w: min(4.5cqw, 6.5svh, 62px); gap: max(3px, .4cqw); }
+.own-melds { --tile-w: round(down, min(4.5cqw, 6.5svh, 62px), 1px); gap: round(max(3px, .4cqw), 1px); }
 .own-melds:empty { display: none; }
 .stacked-kan { position: relative; display: inline-flex; }
 .stacked-kan > span:last-child { position: absolute; bottom: 100%; left: 0; }
@@ -480,9 +484,9 @@
 @media (max-width: 500px) and (orientation: portrait) {
   .rack { --hand-row: max(44px, 10.4vw); }
   .rack-pieces { flex-wrap: nowrap; gap: 3px; }
-  .hand { --tile-w: 6.8cqw; gap: .35px; }
+  .hand { --hand-limit: 6.8cqw; }
   .hand-tile { min-height: 44px; align-items: flex-end; }
-  .own-melds { --tile-w: 4.7cqw; }
+  .own-melds { --tile-w: round(down, 4.7cqw, 1px); }
 }
 @container (min-width: 621px) and (max-width: 960px) and (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .dora-line { --tile-w: min(1.95cqw, 3.2cqh); }
@@ -500,8 +504,8 @@
 }
 .dora-slot {
   flex: none;
-  width: var(--tile-w);
-  height: calc(var(--tile-w) * 1.34);
+  width: var(--mj-width);
+  height: var(--mj-height);
   border: 1px solid #b29c6542;
   border-radius: 2px;
   background: linear-gradient(150deg, #514939, #393c32);
@@ -589,14 +593,14 @@
    the actual felt height, which changes as the mobile browser bars appear. */
 @container ((max-width: 760px) or (max-height: 620px)) and (max-aspect-ratio: 17/10) {
   .ground, .rack-anchor {
-    --far-tile: min(5.3cqw, 6.8cqh, 34px);
-    --side-tile: min(6.5cqw, calc((100cqh - 60px) / 13.5), 34px);
+    --far-tile: round(down, min(5.3cqw, 6.8cqh, 34px), 1px);
+    --side-tile: round(down, min(5.8cqw, (100cqh - 60px) / 13.5, 34px), 1px);
   }
   .ground {
     --hub-width: clamp(130px, 23cqw, 174px);
     --hub-height: clamp(51px, 12cqh, 68px);
     --far-room: calc(34px + 2.1 * var(--far-tile));
-    --near-room: 21px;
+    --near-room: 20px;
     /* A stacked fourth tile on a side meld projects furthest inwards. */
     --side-room: calc(var(--side-tile) * 1.94 + 1px);
     --edge-gap: 3px;
@@ -706,11 +710,11 @@
       transform: scaleX(var(--direction));
       background: url('./art/side-tiles.png?inline') var(--pose) / 200% 200% no-repeat;
     }
-    & .meld + .meld { margin-inline-start: calc(var(--tile-w) * .31); }
+    & .meld + .meld { margin-inline-start: round(var(--tile-w) * .31, 1px); }
   }
   /* The right player's standing tiles project towards their first meld. */
-  .opponent-hand.seat-1 .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .82); }
-  .opponent-hand.seat-3 .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .40); }
+  .opponent-hand.seat-1 .concealed:not(:empty) + .meld { margin-inline-start: round(var(--tile-w) * .82, 1px); }
+  .opponent-hand.seat-3 .concealed:not(:empty) + .meld { margin-inline-start: round(var(--tile-w) * .40, 1px); }
   .center-seat .wind { font-size: clamp(9px, min(1.42cqw, 2.8cqh), 16px); }
   .center-seat .table-score { font-size: clamp(11px, min(1.55cqw, 3.35cqh), 19px); }
   .round-display b { font-size: clamp(9px, min(1.35cqw, 2.7cqh), 16px); }
@@ -797,7 +801,7 @@
   .ground, .rack-anchor { --side-tile: min(5cqw, 30px); }
   .ground { --hub-width: clamp(88px, 22cqw, 130px); --hub-height: 84px; --edge-gap: 2px; }
   /* Even a four-kan hand fits along this longer axis at full scale. */
-  .rack-anchor:is(.seat-1,.seat-3) { transform: none; }
+  .rack-anchor:is(.seat-1,.seat-3) { --rack-limit: var(--tile-w); }
   .compass-ring { grid-template: 1fr 1fr 1.35fr 1fr / 1fr 1fr; }
   .center-seat.seat-2 { grid-area: 1 / 1 / 2 / 3; }
   .round-display {

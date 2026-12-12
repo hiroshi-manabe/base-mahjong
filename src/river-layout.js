@@ -2,7 +2,7 @@
 // A slot holds a whole row of six, including room for a sideways riichi.
 const ROWS = 5;
 const MAIN_ROWS = 3;
-const GAP = 0.65;
+const GAP = 1;
 const BANK_GAP = 3 * GAP;
 const EPS = 0.0001;
 
@@ -58,7 +58,8 @@ function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edge
 }
 
 function overlap(a, b) {
-  return a.x1 < b.x2 + GAP && a.x2 + GAP > b.x1 && a.y1 < b.y2 + GAP && a.y2 + GAP > b.y1;
+  return a.x1 < b.x2 + GAP - EPS && a.x2 + GAP - EPS > b.x1 &&
+    a.y1 < b.y2 + GAP - EPS && a.y2 + GAP - EPS > b.y1;
 }
 
 function opposite(r) {
@@ -97,15 +98,14 @@ function firstFive(slots, allowed) {
 // On nearly square tables the corners can hold the two overflow rows.
 // Keep all four main rectangles intact and stagger only the overflow.
 function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, height) {
-  const gap = GAP + .01; // leave room for fractional CSS coordinates
-  const pitch = height + gap;
+  const pitch = height + GAP;
   const near = hubY + edge;
   const side = hubX + edge;
-  const outer = Math.max(near + MAIN_ROWS * pitch, 2 * (bank + gap) - y);
-  const start = Math.min(0, bank + gap - y);
+  const outer = Math.max(near + MAIN_ROWS * pitch, 2 * (bank + GAP) - y);
+  const start = Math.min(0, bank + GAP - y);
   const row = (x1, y1) => ({ x1, y1, x2: x1 + bank, y2: y1 + height });
   const main = (along, depth) => Array.from({ length: MAIN_ROWS }, (_, i) => row(along, depth + i * pitch));
-  const horizontal = [...main(-bank / 2, near), row(-x, outer), row(-x + bank + gap, outer)];
+  const horizontal = [...main(-bank / 2, near), row(-x, outer), row(-x + bank + GAP, outer)];
   const vertical = [...main(start, side), row(-y, x - height - pitch), row(-y, x - height)];
 
   const occupied = [{ x1: -hubX, x2: hubX, y1: -hubY, y2: hubY }, ...corners];
@@ -116,13 +116,14 @@ function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, heig
       occupied.push(r);
     }
   }
-  return { width, horizontal, vertical };
+  return { width, height, horizontal, vertical };
 }
 
 function pack(bounds, width) {
   const { x, y, hubX, hubY, edge, corners = [] } = bounds;
-  const bank = 6.34 * width + 5 * GAP;
-  const height = 1.34 * width;
+  // A sideways riichi takes exactly one tile length in the row.
+  const height = Math.round(1.34 * width);
+  const bank = 5 * (width + GAP) + height;
   const horizontal = configurations(x, y, hubX, hubY, bank, height, edge, corners);
   const vertical = configurations(y, x, hubY, hubX, bank, height, edge, corners.map(rotate));
   if (!horizontal.length || !vertical.length) return cornerBanks(bounds, width, bank, height);
@@ -141,7 +142,7 @@ function pack(bounds, width) {
         if (best && penalty >= best.penalty) break;
         const bRows = firstFive(b.slots, bSlot =>
           aRows.every(aSlot => !(swap ? intersectsVertical(bSlot, aSlot) : intersectsVertical(aSlot, bSlot))));
-        if (bRows) best = { width, horizontal: swap ? bRows : aRows, vertical: swap ? aRows : bRows, penalty };
+        if (bRows) best = { width, height, horizontal: swap ? bRows : aRows, vertical: swap ? aRows : bRows, penalty };
       }
     }
   }
@@ -198,19 +199,23 @@ function updateLayout(felt) {
   });
   badgeProbe.remove();
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners };
-  // Neither pair of seats can fit three rows above this common width.
+  // Pack whole CSS pixels, including both lengths of a turned tile. Rounding
+  // after packing would change which rows fit and where the gaps fall.
   const depth = Math.min(bounds.x - bounds.hubX, bounds.y - bounds.hubY) - edge;
-  let low = 0, high = (depth - (MAIN_ROWS - 1) * GAP) / (MAIN_ROWS * 1.34), best;
-  while (high - low > .02) {
-    const mid = (high + low) / 2;
+  const maxHeight = (depth - (MAIN_ROWS - 1) * GAP) / MAIN_ROWS;
+  let low = 1, high = Math.floor((maxHeight + .5) / 1.34), best;
+  while (low <= high) {
+    const mid = Math.floor((high + low) / 2);
     const candidate = pack(bounds, mid);
-    if (candidate) { low = mid; best = candidate; }
-    else high = mid;
+    if (candidate) { low = mid + 1; best = candidate; }
+    else high = mid - 1;
   }
   if (!best) return;
   alignInnerBank(best.horizontal, best.vertical, corners, bounds.hubY + edge);
   alignInnerBank(best.vertical, best.horizontal, corners.map(rotate), bounds.hubX + edge);
   felt.style.setProperty('--discard-width', best.width + 'px');
+  felt.style.setProperty('--discard-height', best.height + 'px');
+  felt.style.setProperty('--river-gap', GAP + 'px');
   for (const axis of ['horizontal', 'vertical']) {
     best[axis].forEach((p, i) => {
       felt.style.setProperty(`--${axis}-x${i}`, p.x1 + 'px');

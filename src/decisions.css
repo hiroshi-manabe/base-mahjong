@@ -91,7 +91,7 @@
     max-width: 60cqw;
   }
   #rack .hand-state .waits { max-width: 100%; overflow-x: auto; white-space: nowrap; }
-  #rack .waits:has(> :nth-child(10)) { --tile-w: clamp(11px, 3.4cqw, 14px); gap: .5px; }
+  #rack .waits:has(> :nth-child(10)) { --tile-w: clamp(11px, 3.4cqw, 14px); gap: 1px; }
   #rack .rack-pieces { grid-row: 2; position: static; }
   #rack:has(.call-btn) { grid-template-columns: minmax(0, 1fr) fit-content(76%); }
   #rack:has(.call-btn:not([data-cmd="result"])) .nameplate { display: none; }
