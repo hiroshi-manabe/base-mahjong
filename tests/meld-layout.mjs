@@ -6,6 +6,7 @@ import { createServer } from 'vite';
 const cases = [
   ['m40-6', ['m0*', 'm4', 'm6']],
   ['z777-', ['z7*', 'z7', 'z7']],
+  ['z555=', ['z5', 'z5*', 'z5']],
   ['p550=', ['p5', 'p0*', 'p5']],
   ['z111+', ['z1', 'z1', 'z1*']],
   ['s0555', ['_', 's0', 's5', '_']],
@@ -83,6 +84,15 @@ async function inspectSideRacks(png) {
     const [r, g, b] = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
     if (!matches(r, g, b)) throw Error(label + ' missing at ' + [x, y] + ', RGB ' + [r, g, b]);
   }
+  // Walk across the bend, including the pixels where separate planes used
+  // to leave a dark line. Blank white dragons keep ink out of the sample.
+  function checkBend(from, to, label, matches) {
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const steps = Math.ceil(2 * Math.hypot(dx, dy));
+    for (let i = 0; i <= steps; i++) {
+      checkPaint({ x: from.x + dx * i / steps, y: from.y + dy * i / steps }, label, matches);
+    }
+  }
   for (const seat of [1, 3]) {
     const rack = document.querySelector('.opponent-hand.seat-' + seat);
     const inward = seat === 3 ? 1 : -1;
@@ -91,25 +101,31 @@ async function inspectSideRacks(png) {
     if (backs.length !== 10) throw Error(label + ' incomplete standing row');
     const crowns = backs.map((tile, i) => {
       const crown = center(tile.querySelector('.tile-crown'));
-      const bamboo = center(tile.querySelector('.tile-bamboo'));
+      const base = center(tile);
+      // The back is on the inboard edge, halfway up the standing tile.
+      const bamboo = {
+        x: (crown.x + base.x) / 2 + inward * base.width * .45,
+        y: (crown.y + base.y) / 2,
+      };
       if ((bamboo.x - crown.x) * inward < .35 * crown.height || bamboo.y <= crown.y)
         throw Error(label + ' back should face the table center');
       checkPaint(crown, label + ' crown ' + i, (r, g, b) => r > 185 && g > 156 && b > 118);
-      // The brown base (#83612e) can show through a missing amber face.
       checkPaint(bamboo, label + ' back ' + i, (r, g, b) => r > 155 && r - g > 30 && g - b > 27);
+      checkBend(crown, bamboo, label + ' shoulder ' + i, (r, g) => r > 155 && g > 93);
       return crown;
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
     const slope = inward * (far.x - near.x) / (near.y - far.y);
     if (!(slope > .05 && slope < .15)) throw Error(label + ' unexpected convergence ' + slope);
 
-    const piece = rack.querySelector('.meld-piece:not(.sideways)');
+    const piece = rack.querySelector(seat === 3 ? '.meld-piece:last-child' : '.meld-piece:first-child');
+    const foot = center(piece);
     const face = center(piece.querySelector('.mj-tile'));
-    const lift = (center(piece).y - face.y) / (center(backs[0]).y - crowns[0].y);
+    const lift = (foot.y - face.y) / (center(backs[0]).y - crowns[0].y);
     if (face.width / face.height > 1.68 || !(lift > .4 && lift < .6))
       throw Error(label + ' distorted meld or incorrect tile thickness');
-    const end = seat === 3 ? '.meld-piece:last-child .meld-end.right' : '.meld-piece:first-child .meld-end.left';
-    checkPaint(center(rack.querySelector(end)), label + ' meld end', (r, g, b) => r > 140 && g > 105 && b > 60);
+    const end = { x: (face.x + foot.x) / 2, y: (face.y + foot.y + foot.height) / 2 };
+    checkBend(face, end, label + ' meld end', (r, g, b) => r > 165 && g > 145 && b > 110);
   }
 }
 
@@ -189,7 +205,7 @@ try {
             assert.deepEqual(result, { codes, raised: true, visible: true, calledArtwork: true, kanDirection: true },
               [name, width, height, code, seat].join(' / '));
           }
-          if (angledSizes.includes(size) && code === 'p550=') {
+          if (angledSizes.includes(size) && code === 'z555=') {
             // WebKit may still have the previous viewport's frame after a resize.
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             const capture = await page.screenshot({ scale: 'css' });
