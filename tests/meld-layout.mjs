@@ -95,7 +95,8 @@ async function inspectSideRacks(png) {
       if ((bamboo.x - crown.x) * inward < .35 * crown.height || bamboo.y <= crown.y)
         throw Error(label + ' back should face the table center');
       checkPaint(crown, label + ' crown ' + i, (r, g, b) => r > 185 && g > 156 && b > 118);
-      checkPaint(bamboo, label + ' back ' + i, (r, g, b) => r > 118 && r - g > 30 && g - b > 27);
+      // The brown base (#83612e) can show through a missing amber face.
+      checkPaint(bamboo, label + ' back ' + i, (r, g, b) => r > 155 && r - g > 30 && g - b > 27);
       return crown;
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
@@ -177,7 +178,10 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
-      for (const [width, height] of [[1440, 900], [1231, 715], [390, 844], [844, 390]]) {
+      const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522]];
+      const straightSizes = [[390, 844], [844, 390]];
+      for (const size of [...angledSizes, ...straightSizes]) {
+        const [width, height] = size;
         await page.setViewportSize({ width, height });
         for (const [code, codes] of cases) {
           await page.evaluate(value => window.renderMelds(value), code);
@@ -185,7 +189,9 @@ try {
             assert.deepEqual(result, { codes, raised: true, visible: true, calledArtwork: true, kanDirection: true },
               [name, width, height, code, seat].join(' / '));
           }
-          if (width >= 1200 && code === 'p550=') {
+          if (angledSizes.includes(size) && code === 'p550=') {
+            // WebKit may still have the previous viewport's frame after a resize.
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             const capture = await page.screenshot({ scale: 'css' });
             await page.evaluate(inspectSideRacks, capture.toString('base64'));
           }
