@@ -1,6 +1,6 @@
 # 月影麻雀 · Tsukikage Mahjong
 
-[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md)
+[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md)
 
 席主の紅狐が迎える、月明かりの麻雀卓。三人のCPUを相手に、日本語の四人打ちリーチ麻雀を遊べます。アカウント登録は不要です。
 
@@ -68,6 +68,8 @@
 赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。飛び終了とオーラスの和了止め・聴牌止めも卓ごとに設定できます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
 
 ## 参考にした麻雀ゲーム
+
+[比較調査の一覧](docs/research/README.md)から、各作品で確認した動作、参照した資料、月影麻雀での採用理由を項目別に確認できます。[鳴かれた捨て牌の扱い](docs/research/called-discards.md)では、対局中の河、打牌履歴、解説用の牌図を区別しています。
 
 鳴き設定について、セガNET麻雀 MJ、雀魂、電脳麻将の操作を比較しました。鳴無と役鳴で見送る牌の範囲、ロンが重なったときの扱いをまとめています。[鳴き設定の比較と操作](docs/call-controls.md)
 
