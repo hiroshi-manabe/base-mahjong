@@ -1,0 +1,107 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月影麻雀　開発者と Codex の対話</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf5;color:#202d2c;font:16px/1.86 system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow-wrap:anywhere;line-break:strict}
+:root{--ink:#0b322f;--red:#983622;--rule:#d8d1bd;--serif:"Hiragino Mincho ProN","Yu Mincho",serif;scroll-padding-top:100px}
+a{color:#006662;text-decoration-color:#90b8b4;text-underline-offset:.22em}a:hover{color:var(--red)}button,input,select{font:inherit;cursor:pointer}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:293px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100dvh;overflow:auto;padding:34px 26px;background:linear-gradient(167deg,#153e39,#081e22);color:#f8f1da}
+aside>a{font:600 26px var(--serif);color:#ebcf90;text-decoration:none;letter-spacing:.13em}aside>a:before{content:'◒';display:inline-block;transform:rotate(35deg);padding-right:3px}
+nav{margin-top:27px;border-top:1px solid #fbedd534}nav a{display:flex;gap:14px;align-items:baseline;color:#f8f1da;padding:13px 0;border-bottom:1px solid #fbedd526;font-size:13px;line-height:1.6;text-decoration:none}aside a:hover,nav a.active{color:#fcce72}nav span{color:#d4b578;font:12px Georgia,serif}
+main{padding:0 7% 140px;min-width:0}
+.bar{display:flex;gap:13px;align-items:center;position:sticky;top:0;padding:16px 0;z-index:2;background:#fbfaf5f7;border-bottom:1px solid var(--rule);font-size:14px}
+input[type=search],select{width:50%;min-width:0;cursor:text;background:#fff;border:1px solid #c6ccbe;color:#122b2b;padding:6px 11px;border-radius:5px;outline-color:#33807b}
+select{width:100%;display:none}label{margin-left:auto;white-space:nowrap;cursor:pointer}input{accent-color:#1c6057}
+#count{font-size:12px;color:#526764;white-space:nowrap}h1,h2,h3{font-family:var(--serif);line-height:1.5;color:var(--ink);text-wrap:pretty}
+h1{font-size:clamp(28px,3.2vw,46px);letter-spacing:.025em;margin:6px 0 12px}h2{font-size:clamp(25px,2.6vw,34px);margin:6px 0 18px}
+h3{font-size:clamp(19px,1.9vw,24px);margin:8px 0 16px;padding-left:48px;position:relative}
+h3 a{position:absolute;left:0;top:5px;color:var(--red);text-decoration:none;font:17px/1.45 Georgia,serif;font-variant-numeric:tabular-nums}
+small,.speaker{font:600 13px/1.8 system-ui;color:var(--red);letter-spacing:.07em}
+header,#index{padding-top:44px}header{border-bottom:2px solid #235951;padding-bottom:8px;margin-top:20px}
+#index ul{font-size:14px;padding-left:1.3em}li+li{margin-top:8px}article{padding:22px 0;border-bottom:1px solid var(--rule)}
+.note,article>p:has(>em:only-child){color:#625d53;font-size:13px}em{font-style:normal}
+.speaker{margin:14px 0 5px}blockquote{font:500 17px/1.94 var(--serif);margin:0;padding:6px 0 6px 20px;border-left:3px solid #bf9460}
+blockquote p{margin:0}p.reply{font-size:15px}p.reply strong{color:#11615c}
+details{padding:9px 16px;background:#edf2ec;border-radius:5px;font-size:15px;line-height:1.75}
+details[open]{background:#fff;box-shadow:inset 0 0 0 1px #d0dcd4}summary{cursor:pointer;color:#175c55;font-size:14px;font-weight:600}
+img{display:block;max-width:100%;max-height:490px;object-fit:contain;cursor:zoom-in;margin:0 auto}pre,.scroll{overflow:auto;max-width:100%}
+table{font-size:14px;border-collapse:collapse;width:100%;line-height:1.7}th,td{text-align:left;min-width:65px;border:1px solid #d1d7cc;padding:8px}th{background:#f0ece1}
+dialog{background:#0c1b1a;max-height:96dvh;max-width:97vw;border:none;border-radius:7px;padding:6px}dialog::backdrop{background:#061619cf}
+dialog img{max-height:90dvh;cursor:zoom-out}dialog button{position:fixed;right:2%;top:2%;border:1px solid #e7debd;border-radius:4px;background:var(--ink);color:white;padding:6px 14px}
+:target h3 a{font-weight:bold}article:target{border-top:2px solid #c67843}
+[hidden]{display:none!important}#empty{margin:64px 0;color:var(--red)}
+@media(max-width:880px){.layout{display:block}main{padding:0 5% 80px}aside{display:none}.bar{flex-wrap:wrap;gap:8px;padding:10px 0}select{display:block;width:100%}input[type=search]{flex:1;font-size:16px}label{font-size:12px}#index,header{padding-top:24px}:root{scroll-padding-top:122px}blockquote{font-size:16px;padding-left:14px}details{padding:9px 11px}}
+nav a{gap:10px;padding:10px 0;text-wrap:pretty}
+nav span{flex:0 0 17px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.bar{background:#fbfaf5}
+.links{display:flex;flex-wrap:wrap;gap:6px 1.3em;font-size:15px}
+.links a{white-space:nowrap}
+</style>
+<div class="layout">
+<aside><a href="#index">月影麻雀</a><nav>%%toc%%</nav></aside>
+<main>
+<div class="bar">
+<select aria-label="章へ移動" id="go"><option value="index">月影麻雀　開発記録</option>%%opts%%</select>
+<input type="search" placeholder="発言・要旨・原文を検索" id="q" aria-label="会話を検索">
+<span id="count" aria-live="polite">%%count%%件</span><label><input type="checkbox" id="expand"> 原文をすべて開く</label>
+</div>
+<div id="index">
+<small>月影麻雀　開発記録　·　全%%chapters%%章</small>
+<h1>開発者と Codex の対話</h1>
+%%lead%%
+<p class="links"><a href="#turn-001">最初の依頼から読む →</a><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong/tree/main/docs/conversations">GitHub で読む</a><a href="../">対局する</a></p>
+<details><summary>話題を追って読む・収録と編集の方針</summary>%%intro%%%%edit%%</details>
+</div>
+<p id="empty" hidden>一致する記録がありません。</p>
+%%blocks%%
+</main></div>
+<dialog id="viewer"><button>閉じる</button><img alt="拡大表示"></dialog>
+<script>
+const $=sel=>document.querySelector(sel), list=sel=>Array.from(document.querySelectorAll(sel))
+const q=$('#q'), go=$('#go'), expand=$('#expand'), cards=list('article'), chs=list('section'), viewer=$('#viewer')
+const norm=s=>s.normalize('NFKC').toLowerCase()
+const corpus=cards.map(c=>norm(c.textContent))
+const replies=cards.map(c=>norm(c.querySelector('details')?.textContent||''))
+function filter(){
+ const s=norm(q.value.trim());let n=0
+ cards.forEach((c,i)=>{
+  c.hidden=!corpus[i].includes(s)
+  if(c.hidden)return
+  n++
+  const d=c.querySelector('details')
+  if(d)d.open=expand.checked||Boolean(s&&replies[i].includes(s))
+ })
+ for(const ch of chs)ch.hidden=!ch.querySelector('article:not([hidden])')
+ $('#index').hidden=!!s
+ $('#count').textContent=n+'件'
+ $('#empty').hidden=n>0
+}
+q.oninput=()=>{filter();scrollTo(0,0)}
+expand.onchange=()=>{const keep=cards.find(c=>!c.hidden&&c.getBoundingClientRect().bottom>135);const before=keep?.getBoundingClientRect().top;filter();if(keep)scrollBy(0,keep.getBoundingClientRect().top-before)}
+function jump(dest){
+ if(q.value){q.value='';filter()}
+ const node=document.getElementById(dest)
+ if(node){if(location.hash!=='#'+dest)history.pushState(null,'','#'+dest);node.scrollIntoView()}
+}
+go.onchange=()=>jump(go.value)
+for(const a of list('a[href^="#"]:not([data-photo])'))a.onclick=e=>{e.preventDefault();jump(a.hash.slice(1))}
+for(const el of list('[data-photo]')){
+ if(el.tagName==='IMG')el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}}
+ el.onclick=e=>{
+  e.preventDefault()
+  const img=viewer.querySelector('img')
+  img.src=el.src||el.href
+  img.alt=el.alt||el.textContent
+  viewer.showModal()
+ }
+}
+viewer.onclick=()=>viewer.close()
+function track(){
+ const pos=chs.filter(ch=>!ch.hidden&&ch.getBoundingClientRect().top<155).at(-1)?.id||'index'
+ go.value=pos
+ for(const a of list('nav a'))a.classList.toggle('active',a.hash==='#'+pos)
+}
+addEventListener('scroll',track,{passive:true})
+addEventListener('popstate',()=>jump(location.hash.slice(1)||'index'))
+if(location.hash)jump(location.hash.slice(1))
+</script></html>
