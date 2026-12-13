@@ -31,6 +31,23 @@
   color: #fff4d2;
   background: linear-gradient(#03172150, #06111590), url('/art/moon-lake.webp') center / cover, #102730;
 }
+.opening-skip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  padding: .55em 1em;
+  border: 1px solid #f3cc88a3;
+  border-radius: 4px;
+  color: #ffebbd;
+  background: #07191de8;
+  font: 600 clamp(12px, 1.5cqw, 16px)/1.35 var(--serif);
+  right: 1.8%;
+  bottom: 2.5%;
+}
+@container (max-aspect-ratio: 1/1) {
+  .opening-skip { bottom: auto; top: 1%; }
+}
 .opening-lineup {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

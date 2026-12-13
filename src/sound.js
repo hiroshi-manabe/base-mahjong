@@ -87,7 +87,7 @@ function makeRiichiAccent() {
   return buffer;
 }
 
-const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, musicTrack: 'japanese', musicVolume: 0.36 };
+const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, sceneMusic: true, musicTrack: 'japanese', musicVolume: 0.36 };
 const recordings = new Map();
 const scoreDownloads = new WeakMap();
 const impactBuffers = new Map();
@@ -101,7 +101,8 @@ let context;
 let master;
 let music;
 let atTable = false;
-let inPlay = false;
+let scene = 'title';
+let paused = false;
 let resuming;
 let menuRequest = 0;
 let lastSelect = -Infinity;
@@ -122,20 +123,25 @@ function loadTableTiles() {
 
 function updateMusic() {
   if (!music) return;
-  const active = atTable && inPlay && !document.hidden && context.state === 'running' && options.music &&
+  const active = !paused && scene !== 'silent' && !document.hidden && context.state === 'running' && options.music &&
     !options.muted && options.volume > 0 && options.musicVolume > 0;
-  music.update(active, options.musicVolume, atTable, options.musicTrack);
+  music.update(active, options.musicVolume, atTable, options.musicTrack, scene, options.sceneMusic);
 }
 
-function setTableActive(active, playing = false) {
-  atTable = active;
-  inPlay = playing;
+function setScene(name, onTable, suspended) {
+  scene = name;
+  atTable = onTable;
+  paused = suspended;
   updateMusic();
+}
+
+function cue(name) {
+  if (!paused && !document.hidden) music?.cue(name);
 }
 
 function configure(next = {}) {
   if (next.musicTrack === 'japanese' || next.musicTrack === 'lounge') options.musicTrack = next.musicTrack;
-  for (const key of ['muted', 'voice', 'effects', 'music']) {
+  for (const key of ['muted', 'voice', 'effects', 'music', 'sceneMusic']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }
   for (const key of ['volume', 'musicVolume']) {
@@ -275,6 +281,7 @@ function stopSources(group) {
 
 function clear() {
   generation++;
+  music?.stopCue();
   menuRequest++;
   lastSelect = -Infinity;
   lastDeclaration = -1;
@@ -341,12 +348,15 @@ async function scheduleDeclaration(call, seat) {
   const speaker = seatPans[seat] !== undefined ? seat : 0;
   const request = generation;
   const currentVoices = voiceGeneration;
-  const buffer = await readyForCue(loadRecording(`seat-${speaker}`, 'high'), declarationWaitMs);
+  // A late meld voice must never play over the next decision. The win
+  // sequence can explicitly wait for a cold recording before reading yaku.
+  const winning = call === 'ron' || call === 'tsumo';
+  const buffer = await readyForCue(loadRecording(`seat-${speaker}`, 'high'), winning ? declarationWaitMs : 120);
   if (!buffer || context.state !== 'running' || request !== generation ||
       currentVoices !== voiceGeneration || document.hidden) return;
   // Two players can win on the same discard. Leave room to hear both announcements.
-  lastDeclaration = Math.max(context.currentTime, lastDeclaration + 0.4);
-  play(buffer, { group: 'voice', seat: speaker, gain: 0.94, time: lastDeclaration, offset: slot, duration: 1 });
+  lastDeclaration = Math.max(context.currentTime, lastDeclaration + 0.52);
+  play(buffer, { group: 'voice', seat: speaker, gain: 0.94, time: lastDeclaration, offset: slot, duration: 0.52 });
 }
 
 function declare(call, seat = 0) {
@@ -405,7 +415,7 @@ function narrateYaku(yaku, options = {}) {
 function drawDeclaration(seat, tenpai, signal) {
   return speakCue(async () => {
     const buffer = await scoreRecording('draw-calls', signal, 'high');
-    return buffer && { buffer, offset: seat * 2 + (tenpai ? 0 : 1), duration: 1 };
+    return buffer && { buffer, offset: seat * 2 + (tenpai ? 0 : 1), duration: 1, after: lastDeclaration + 0.52 };
   }, { signal, seat, wait: declarationWaitMs });
 }
 
@@ -445,16 +455,20 @@ function effect(kind, seat = 0) {
   if (kind === 'deal') {
     [0, 0.046, 0.095, 0.18, 0.222, 0.27].forEach((t, i) => tap('draw', i % 4, t, 0.9));
   } else if (kind === 'riichi') {
-    tap('discard', seat, 0);
-    tap('stick', seat, 0.10);
+    // The discard lands separately. Only an accepted riichi pays a stick.
     riichiAccent ??= makeRiichiAccent();
     play(riichiAccent, { group: 'effect', seat, gain: 0.21, time: context.currentTime });
-  } else if (kind === 'result') {
-    [0, 0.056, 0.083, 0.118].forEach((t, i) => tap('meld', seat, t, 1 - i * 0.12));
+  } else if (kind === 'ron' || kind === 'tsumo') {
+    const ron = kind === 'ron';
+    [0, 0.052, 0.09, 0.128].forEach((t, i) =>
+      tap('meld', ron ? seat : (seat + i) % 4, t, ron ? 1 - i * .13 : .48 + i * .14));
+  } else if (kind === 'offer' || kind === 'transfer' || kind === 'even') {
+    tap('stick', seat, 0, kind === 'even' ? .26 : .62);
+    if (kind === 'offer') tap('meld', seat, .075, .4);
   } else if (Object.hasOwn(impacts, kind)) {
     tap(kind, seat, 0);
     if (kind === 'meld') tap('meld', seat, 0.055, 0.70);
   }
 }
 
-export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setTableActive };
+export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setScene, cue };

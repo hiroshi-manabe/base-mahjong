@@ -50,6 +50,8 @@ export async function fourKans(page, url) {
     }
     await page.locator('dialog [data-cmd="close"]').click();
     if (count === 4) break;
+    // The indicator can now be inspected before the replacement draw arrives.
+    await page.locator('#rack .hand-tile[data-action]').first().waitFor();
     const picker = page.locator('[data-call-picker="kan"]');
     if (await picker.count()) {
       const hand = page.locator('#rack .hand');

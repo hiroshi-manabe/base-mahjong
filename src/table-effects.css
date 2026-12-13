@@ -4,11 +4,14 @@
 .call-scene {
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 15%, #0215188a 38%, #0005 65%, transparent);
+  overflow: hidden;
 }
-.riichi-sweep {
-  background: linear-gradient(#021c2388, #04101699 68%, #0410164a 82%, transparent);
+.riichi-sweep:not(.compact) {
+  /* Clip the whole sweep to the half opposite the sideways discard. */
+  height: 46%;
+  bottom: auto;
 }
+.riichi-sweep.below:not(.compact) { top: auto; bottom: 0; }
 
 /* The strip sits on the felt. Scale the lettering with its height so the rack
    stays clear even on a landscape phone with very little vertical space. */
@@ -25,8 +28,8 @@
   box-shadow: 0 1.5cqw 4cqw #0009;
 }
 .riichi-sweep .call-band {
-  --band-height: min(71cqh, max(33.2cqw, 55cqh));
-  transform: translateY(-50%) rotate(-3.8deg) scale(1.045);
+  --band-height: min(38cqh, 34cqw);
+  transform: translateY(-50%) rotate(-1.8deg) scale(1.045);
 }
 .call-band .duel-art {
   --duel-focus: 50% 32%;
@@ -38,7 +41,7 @@
 .call-band [data-portrait="0"] { --duel-focus: 50% 20%; }
 .call-band [data-portrait="2"] { --duel-focus: 50% 11%; }
 .call-band [data-portrait="3"] { --duel-focus: 50% 17%; }
-.riichi-art[data-portrait="1"] { --duel-focus: 50% 53%; }
+.riichi-art[data-portrait="1"] { --duel-focus: 50% 38%; }
 .call-band .duel-art::after {
   content: '';
   position: absolute;
@@ -62,7 +65,7 @@
 }
 .riichi-sweep .call-stroke {
   top: 13%;
-  font: 400 min(17cqw, var(--band-height) * .43)/1.18 var(--score-ink);
+  font: 400 min(17cqw, var(--band-height) * .44)/1.14 var(--score-ink);
   text-shadow: .11cqw .34cqw #841905, 0 .6cqw 1cqw #3b0700;
 }
 .call-stroke::before {
@@ -100,26 +103,76 @@
   padding: .21em .73em .21em .54em;
   font-size: max(12px, var(--band-height) * .076);
 }
-.call-label b {
-  font: 700 .925em system-ui;
-  letter-spacing: .015em;
-  padding-left: .5em;
-  border-left: 1px solid #f7ce76aa;
-  color: #ffe390;
+/* A small seal leaves the rivers visible on routine calls. The reduced
+   motion and concise riichi variants use the same placement. */
+.compact.call-scene {
+  inset: 6% auto auto 50%;
+  translate: -50% 0;
+  width: min(56cqw, 33cqh, 242px);
+  height: min(21cqw, 15cqh, 110px);
+  min-height: 40px;
+  min-width: 113px;
+  overflow: visible;
+}
+.compact.actor-0 { top: auto; bottom: 6%; }
+.compact.actor-1, .compact.actor-3 { top: 50%; translate: 0 -50%; }
+.compact.actor-1 { left: auto; right: 3%; }
+.compact.actor-3 { left: 3%; }
+.compact.riichi-sweep {
+  top: 12%;
+  bottom: auto;
+  translate: 0 0;
+}
+.compact.riichi-sweep.below { bottom: 12%; top: auto; }
+.compact.riichi-sweep:is(.actor-0,.actor-2) { translate: -50% 0; }
+.compact.call-scene .call-band {
+  --band-height: clamp(40px, min(21cqw, 15cqh), 110px);
+  inset-inline: 0;
+  transform: translateY(-50%) rotate(-3deg);
+  overflow: hidden;
+  box-shadow: 0 4px 16px #0008;
+}
+.compact.call-scene .call-band .duel-art { width: 100%; mask-image: none; }
+.compact.call-scene .call-stroke {
+  font: 800 calc(var(--band-height) * .40)/1 var(--score-ink);
+  top: 10%;
+  left: 8%;
+}
+.compact.call-scene .call-label {
+  font-size: max(10px, var(--band-height) * .18);
+  line-height: 1.1;
+  letter-spacing: 0;
+  padding: .1em .44em;
+  left: 5%;
+  bottom: 5%;
+}
+.winning-source {
+  outline: 2px solid #ffe7ae;
+  box-shadow: 0 0 5px 3px #ffb932, 0 0 30px 8px #e9771cba;
+  z-index: 8;
 }
 
-/* Limit the crop on wide, shallow tables so the riichi stick stays in view. */
-@container (aspect-ratio > 3) {
-  .call-band .duel-art {
+/* Preserve the face and stick on wide, shallow tables. */
+@container (aspect-ratio > 1.45) {
+  .riichi-sweep:not(.compact) .riichi-art[data-portrait="1"] { --duel-focus: 50% 48%; }
+  .riichi-sweep:not(.compact) .call-band .duel-art {
     left: auto;
-    width: 290cqh;
-    mask-image: linear-gradient(90deg, transparent, black 23%);
+    width: min(100%, max(68%, 151cqh));
+    mask-image: linear-gradient(90deg, transparent, black 20%);
   }
-  .call-stroke { left: 14%; }
-  .call-label { left: 15%; }
+  .call-stroke { left: 15%; }
+  .call-label { left: 16%; }
+  .riichi-sweep:not(.compact) .call-band {
+    background: linear-gradient(110deg,#041d20,#113537 74%,#03191c);
+  }
+}
+@container (aspect-ratio > 2.8) {
+  .call-stroke { left: 18%; }
+  .call-label { left: 18%; }
+  .riichi-sweep:not(.compact) .call-band .duel-art { width: max(60%, 170cqh); }
 }
 @container (aspect-ratio < 1) {
-  .call-scene .call-band { --band-height: min(60cqw, 46cqh); }
+  .call-scene .call-band { --band-height: min(62cqw, 40cqh); }
   .riichi-art[data-portrait="1"] { --duel-focus: 77% 50%; }
   .call-scene .call-stroke {
     left: 7%;
@@ -136,15 +189,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .call-scene { animation: call-passage var(--call-duration) linear both; }
-  .call-band { animation: call-slash .27s cubic-bezier(.17, .72, .29, 1); }
-  .call-stroke { animation: call-stamp .3s ease-out; }
+  .call-band { animation: call-slash .18s cubic-bezier(.17, .72, .29, 1); }
+  .call-stroke { animation: call-stamp .17s ease-out; }
   .call-band::after {
     content: '';
     position: absolute;
     inset: 0;
     background: linear-gradient(105deg, transparent 28%, #ffc95052, transparent 38%);
     mix-blend-mode: screen;
-    animation: call-glint .65s ease-out both;
+    animation: call-glint .44s ease-out both;
   }
   .riichi-art[data-portrait="1"]::before {
     content: '';
@@ -157,7 +210,7 @@
     box-shadow: 0 0 3cqw 1cqw #ffcd7566;
     background: radial-gradient(white, #ffd36d45 42%, transparent 64%);
     mix-blend-mode: screen;
-    animation: call-spark .55s .16s ease-out both;
+    animation: call-spark .4s .1s ease-out both;
   }
 }
 @keyframes call-passage {

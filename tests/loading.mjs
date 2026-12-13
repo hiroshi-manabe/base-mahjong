@@ -177,8 +177,18 @@ async function table(browser) {
     await panel.getByRole('button', { name: 'タイトルに戻る' }).click();
     assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);
 
-    gate = hold(asset.worker);
+    // A failed song can only be bypassed by an explicit choice. Keep
+    // the worker blocked below so this path also tests cancellation.
+    gate = hold(/audio\/music\/table\.mp3$/);
     await cmd('resume').click();
+    await gate.waitForRequest();
+    gate.release(503);
+    const silent = panel.getByRole('button', { name: 'BGMなしで始める' });
+    await silent.waitFor();
+    assert.equal(page.workers().length, 0);
+    gate = hold(asset.worker);
+    await silent.click();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('tsukikage.v1.prefs')).music), false);
     await panel.waitFor();
     assert.equal(await stage.innerText(), '対局を再開します');
     assert.equal(await page.locator('#felt').getAttribute('aria-busy'), 'true');
@@ -198,6 +208,7 @@ async function table(browser) {
     gate.release(503);
     const retry = panel.getByRole('button', { name: 'もう一度試す' });
     await retry.waitFor();
+    assert(!await silent.isVisible(), 'A worker failure cannot be bypassed by skipping music');
     assert(await retry.evaluate(el => el === document.activeElement));
     assert.equal(await page.locator('#felt').getAttribute('aria-busy'), null);
     assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);

@@ -6,7 +6,7 @@ import './match-shell.css';
 import './decisions.css';
 import './kogyoku.css';
 import { mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
-import { clearEffects, discardOrigin, playTableEvent, layDownHand, installInspection } from './table-effects.js';
+import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, showWinSource, layDownHand, installInspection } from './table-effects.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
@@ -18,7 +18,7 @@ import { bonusTile } from './dora.js';
 import { tileName } from './tiles.js';
 import { waitPreviewHTML } from './wait-preview.js';
 import { icon } from './icons.js';
-import { feltHTML, lengths, names, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
+import { feltHTML, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -56,16 +56,22 @@ const prefs = {
   muted: false,
   voice: true,
   effects: true,
+  concise: false,
   music: true,
+  sceneMusic: true,
   musicTrack: 'japanese',
   musicVolume: 0.36,
   volume: 0.74,
   ...store.read('prefs'),
 };
 if (prefs.musicTrack !== 'lounge') prefs.musicTrack = 'japanese';
-let musicLoad;
+let tableSession;
 function syncMusic() {
-  sound.setTableActive(document.body.dataset.screen === 'table', state?.phase === 'playing' && !$('#dialog').open && !leaving);
+  const table = document.body.dataset.screen === 'table';
+  const score = dialogName === 'result' || dialogName === 'final';
+  const scene = !table ? 'title' : !state ? 'silent' : state.phase !== 'playing' ? 'result'
+    : state.players.some(p => p.riichi) ? 'riichi' : 'table';
+  sound.setScene(scene, table, leaving || ($('#dialog').open && !(table && score)));
 }
 const speedMs = [380, 195, 55];
 const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
@@ -87,7 +93,6 @@ const intro = $('#round-intro');
 let autoTimer;
 let dialogName = '';
 let dialogOpener = null;
-let pendingSheet = false;
 let group;
 let restoring = false;
 let draftRules = { ...rules };
@@ -102,7 +107,7 @@ function completedMatch() {
 
 function setScreen(screen) {
   document.body.dataset.screen = screen;
-  sound.setTableActive(screen === 'table');
+  syncMusic();
   $('#foyer').hidden = screen === 'table';
   $('#match-screen').hidden = screen !== 'table';
   window.scrollTo(0, 0);
@@ -131,9 +136,8 @@ function chooseTable() {
 async function leaveTable(destination = 'title') {
   if (leaving) return;
   leaving = true;
-  musicLoad?.abort();
+  tableSession?.abort();
   syncMusic();
-  pendingSheet = false;
   closeDialog();
   clearTimeout(autoTimer);
   clearEffects();
@@ -217,7 +221,6 @@ function renderTable() {
 
 function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   if (!state && ['journal', 'rivers', 'dora'].includes(name)) return;
-  if (name === 'result' || name === 'final') pendingSheet = false;
   const dialogState = name === 'final' ? completedMatch() || state : state;
   if ((name === 'result' || name === 'final') && !dialogState) return;
   dialogName = name;
@@ -240,7 +243,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   syncMusic();
-  mountScoreShow(dialog, name, dialogState, { autoplay, onSeats: (count, settled = false) => {
+  mountScoreShow(dialog, name, dialogState, { autoplay, prefs, onCue: scoreCue, onSeats: (count, settled = false) => {
     const standing = !settled && $('#rack .hand:not(.laid-hand)');
     drawSettled = settled;
     announcedSeats = count;
@@ -272,7 +275,7 @@ function closeDialog() {
 function autoAction() {
   clearTimeout(autoTimer);
   if (
-    leaving ||
+    leaving || document.hidden ||
     document.body.dataset.screen !== 'table' ||
     !state ||
     state.phase !== 'playing' ||
@@ -282,11 +285,11 @@ function autoAction() {
   const { automatic: choice } = callChoices(state, prefs);
   if (choice)
     autoTimer = setTimeout(() => {
-      if (!$('#dialog').open) match.act(choice.id);
+      if (!document.hidden && !$('#dialog').open && !leaving) match?.act(choice.id);
     }, 70);
 }
 
-function reportEvent(s, resume) {
+function reportEvent(s, resume, note) {
   const e = s.event;
   const player = s.players[e.player]?.name;
   let text = '';
@@ -294,9 +297,9 @@ function reportEvent(s, resume) {
     text = s.honba + '本場　配牌';
     lastDiscard = null;
     if (!resume) {
-      intro.innerHTML = openingHTML(s);
+      intro.innerHTML = openingHTML(s, note);
       intro.hidden = false;
-      $('#announce').textContent = openingTitle(s);
+      $('#announce').textContent = [note, openingTitle(s)].filter(Boolean).join('　');
     }
   } else if (!intro.hidden) {
     intro.hidden = true;
@@ -322,69 +325,158 @@ function reportEvent(s, resume) {
     const effect = {
       deal: 'deal',
       draw: 'draw',
-      discard: 'discard',
       riichi: 'riichi',
       chi: 'meld',
       pon: 'meld',
       kan: 'meld',
-      drawGame: 'result',
-      tsumo: 'result',
-      ron: 'result',
+      dora: 'draw',
+      tsumo: 'tsumo',
+      ron: 'ron',
     }[e.type];
-    if (effect) sound.effect(effect, e.player);
+    if (effect) sound.effect(effect, s.result?.loser ?? e.player);
   }
 }
 
-function receive(next) {
-  if (!state) hideTableLoading();
-  const fresh = state?.event.seq !== next.event.seq;
-  const wasRestored = restoring;
-  state = next;
-  syncMusic();
-  rules = next.rules || rules;
-  if (fresh) {
-    // CPU events rebuild the rack. Keep an inspected wait visible until the
-    // hand changes or a decision arrives, even across forced riichi discards.
-    if (next.phase !== 'playing' || next.actions.length || (!next.waitPreview && !next.players[0].riichi)) inspectingWaits = false;
-    if (!wasRestored && !leaving && next.phase === 'result' && next.result?.yaku.length) {
-      sound.prepareYaku(yakuCues(next.result.yaku));
-    }
-    selected = null;
-    riichi = false;
-    callPicker = null;
-    announcedSeats = 0;
-    drawSettled = false;
-    reportEvent(next, restoring);
-    restoring = false;
-    const { manual } = callChoices(next, prefs);
-    if (manual.length)
-      $('#announce').textContent = manual.some((a) => a.type === 'discard')
-        ? 'あなたの手番です'
-        : manual
-            .map((a) => a.label)
-            .filter((v, i, a) => a.indexOf(v) === i)
-            .join('、');
-  }
-  const liveEvent = fresh && !wasRestored && !leaving;
-  const origin = liveEvent ? discardOrigin(next) : null;
-  // Accepting an action republishes the same event with an empty action list.
-  // Update its controls without interrupting a discard already in flight.
-  if (fresh) renderTable();
-  else renderRack();
-  if (liveEvent) playTableEvent(next, origin, speedMs[prefs.speed]);
-  if (fresh && next.phase !== 'playing') {
+// Keep dora notifications in the same order as callback-bearing events.
+// A new match gets its own queue and abort signal, even on a loading retry.
+function tableReceiver(signal) {
+  let tail = Promise.resolve();
+  return next => {
+    // The worker retires the checkpoint as soon as it hands us the standings.
     if (next.phase === 'finished') store.write('final', next);
-    if (!leaving) {
-      if ($('#dialog').open && !['result', 'final'].includes(dialogName)) pendingSheet = true;
-      else showDialog(next.phase === 'finished' ? 'final' : 'result', undefined, undefined, !wasRestored);
+    tail = tail.then(() => receive(next, signal)).catch(error => {
+      if (signal.aborted) return;
+      console.error(error);
+      showDialog('error');
+    });
+  };
+}
+
+function waitForTable(signal) {
+  if (signal.aborted || (!document.hidden && !$('#dialog').open)) return;
+  return new Promise(resolve => {
+    function resume() {
+      if (!signal.aborted && (document.hidden || $('#dialog').open)) return;
+      signal.removeEventListener('abort', resume);
+      document.removeEventListener('visibilitychange', resume);
+      $('#dialog').removeEventListener('close', resume);
+      resolve();
+    }
+    signal.addEventListener('abort', resume);
+    document.addEventListener('visibilitychange', resume);
+    $('#dialog').addEventListener('close', resume);
+  });
+}
+
+function announceChoices(next, live) {
+  const { manual } = callChoices(next, prefs);
+  if (!manual.length) return;
+  const win = manual.find(a => a.type === 'ron' || a.type === 'tsumo');
+  if (live && win) sound.effect('offer');
+  $('#announce').textContent = win ? win.label + 'できます'
+    : manual.some(a => a.type === 'discard') ? 'あなたの手番です'
+    : [...new Set(manual.map(a => a.label))].join('、');
+}
+
+function scoreCue(kind, s) {
+  if (kind === 'transfer') {
+    sound.effect(s.result.deltas.some(Boolean) ? 'transfer' : 'even');
+    return;
+  }
+  const own = [s.result, ...(s.result.previousWins || [])].find(win => win.winner === 0);
+  const limit = s.players[0].wind === '東' ? 12000 : 8000;
+  sound.cue(!own ? 'lose' : own.points >= limit ? 'limit' : 'win');
+}
+
+async function receive(next, signal) {
+  const owner = match;
+  const { type, player, seq } = next.event;
+  if (signal.aborted) return;
+  if (state?.event.seq === seq) {
+    // Consuming a decision republishes it with empty actions. Keep our visible
+    // state, including any still-unconfirmed riichi, until the engine responds.
+    state = { ...state, actions: [] };
+    renderRack();
+    return;
+  }
+  await waitForTable(signal);
+  if (signal.aborted) return;
+  if (!state) hideTableLoading();
+  const resume = restoring && !next.awaitingPresentation;
+  restoring = false;
+  const previous = state?.event;
+  const concise = prefs.concise || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(autoTimer);
+
+  if (previous?.type === 'riichi') {
+    const id = previous.player;
+    if (next.riichiSticks === state.riichiSticks + 1 &&
+        next.players[id].score === state.players[id].score - 1000) {
+      // Only show the confirmed debit. Do not leak the next draw, river or
+      // meld into the pause for the stick, even if a call takes the tile.
+      state = { ...state, riichiSticks: next.riichiSticks, presenting: '立直成立',
+        players: state.players.map(p => p.id !== id ? p : { ...p, score: next.players[id].score, riichi: true }) };
+      renderTable();
+      sound.effect('stick', id);
+      await confirmStick(id, concise);
+      await waitForTable(signal);
+      if (signal.aborted) return;
     }
   }
-  autoAction();
+  rules = next.rules || rules;
+  if (next.phase !== 'playing' || next.actions.length || (!next.waitPreview && !next.players[0].riichi))
+    inspectingWaits = false;
+  selected = null;
+  riichi = false;
+  callPicker = null;
+  announcedSeats = 0;
+  drawSettled = false;
+  const win = type === 'ron' || type === 'tsumo';
+  const newHand = next.roundWind !== state?.roundWind || next.handNumber !== state?.handNumber;
+  const note = type === 'deal' ? openingNote(next, state) : '';
+  const wait = next.awaitingPresentation || (!resume && win);
+  const presenting = declarations[type] || (type === 'deal' ? '配牌' : next.turn === 0 ? '自分の手番' : '他家の手番');
+  const origin = resume ? null : discardOrigin(next);
+  state = wait ? { ...next, actions: [], presenting } : next;
+  syncMusic();
+  if (!resume && win) sound.prepareYaku(yakuCues(next.result.yaku));
+  reportEvent(next, resume, note);
+  renderTable();
+  if (!resume) {
+    if (type === 'deal') {
+      if (newHand && note === 'オーラス') sound.cue('lastHand');
+      await playOpening(intro, prefs.concise);
+    } else if (win) {
+      await showWinSource(next, previous, concise);
+    } else if (next.phase === 'playing') {
+      await playTableEvent(next, origin, speedMs[prefs.speed], concise, () => sound.effect('discard', player), signal);
+    }
+    await waitForTable(signal);
+    if (signal.aborted) return;
+  }
+  if (next.awaitingPresentation) owner.presented(seq);
+  if (wait) {
+    state = next;
+    if (next.actions.length || state.turn === 0 || declarations[type]) renderRack();
+  }
+  if (next.phase === 'playing') {
+    announceChoices(next, !resume);
+    autoAction();
+  } else {
+    showDialog(next.phase === 'finished' ? 'final' : 'result', undefined, undefined, !resume);
+    if (resume) return;
+    if (type === 'drawGame') {
+      if (next.result.title === '流局') sound.cue('draw');
+      else if (next.result.title === '流し満貫') sound.cue(next.result.deltas[0] > 0 ? 'limit' : 'lose');
+      else sound.effect('even');
+    }
+    if (type === 'end') sound.cue(next.standings[0].id === 0 ? 'first' : 'end');
+  }
 }
 
 async function start(resume) {
-  musicLoad?.abort();
-  const request = musicLoad = new AbortController();
+  tableSession?.abort();
+  const request = tableSession = new AbortController();
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
   // Every cut-in includes a tiny local preview. Warm the large artwork
@@ -405,18 +497,20 @@ async function start(resume) {
   selected = null;
   riichi = false;
   restoring = !!resume;
-  pendingSheet = false;
   // Keep a prior game recoverable until the replacement worker has dealt a hand.
   let awaitingNewDeal = !resume;
   intro.hidden = true;
   intro.replaceChildren();
   $('.table-type').textContent = lengths[(resume?.rules || rules).length];
   $('#felt').replaceChildren();
-  showTableLoading(!!resume, () => start(resume));
+  showTableLoading(!!resume, () => start(resume), () => {
+    if (prefs.music) changePref('music');
+    start(resume);
+  });
   $('#rack').innerHTML = '';
   match = createMatch(
-    { rules, names, speedMs: speedMs[prefs.speed], dealMs: 1750, resume },
-    receive,
+    { rules, names, speedMs: speedMs[prefs.speed], presentation: true, resume },
+    tableReceiver(request.signal),
     (save) => {
       if (awaitingNewDeal && save) {
         awaitingNewDeal = false;
@@ -440,7 +534,7 @@ async function start(resume) {
         if (!request.signal.aborted) $('#table-loading [data-loading-detail]').textContent = '対局BGMを準備中… ' + percent + '%';
       };
       progress(0);
-      await prepareTableMusic(selection, request, progress);
+      await prepareTableMusic(selection, request, progress, prefs.sceneMusic);
       if (request.signal.aborted) return;
       if (prefs.musicTrack === selection) break;
     }
@@ -449,6 +543,7 @@ async function start(resume) {
     return;
   }
   if (request.signal.aborted) return;
+  $('#table-loading [data-loading-silent]').hidden = true;
   $('#table-loading [data-loading-detail]').textContent = '対局エンジンを読み込み中…';
   match.start();
   sound.menu('enter');
@@ -472,6 +567,10 @@ function changePref(key) {
   autoAction();
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearEffects();
+  autoAction();
+});
 document.addEventListener('pointerup', () => sound.unlock(), { passive: true });
 document.addEventListener('keydown', (e) => {
   sound.unlock();
@@ -597,6 +696,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (b.dataset.action) {
+    if (document.hidden || state?.presenting) return;
     if ('hand' in b.dataset && prefs.confirm && selected !== +b.dataset.hand) {
       selected = +b.dataset.hand;
       renderRack();
@@ -681,10 +781,6 @@ $('#dialog').addEventListener('close', () => {
   const source = dialogOpener?.dataset.cmd === 'dora' ? $('.dora-inspect')
     : owner != null ? $(`${seatControl}[data-river-owner="${owner}"]`) : dialogOpener;
   dialogOpener = null;
-  if (pendingSheet && !leaving && state && state.phase !== 'playing') {
-    showDialog(state.phase === 'finished' ? 'final' : 'result', undefined, source, false);
-    return;
-  }
   if (
     source?.isConnected &&
     source !== document.body &&

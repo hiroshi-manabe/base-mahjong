@@ -1,4 +1,17 @@
-# Table music
+# Music in 月影麻雀
+
+## Title, riichi and results
+
+These excerpts are from recordings by **PeriTune / むつき醒 (Sei Mutsuki)**. All were published before March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/). The edits for 月影麻雀 include excerpting, fades, level changes, sequencing and conversion to 32 kHz stereo MP3.
+
+| Source recording | Use |
+| --- | --- |
+| [Shizima3 (Piano Solo)](https://peritune.com/blog/2018/06/17/shizima3/) | The first 16 bars of the piano loop play on the title screen. Short piano phrases mark an opponent’s win, a draw and the end of a match. |
+| [Amenoshita3](https://peritune.com/blog/2020/08/13/amenoshita3/) | The first accepted riichi starts a 30-second loop from the opening, with the lead-in silence trimmed. |
+| [Oboro2](https://peritune.com/blog/2019/04/10/oboro2/) | Koto phrases from the loop introduce the last hand and mark a local win. |
+| [Win2 from Win & Lose 1–3](https://peritune.com/blog/2016/11/12/winlose1-3/) | The orchestral fanfare marks first place. Its cadence marks a local mangan or higher. |
+
+The title recording is in `public/audio/scenes/title-v1.mp3` at 80 kb/s. The riichi loop and the six short phrases are in `public/audio/scenes/suite-v1.mp3` at 96 kb/s. This arrangement lets the browser prepare every in-game musical cue before the first draw. The shorter limit-win cue uses part of the same first-place fanfare.
 
 ## Oboro
 
@@ -12,4 +25,4 @@ Music and recording by Kevin MacLeod (incompetech.com), ISRC USUAN1100806. The g
 
 ## Playback
 
-With audible BGM enabled, a new or resumed game waits for the selected recording. Playback uses a local blob and can loop offline. The browser can retain complete recordings between visits. Round results and table menus pause playback.
+With audible BGM enabled, a new or resumed game waits for the selected recording. Playback uses a local blob and can loop offline. The browser can retain complete recordings between visits. Menus pause playback and results stop the table music. With scene music enabled, the title begins after a user gesture. The optional in-game cues are prepared alongside the selected recording. If they are unavailable, the selected track remains available for table play.

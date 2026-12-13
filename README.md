@@ -1,6 +1,6 @@
 # 月影麻雀 · Tsukikage Mahjong
 
-[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [麻雀ゲームの作り方 — 月影麻雀の開発から得た知見](docs/mahjong-game-design.md)
 
 席主の紅狐が迎える、月明かりの麻雀卓。三人のCPUを相手に、日本語の四人打ちリーチ麻雀を遊べます。アカウント登録は不要です。
 
@@ -37,11 +37,17 @@
 
 打牌には、本物の麻雀牌がコルク板に当たったときの録音を使いました。一打ごとに三つの音を使い分け、ツモと配牌には小さく柔らかい音を当てています。[録音とライセンス](third_party/audio.md)
 
-対局BGMはPeriTuneの「Oboro」とKevin MacLeodの「Airport Lounge」から選べます。BGMが有効なら、着席・再開時に選択曲を一曲分読み込んでから開局します。再生中の通信は不要です。和了・流局・対局メニューではBGMを一時停止します。[録音とライセンス](third_party/music.md)
+対局BGMはPeriTuneの「Oboro」とKevin MacLeodの「Airport Lounge」から選べます。着席・再開時に選択曲を一曲分読み込んでから開局するので、再生中の通信は不要です。回線が遅いときは、読み込み画面でBGMを切って始めることもできます。
+
+「場面に合わせてBGMを変更」がオンのときは、最初の操作後にタイトルや卓選びで「Shizima3」のピアノが流れます。対局中は最初の立直が成立した時点で「Amenoshita3」に切り替わり、追いかけ立直でも曲は続きます。和了・流局で対局曲が止まり、役の読み上げを終えたときや最終順位が出たときに短い曲が流れます。場面別の音源を取得できなかった場合は、選択した対局曲だけで進みます。[使用曲とライセンス](third_party/music.md)
 
 ## 立直と和了
 
-リーチ・チー・ポン・カンを宣言すると、その席の肖像と文字が発声に合わせて卓を横切ります。和了時には、和了者の発声に続いて読み手が成立役を一つずつ読み上げます。録音の到着を待つ間は「役の音声を読み込み中…」と表示されます。読み込み中や演出中も「次へ」で進めます。「結果へ」を押すと、[翻・符・点数と四人の点棒移動](docs/score.webp)をすぐに確認できます。「もう一度」で役を聞き直せます。
+リーチの演出中は宣言牌が見える位置に肖像が出ます。演出が終わってから鳴きやロンを選べます。宣言牌がロンされなければ、1,000点を引いて立直棒を置きます。チー・ポン・カンでは、鳴いた席の近くに発声を表示します。卓上メニューを開いている間や別のタブに移ったときは対局の進行が止まります。
+
+「環境設定」の「演出を短くする」で開局や立直などの演出を短縮できます。CPUの打牌速度は卓上メニューの「対局速度」で別に変更できます。
+
+和了時には和了牌を強調し、和了者の発声に続いて読み手が成立役を一つずつ読み上げます。「結果へ」を押すと、[翻・符・点数と四人の点棒移動](docs/score.webp)をすぐに確認できます。「もう一度」で役を聞き直し、「次へ」で対局を進めます。ダブロンは二人目の和了画面で合計の点棒移動と一人目の役を確認できます。
 
 ![立直棒を置く紅狐と卓上の牌](docs/riichi.webp)
 
@@ -57,7 +63,7 @@
 
 初期設定は東風戦、25,000点持ち、30,000点返し、順位ウマ10・20。現物・筋の食い替えを禁止します。親の和了・流局聴牌は連荘です。和了時には手牌、役と翻、符、ドラ表示牌、得点の移動を表示します。
 
-荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。「手牌・精算」でテンパイ者の手牌と点棒移動を確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[荒牌流局の宣言画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
+荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。四人の宣言がそろうと、席ごとに点棒の増減と精算前後の点数を表示します。「手牌・精算」ではテンパイ者の手牌を、ヒントが有効ならその待ち牌も確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[荒牌流局の精算画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
 
 赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。飛び終了とオーラスの和了止め・聴牌止めも卓ごとに設定できます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
 
@@ -112,7 +118,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
-- Table music uses “Oboro” by PeriTune and “Airport Lounge” by Kevin MacLeod, both under CC BY 4.0. [Music credits and sources](third_party/music.md)
+- Music uses “Oboro”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)
 - The title and action buttons use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).

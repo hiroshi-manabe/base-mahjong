@@ -3,7 +3,7 @@ import { duelArt } from './duel-art.js';
 import { icon } from './icons.js';
 import { sound } from './sound.js';
 import { escape, format, meldHTML, portrait, roundName } from './table.js';
-import { tile } from './tiles.js';
+import { tile, tileName } from './tiles.js';
 
 const inkDigits = '〇一二三四五六七八九';
 const signed = (n) => (n > 0 ? '+' : '') + format(n);
@@ -59,18 +59,31 @@ function indicators(label, tiles) {
 function payments(s) {
   const r = s.result;
   const extras = [];
-  if (r.kind !== 'draw') {
-    const deposits = r.deltas.reduce((sum, d) => sum + d, 0);
-    const honba = r.deltas[r.winner] - r.points - deposits;
+  const draw = r.kind === 'draw';
+  // Each ron is scored separately. By the second win the table already
+  // includes the first payout. Reconstruct the pre-settlement balances
+  // from the engine's transfers, keeping the deposit on just one win.
+  const wins = draw ? [] : [...(r.previousWins ?? []), r];
+  const multiple = wins.length > 1 || r.moreWinners;
+  if (!draw) {
+    const deposits = wins.flatMap(w => w.deltas).reduce((sum, d) => sum + d, 0);
+    const honba = wins.reduce((sum, w) => sum + w.deltas[w.winner] - w.points, 0) - deposits;
+    if (multiple) extras.push(r.moreWinners ? 'ダブロン　1人目' : 'ダブロン合計');
     if (r.kind === 'ron') extras.push('放銃 ' + escape(s.players[r.loser].name));
     if (honba > 0) extras.push('本場 ' + format(honba) + '点');
     if (deposits > 0) extras.push('供託 ' + format(deposits) + '点');
+  } else {
+    if (!r.deltas.some(Boolean)) extras.push('点棒移動なし');
+    else if (r.title === '流局') extras.push('ノーテン罰符');
+    if (s.riichiSticks) extras.push('供託 ' + s.riichiSticks + '本');
   }
-  return `<section class="score-pay" aria-label="点棒移動"><div class="deltas">${s.players.map((p) => {
-    const d = r.deltas[p.id];
-    return `<div class="delta${r.kind !== 'draw' && r.winner === p.id ? ' winner' : ''}" data-seat="${p.id}">
-      ${portrait(s.players, p.id)}<span><span class="score-unit">${escape(p.wind)}家 </span>${escape(p.name)}</span>
-      <small>${format(p.score + d)}<span class="score-unit"> 点</span></small>
+  const players = draw ? drawSeats(s) : s.players;
+  return `<section class="score-pay" aria-label="点棒移動"><div class="deltas">${players.map((p) => {
+    const after = p.score + r.deltas[p.id];
+    const d = draw ? r.deltas[p.id] : wins.reduce((sum, w) => sum + w.deltas[p.id], 0);
+    return `<div class="delta${wins.some(w => w.winner === p.id) ? ' winner' : ''}" data-seat="${p.id}">
+      ${portrait(s.players, p.id)}<span><b class="payment-wind">${escape(p.wind)}</b>${escape(p.name)}</span>
+      <div class="payment-balance">${d ? `<span>${format(after - d)} ↓</span>` : ''}<small>${format(after)}<span class="score-unit"> 点</span></small></div>
       <strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">${signed(d)}</strong></div>`;
   }).join('')}</div>${extras.length ? '<div class="score-pay-title">' + extras.join('　') + '</div>' : ''}</section>`;
 }
@@ -82,6 +95,11 @@ function winScene(s, rules) {
   const stamp = r.kind === 'ron' ? 'ロン' : 'ツモ';
   const points = format(r.points);
   const breakdown = r.yakuman ? limit : `${r.fu ? r.fu + ' 符　' : ''}${r.han} 翻`;
+  const earlier = (r.previousWins || []).map(w =>
+    `<details class="earlier-win"><summary>先の和了　${escape(s.players[w.winner].name)}　${format(w.points)} 点</summary>
+       ${handRow(w.hand, w.melds, w.winner, true)}
+       <p>${w.yaku.map(y => escape(y.name) + ' ' + yakuValue(y)).join('　')}</p>
+     </details>`).join('');
   return `<div class="score-hero">
       ${duelArt(s.players, r.winner, 'score-art')}
       <div class="score-performance" aria-live="polite" aria-atomic="true">
@@ -101,7 +119,7 @@ function winScene(s, rules) {
           <dl class="yaku-lines">${r.yaku.map((y) => `<div><dt>${escape(y.name)}</dt><dd>${yakuValue(y)}</dd></div>`).join('')}</dl>
           <div class="score-total"><span>合計</span><span>${breakdown}</span></div>
         </section>${payments(s)}
-      </div>
+      </div>${earlier}
     </div>`;
 }
 
@@ -110,16 +128,51 @@ function drawSeats(s) {
 }
 
 function drawSummary(s) {
-  return s.result.revealed.length ? '聴牌 ' + s.result.revealed.length + ' 家' : '全員ノーテン';
+  const count = s.result.revealed.length;
+  return count === 0 ? '全員ノーテン' : count === 4 ? '全員テンパイ' : '聴牌 ' + count + ' 家';
 }
 
-function declarationRow(s, p, announced, active = false) {
+function drawProgress(s) {
+  if (s.rules?.length === 'single') return '一局戦終了';
+  const { dealerRepeats, deltas } = s.result;
+  if (dealerRepeats == null) return '';
+  // Leave the match-end decision to the engine on the last hand, during
+  // extensions or after a player goes below zero.
+  const lastWind = s.rules?.length === 'south' ? '南' : '東';
+  const possibleEnd = '東南西北'.indexOf(s.roundWind) > '東南西北'.indexOf(lastWind)
+    || (s.roundWind === lastWind && s.handNumber === 4)
+    || (s.rules?.bustEnd && s.players.some(p => p.score + deltas[p.id] < 0));
+  if (possibleEnd) return dealerRepeats ? '親聴牌' : '親ノーテン';
+  return (dealerRepeats ? '連荘' : '親流れ') + '・' + (s.honba + 1) + '本場';
+}
+
+function drawLedger(s) {
+  const r = s.result;
+  return `<section class="draw-ledger" aria-label="流局の点棒移動">
+    <div class="draw-context"><b>${roundName(s)}</b><span>${s.honba} 本場</span>
+      ${s.riichiSticks ? `<span>供託 ${s.riichiSticks} 本</span>` : ''}</div>
+    <div class="draw-reason"><b>流局</b><span>${drawSummary(s)}</span>
+      <small>${r.deltas.some(Boolean) ? 'ノーテン罰符' : '点棒移動なし'}</small><small>${drawProgress(s)}</small></div>
+    ${s.players.map(p => {
+      const ready = r.revealed.some(h => h.id === p.id);
+      const d = r.deltas[p.id];
+      return `<div data-seat="${p.id}" class="draw-account ${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">
+        <div><span>${escape(p.wind)}</span><b>${escape(p.name)}</b><em>${ready ? 'テンパイ' : 'ノーテン'}</em></div>
+        <strong>${d ? signed(d) : '±0'}</strong>
+        <small>${format(p.score)}<span> → ${format(p.score + d)}</span></small>
+      </div>`;
+    }).join('')}</section>`;
+}
+
+function declarationRow(s, p, announced, active = false, hints = false) {
   const open = announced && s.result.revealed.find(hand => hand.id === p.id);
   const melds = p.melds || [];
   const rack = open ? handRow(open.hand, open.melds, p.id)
     : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id);
   const state = announced ? (open ? 'テンパイ' : 'ノーテン') : '';
-  return `<section class="draw-player"${active ? ' data-active' : ''}><div class="draw-player-head"><h4><span>${p.wind}家</span>${escape(p.name)}</h4><strong class="${open ? 'ready' : ''}">${state}</strong></div>${rack}</section>`;
+  const waits = hints && open?.waits?.length
+    ? `<p class="draw-waits">待ち　${open.waits.map(tileName).join('・')}</p>` : '';
+  return `<section class="draw-player"${active ? ' data-active' : ''}><div class="draw-player-head"><h4><span>${p.wind}家</span>${escape(p.name)}</h4><strong class="${open ? 'ready' : ''}">${state}</strong></div>${rack}${waits}</section>`;
 }
 
 function drawScene(s) {
@@ -175,6 +228,7 @@ export function stopScoreShow() {
   if (!mounted) return;
   mounted.abort();
   mounted = null;
+  sound.clear();
 }
 
 function dwell(ms, signal) {
@@ -190,13 +244,17 @@ function dwell(ms, signal) {
   });
 }
 
-export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {}) {
+export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats, onCue, prefs = {} } = {}) {
   stopScoreShow();
   delete dialog.dataset.scoreView;
   delete dialog.dataset.boardDraw;
   delete dialog.dataset.drawDetails;
   if (name !== 'result' && name !== 'final') return;
   dialog.dataset.scoreView = name === 'final' ? 'final' : s.result.kind === 'draw' ? 'draw' : 'win';
+  if (name === 'final') {
+    if (autoplay && !prefs.concise && !document.hidden) dialog.querySelector('.score-final').classList.add('arriving');
+    return;
+  }
   const exhaustive = name === 'result' && s.result.kind === 'draw' && s.result.title === '流局';
   if (dialog.dataset.scoreView !== 'win' && !exhaustive) return;
 
@@ -206,8 +264,11 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
   const value = stage?.querySelector('[data-ink-value]');
   const ordinal = stage?.querySelector('.score-ordinal');
   const boardDraw = exhaustive && onSeats;
+  const controls = scene.querySelector('.score-controls');
+  const next = controls.querySelector('[data-action]');
   dialog.toggleAttribute('data-board-draw', !!boardDraw);
   if (boardDraw) {
+    controls.insertAdjacentHTML('beforebegin', drawLedger(s));
     const details = document.createElement('button');
     details.type = 'button';
     details.className = 'draw-details-button';
@@ -216,7 +277,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
       const expanded = dialog.toggleAttribute('data-draw-details');
       details.textContent = expanded ? '卓を見る' : '手牌・精算';
     };
-    scene.querySelector('.score-controls').prepend(details);
+    controls.prepend(details);
   }
   const declarations = scene.querySelector('.score-declarations');
   const caption = scene.querySelector('.score-draw-title p');
@@ -229,6 +290,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     yakuRows.forEach((row, index) => row.classList.toggle('reading-yaku', indices.includes(index)));
   }
   const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const silent = prefs.muted || prefs.voice === false || prefs.volume === 0;
   const lifetime = new AbortController();
   let sequence;
   mounted = lifetime;
@@ -236,15 +298,20 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
 
   function settle() {
     sequence?.abort();
-    const skipFocused = scene.querySelector('[data-score="skip"]') === document.activeElement;
+    const skipFocused = document.activeElement === controls.querySelector('[data-score="skip"]');
     scene.dataset.show = 'settled';
+    if (next) next.disabled = false;
     highlightRows([]);
     if (exhaustive) {
-      declarations.innerHTML = drawSeats(s).map(p => declarationRow(s, p, true)).join('');
+      declarations.innerHTML = drawSeats(s).map(p => declarationRow(s, p, true, false, prefs.showHints !== false)).join('');
       caption.textContent = drawSummary(s);
       if (boardDraw) onSeats(4, true);
     }
-    if (skipFocused) (scene.querySelector('[data-action]') || scene.querySelector('[data-score="replay"]')).focus({ preventScroll: true });
+    // Do not move keyboard focus from Skip to Next on a held Enter key.
+    if (skipFocused) {
+      scene.tabIndex = -1;
+      scene.focus({ preventScroll: true });
+    }
   }
 
   function showInk(text, amount, label, opening = false) {
@@ -283,6 +350,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     }
     const replayFocused = scene.querySelector('[data-score="replay"]') === document.activeElement;
     scene.dataset.show = 'reading';
+    if (next) next.disabled = true;
     scene.querySelector('.score-scroll').scrollTop = 0;
     if (replayFocused) {
       scene.querySelector('[data-score="skip"]').focus({ preventScroll: true });
@@ -294,16 +362,33 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
         onSeats(0);
       }
       const seats = drawSeats(s);
+      const batch = prefs.concise && silent;
       declarations.innerHTML = seats.map(p => declarationRow(s, p, false)).join('');
-      for (const [index, player] of seats.entries()) {
-        if (signal.aborted) return;
-        const tenpai = s.result.revealed.some(p => p.id === player.id);
-        caption.textContent = `${player.wind}家　${player.name}　${tenpai ? 'テンパイ' : 'ノーテン'}`;
-        if (index) declarations.children[index - 1].removeAttribute('data-active');
-        declarations.children[index].outerHTML = declarationRow(s, player, true, true);
-        if (boardDraw) onSeats(index + 1);
-        await Promise.all([dwell(950, signal), sound.drawDeclaration(player.id, tenpai, signal).catch(() => {})]);
+      caption.textContent = roundName(s) + '　' + s.honba + ' 本場';
+      await dwell(prefs.concise ? 240 : 420, signal);
+      if (signal.aborted) return;
+      if (batch) {
+        declarations.innerHTML = seats.map(p => declarationRow(s, p, true)).join('');
+        if (boardDraw) onSeats(4);
+      } else {
+        for (const [index, player] of seats.entries()) {
+          if (signal.aborted) return;
+          const tenpai = s.result.revealed.some(p => p.id === player.id);
+          caption.textContent = `${player.wind}家　${player.name}　${tenpai ? 'テンパイ' : 'ノーテン'}`;
+          if (index) declarations.children[index - 1].removeAttribute('data-active');
+          declarations.children[index].outerHTML = declarationRow(s, player, true, true);
+          if (boardDraw) onSeats(index + 1);
+          const voice = sound.drawDeclaration(player.id, tenpai, signal).catch(() => {});
+          await Promise.all([dwell(900, signal), voice.then(() => dwell(60, signal))]);
+        }
       }
+      if (signal.aborted) return;
+      caption.textContent = drawSummary(s);
+      await dwell(batch ? 420 : 220, signal);
+      if (signal.aborted) return;
+      scene.dataset.show = 'transfer';
+      if (intro) onCue?.('transfer', s);
+      await dwell(prefs.concise ? 250 : 480, signal);
       if (!signal.aborted) settle();
       return;
     }
@@ -313,26 +398,39 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     if (intro) {
       const ron = s.result.kind === 'ron';
       showInk(ron ? 'ロン' : 'ツモ', '', '和了', true);
-      await Promise.all([dwell(1150, signal), withLoadingCaption(() => sound.waitForOpeningYaku(cues[0], signal))]);
+      const duration = prefs.concise ? 440 : limitName(s.result, s.rules || {}) ? 1150 : 850;
+      await Promise.all([dwell(duration, signal), withLoadingCaption(() => sound.waitForOpeningYaku(cues[0], signal))]);
     }
     for (const [i, yaku] of cues.entries()) {
       if (signal.aborted) return;
       showInk(yaku.label, yakuValue(yaku), `成立役　${i + 1} ／ ${cues.length}`);
       yaku.rows.forEach(index => track[index].classList.add('lit'));
       highlightRows(yaku.rows);
-      await Promise.all([dwell(900, signal), withLoadingCaption(onReady => sound.narrateYaku(yaku, { signal, onReady }).catch(() => {}))]);
+      await Promise.all([dwell(prefs.concise ? 450 : 900, signal), withLoadingCaption(onReady => sound.narrateYaku(yaku, { signal, onReady }).catch(() => {}))]);
     }
-    if (!signal.aborted) settle();
+    if (!signal.aborted) {
+      settle();
+      if (intro && !s.result.moreWinners) onCue?.('win', s);
+    }
   }
 
   scene.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button?.dataset.score === 'skip') settle();
-    if (button?.dataset.score === 'replay') void play(false);
-    if (button?.hasAttribute('data-action')) settle();
+    if (button?.dataset.score === 'skip') {
+      settle();
+      // A slow seat recording may still be waiting to announce ron or tsumo.
+      sound.clear();
+      // A second tap must never land on a newly revealed result action.
+      controls.inert = true;
+      void dwell(330, lifetime.signal).then(() => { controls.inert = false; });
+    } else if (button?.dataset.score === 'replay') {
+      sound.clear();
+      void play(false);
+    }
   }, { signal: lifetime.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); }, { signal: lifetime.signal });
   media.addEventListener('change', () => { if (media.matches) settle(); }, { signal: lifetime.signal });
-  if (autoplay && !media.matches && !document.hidden) void play(true);
+  if (autoplay && (!media.matches || (exhaustive && !silent)) && !document.hidden) void play(true);
   else if (exhaustive) settle();
+  else if (autoplay && !document.hidden && !s.result.moreWinners) onCue?.('win', s);
 }

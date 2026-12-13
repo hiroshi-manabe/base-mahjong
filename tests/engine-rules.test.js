@@ -288,6 +288,8 @@ test('hand disclosure follows the reason the hand ended, including against a los
   const hands = ['', game.model.shoupai[1].toString(), '', 'm123456789p123s4']
   const draw = name => roundResult(game.model, { pingju: { name, shoupai: hands, fenpei: [0,0,0,0] } })
   assert.deepEqual(draw('荒牌平局').revealed.map(p => p.id), [3, 1])
+  assert.deepEqual(draw('荒牌平局').revealed.map(p => p.waits), [['p5'], ['s4']])
+  assert.deepEqual(draw('四家立直').revealed.map(p => p.waits), [[], []])
   assert.deepEqual(draw('流し満貫').revealed, [])
 })
 

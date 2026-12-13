@@ -17,8 +17,19 @@ async function checkColdPortraits(page) {
   await page.route(pattern, async route => { await gate; await route.continue(); });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   async function checkPreview(selector, seat) {
-    const art = page.locator(selector);
-    const image = await art.evaluate(async el => {
+    const image = await page.evaluate(async selector => {
+      // The new 300 ms compact declaration can finish while the test driver
+      // makes another trip to the browser. Inspect the first painted state here.
+      if (selector === '.riichi-art') {
+        const { playTableEvent } = await import('/src/table-effects.js');
+        document.getElementById('match-screen').hidden = false;
+        document.getElementById('foyer').hidden = true;
+        document.body.dataset.screen = 'table';
+        playTableEvent({ phase: 'playing', event: { type: 'riichi', player: 2 },
+          players: [null, null, { name: '白鶴', wind: '西' }] });
+      }
+      const el = document.querySelector(selector);
+      const visible = el.getBoundingClientRect().height > 0;
       const full = el.querySelector('img');
       const background = getComputedStyle(el).backgroundImage;
       const url = background.match(/url\(["']?(data:image\/webp;base64,[a-zA-Z0-9+/=]+)["']?\)/)?.[1];
@@ -27,21 +38,13 @@ async function checkColdPortraits(page) {
       preview.src = url;
       await preview.decode();
       return { full: full.getAttribute('src'), loaded: full.complete, width: preview.naturalWidth,
-        height: preview.naturalHeight, visible: el.getBoundingClientRect().height > 0, url };
-    });
+        height: preview.naturalHeight, visible, url };
+    }, selector);
     assert(image.full.endsWith('/duel-' + seat + '.webp'));
     assert(!image.loaded && image.visible && image.width === 162 && image.height === 108);
     return image.url;
   }
   try {
-    await page.evaluate(async () => {
-      const { playTableEvent } = await import('/src/table-effects.js');
-      document.getElementById('match-screen').hidden = false;
-      document.getElementById('foyer').hidden = true;
-      document.body.dataset.screen = 'table';
-      playTableEvent({ phase: 'playing', event: { type: 'riichi', player: 2 },
-        players: [null, null, { name: '白鶴', wind: '西' }] });
-    });
     const crane = await checkPreview('.riichi-art', 2);
     await page.evaluate(() => window.present('result', false, { winner: 0 }));
     const traveler = await checkPreview('.score-art', 0);
@@ -97,14 +100,15 @@ async function verify(browser, engine) {
       });
       v.ended = true;
     };
-    window.present = (name = 'result', autoplay = true, result = win, winds = '東南西北') => {
+    window.scoreCues = [];
+    window.present = (name = 'result', autoplay = true, result = win, winds = '東南西北', options = {}) => {
       for (const p of players) p.wind = winds[p.id];
       const dialog = document.querySelector('#dialog');
       state.result = { ...win, ...result };
       dialog.querySelector('.dialog-title').innerHTML = '<h2>' + dialogTitles[name] + '</h2><button aria-label="閉じる" data-cmd="close">×</button>';
       dialog.querySelector('.dialog-body').innerHTML = dialogBody(name, { state, rules: {} });
       if (!dialog.open) dialog.showModal();
-      mountScoreShow(dialog, name, state, { autoplay });
+      mountScoreShow(dialog, name, state, { autoplay, onCue: cue => window.scoreCues.push(cue), ...options });
     };
   });
   await page.evaluate(async () => {
@@ -166,8 +170,23 @@ async function verify(browser, engine) {
   assert((await page.evaluate(() => window.voices.at(-1))).aborted);
   await expected('[data-ink]', '国士無双十三面');
   const next = page.getByRole('button', { name: '次へ', exact: true });
-  await next.click();
+  assert(!await next.isVisible());
+  const skipBox = await skip.boundingBox();
+  await skip.dblclick();
   assert((await page.evaluate(() => window.voices.at(-1))).aborted);
+  await next.waitFor();
+  const nextBox = await next.boundingBox();
+  assert(skipBox.x + skipBox.width <= nextBox.x, 'Skip and Next must not overlap');
+  assert.deepEqual(await page.evaluate(() => window.scoreCues), []);
+  await page.evaluate(() => window.present('result', false, {
+    winner: 0, deltas: [1000, 0, -1000, 0], points: 1000, moreWinners: false, previousWins: [{
+      winner: 1, hand: ['m1', 'm1'], melds: [], yaku: [{ name: '立直', han: 1 }],
+      points: 7700, deltas: [0, 9000, -8000, 0],
+    }],
+  }));
+  assert.deepEqual(await deltas.locator('strong').allTextContents(), ['+1,000', '+9,000', '-9,000', '0']);
+  assert.match(await page.locator('.score-pay-title').innerText(), /ダブロン合計.*本場 300点.*供託 1,000点/);
+  assert.equal(await page.locator('.earlier-win').count(), 1);
   await page.evaluate(() => window.present('result', false, { kind: 'tsumo', yaku: [{ name: '門前清自摸和', han: 1 }] }));
   await replay.click();
   await expected('[data-ink]', '門前清自摸和');
@@ -268,13 +287,18 @@ async function verify(browser, engine) {
   assert.equal(await page.locator('.delta').count(), 4);
   await snapshot('draw');
   const exhaustive = { kind: 'draw', title: '流局', revealed: [
-    { id: 2, hand: 'm1 m1 m3 m3 p3 p3 p0 p7 p7 s1 s1 s8 s8'.split(' '), melds: [] },
+    { id: 2, hand: 'm1 m1 m3 m3 p3 p3 p0 p7 p7 s1 s1 s8 s8'.split(' '), melds: [], waits: ['p5'] },
     { id: 0, hand: 'm1 m2 m3 m4 m5 m6 p3 p3 p4 p0 s7 s8 s9'.split(' '), melds: [] },
   ], deltas: [1500, -1500, 1500, -1500] };
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.evaluate(r => window.present('result', true, r, '西北東南'), exhaustive);
+  const intro = await page.evaluate(r => {
+    window.present('result', true, r, '西北東南');
+    return [...document.querySelectorAll('.draw-player-head strong')].map(el => el.textContent);
+  }, exhaustive);
   const seats = page.locator('.draw-player');
   const statuses = seats.locator('.draw-player-head strong');
+  assert.deepEqual(intro, ['', '', '', ''], 'The title comes before East speaks');
+  await page.waitForFunction(() => window.drawCalls.length === 1);
   assert.deepEqual(await statuses.allTextContents(), ['テンパイ', '', '', '']);
   assert.equal(await seats.nth(0).locator('[data-face]').count(), 13);
   assert.equal(await seats.nth(2).locator('[data-face]').count(), 0);
@@ -285,11 +309,14 @@ async function verify(browser, engine) {
     assert.deepEqual(calls.at(-1), [seat, seat === 2 || seat === 0]);
     await page.evaluate(() => window.finishCall());
   }
+  await page.waitForFunction(() => document.querySelector('[data-show="transfer"]'));
   await replay.waitFor();
+  assert.deepEqual(await page.evaluate(() => window.scoreCues), ['transfer']);
   assert.deepEqual(await statuses.allTextContents(), ['テンパイ', 'ノーテン', 'テンパイ', 'ノーテン']);
   assert.equal(await seats.nth(1).locator('[data-face]').count(), 0);
   assert.equal(await seats.nth(2).locator('[data-face]').count(), 13);
   assert(await page.locator('.score-pay').isVisible());
+  assert.equal(await page.locator('.draw-waits').innerText(), '待ち　五筒');
   await snapshot('draw-tenpai');
   for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}, {width: 844, height: 390}]) {
     await page.setViewportSize(viewport);
@@ -323,6 +350,60 @@ async function verify(browser, engine) {
   await page.evaluate(r => window.present('result', false, r, '西北東南'), exhaustive);
   assert(await replay.isVisible());
   assert.equal(await page.evaluate(() => window.drawCalls.length), count, 'A restored draw spoke again');
+  await page.evaluate(r => window.present('result', false, r, '西北東南', { prefs: { showHints: false } }), exhaustive);
+  assert.equal(await page.locator('.draw-waits').count(), 0, 'Hidden hints must stay hidden on the draw sheet');
+  await page.evaluate(hand => {
+    window.showBoardResult = (mask, winds = '西北東南', options = {}) => {
+      const revealed = [];
+      for (let id = 0; id < 4; id++) if (mask & 1 << id) revealed.push({ ...hand, id });
+      const n = revealed.length;
+      const deltas = [0, 1, 2, 3].map(id => !n || n === 4 ? 0 : mask & 1 << id ? 3000 / n : -3000 / (4 - n));
+      window.present('result', !!options.autoplay, { kind: 'draw', title: '流局', revealed, deltas }, winds,
+        { onSeats() {}, ...options });
+    };
+    // All 16 splits with every dealer. Confirm that zero exchange has explicit
+    // signs and never silently claims the outstanding 1,000-point deposit.
+    for (let mask = 0; mask < 16; mask++) for (const winds of ['東南西北', '南西北東', '西北東南', '北東南西']) {
+      window.showBoardResult(mask, winds);
+      const cards = [...document.querySelectorAll('.draw-account')];
+      const n = mask.toString(2).replaceAll('0', '').length;
+      const summary = document.querySelector('.draw-reason').textContent;
+      if (cards.length !== 4 || summary.includes('点棒移動なし') !== (n === 0 || n === 4))
+        throw Error('Draw summary for mask ' + mask);
+      for (const [id, card] of cards.entries()) {
+        const tenpai = Boolean(mask & (1 << id));
+        const gain = ['', '+3,000', '+1,500', '+1,000', '±0'][n];
+        const loss = ['±0', '-1,000', '-1,500', '-3,000', ''][n];
+        if (card.dataset.seat !== String(id) || card.querySelector('div span').textContent !== winds[id]
+            || card.querySelector('strong').textContent !== (tenpai ? gain : loss)
+            || card.querySelector('em').textContent !== (tenpai ? 'テンパイ' : 'ノーテン'))
+          throw Error('Seat ' + id + ' mismatch for ' + mask + ' at ' + winds);
+      }
+    }
+    window.showBoardResult(6);
+  }, exhaustive.revealed[0]);
+  for (const [width, height] of [[320,480], [375,515], [568,320], [844,390], [820,1024], [1440,900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(({width, height}) => {
+      const items = [...document.querySelectorAll('.draw-account,.draw-reason, .score-controls button')]
+        .map(el => el.getBoundingClientRect()).filter(r => r.width);
+      const [self, right, top, left] = [...document.querySelectorAll('.draw-account')].map(el => el.getBoundingClientRect());
+      return innerWidth === width && innerHeight === height && items.length === 8 &&
+        top.bottom < left.top && left.right < self.left && self.right < right.left && right.bottom < self.top &&
+        items.every((r, i) => r.width && r.height && r.left >= 0 && r.top >= 0 && r.bottom <= height && r.right <= width &&
+          !items.slice(i + 1).some(s => s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom));
+    }, {width, height}, {timeout: 3500});
+    await snapshot('draw-board-' + width);
+  }
+  await page.evaluate(() => window.showBoardResult(6, '西北東南', { autoplay: true, prefs: {concise:true, voice:false} }));
+  await page.locator('[data-show="settled"] .draw-ledger').waitFor();
+  assert.equal(await page.evaluate(() => window.drawCalls.length), count, 'Concise muted result should batch all four calls');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.showBoardResult(6, '西北東南', { autoplay: true, prefs: { voice: true } }));
+  await page.waitForFunction(n => window.drawCalls.length === n + 1, count);
+  await skip.click();
+  assert((await page.evaluate(() => window.drawCalls.at(-1))).stopped);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => window.present('result', true, {kind: 'draw', title: '四風連打', revealed: [], deltas: [0,0,0,0]}));
   assert.equal(await seats.count(), 0);
   assert.equal(await replay.count(), 0);

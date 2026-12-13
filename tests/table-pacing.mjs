@@ -1,0 +1,134 @@
+// Re-run the two hands from the timing study against a built game. The observer
+// only records visible state, leaving the worker, timers and animations intact.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { chromium, firefox, webkit } from 'playwright';
+import { preview } from 'vite';
+import { checkpoint } from './fixtures/pacing.mjs';
+import { presentationCheckpoint } from './fixtures/presentation.mjs';
+
+function observe({ save, prefs, menu }) {
+  localStorage.setItem('tsukikage.v1.checkpoint', JSON.stringify(save));
+  localStorage.setItem('tsukikage.v1.prefs', JSON.stringify(prefs));
+  const $ = selector => document.querySelector(selector);
+  const trace = window.trace = [];
+  const snapshot = () => {
+    const left = $('.round-display strong');
+    if (!left) return;
+    const banner = $('.riichi-sweep');
+    const record = {
+      seat: banner?.dataset.seat,
+      compact: banner?.classList.contains('compact'),
+      left: Number(left.textContent),
+      discarded: document.querySelectorAll('.river .mj-tile').length,
+      stake: !!$('.bet-anchor'),
+      ready: !!$('#rack [data-action]:enabled'),
+    };
+    if (banner) {
+      const latest = $('.river .latest-tile')?.getBoundingClientRect();
+      const area = banner.getBoundingClientRect();
+      record.clear = latest && (area.bottom <= latest.top || latest.bottom <= area.top ||
+        area.right <= latest.left || latest.right <= area.left);
+    }
+    if (JSON.stringify(trace.at(-1)?.state) === JSON.stringify(record)) return;
+    trace.push({ time: Math.round(performance.now()), state: record });
+    if (menu && banner) {
+      menu = false;
+      $('[data-cmd="table-menu"]').click();
+    }
+  };
+  new MutationObserver(snapshot).observe(document, { childList: true, subtree: true });
+}
+
+const scenarios = [
+  { speed: 0, width: 820, height: 1024 },
+  { speed: 1, width: 1100, height: 660 },
+  { speed: 2, width: 568, height: 320, opponent: true },
+  { speed: 2, width: 375, height: 515, opponent: true, reduce: true },
+  { speed: 2, width: 390, height: 844, concise: true, menu: true },
+];
+
+async function check(browser, url, { speed, width, height, opponent = false, concise = false, reduce, menu }) {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  try {
+    await page.addInitScript(observe, { save: presentationCheckpoint(opponent), menu,
+      prefs: { speed, concise, noCalls: true, confirm: false, muted: true } });
+    await page.goto(url);
+    await page.locator('[data-cmd="resume"]:visible').click();
+    if (!opponent) await page.locator('[data-cmd="riichi"]').click();
+    await page.locator('.drawn[data-action]').click();
+    if (menu) {
+      await page.locator('dialog[open] .salon-menu').waitFor();
+      await page.locator('.riichi-sweep').waitFor({ state: 'detached' });
+      // Wait beyond the ordinary dwell and stake confirmation before closing.
+      await page.waitForTimeout(420);
+      assert.equal(await page.locator('.bet-anchor').count(), 0);
+      assert.equal(await page.locator('.round-display strong').innerText(), '49');
+      await page.locator('dialog[open] [data-cmd="close"]').click();
+    } else if (process.env.CAPTURES) {
+      await page.locator('.riichi-sweep').waitFor();
+      await page.waitForTimeout(160);
+      await page.screenshot({ path: process.env.CAPTURES + '/call-' + width + '.png' });
+    }
+    await page.waitForFunction(() => window.trace.some(t => t.state.stake && t.state.ready));
+    const trace = await page.evaluate(() => window.trace);
+    const stamp = trace.filter(t => t.state.seat != null);
+    assert.equal(stamp.length, 1, 'the table changed under the banner ' + JSON.stringify(trace));
+    const left = opponent ? 68 : 49;
+    assert.deepEqual(stamp[0].state, {
+      seat: opponent ? '1' : '0', compact: !!(concise || reduce), left,
+      discarded: opponent ? 2 : 21, stake: false, ready: false, clear: true,
+    });
+    const paid = trace.find(t => t.state.stake);
+    assert.equal(paid.state.left, left, 'the next draw leaked into the stake confirmation');
+    assert.equal(paid.state.ready, false);
+    assert.equal(paid.state.seat, undefined);
+    const turn = trace.at(-1);
+    assert.equal(turn.state.left, opponent ? 65 : 45);
+    assert.deepEqual(errors, []);
+    console.log(width + 'px · speed ' + speed + ' · banner → stake → local turn (ms)',
+      ...[stamp[0], paid, turn].map(t => t.time - stamp[0].time));
+  } finally { await page.close(); }
+}
+
+// The next South discard is East. Both East and West can ron it. No stick
+// should appear, even while switching to the second winner's score sheet.
+async function rejectedRiichi(browser, url) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const save = checkpoint(['m123p123s123z5551', 'm123456789p34s22', 'm789p789s789z6661',
+    'm248p4678s34679z4'], ['z4', 'z1']);
+  try {
+    await page.addInitScript(observe, { save,
+      prefs: { speed: 2, noCalls: true, autoWin: true, confirm: false, muted: true } });
+    await page.goto(url);
+    await page.locator('[data-cmd="resume"]:visible').click();
+    await page.locator('.drawn[data-action]').click();
+    const more = page.locator('.score-pay-title');
+    await more.filter({ hasText: 'ダブロン　1人目' }).waitFor();
+    assert.equal(await page.locator('.riichi-pin').count(), 0);
+    await page.getByRole('button', { name: '次へ', exact: true }).click();
+    await more.filter({ hasText: 'ダブロン合計' }).waitFor();
+    const states = await page.evaluate(() => window.trace.map(entry => entry.state));
+    assert(states.some(s => s.seat === '1'));
+    assert(states.every(s => !s.stake && !(s.ready && s.seat)));
+    assert.equal(await page.locator('.riichi-pin').count(), 0);
+    assert.equal(await page.locator('.earlier-win').count(), 1);
+    assert.equal(await page.locator('.delta strong.gain').count(), 2);
+  } finally { await page.close(); }
+}
+
+const server = await preview({ base: '/mahjong/', preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+try {
+  if (process.env.CAPTURES) await mkdir(process.env.CAPTURES, { recursive: true });
+  const url = 'http://127.0.0.1:' + server.httpServer.address().port + '/mahjong/';
+  for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
+    const browser = await ({ chromium, firefox, webkit })[name].launch();
+    try {
+      for (const scenario of scenarios) await check(browser, url, scenario);
+      await rejectedRiichi(browser, url);
+      console.log(name, 'riichi visibility, stake order, menu pause and double ron passed');
+    } finally { await browser.close(); }
+  }
+} finally { await server.close(); }

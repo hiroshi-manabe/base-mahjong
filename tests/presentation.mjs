@@ -153,7 +153,7 @@ async function delayFirstReading(page) {
 async function skipColdOpening(page, url) {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
-  const pattern = /\/audio\/(?:yaku-ja|yaku\/[^/]+)\.mp3$/;
+  const pattern = /\/audio\/(?:seat-0|yaku-ja|yaku\/[^/]+)\.mp3$/;
   await page.route(pattern, async route => { await gate; await route.continue(); });
   try {
     await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
@@ -167,8 +167,10 @@ async function skipColdOpening(page, url) {
     await page.locator('[data-score="skip"]:visible').click();
     await page.locator(scene + '[data-show="settled"]').waitFor({ timeout: 1500 });
     release();
-    await page.waitForFunction(() => window.performanceLog.decoded.includes('yaku/riichi.mp3'));
+    await page.waitForFunction(() => ['seat-0.mp3', 'yaku/riichi.mp3'].every(f => window.performanceLog.decoded.includes(f)));
     assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), ['ツモ']);
+    assert.equal(await page.evaluate(() => window.performanceLog.played.some(c => c.file === 'seat-0.mp3')), false,
+      'A delayed declaration played after skipping to the totals');
     assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
   } finally {
     release();
@@ -232,6 +234,10 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
 
   const riichi = page.locator('[data-cmd="riichi"]');
   await riichi.waitFor();
+  // Make the test exercise a real, audible transition even on a slow audio
+  // device. After riichi the normal track can already have been replaced.
+  await page.waitForFunction(() => window.performanceLog.music.some(cue =>
+    cue.loop && cue.file.startsWith('blob:')));
   if (delayedSprite) assert.equal(spriteStarts, 1, 'A cold resumed hand must preload its narrator on entry');
   assert.equal(await page.locator('.river .mj-tile').count(), 20);
   await riichi.click();
@@ -324,8 +330,6 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert(strikes.length >= 2 && strikes.slice(1).every((slot, i) => slot !== strikes[i]),
     'Discards and the riichi declaration should use distinct recorded tile strikes');
   assert(log.tiles.includes(3), 'Drawing a tile should use the softer contact');
-  await page.waitForFunction(() => window.performanceLog.music.some(cue =>
-    cue.loop && cue.file.startsWith('blob:')));
   for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
   for (const file of ['seat-0.mp3', 'yaku-ja.mp3', 'table.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
 
@@ -343,7 +347,8 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
   if (checkColdReplay) await checkColdReplay();
   if (delayedSprite) await unavailableReading(page, url, expectedFailures);
-  await interruptReplay(page, 'dialog[open] .score-controls [data-action]');
+  await interruptReplay(page, 'dialog[open] [data-score="skip"]');
+  await page.locator('dialog[open] .score-controls [data-action]:visible').click();
   await page.locator('dialog[open] .standings').waitFor();
   assert(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).at(-1).stopped));
   if (delayedSprite) await skipColdOpening(page, url);

@@ -187,6 +187,13 @@
   border-radius: .4cqw;
 }
 .delta > span { text-align: center; }
+.payment-wind { color: var(--score-gold); margin-right: .32em; font-size: .79em; }
+.payment-balance { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.payment-balance > span { color: #b4c9ca; font: 500 .68em/1 system-ui, sans-serif; }
+.payment-balance > small { line-height: 1.16; }
+.earlier-win { font-size: max(14px, 1.7cqw); color: #fff0cc; }
+.earlier-win summary { cursor: pointer; padding: .65em 0; }
+.earlier-win p { text-align: center; }
 .delta small, .delta strong { font: 700 1.8cqw/1.3 system-ui, sans-serif; text-align: right; }
 .delta strong { font-size: 2.35cqw; }
 .delta .gain { color: #ffd46a; }
@@ -253,7 +260,7 @@
 .score-indicators > span:first-child { margin-right: .7cqw; }
 .score-win[data-show="settled"] .score-hero > :not(.score-art),
 .score-scene[data-show="settled"] [data-score="skip"],
-.score-scene[data-show="reading"] :is([data-score="replay"], .score-dora) { display: none; }
+.score-scene:is([data-show="reading"],[data-show="transfer"]) :is([data-score="replay"], .score-dora, .score-primary, .earlier-win, .draw-details-button) { display: none; }
 
 /* A single portrait and the actual hand carry through from the call
    to each narrated yaku, then become the backdrop and rack of the sheet. */
@@ -384,7 +391,7 @@
 .score-win[data-show="reading"] .score-award strong { font-size: 3.6cqw; letter-spacing: .01em; }
 .score-win[data-show="reading"] .score-controls {
   position: absolute;
-  right: max(4%, env(safe-area-inset-right));
+  right: 29%;
   bottom: max(3.3%, env(safe-area-inset-bottom));
   padding: 0;
   width: auto;
@@ -395,11 +402,6 @@
   min-width: 19cqw;
   font-size: 2.62cqw;
   letter-spacing: .08em;
-}
-.score-win[data-show="reading"] .score-primary {
-  font-size: max(12px, 1.7cqw);
-  border-color: #ffe9bf88;
-  background: #05151a99;
 }
 .score-win[data-double-wind] .score-review {
   display: block;
@@ -450,6 +452,7 @@
 .score-details h4 span { margin-right: .7em; color: #8b2d16; }
 .draw-player-head strong { color: #846848; }
 .draw-player-head strong.ready { color: #105950; }
+.draw-waits { margin: .2em 0 0; color: #105950; font: 600 max(12px, 4cqw)/1.4 var(--sans); }
 .score-draw .win-hand { --tile-w: calc(98cqw / var(--slots)); }
 .draw-player[data-active] .win-hand { filter: drop-shadow(0 0 1cqw #ce7415); }
 .score-draw[data-show="reading"] .score-pay { display: none; }
@@ -520,8 +523,7 @@
   .score-win[data-show="reading"] .win-hand { --tile-w: calc(89cqw / var(--slots)); bottom: 27.5%; }
   .score-win[data-show="reading"] .score-award { bottom: 14%; font-size: 7.5cqw; }
   .score-win[data-show="reading"] .score-award strong { font-size: 8.8cqw; }
-  .score-win[data-show="reading"] .score-controls { bottom: max(4%, env(safe-area-inset-bottom)); right: 7%; gap: 3cqw; }
-  .score-win[data-show="reading"] .score-primary { font-size: 4cqw; }
+  .score-win[data-show="reading"] .score-controls { bottom: max(4%, env(safe-area-inset-bottom)); right: 33%; }
   .score-controls [data-score="skip"] { min-width: 33cqw; font-size: 5.45cqw; }
   .score-win[data-double-wind] .score-review { top: 47%; }
   .score-draw .score-details { flex-direction: column; }
@@ -556,26 +558,143 @@
   .score-draw[data-show="reading"] .draw-player:not([data-active]) { display: none; }
 }
 
-/* In board mode the four hands are announced in place around this ribbon.
-   The full sheet is available without disturbing the exposed hands. */
+/* Keep the hands at their seats. The ribbon becomes a score board in the
+   space occupied by the rivers. The full sheet is always one tap away. */
+.seat-declaration.speaking {
+  color: #341e0c;
+  background: linear-gradient(#ffe4a1, #e1a35c);
+  box-shadow: 0 0 12px #ffc162a1;
+  text-shadow: none;
+}
+.score-draw:not([data-show="settled"]) .score-controls { justify-content: center; }
+.score-draw[data-show="transfer"] .payment-balance { visibility: hidden; }
+.draw-ledger { display: none; }
+body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility: hidden; }
 #dialog[data-board-draw]:not([data-draw-details]) {
-  width: min(84vw, 350px);
+  --edge: min(.85vw, 6px);
+  width: min(75vw, 290px);
   height: fit-content;
-  border-block: 1px solid var(--score-gold);
-  background: linear-gradient(115deg,#041319fa,#144346f2);
+  border: 1px solid #e4ba70;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #061215, inset 0 0 0 3px #e7b96872, 0 4px 24px #020d12cc;
+  background: radial-gradient(ellipse, #20433eee, #071a20f7 74%), url('/art/brocade-table.webp') center / cover;
 }
 #dialog[data-board-draw]:not([data-draw-details]) :is(.dialog-shell,.dialog-body,.score-scene) { height: auto; }
 #dialog[data-board-draw]:not([data-draw-details]) .score-scene { container-type: inline-size; }
 #dialog[data-board-draw]:not([data-draw-details])::backdrop { background: transparent; }
 #dialog[data-board-draw]:not([data-draw-details]) :is(.dialog-title,.score-details,.score-art,.score-round) { display: none; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-scene::before { content: none; }
 #dialog[data-board-draw]:not([data-draw-details]) .score-draw-hero { margin-block: 3px; }
-#dialog[data-board-draw]:not([data-draw-details]) .score-draw-title p { font-size: 13px; }
-#dialog[data-board-draw]:not([data-draw-details]) .score-brush { font-size: 24px; }
-#dialog[data-board-draw]:not([data-draw-details]) .score-controls { width: 100%; padding: 5px; justify-content: center; }
-#dialog[data-board-draw]:not([data-draw-details]) .score-controls button { min-width: 0; padding-inline: 2cqw; font-size: min(13px, 4.3cqw); }
-#dialog[data-board-draw] [data-show="reading"] .draw-details-button { display: none; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-draw-title p { font-size: min(5cqw, 15px); }
+#dialog[data-board-draw]:not([data-draw-details]) .score-brush { font-size: min(14cqw, 9dvh); }
+#dialog[data-board-draw]:not([data-draw-details]) .score-controls { width: 100%; padding: 5px 5px 10px; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-controls button {
+  min-width: 0;
+  padding-inline: 1.8cqw;
+  font-size: clamp(12px, 4.1cqw, 17px);
+  line-height: 1.2;
+}
+#dialog[data-board-draw]:not([data-draw-details]):has(.score-draw:not([data-show="reading"])) {
+  width: min(max(256px, 75vw), 107dvh, 620px);
+  &::backdrop { background: #00101338; }
+  & .score-scroll { display: none; }
+  & .draw-ledger, & .score-controls {
+    display: grid;
+    width: 100%;
+    grid-template-areas: "context across replay" "left reason right" "hands self next";
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    place-items: center;
+    gap: var(--edge);
+    margin: 0;
+    padding: max(6px, 1.8cqw);
+  }
+  & .score-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  & .score-controls button { pointer-events: auto; min-height: clamp(34px, 9cqw, 48px); }
+  & .draw-details-button { grid-area: hands; }
+  & [data-score="replay"] { grid-area: replay; }
+  & [data-score="skip"] { grid-area: hands; }
+  & .score-primary { grid-area: next; width: 86%; }
+}
+.draw-context, .draw-reason {
+  text-align: center;
+  font-size: clamp(11px, 3.45cqw, 19px);
+  text-shadow: 0 1px 3px #000;
+}
+.draw-context { grid-area: context; color: #ffde99; }
+.draw-context span, .draw-reason small { display: block; font: 550 .9em/1.3 var(--sans); }
+.draw-context span { color: #d8deca; }
+.draw-reason { grid-area: reason; }
+.draw-reason b { display: block; color: var(--score-gold); font: 400 1.9em/1.1 var(--score-ink); }
+.draw-reason small { color: #e7cd9a; }
+.draw-account {
+  width: 100%;
+  padding: max(4px, 1.3cqw) 0;
+  text-align: center;
+  background: linear-gradient(130deg, #213239, #07191ff0);
+  border: 1px solid #c5ac754d;
+  border-top: 2px solid #d8bb81;
+  border-radius: 4px;
+  white-space: nowrap;
+  font: 650 clamp(10px, 3.2cqw, 17px)/1.4 var(--sans);
+  box-shadow: 0 3px 7px #0005;
+}
+.draw-account[data-seat="0"] { grid-area: self; background: linear-gradient(105deg,#472612, #221b17); border-color: #ffcf7f; }
+.draw-account[data-seat="1"] { grid-area: right; }
+.draw-account[data-seat="2"] { grid-area: across; }
+.draw-account[data-seat="3"] { grid-area: left; }
+.draw-account > div { display: flex; align-items: baseline; justify-content: center; gap: .35em; }
+.draw-account b { overflow: hidden; text-overflow: ellipsis; }
+.draw-account div span { color: #ffdc91; }
+.draw-account em { font-style: normal; font-size: .92em; }
+.draw-account strong, .draw-account small { display: block; font-variant-numeric: tabular-nums; }
+.draw-account strong { font: 750 5.95cqw/1.25 system-ui, sans-serif; }
+.draw-account.gain strong { color: #ffda7e; }
+.draw-account.loss strong { color: #ff9681; }
+.draw-account small { color: #c3d4cf; font: 500 2.71cqw/1.45 system-ui, sans-serif; }
+.draw-account small span { font-weight: 720; color: #fffae2; }
+.score-draw[data-show="transfer"] .draw-account small span { visibility: hidden; }
+@container (width < 380px) {
+  .draw-account b { display: none; }
+  .draw-account[data-seat="0"] b { display: block; font-size: .83em; }
+  .draw-account small { font-size: max(9px, 2.9cqw); letter-spacing: -.03em; }
+}
+@container (width < 270px) {
+  .draw-account[data-seat="0"] b { display: none; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .draw-ledger .draw-account { padding-block: .65cqw; font-size: 2.85cqw; line-height: 1.2; }
+  .draw-ledger .draw-account strong { font-size: 4.9cqw; line-height: 1.15; }
+  .draw-ledger .draw-account small { line-height: 1.2; }
+  .draw-context, .draw-reason { font-size: 2.85cqw; }
+  .draw-reason b { font-size: 1.55em; }
+}
+/* The rail moves to the right in compact landscape. Stay centered on the table. */
+@media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
+  #dialog[data-board-draw]:not([data-draw-details]) {
+    right: calc(98px + env(safe-area-inset-right));
+    bottom: 19dvh;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
+  .score-final.arriving .standing { animation: payment-enter .3s ease-out backwards; }
+  .score-final.arriving .standing:nth-last-child(3) { animation-delay: .07s; }
+  .score-final.arriving .standing:nth-last-child(2) { animation-delay: .14s; }
+  .score-final.arriving .standing:last-child { animation-delay: .21s; }
+  .opponent-hand .revealing {
+    transform-origin: center bottom;
+    animation: reveal-hand .24s ease-out;
+  }
+  @keyframes reveal-hand { from { transform: perspective(500px) rotateX(65deg); opacity: .48; } }
+  .score-draw[data-show="transfer"] .draw-account strong,
+  .score-win[data-show="settled"] .delta strong { animation: payment-enter .32s ease-out; }
+  .score-draw[data-show="settled"] .draw-account small span { animation: payment-enter .22s ease-out; }
+  @keyframes payment-enter { from { opacity: .1; translate: 0 .3em; } }
   .score-win[data-show="reading"] .score-hero { animation: score-slash .27s cubic-bezier(.17,.72,.29,1); }
   .score-win[data-show="reading"] .score-hero::after { animation: score-glint .65s ease-out; }
   .score-win[data-show="reading"] :is(.win-hand,.score-award) { animation: score-up .24s .12s ease-out backwards; }

@@ -74,8 +74,19 @@ export async function seatReveals(page, url) {
   }
   assert.equal(await page.locator('.opponent-hand.seat-3 > .meld .meld-piece.face-down').count(), 0);
   assert.equal(await page.locator('.seat-declaration').count(), 4);
+  const ledger = page.locator('.draw-ledger');
+  assert(await ledger.isVisible());
+  assert.deepEqual(await ledger.locator('.draw-account strong').allTextContents(),
+    ['-1,500', '+1,500', '+1,500', '-1,500']);
+  assert.deepEqual(await ledger.locator('.draw-account small').allTextContents(),
+    ['25,000 → 23,500', '25,000 → 26,500', '24,000 → 25,500', '25,000 → 23,500']);
+  assert.deepEqual(await page.locator('.table-score').allTextContents(), ['23,500', '26,500', '25,500', '23,500']);
+  assert.match(await ledger.locator('.draw-context').innerText(), /供託 1 本/);
   await page.locator('.draw-details-button').click();
   assert(await page.locator('.score-pay').isVisible());
+  assert(!await ledger.isVisible());
+  assert.deepEqual(await page.locator('.score-pay .delta').evaluateAll(els => els.map(el => el.dataset.seat)),
+    ['2', '3', '0', '1'], 'Detail hands and player balances must have matching wind order');
   await page.locator('.draw-details-button').click();
   // The compact result dialog overlays the table. A tap on a declared hand
   // behind it still belongs to that player's seat.

@@ -279,6 +279,20 @@ try {
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.evaluate(inspectDiscardMotion);
+      await page.evaluate(async () => {
+        const { showWinSource } = await import('/src/table-effects.js');
+        window.renderMelds('p555+0');
+        for (let loser = 0; loser < 4; loser++) {
+          const root = document.querySelector(loser ? '.rack-anchor.seat-' + loser : '.own-melds');
+          const expected = root.querySelector('[data-face="p0"]');
+          const result = { loser, hand: ['p0'], yaku: [{ name: '槍槓' }] };
+          const done = showWinSource({ result }, { type: loser ? 'ron' : 'kan' }, true);
+          if (!expected || document.querySelector('.winning-source') !== expected)
+            throw Error('Robbed kan did not highlight the added tile for seat ' + loser);
+          await done;
+          if (document.querySelector('.winning-source')) throw Error('Stale tile highlight after ron');
+        }
+      });
       // Same viewport and density as the reported gap in the opposite hand.
       const retina = await browser.newPage({ viewport: { width: 1231, height: 715 }, deviceScaleFactor: 2 });
       await retina.goto(server.resolvedUrls.local[0]);

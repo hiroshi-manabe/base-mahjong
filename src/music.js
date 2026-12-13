@@ -1,19 +1,27 @@
+import { createSceneMusic, prepareSuite, suiteBytes } from './scene-music.js';
+
 const tracks = {
-  japanese: { file: 'table.mp3', bytes: 3389857, gain: 0.30 },
-  lounge: { file: 'lounge.mp3', bytes: 4308591, gain: 0.74 },
+  japanese: { file: 'music/table.mp3', bytes: 3389857, gain: 0.30 },
+  lounge: { file: 'music/lounge.mp3', bytes: 4308591, gain: 0.74 },
 };
 
 async function download(track, url, request, retry, progress) {
+  // Preserve the caller's cancellation state. A timeout or an oversized
+  // response must report a load failure so the player can actually retry.
+  const transfer = new AbortController();
+  const stop = () => transfer.abort();
+  if (request.signal.aborted) stop();
+  request.signal.addEventListener('abort', stop, { once: true });
   let idle;
   // A slow track can take minutes. Only a transfer that stops making progress times out.
   const watch = () => {
     clearTimeout(idle);
-    idle = setTimeout(() => request.abort(), 45000);
+    idle = setTimeout(stop, 45000);
   };
   watch();
   try {
     const response = await fetch(url, {
-      signal: request.signal, priority: 'low', cache: retry ? 'reload' : 'default',
+      signal: transfer.signal, priority: 'low', cache: retry ? 'reload' : 'default',
     });
     if (response.status !== 200 || !response.body) throw new Error('Incomplete music response');
     const reader = response.body.getReader();
@@ -24,21 +32,24 @@ async function download(track, url, request, retry, progress) {
       if (done) break;
       watch();
       received += value.byteLength;
-      progress?.(Math.floor(received * 100 / track.bytes));
       if (received > track.bytes) {
-        request.abort();
+        stop();
         throw new Error('Unexpected music file size');
       }
+      progress?.(Math.min(99, Math.floor(received * 100 / track.bytes)));
       chunks.push(value);
     }
     // MP3 decoders can play a truncated file as though it were a shorter track.
     if (received !== track.bytes) throw new Error('Incomplete music file');
     return new Blob(chunks, { type: 'audio/mpeg' });
-  } finally { clearTimeout(idle); }
+  } finally {
+    clearTimeout(idle);
+    request.signal.removeEventListener('abort', stop);
+  }
 }
 
 async function fullRecording(track, request, retry, progress) {
-  const url = new URL('audio/music/' + track.file, document.baseURI);
+  const url = new URL('audio/' + track.file, document.baseURI);
   let cache;
   try {
     cache = await caches.open('tsukikage-music-v1');
@@ -58,14 +69,44 @@ async function fullRecording(track, request, retry, progress) {
 
 const prepared = new Map();
 
-export async function prepareTableMusic(selection, request, progress) {
+export async function prepareTableMusic(selection, request, progress, sceneMode = true) {
   const track = tracks[selection] || tracks.japanese;
-  if (prepared.has(track)) return;
-  const blob = await fullRecording(track, request, false, progress);
-  if (!request.signal.aborted) prepared.set(track, blob);
+  const extra = sceneMode ? suiteBytes : 0;
+  let table = prepared.has(track) ? 100 : 0;
+  let scenes = 0;
+  let loading = true;
+  function report() {
+    if (!loading || request.signal.aborted) return;
+    progress?.(Math.floor((table * track.bytes + scenes * extra) / (track.bytes + extra)));
+  }
+  async function prepareTrack() {
+    if (prepared.has(track)) return;
+    const blob = await fullRecording(track, request, false, percent => {
+      table = percent;
+      report();
+    });
+    if (!request.signal.aborted) prepared.set(track, blob);
+    table = 100;
+    report();
+  }
+  try {
+    const tasks = [prepareTrack()];
+    if (sceneMode) tasks.push(prepareSuite(fullRecording, request.signal, percent => {
+      scenes = percent;
+      report();
+    }));
+    await Promise.all(tasks);
+  } finally {
+    // A late cue download must not overwrite the required song's retry prompt.
+    loading = false;
+  }
 }
 
 export function createTableMusic(context, master) {
+  return createSceneMusic(context, master, createTableLoop(context, master), fullRecording);
+}
+
+function createTableLoop(context, master) {
   const mix = context.createGain();
   mix.gain.value = 0;
   mix.connect(master);
@@ -81,12 +122,12 @@ export function createTableMusic(context, master) {
   let failures = 0;
   let seekTo;
 
-  function adjustLevel(fromSilence = false) {
+  function adjustLevel(fromSilence = false, fade) {
     const now = context.currentTime;
     mix.gain.cancelScheduledValues(now);
     if (fromSilence) mix.gain.setValueAtTime(0, now);
     const level = volume * (track?.gain ?? 0) * (ducked ? 0.32 : 1);
-    mix.gain.setTargetAtTime(level, now, ducked ? 0.025 : 0.12);
+    mix.gain.setTargetAtTime(level, now, fade ?? (ducked ? 0.025 : 0.12));
   }
 
   function clearRetry() {
@@ -169,7 +210,7 @@ export function createTableMusic(context, master) {
   });
 
   return {
-    update(nextActive, nextVolume, atTable, selection) {
+    update(nextActive, nextVolume, atTable, selection, fade) {
       const nextTrack = selection === 'lounge' ? tracks.lounge : tracks.japanese;
       const changed = nextTrack !== track;
       active = nextActive;
@@ -192,7 +233,7 @@ export function createTableMusic(context, master) {
       track = nextTrack;
       if (volume !== nextVolume || changed) {
         volume = nextVolume;
-        adjustLevel(changed);
+        adjustLevel(changed, fade);
       }
       play();
     },

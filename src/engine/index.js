@@ -5,7 +5,9 @@ export { DEFAULT_RULES } from './rules.js'
 export function createMatch(options, onState, onCheckpoint = () => {}, onError = console.error, onReady = () => {}) {
   let worker = null
   let ids = new Set()
+  let awaitingSeq = null
   let disposed = false
+  let suspension = null
   let onSuspended = null
 
   function fail(error) {
@@ -33,6 +35,7 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
           if (data.ready) return onReady()
           if (data.suspended) return onSuspended?.()
           if ('checkpoint' in data) return onCheckpoint(data.checkpoint)
+          awaitingSeq = data.state.awaitingPresentation ? data.state.event.seq : null
           ids = new Set(data.state.actions.map(action => action.id))
           onState(data.state)
           // Persist the final standings before dropping the previous recoverable hand.
@@ -43,8 +46,16 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
         fail(error)
       }
     },
+    presented(seq) {
+      // This match owns one worker. A late animation must never release a
+      // different event or a replacement worker with the same sequence number.
+      if (disposed || suspension || awaitingSeq === null || awaitingSeq !== seq) return false
+      awaitingSeq = null
+      worker.postMessage({ method: 'presented', seq })
+      return true
+    },
     act(id) {
-      if (!ids.has(id) || disposed) return false
+      if (!ids.has(id) || disposed || suspension || awaitingSeq !== null) return false
       ids.clear()
       worker.postMessage({ method: 'act', id })
       return true
@@ -52,7 +63,7 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
     setSpeed(ms) { worker?.postMessage({ method: 'setSpeed', ms }) },
     suspend() {
       if (!worker || disposed) return Promise.resolve()
-      return new Promise(resolve => {
+      return suspension ??= new Promise(resolve => {
         onSuspended = resolve
         worker.postMessage({ method: 'suspend' })
       })

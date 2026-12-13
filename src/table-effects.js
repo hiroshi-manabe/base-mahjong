@@ -4,21 +4,52 @@ import { escape } from './table.js';
 
 const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-let endTimer;
+let finishBeat;
 
+// The table runs one visible beat at a time. A detached animation, a missing
+// stylesheet, a hidden tab or a skipped opening must still release its owner.
 export function clearEffects() {
-  clearTimeout(endTimer);
-  document.getElementById('table-fx').replaceChildren();
+  finishBeat?.();
+  // A visibility event can arrive after the table has been detached.
+  document.getElementById('table-fx')?.replaceChildren();
 }
 
-function animateDraw(player) {
+function untilFinished(ms, animation) {
+  return new Promise(resolve => {
+    const finish = () => {
+      if (finishBeat !== finish) return;
+      clearTimeout(timer);
+      finishBeat = null;
+      animation?.cancel();
+      resolve();
+    };
+    const timer = setTimeout(finish, animation ? ms + 100 : ms);
+    finishBeat = finish;
+    animation?.finished.then(finish, finish);
+  });
+}
+
+export function playOpening(intro, concise) {
+  const ms = concise ? 750 : 1550;
+  const animation = !reducedMotion() && intro.animate(
+    [{ opacity: 1, offset: .8 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' },
+  );
+  const done = untilFinished(ms, animation || null);
+  intro.querySelector('button').onclick = clearEffects;
+  return done.then(() => {
+    intro.hidden = true;
+    intro.replaceChildren();
+  });
+}
+
+function animateDraw(player, duration) {
   if (reducedMotion()) return;
   const selector = player === 0
     ? '.hand .drawn .mj-tile'
     : `.rack-anchor.seat-${player} .concealed .mj-tile:last-child`;
-  document.querySelector(selector)?.animate(
+  return document.querySelector(selector)?.animate(
     [{ translate: '9px -7px', opacity: 0.25 }, { translate: '0 0', opacity: 1 }],
-    { duration: 150, easing: 'ease-out' },
+    { duration, easing: 'ease-out' },
   );
 }
 
@@ -40,7 +71,7 @@ export function layDownHand(standing, laid) {
   const turn = laid.animate([
     { '--hand-pitch': down ? '195deg' : '15deg', transform: 'scaleY(1.035)' },
     { '--hand-pitch': '38deg', transform: 'scaleY(1)' },
-  ], { duration: down ? 340 : 260, easing: 'cubic-bezier(.32,.05,.38,1)' });
+  ], { duration: 250, easing: 'cubic-bezier(.32,.05,.38,1)' });
   turn.onfinish = turn.oncancel = () => {
     if (down) fronts.forEach(front => front.remove());
     laid.classList.remove('turning');
@@ -76,33 +107,99 @@ function animateDiscard(id, origin, dwell) {
     .multiply(matrixOf(anchor))
     .multiply(matrixOf(target.closest('.river')));
   const { x, y } = projection.inverse().transformPoint(delta);
-  target.animate([
+  return target.animate([
     { translate: `${x}px ${y}px`, opacity: .65 },
     { translate: '0px 0px', opacity: 1 },
   ], { duration: Math.min(165, dwell), easing: 'cubic-bezier(.20,.65,.25,1)' });
 }
 
-export function playTableEvent(state, origin, dwell = 165) {
+function showCall(state, compact, duration) {
   const { type, player } = state.event;
-  if (type === 'deal' || state.phase !== 'playing') clearEffects();
-  if (type === 'draw') animateDraw(player);
-  if (type === 'discard' || type === 'riichi') animateDiscard(player, origin, dwell);
-  if (!calls[type] || document.hidden) return;
-  clearEffects();
   const fx = document.getElementById('table-fx');
   const actor = state.players[player];
-  const kana = calls[type];
   const riichi = type === 'riichi';
-  const duration = riichi ? 1350 : 690;
-  fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${player}" data-seat="${player}" style="--call-duration:${duration}ms">
+  // Keep the declaration tile uncovered, even in a third row or a small window.
+  const target = fx.parentElement.querySelector('.latest-tile')?.getBoundingClientRect();
+  const bounds = fx.getBoundingClientRect();
+  const below = target && target.top + target.height / 2 < bounds.top + bounds.height / 2;
+  fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${player}${compact ? ' compact' : ''}${below ? ' below' : ''}" data-seat="${player}" style="--call-duration:${duration}ms">
     <div class="call-band">
-      ${riichi ? duelArt(state.players, player, 'riichi-art', 'riichi') : duelArt(state.players, player, 'call-art')}
-      <strong class="call-stroke">${riichi ? '立直' : kana}</strong>
-      <small class="call-label">${escape(actor.wind)}家　${escape(actor.name)}${riichi ? '<b>1,000 点</b>' : ''}</small>
+      ${duelArt(state.players, player, riichi ? 'riichi-art' : 'call-art', riichi ? 'riichi' : undefined)}
+      <strong class="call-stroke">${riichi ? '立直' : calls[type]}</strong>
+      <small class="call-label">${escape(actor.wind)}家　${escape(actor.name)}</small>
     </div>
   </div>`;
-  document.getElementById('announce').textContent = `${actor.name}、${kana}`;
-  endTimer = setTimeout(clearEffects, duration);
+  const scene = fx.firstElementChild;
+  if (riichi && !compact && target) {
+    const room = below ? bounds.bottom - target.bottom : target.top - bounds.top;
+    scene.style.maxHeight = Math.max(0, room - 3) + 'px';
+  }
+  return untilFinished(duration, scene.getAnimations()[0]).then(() => scene.remove());
+}
+
+export function confirmStick(player, concise) {
+  const stick = document.querySelector(`.bet-anchor.seat-${player} .stick`);
+  const duration = concise ? 120 : 200;
+  const slide = !reducedMotion() && stick?.animate([
+    { opacity: 0, translate: '0 75%', filter: 'brightness(2)' },
+    { opacity: 1, translate: '0 0', filter: 'none' },
+  ], { duration, easing: 'ease-out' });
+  return untilFinished(duration, slide || null);
+}
+
+// Keep the actual winning tile in view briefly, including the concealed rack
+// when the winner draws. A robbed kan has no new discard to highlight.
+export function showWinSource(state, previous, concise) {
+  const { loser, winner } = state.result;
+  let selector;
+  if (loser == null) selector = winner === 0 ? '.hand .drawn .mj-tile'
+    : `.rack-anchor.seat-${winner} .concealed .mj-tile:last-child`;
+  else if (previous?.type === 'kan' || state.result.yaku.some(y => y.name === '槍槓')) {
+    // An added kan can be in any exposed set, and a second ron follows
+    // the first winner's sheet. Match the fourth tile, including red fives.
+    const rack = loser === 0 ? '.own-melds' : `.rack-anchor.seat-${loser}`;
+    const tile = state.result.hand.at(-1);
+    selector = `${rack} .stacked-kan .meld-piece:last-child [data-face="${tile}"]`;
+  }
+  else selector = `.river-anchor.seat-${loser} .latest-tile`;
+  const target = document.querySelector(selector);
+  const duration = concise ? 120 : 260;
+  target?.classList.add('winning-source');
+  const pulse = !reducedMotion() && target?.animate(
+    [{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration },
+  );
+  return untilFinished(duration, pulse || null).then(() => target?.classList.remove('winning-source'));
+}
+
+export async function playTableEvent(state, origin, dwell = 165, concise = false, onContact, signal) {
+  const { type, player } = state.event;
+  clearEffects();
+  if (document.hidden) return;
+  const brief = concise || reducedMotion();
+  if (type === 'draw') {
+    const duration = Math.min(135, dwell);
+    const draw = animateDraw(player, duration);
+    if (draw) await untilFinished(duration, draw);
+  }
+  if (type === 'dora') {
+    const tile = document.querySelectorAll('.dora-line .mj-tile')[state.dora.length - 1];
+    const duration = brief ? 100 : 210;
+    const flip = !reducedMotion() && tile?.animate(
+      [{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(0deg)' }], { duration, easing: 'ease-out' },
+    );
+    await untilFinished(duration, flip || null);
+  }
+  if (type === 'discard' || type === 'riichi') {
+    const movement = animateDiscard(player, origin, dwell);
+    if (movement) await untilFinished(Math.min(165, dwell), movement);
+    if (document.hidden || signal?.aborted) return;
+    onContact?.();
+  }
+  if (!calls[type]) return;
+  document.getElementById('announce').textContent = `${state.players[player].name}、${calls[type]}`;
+  const duration = type === 'riichi' ? (brief ? 300 : 600)
+    : type === 'kan' ? (brief ? 270 : 450) : (brief ? 220 : 360);
+  await showCall(state, brief || type !== 'riichi', duration);
 }
 
 export function installInspection(table) {

@@ -67,7 +67,10 @@ export function roundResult(model, msg) {
         const hand = Majiang.Shoupai.fromString(code)
         const { tiles, drawn } = handTiles(hand)
         const id = model.player_id[seat]
-        return [{ id, hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, id)) }]
+        // Structural waits come only from a declared hand. A hidden noten
+        // hand or an abortive draw can never produce a wait hint.
+        return [{ id, hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, id)),
+          waits: draw.name === '荒牌平局' ? Majiang.Util.tingpai(hand) : [] }]
       }),
     }
   }

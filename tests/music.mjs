@@ -28,10 +28,10 @@ const server = await createServer({
   }],
 });
 
-async function prepare(page, url) {
+async function prepare(page, url, withScenes = false) {
   await page.goto(url);
-  await page.evaluate(async () => {
-    const { createTableMusic } = await import('/src/music.js');
+  await page.evaluate(async withScenes => {
+    const { createTableMusic, prepareTableMusic } = await import('/src/music.js');
     const ctx = new AudioContext();
     const meter = ctx.createAnalyser();
     meter.connect(ctx.destination);
@@ -50,14 +50,80 @@ async function prepare(page, url) {
       return samples.some(sample => Math.abs(sample) > 0.0001);
     };
     window.update = (active, selection = 'japanese', volume = 0.36, atTable = true) =>
-      player.update(active, volume, atTable, selection);
+      player.update(active, volume, atTable, selection, 'table', false);
     window.duck = value => player.duck(value);
+    if (withScenes) {
+      const start = AudioBufferSourceNode.prototype.start;
+      window.cues = [];
+      AudioBufferSourceNode.prototype.start = function(time, offset, ...args) {
+        const entry = { loop: this.loop, end: this.loopEnd, offset, ended: false };
+        window.cues.push(entry);
+        this.addEventListener('ended', () => { entry.ended = true; });
+        return start.call(this, time, offset, ...args);
+      };
+      window.scene = (name, active = true, linked = true) =>
+        player.update(active, 0.36, name !== 'title', 'japanese', name, linked);
+      window.cue = name => player.cue(name);
+      window.loadMusic = () => prepareTableMusic('japanese', new AbortController());
+    }
     document.querySelector('button').onclick = () => {
       ctx.resume();
-      window.update(true);
+      if (withScenes) window.scene('title');
+      else window.update(true);
     };
-  });
+  }, withScenes);
   await page.getByRole('button', { name: 'Listen' }).click();
+}
+
+async function checkScenes(context, url) {
+  const page = await context.newPage();
+  // The preceding table test cached both selectable tracks. Its server now
+  // refuses all further attempts to fetch those tracks.
+  try {
+    await prepare(page, url, true);
+    await page.waitForFunction(() => cues[0]?.loop && cues[0].end > 46 && audible());
+    await page.evaluate(() => scene('silent', false));
+    await page.waitForFunction(() => cues[0].ended);
+    await page.route('**/audio/scenes/suite-v1.mp3', route => route.fulfill({ status: 503 }));
+    await page.evaluate(() => loadMusic());
+    await page.evaluate(() => scene('riichi'));
+    await page.waitForFunction(() => window.song?.currentTime > 0.1);
+    assert.equal(await page.evaluate(() => cues.length), 1, 'A missing scene pack interrupted table playback');
+    await page.evaluate(() => scene('silent', false));
+    await page.unroute('**/audio/scenes/suite-v1.mp3');
+    await page.evaluate(() => loadMusic());
+    await context.setOffline(true);
+    await page.evaluate(() => scene('riichi', true, false));
+    await page.waitForFunction(() => !song.paused);
+    assert.equal(await page.evaluate(() => cues.length), 1, 'Fixed music switched on riichi');
+    await page.evaluate(() => { scene('table'); scene('riichi'); scene('riichi'); });
+    await page.waitForFunction(() => song.paused && cues[1]?.end === 30 && audible());
+    assert.equal(await page.evaluate(() => cues.length), 2, 'Successive declarations restarted the music');
+    await page.evaluate(() => scene('riichi', false));
+    await page.waitForFunction(() => cues[1].ended);
+    await page.evaluate(() => scene('riichi'));
+    assert(await page.evaluate(() => cues[2].offset > 0), 'Menu close restarted the riichi loop');
+    await page.evaluate(() => { scene('result'); cue('draw'); });
+    await page.waitForFunction(() => cues[2].ended && cues[3].ended);
+    await page.evaluate(() => {
+      for (const name of ['win', 'lose', 'limit', 'first', 'end']) cue(name);
+      scene('table');
+      cue('lastHand');
+      scene('table', false);
+      cue('lastHand');
+    });
+    await page.waitForFunction(() => cues.every(item => item.ended));
+    const shots = await page.evaluate(() => cues.filter(item => !item.loop).map(item => item.offset));
+    assert.equal(new Set(shots).size, 7);
+    assert.equal(shots.length, 7, 'A muted cue was played');
+    await page.evaluate(() => scene('table'));
+    await page.waitForFunction(() => !song.paused);
+    await page.evaluate(() => { scene('riichi'); scene('result'); });
+    assert(await page.evaluate(() => song.paused), 'A fast win left the old table crossfade running');
+  } finally {
+    await context.setOffline(false);
+    await page.close();
+  }
 }
 
 function response(res, data) {
@@ -156,8 +222,10 @@ try {
     const profile = await mkdtemp(join(tmpdir(), 'tsukikage-music-'));
     const context = await engines[name].launchPersistentContext(profile);
     try {
-      await check(context, new URL('music-test.html', server.resolvedUrls.local[0]).href);
-      console.log(name + ' verified complete local music, retry, offline looping, track changes and persistent reuse');
+      const url = new URL('music-test.html', server.resolvedUrls.local[0]).href;
+      await check(context, url);
+      await checkScenes(context, url);
+      console.log(name + ' verified complete local music, retry, offline looping, cached tracks, scene changes and result cues');
     } finally {
       await context.close();
       await rm(profile, { recursive: true, force: true });

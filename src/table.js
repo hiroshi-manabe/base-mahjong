@@ -11,6 +11,15 @@ export const lengths = { single: '一局戦', east: '東風戦', south: '半荘�
 export const format = (value) => Number(value).toLocaleString('ja-JP');
 export const roundName = (state) => state.roundWind + kanji[state.handNumber] + '局';
 export const openingTitle = (s) => s.honba ? roundName(s) + '　' + (kanji[s.honba] ?? s.honba) + '本場' : roundName(s);
+export function openingNote(s, previous) {
+  const finalWind = { east: '東', south: '南' }[s.rules.length];
+  if (!finalWind) return '';
+  if (s.roundWind === finalWind && s.handNumber === 4) return 'オーラス';
+  if (s.roundWind !== previous?.roundWind &&
+      '東南西北'.indexOf(s.roundWind) > '東南西北'.indexOf(finalWind) && s.handNumber === 1)
+    return s.roundWind + '入';
+  return '';
+}
 export const escape = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -21,7 +30,7 @@ export const portrait = (players, id) =>
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 
-export function openingHTML(s) {
+export function openingHTML(s, note = openingNote(s)) {
   const lineup = [...'東南西北'].map((wind) => {
     const p = s.players.find(player => player.wind === wind);
     const name = p.id === 0 ? characterName(s.players, p.id) : p.name;
@@ -33,7 +42,8 @@ export function openingHTML(s) {
   }).join('');
   const [round, honba] = openingTitle(s).split('　');
   return `<div class="opening-lineup">${lineup}</div>
-    <div class="opening-title"><span>${lengths[s.rules.length]}</span>${round}${honba ? `<span>${honba}</span>` : ''}</div>`;
+    <div class="opening-title"><span>${note || lengths[s.rules.length]}</span>${round}${honba ? `<span>${honba}</span>` : ''}</div>
+    <button class="opening-skip" type="button">スキップ ${icon('fast-forward')}</button>`;
 }
 
 function tilePiece(code, size, sideways = false, solid = true) {
@@ -95,9 +105,9 @@ function river(player, last) {
   return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
-function seatBadge(players, p, current, declaration = '') {
-  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}">
-    ${declaration ? `<strong class="seat-declaration">${declaration}</strong>` : ''}${portrait(players, p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
+function seatBadge(players, p, current, declaration) {
+  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
+    ${declaration ? `<strong class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>` : ''}${portrait(players, p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
     </div>${p.riichi && !declaration ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
@@ -114,20 +124,21 @@ function opponent(players, p, current, declaration, revealed) {
   const slots = p.melds.reduce((total, m) => total + .2 +
     .91 * ((m.added ? 3 : m.tiles.length) + (m.concealed ? 0 : .34)), p.concealedCount + meldGap);
   const scale = Math.min(1, 13 / Math.max(1, slots));
-  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}${declaration?.active ? ' revealing' : ''}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
 }
 
 function drawSeat(s, p, announced, settled) {
-  if (s.result?.title !== '流局' || '東南西北'.indexOf(p.wind) >= announced) return {}
-  const revealed = s.result.revealed.find(h => h.id === p.id)
-  const delta = s.result.deltas[p.id]
-  const transfer = settled && delta ? ' ' + (delta > 0 ? '+' : '') + format(delta) : ''
-  return { revealed, declaration: (revealed ? 'テンパイ' : 'ノーテン') + transfer }
+  if (s.result?.title !== '流局') return {};
+  const order = '東南西北'.indexOf(p.wind) + 1;
+  if (order > announced) return {};
+  const revealed = s.result.revealed.find(h => h.id === p.id);
+  return { revealed, declaration: { text: revealed ? 'テンパイ' : 'ノーテン', active: !settled && order === announced } };
 }
 
 export function feltHTML(s, last, announced = 0, drawSettled = false) {
   prepareRivers(() => [1, 3].map(id => seatBadge(s.players, { ...s.players[id], riichi: true })).join(''));
-  const { players } = s;
+  const players = drawSettled && s.result?.title === '流局'
+    ? s.players.map(p => ({ ...p, score: p.score + s.result.deltas[p.id] })) : s.players;
   const compass = players.map((p) =>
     `<button type="button" class="center-seat seat-${p.id}${s.turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
       ${windBadge(p)}<strong class="table-score">${format(p.score)}</strong></button>`
@@ -188,7 +199,8 @@ function handStatus(s) {
 }
 
 export function rackHTML(s, { riichi, picker, selected, confirm, showHints, automatic, announced = 0, drawSettled = false }) {
-  const self = s.players[0];
+  const self = drawSettled && s.result?.title === '流局'
+    ? { ...s.players[0], score: s.players[0].score + s.result.deltas[0] } : s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSettled);
   const lowered = Boolean(declaration);
   const bonuses = s.dora.map(bonusTile);
@@ -209,7 +221,8 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
     })
     .join('');
   let message = '他家の手番';
-  if (s.phase === 'result' || s.phase === 'finished') message = '対局結果';
+  if (s.presenting) message = s.presenting;
+  else if (s.phase === 'result' || s.phase === 'finished') message = '対局結果';
   else if (automatic?.type === 'ron' || automatic?.type === 'tsumo') message = '和了を宣言中';
   else if (riichi) message = '立直の宣言牌を選択';
   else if (s.actions.some(a => a.type === 'tsumo')) message = 'ツモできます';
@@ -217,7 +230,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   else if (active)
     message = selected != null ? 'もう一度押して打牌' : confirm ? '打つ牌を選択' : '牌を選んで打牌';
   else if (s.actions.length) message = '鳴くか選択';
-  const callBar = s.phase === 'playing' ? callButtons(s.actions, riichi, picker)
+  const callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
   return `<div class="rack-header">${seatBadge(s.players, self, s.turn === 0, declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>

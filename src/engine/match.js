@@ -65,6 +65,22 @@ function restoreRound(game, wall, saved) {
 }
 
 export class TableGame extends Majiang.Game {
+  say(name, seat) {
+    this.announcing = true
+    super.say(name, seat)
+  }
+
+  delay(callback, timeout) {
+    // The core leaves a default pause *after* say() for its own view. Our
+    // worker has no voice there: the table speaks once the move is published.
+    // Keep explicit delays and non-call pauses, including abortive draws.
+    const anotherRon = this._status === 'hule' && this._hule.length > 0
+    const tripleDraw = this._hule?.length === 3 && this._rule['最大同時和了数'] === 2
+    if (this.presentation && (this.announcing || anotherRon) && !tripleDraw && timeout == null) timeout = 0
+    this.announcing = false
+    return super.delay(callback, timeout)
+  }
+
   qipai() {
     const wall = new Majiang.Shan(this._rule)
     this.onDeal(wall)
@@ -98,6 +114,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let round = null
   let pending = []
   let callback = null
+  let presentation = null
   let current = null
   let started = false
   let disposed = false
@@ -105,17 +122,22 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let sequence = 0
   let speed = options.speedMs ?? 210
   let restoring = Boolean(previous)
+  let unpaidRiichi = null
   let result = null
+  const wins = []
   let standings = null
 
   const human = { action: receive }
   const game = new TableGame([human, ...Array.from({ length: 3 }, () => new ComputerPlayer())],
     () => {}, Majiang.rule(coreRuleOptions(rules)), 'リーチ麻雀')
+  game.presentation = !!options.presentation
   game.model.player = names
   game.onDeal = wall => {
     if (!round && previous) restoreRound(game, wall, previous.round)
     round = snapshotRound(game, wall)
     history.length = 0
+    wins.length = 0
+    unpaidRiichi = null
     result = null
     standings = null
     if (!restoring) checkpoint()
@@ -135,7 +157,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     pending = []
     if (!restoring) {
       checkpoint()
-      current = { ...current, actions: [] }
+      current = { ...current, actions: [], awaitingPresentation: false }
       publish(current)
     }
     done(reply)
@@ -146,7 +168,31 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     if (disposed) return
     if (msg.kaiju) return done()
     const event = { seq: ++sequence, ...eventFor(game.model, msg) }
+    // The hand's lizhi flag precedes the ron check. Show the sideways tile
+    // immediately, but only show a riichi marker once the core takes the stick.
+    // A rejected declaration stays unpaid across both ron results and replay.
+    if (event.type === 'riichi') unpaidRiichi = { player: event.player, sticks: game.model.lizhibang }
+    else if (unpaidRiichi && game.model.lizhibang > unpaidRiichi.sticks) unpaidRiichi = null
+    // The core sends a dora notice without a reply, immediately followed by a
+    // draw, discard or kan. Its mutable model can already include that action.
+    // Reveal just the new indicator on the table the player last saw.
+    if (msg.kaigang) {
+      if (!restoring) {
+        current = { ...current, event, dora: [...current.dora, event.tile],
+          actions: [], previews: {}, awaitingPresentation: false }
+        publish(current)
+      }
+      return
+    }
     if (msg.hule || msg.pingju) result = roundResult(game.model, msg)
+    if (msg.pingju) result.dealerRepeats = rules.length !== 'single' && game._lianzhuang
+    if (msg.hule && result.kind === 'ron') {
+      // Earlier winners have already been paid by the time a second ron is
+      // published. Keep the original breakdowns even across checkpoint replay.
+      const win = result
+      result = { ...win, previousWins: [...wins], moreWinners: game._hule.length > 0 }
+      wins.push(win)
+    }
     if (msg.jieju) {
       standings = msg.jieju.rank.map((rank, id) => ({
         id, rank, score: msg.jieju.defen[id], points: Number(msg.jieju.point[id]),
@@ -167,26 +213,31 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       if (accept(replay.shift())) return
       replay.length = 0
     }
+    const hold = game.presentation && done && !restoring && !result && !standings
     if (restoring && (callback || standings)) {
       restoring = false
       game.dwell = speed
       if (!standings) checkpoint()
     }
+    // The core's dwell timer runs concurrently and advances only after all
+    // four replies. Hold the human seat's automatic reply, or lock its choices
+    // until presentation finishes. An acknowledgement never selects a move.
+    const automatic = forcedDiscard ? () => done(choices[0].reply) : choices.length ? null : done
+    if (hold) presentation = { seq: event.seq, automatic }
     if (!restoring) {
       const table = visibleTable(game, round)
+      if (unpaidRiichi) table.players[unpaidRiichi.player].riichi = false
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         phase: standings ? 'finished' : result ? 'result' : 'playing',
-        actions: pending.map(({ reply, ...action }) => action), standings,
+        actions: pending.map(({ reply, ...action }) => action), standings, awaitingPresentation: !!hold,
       }
       if (standings) save(null)
       publish(current)
     }
-    // Hold the first draw until the opening has been shown. Never delay
-    // replay of a checkpoint or let a CPU discard behind the lineup.
+    if (hold || disposed) return
     if (msg.qipai && !restoring && options.dealMs > 0) dealTimer = setTimeout(done, options.dealMs)
-    else if (forcedDiscard) done(choices[0].reply)
-    else if (done && choices.length === 0) done()
+    else automatic?.()
   }
 
   return {
@@ -196,8 +247,15 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       game.dwell = restoring ? 0 : speed
       game.kaiju(firstDealer)
     },
+    presented(seq) {
+      if (disposed || !presentation || presentation.seq !== seq) return false
+      const { automatic } = presentation
+      presentation = null
+      automatic?.()
+      return true
+    },
     act(id) {
-      if (disposed) return false
+      if (disposed || presentation) return false
       return accept(pending.findIndex(action => action.id === id))
     },
     setSpeed(ms) {
@@ -209,6 +267,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       disposed = true
       pending = []
       callback = null
+      presentation = null
       clearTimeout(dealTimer)
       game.stop()
     },

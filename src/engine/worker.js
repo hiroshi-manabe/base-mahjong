@@ -9,6 +9,7 @@ self.onmessage = ({ data }) => {
       checkpoint => { if (checkpoint) self.postMessage({ checkpoint }) })
     match.start()
   } else if (data.method === 'act') match?.act(data.id)
+  else if (data.method === 'presented') match?.presented(data.seq)
   else if (data.method === 'suspend') {
     match?.dispose()
     self.postMessage({ suspended: true })
