@@ -180,6 +180,13 @@ function callButtons(actions, riichi, picker) {
   return buttons.join('');
 }
 
+function handStatus(s) {
+  if (!s.waits?.length) return `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>`;
+  const faces = s.waits.map(v => tile(v, { size: 'mini' })).join('');
+  if (!s.waitPreview) return `<span>聴牌</span><span class="waits">待ち ${faces}</span>`;
+  return `<button class="waits" data-cmd="waits" aria-expanded="false" aria-controls="wait-preview" aria-label="待ち牌の詳細　${s.waits.map(tileName).join('、')}">待ち ${faces}</button>`;
+}
+
 export function rackHTML(s, { riichi, picker, selected, confirm, showHints, automatic, announced = 0, drawSettled = false }) {
   const self = s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSettled);
@@ -214,8 +221,9 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
   return `<div class="rack-header">${seatBadge(s.players, self, s.turn === 0, declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
-    <div class="rack-pieces"><output class="wait-preview" hidden aria-live="polite"></output><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
-    <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>
+    <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
+    <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
+    <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? handStatus(s) : '手牌'}</div>
     <div class="call-actions" role="group" aria-label="鳴き・和了の選択">${callBar}</div></div>`;
 }
 

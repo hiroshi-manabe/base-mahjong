@@ -1,0 +1,122 @@
+button.waits {
+  padding: 2px 6px;
+  min-width: 0;
+  overflow-x: auto;
+  gap: 2px;
+  color: #ffe2a5;
+  background: #071b1bd9;
+  border: 1px solid #af955a;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+button.waits::after {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 3px 3px 0 5px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(-45deg);
+}
+button.waits[aria-expanded="true"]::after { transform: translateY(-2px) rotate(135deg); }
+button.waits:is(:hover,[aria-expanded="true"]) { background: #28524b; }
+
+/* Anchor to the rack boundary, clear of both the action shelf and raised tiles. */
+.wait-preview {
+  position: absolute;
+  z-index: 8;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 12px);
+  pointer-events: none;
+  background: linear-gradient(120deg, #153432fa, #07181dfc);
+  border: 1px solid #e1b66c;
+  color: #fff5d9;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px #00120fc4, inset 0 0 0 3px #d9b77513;
+  font-size: clamp(12px, 1.25vw, 16px);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  --tile-w: clamp(20px, 2.15vw, 30px);
+}
+.wait-sheet {
+  width: clamp(19em, 5em + 8em * var(--wait-columns), 100cqw);
+  max-width: 100%;
+}
+.wait-title {
+  display: flex;
+  gap: .6em;
+  align-items: center;
+  justify-content: space-between;
+  padding: .38em .82em;
+  color: #ffde9f;
+  border-bottom: 1px solid #d9b77566;
+  background: linear-gradient(90deg, #c1955026, transparent);
+  white-space: nowrap;
+}
+.wait-title b { font-family: var(--serif); }
+.wait-title strong {
+  border-radius: 3px;
+  padding: .12em .48em;
+  color: #fff2cb;
+  background: #9a3931;
+  font-size: .9em;
+}
+.wait-title > span { color: #e2e8d9; font-size: .9em; margin-left: auto; }
+.wait-values { border-collapse: collapse; width: 100%; table-layout: fixed; text-align: center; }
+.wait-values + .wait-values { border-top: 1px solid #d9b77566; }
+.wait-values :is(th, td) { padding: .18em 0; white-space: nowrap; font-weight: 650; }
+.wait-values th:first-child { width: 4.5em; font-size: .87em; }
+.wait-values :is(th, td) + :is(th, td) { border-left: 1px solid #e2cb9430; }
+.wait-values thead th { color: #d0dacf; padding: .42em 0; }
+.wait-values tr:last-child td { padding-bottom: .3em; }
+.wait-ron { background: #f7deb20b; color: #ffdf9c; }
+.wait-tsumo { color: #9aead5; }
+.wait-values small { font-size: .85em; color: #d3dbd2; font-weight: 500; }
+.wait-tsumo th small { display: block; font-size: .92em; }
+.wait-tsumo td small { margin-left: .18em; }
+.wait-tsumo td { white-space: normal; text-wrap: balance; }
+.wait-preview .blocked { color: #ffae91; }
+.wait-faces, .wait-counts, .wait-counts > span, .wait-face {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4em;
+  flex-wrap: wrap;
+}
+.wait-face { flex-wrap: nowrap; gap: .28em; font-size: .9em; color: #f8f4e6; font-weight: 500; }
+.multi-wait .wait-face { flex-direction: column; min-width: 2.25em; }
+.wait-face.exhausted { color: #ffae91; }
+.wait-face.exhausted .mj-tile { opacity: .64; }
+.wait-counts { padding: .55em .85em; max-width: 36em; }
+/* Use the free lower corner on wide tables so the local river stays visible. */
+@media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 7/5) {
+  .wait-preview { left: 1.2cqw; bottom: calc(100% + 12px); transform: none; }
+  .wait-sheet { max-width: max(307px, 31cqw); }
+}
+@media (max-width: 359px) {
+  .wait-title { font-size: 11px; gap: .3em; }
+  .wait-values td { font-size: 11px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .wait-preview { --tile-w: 16px; font-size: 12px; bottom: calc(100% + 3px); }
+  .wait-title, .wait-values thead th { padding-block: 2px; }
+  .wait-values :is(th, td) { padding-block: 1px; }
+  .wait-sheet:has(table:only-of-type) {
+    width: min(100cqw, 7.5em + max(19em, 5em + 8em * var(--wait-columns)));
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+  }
+  .wait-sheet:has(table:only-of-type) .wait-title {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    font-size: 11px;
+  }
+  .wait-title > span { margin-left: 0; }
+}

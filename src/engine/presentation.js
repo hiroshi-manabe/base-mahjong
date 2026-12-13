@@ -91,14 +91,11 @@ export function roundResult(model, msg) {
   }
 }
 
-// Only the local hand, open sets, rivers and exposed indicators contribute to counts.
-export function discardPreviews(game, table, actions) {
-  const previews = {}
-  const legal = actions.filter(a => a.type === 'discard')
-  if (!legal.length || table.shanten > 0) return previews
-  const normalize = tile => tile.replace('0', '5')
+// Moving a candidate from the hand to the river does not change what is visible.
+// Keep red fives separate here, even though furiten and structural waits group them.
+function visibleCounts(table) {
   const counts = {}
-  const seen = tile => { const key = normalize(tile); counts[key] = (counts[key] || 0) + 1 }
+  const seen = tile => { counts[tile] = (counts[tile] || 0) + 1 }
   table.hand.forEach(seen)
   if (table.drawn) seen(table.drawn)
   table.dora.forEach(seen)
@@ -106,20 +103,73 @@ export function discardPreviews(game, table, actions) {
     player.discards.filter(d => !d.called).forEach(d => seen(d.tile))
     player.melds.forEach(m => m.tiles.forEach(seen))
   }
+  return counts
+}
+
+function scoreWait(hand, tile, remaining, param) {
+  const ron = Majiang.Util.hule(hand, tile + '+', param)
+  const tsumo = Majiang.Util.hule(hand.clone().zimo(tile), null, param)
+  // The usual all / child + dealer split is misleading for a liability payment.
+  let payments = null
+  if (tsumo?.defen && !tsumo.hupai.some(y => y.baojia)) {
+    const child = -tsumo.fenpei[param.menfeng === 1 ? 2 : 1]
+    payments = param.menfeng === 0 ? [child] : [child, -tsumo.fenpei[0]]
+  }
+  return { tile, remaining, ron: ron?.defen || null, tsumo: tsumo?.defen || null, payments }
+}
+
+function waitScorer(game, table) {
+  const counts = visibleCounts(table)
+  const seat = game.model.player_id.indexOf(0)
+  const rule = game._rule
+  // Score the hand only. Unknown ura, situational yaku, honba and deposits stay out.
+  const params = lizhi => Majiang.Util.hule_param({
+    rule, zhuangfeng: game.model.zhuangfeng, menfeng: seat, lizhi, baopai: table.dora,
+  })
+  const declared = game.model.shoupai[seat].lizhi ? game._lizhi[seat] || 1 : 0
+  const base = params(declared)
+  const riichiLevel = game._diyizimo ? 2 : 1
+  return (hand, tiles, furiten, canDeclare = false) => {
+    const waits = []
+    const scores = []
+    for (const tile of tiles) {
+      const red = tile[1] === '5' && tile[0] !== 'z' ? tile[0] + '0' : null
+      const seenRed = red ? counts[red] || 0 : 0
+      const remaining = Math.max(0, 4 - (counts[tile] || 0) - seenRed)
+      const redLeft = red ? Math.min(remaining, Math.max(0, rule['赤牌'][tile[0]] - seenRed)) : 0
+      // Retain one structural row for a dead wait, which still matters for furiten.
+      if (remaining > redLeft || !remaining) scores.push(scoreWait(hand, tile, remaining - redLeft, base))
+      if (redLeft) scores.push(scoreWait(hand, red, redLeft, base))
+      // Both colors have the same yaku eligibility. Red dora changes points only.
+      waits.push({ tile, remaining, ronYaku: scores.at(-1).ron !== null })
+    }
+    const preview = { furiten, waits, scores }
+    if (declared) preview.riichiLevel = declared
+    if (canDeclare) {
+      const riichi = params(riichiLevel)
+      preview.riichiLevel = riichiLevel
+      preview.riichiScores = scores.map(({ tile, remaining }) => scoreWait(hand, tile, remaining, riichi))
+    }
+    return preview
+  }
+}
+
+export function discardPreviews(game, table, actions) {
+  const previews = {}
+  const legal = actions.filter(a => a.type === 'discard')
+  if (!legal.length || table.shanten > 0) return previews
+  const normalize = tile => tile.replace('0', '5')
+  const declarations = new Set(actions.filter(a => a.type === 'riichi').map(a => a.tile))
   const model = game.model
   const seat = model.player_id.indexOf(0)
   const river = table.players[0].discards.map(d => normalize(d.tile))
+  const preview = waitScorer(game, table)
   for (const code of new Set(legal.map(a => a.tile))) {
     const hand = model.shoupai[seat].clone().dapai(code)
     if (Majiang.Util.xiangting(hand) !== 0) continue
     const tiles = Majiang.Util.tingpai(hand)
-    previews[code] = {
-      furiten: (hand.lizhi && !game._neng_rong[seat]) || tiles.some(t => t === normalize(code) || river.includes(t)),
-      waits: tiles.map(tile => ({
-        tile, remaining: 4 - (counts[tile] || 0),
-        ronYaku: Majiang.Game.allow_hule(game._rule, hand, tile + '+', model.zhuangfeng, seat, hand.lizhi, true),
-      })),
-    }
+    const furiten = (hand.lizhi && !game._neng_rong[seat]) || tiles.some(t => t === normalize(code) || river.includes(t))
+    previews[code] = preview(hand, tiles, furiten, declarations.has(code))
   }
   return previews
 }
@@ -141,7 +191,7 @@ export function visibleTable(game, round) {
     if (waits.some(tile => model.he[seat].find(tile))) furitenReason = '捨て牌フリテン'
     else furitenReason = humanHand.lizhi ? '立直後フリテン' : '同巡フリテン'
   }
-  return {
+  const table = {
     roundWind: WINDS[round.zhuangfeng], handNumber: round.jushu + 1,
     honba: round.changbang, riichiSticks: finished ? 0 : model.lizhibang, remaining: model.shan.paishu,
     turn: finished ? null : model.player_id[model.lunban] ?? null, dora: model.shan.baopai,
@@ -157,4 +207,6 @@ export function visibleTable(game, round) {
       }
     }),
   }
+  table.waitPreview = canShowWait ? waitScorer(game, table)(humanHand, waits, table.furiten) : null
+  return table
 }

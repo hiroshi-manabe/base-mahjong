@@ -15,7 +15,8 @@ import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from
 import { prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
 import { bonusTile } from './dora.js';
-import { tile, tileName } from './tiles.js';
+import { tileName } from './tiles.js';
+import { waitPreviewHTML } from './wait-preview.js';
 import { icon } from './icons.js';
 import { feltHTML, lengths, names, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
@@ -49,6 +50,7 @@ const prefs = {
   valueCallsOnly: false,
   confirm: matchMedia('(pointer: coarse)').matches,
   showHints: true,
+  showWaitScores: true,
   shadeDiscards: false,
   speed: 1,
   muted: false,
@@ -77,6 +79,7 @@ let selected = null;
 let announcedSeats = 0;
 let drawSettled = false;
 let riichi = false;
+let inspectingWaits = false;
 let callPicker = null;
 let lastDiscard = null;
 let riverSeat = 0;
@@ -178,6 +181,7 @@ function updateMute() {
 function renderRack() {
   if (state) {
     const { manual, automatic } = callChoices(state, prefs);
+    const restoreFocus = document.activeElement?.dataset.cmd === 'waits';
     $('#rack').innerHTML = rackHTML({ ...state, actions: manual }, {
       automatic,
       picker: callPicker,
@@ -186,6 +190,8 @@ function renderRack() {
       confirm: prefs.confirm,
       showHints: prefs.showHints, announced: announcedSeats, drawSettled,
     });
+    if (inspectingWaits && state.waitPreview) previewDiscard();
+    if (restoreFocus) $('#rack [data-cmd="waits"]')?.focus({ preventScroll: true });
   }
 }
 
@@ -337,6 +343,9 @@ function receive(next) {
   syncMusic();
   rules = next.rules || rules;
   if (fresh) {
+    // CPU events rebuild the rack. Keep an inspected wait visible until the
+    // hand changes or a decision arrives, even across forced riichi discards.
+    if (next.phase !== 'playing' || next.actions.length || (!next.waitPreview && !next.players[0].riichi)) inspectingWaits = false;
     if (!wasRestored && !leaving && next.phase === 'result' && next.result?.yaku.length) {
       sound.prepareYaku(yakuCues(next.result.yaku));
     }
@@ -448,6 +457,7 @@ async function start(resume) {
 function changePref(key) {
   if (!(key in prefs) || typeof prefs[key] !== 'boolean') return;
   prefs[key] = !prefs[key];
+  if (!prefs.showHints) inspectingWaits = false;
   callPicker = null;
   store.write('prefs', prefs);
   selected = null;
@@ -500,6 +510,11 @@ document.addEventListener('keydown', (e) => {
     $('#rack [data-call-picker=""]').click();
     return;
   }
+  if (e.key === 'Escape' && !$('#dialog').open && inspectingWaits) {
+    inspectingWaits = false;
+    previewDiscard();
+    return;
+  }
   if (e.key === 'Escape' && !$('#dialog').open && document.body.classList.contains('table-expanded')) {
     expandTable(false);
     return;
@@ -518,14 +533,16 @@ document.addEventListener('keydown', (e) => {
   items[index]?.focus();
 });
 function previewDiscard(button) {
-  const output = document.querySelector('#rack .wait-preview');
+  const output = $('#wait-preview');
   if (!output) return;
   const code = button?.dataset.preview;
-  const hint = code && state?.previews?.[code];
+  const hint = code ? state?.previews?.[code] : inspectingWaits && state?.waitPreview;
+  const toggle = $('#rack [data-cmd="waits"]');
+  toggle?.setAttribute('aria-expanded', String(inspectingWaits));
   output.hidden = !hint;
-  if (!hint) return;
-  output.innerHTML = `<b>打 ${tileName(code)} → 待ち</b>${hint.furiten ? '<strong>打牌後フリテン</strong>' : ''}` +
-    hint.waits.map(w => `<span>${tile(w.tile, { size: 'mini' })} 残り${w.remaining}枚${!riichi && !w.ronYaku ? '（通常ロン役なし）' : ''}</span>`).join('');
+  output.innerHTML = hint ? waitPreviewHTML(hint, {
+    code, riichi, self: state.players[0], showScores: prefs.showWaitScores,
+  }) : '';
 }
 for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
   document.addEventListener(type, event => {
@@ -558,6 +575,10 @@ function inspectSeat(target) {
 
 document.addEventListener('click', (e) => {
   if (leaving) return;
+  if (inspectingWaits && !e.target.closest('[data-cmd="waits"]')) {
+    inspectingWaits = false;
+    previewDiscard();
+  }
   const seatArea = e.target.closest('[data-inspect-seat], [data-river-owner]');
   if (seatArea) return inspectSeat(seatArea);
   const b = e.target.closest('button');
@@ -610,7 +631,10 @@ document.addEventListener('click', (e) => {
     else if (cmd === 'mute') changePref('muted');
     else if (cmd === 'expand') expandTable(!document.body.classList.contains('table-expanded'));
     else if (cmd === 'reload') location.reload();
-    else if (cmd === 'riichi' || cmd === 'cancel-riichi') {
+    else if (cmd === 'waits') {
+      inspectingWaits = !inspectingWaits;
+      previewDiscard();
+    } else if (cmd === 'riichi' || cmd === 'cancel-riichi') {
       riichi = cmd === 'riichi';
       selected = null;
       renderRack();

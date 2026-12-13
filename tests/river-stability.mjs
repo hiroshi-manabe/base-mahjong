@@ -8,6 +8,7 @@ const sizes = [[1231, 715], [1440, 900], [1280, 720], [900, 780], [768, 1024], [
 
 async function checkRivers() {
   const { feltHTML, rackHTML } = await import('/src/table.js');
+  const { waitPreviewHTML } = await import('/src/wait-preview.js');
   const { playTableEvent } = await import('/src/table-effects.js');
   const felt = document.querySelector('#felt');
   const rack = document.querySelector('#rack');
@@ -124,6 +125,36 @@ async function checkRivers() {
   state.waits = ['z1', 'z2', 'z3'];
   options.selected = 0;
   render('chi', 0);
+  const preview = rack.querySelector('#wait-preview');
+  const before = rack.querySelector('.hand').getBoundingClientRect();
+  function checkPreview(tiles, furiten = false, showScores = true) {
+    const scores = tiles.split(' ').map((tile, i) => ({
+      tile, remaining: i ? 3 : 0, ron: 64000, tsumo: 64000, payments: [16000, 32000],
+    }));
+    preview.innerHTML = waitPreviewHTML({ waits: scores, scores, furiten },
+      { code: 'p0', self: { wind: '南' }, showScores });
+    preview.hidden = false;
+    const panel = preview.getBoundingClientRect();
+    const after = rack.querySelector('.hand').getBoundingClientRect();
+    if (before.x !== after.x || before.y !== after.y) throw Error('Wait preview displaced the hand');
+    if (panel.top < felt.getBoundingClientRect().top - 1 || panel.bottom > rack.getBoundingClientRect().top
+        || panel.left < 0 || panel.right > innerWidth || !panel.height) throw Error('Wait preview outside felt');
+    for (const el of [preview, ...preview.querySelectorAll('th, td')]) {
+      if (el.scrollWidth > el.clientWidth + 1)
+        throw Error('Clipped ' + el.tagName + ' ' + el.scrollWidth + '/' + el.clientWidth + ' ' + el.innerText);
+    }
+    if (preview.querySelectorAll('[data-face]').length !== scores.length || !preview.querySelector('.exhausted'))
+      throw Error('Missing wait in preview');
+    if (showScores !== !!preview.querySelector('table')) throw Error('Score preference ignored');
+    if (showScores && furiten && (preview.textContent.includes('64,000') ||
+        !preview.textContent.includes('フリテン') || !preview.textContent.includes('16,000 / 32,000')))
+      throw Error('Furiten must block all ron scores and preserve tsumo payments');
+    checkPositions();
+  }
+  checkPreview('s2 s5 s0');
+  checkPreview('s2 s5 s0', true);
+  checkPreview('m1 m9 p1 p9 s1 s9 z1 z2 z3 z4 z5 z6 z7');
+  checkPreview('s2 s5', false, false);
   state.remaining--;
   state.drawn = 'm9';
   state.actions = [];

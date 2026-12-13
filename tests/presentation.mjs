@@ -223,12 +223,24 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   await discard.hover();
   const preview = page.locator('.wait-preview');
   await preview.waitFor();
-  assert.deepEqual(await preview.locator('[data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)), ['p2','p5']);
+  assert.deepEqual(await preview.locator('[data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)), ['p2','p5','p0']);
+  assert.deepEqual(await preview.locator('.wait-face').allTextContents(), ['残り4枚','残り3枚','残り1枚']);
+  const ron = preview.locator('.wait-ron td');
+  const tsumoValues = preview.locator('.wait-tsumo td');
+  assert.deepEqual(await ron.allTextContents(), ['11,600', '11,600', '12,000']);
+  assert.deepEqual(await tsumoValues.allTextContents(), ['4,000オール', '4,000オール', '6,000オール']);
 
   const riichi = page.locator('[data-cmd="riichi"]');
   await riichi.waitFor();
   if (delayedSprite) assert.equal(spriteStarts, 1, 'A cold resumed hand must preload its narrator on entry');
   assert.equal(await page.locator('.river .mj-tile').count(), 20);
+  await riichi.click();
+  await discard.focus();
+  assert.deepEqual(await ron.allTextContents(), ['12,000', '12,000', '18,000']);
+  assert.deepEqual(await tsumoValues.allTextContents(), Array(3).fill('6,000オール'));
+  await page.locator('[data-cmd="cancel-riichi"]').click();
+  await discard.focus();
+  assert.deepEqual(await ron.allTextContents(), ['11,600', '11,600', '12,000']);
   await riichi.click();
   assert.equal(await page.locator('.hand-tile.drawn[data-action] [data-face]').getAttribute('data-face'), 'z1');
   await discardDraw(page);

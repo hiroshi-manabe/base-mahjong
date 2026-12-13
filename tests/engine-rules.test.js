@@ -299,7 +299,10 @@ test('discard previews retain a dead seven-pairs wait and count called red tiles
   visible.players[1].melds = [{tiles:['p5', 'p5', 'p5']}]
   visible.players[0].discards = [{tile:'p5', called:true}]
   const previews = discardPreviews(game, visible, [{type:'discard',tile:'z7'}])
-  assert.deepEqual(previews.z7, {furiten:true, waits:[{tile:'p5', remaining:0, ronYaku:true}]})
+  assert.deepEqual(previews.z7, {
+    furiten: true, waits: [{ tile: 'p5', remaining: 0, ronYaku: true }],
+    scores: [{ tile: 'p5', remaining: 0, ron: 4800, tsumo: 9600, payments: [3200] }],
+  })
   assert.deepEqual(Object.keys(previews), ['z7'])
 })
 
