@@ -7,6 +7,7 @@ import './melds.css';
 
 const kanji = '〇一二三四五六七八九';
 export const names = ['あなた', '旅人', '白鶴', '夜梟'];
+const seats = ['自分', '下家', '対面', '上家'];
 export const lengths = { single: '一局戦', east: '東風戦', south: '半荘戦' };
 export const format = (value) => Number(value).toLocaleString('ja-JP');
 export const roundName = (state) => state.roundWind + kanji[state.handNumber] + '局';
@@ -108,9 +109,12 @@ function river(player, last, showCalledDiscards) {
 }
 
 function seatBadge(players, p, current, declaration) {
-  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
-    ${declaration ? `<strong class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>` : ''}${portrait(players, p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
-    </div>${p.riichi && !declaration ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
+  const role = p.id === 0 ? characterName(players, 0) : seats[p.id];
+  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[p.id]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
+    ${portrait(players, p.id)}<span class="seat-text">
+      <span class="seat-role">${windBadge(p)}<span>${role}</span></span><span class="seat-name">${escape(p.name)}</span>
+    </span>${declaration ? `<strong class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>`
+      : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
 function opponent(players, p, current, declaration, revealed) {
@@ -137,12 +141,12 @@ function drawSeat(s, p, announced, settled) {
 }
 
 export function feltHTML(s, last, { announced = 0, drawSettled = false, showCalledDiscards = false } = {}) {
-  prepareRivers(() => [1, 3].map(id => seatBadge(s.players, { ...s.players[id], riichi: true })).join(''));
+  prepareRivers();
   const players = drawSettled && s.result?.title === '流局'
     ? s.players.map(p => ({ ...p, score: p.score + s.result.deltas[p.id] })) : s.players;
   const compass = players.map((p) =>
     `<button type="button" class="center-seat seat-${p.id}${s.turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
-      ${windBadge(p)}<strong class="table-score">${format(p.score)}</strong></button>`
+      <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score">${format(p.score)}</strong></button>`
   )
     .join('');
   const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');

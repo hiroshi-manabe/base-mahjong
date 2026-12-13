@@ -1,0 +1,285 @@
+/* Measure the actual CSS tile limits, independently of calls and draws. */
+.rack-measure {
+  visibility: hidden;
+  & .opponent-hand {
+    display: grid;
+    grid-template-columns: var(--tile-w) var(--meld-width) var(--rack-span);
+  }
+}
+.rack-anchor.seat-3:not(.rack-measure) { translate: var(--rack-shift) var(--rack-down); }
+.rack-anchor.seat-1 { translate: calc(-1 * var(--rack-shift)) var(--rack-down); }
+
+.nameplate {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  color: #fff4d5;
+  font: 600 12px/1.1 var(--serif);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+  border: 1px solid #c69b52;
+  border-radius: 4px;
+  background: linear-gradient(335deg, #e4b87214 0 12%, transparent 12% 14%, #d7a04f10 14% 15%, transparent 15%),
+    linear-gradient(132deg, #142a2b, #08171c 60%, #061216);
+  box-shadow: 0 2px 5px #07120fc9, inset 0 0 4px #020b0e77;
+}
+.nameplate:focus-visible { outline: 2px solid #f0d59e; outline-offset: 2px; }
+.nameplate .portrait {
+  display: block;
+  width: 51%;
+  height: 100%;
+  border: 0;
+  border-radius: 3px 0 0 3px;
+  object-position: center 39%;
+  mask-image: linear-gradient(90deg, black 65%, transparent);
+}
+.nameplate:is(.seat-1,.seat-2) {
+  flex-direction: row-reverse;
+  & .portrait { transform: scaleX(-1); }
+}
+.seat-text, .seat-role, .seat-identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.seat-text { flex: 1; flex-direction: column; gap: .18em; }
+.seat-role { color: #ffda96; gap: .33em; }
+.seat-name { font-size: 1.43em; letter-spacing: .04em; }
+.nameplate .wind {
+  height: 1.22em;
+  width: 1.22em;
+  font: inherit;
+  color: #ffeaba;
+  border-color: #dbb777a8;
+  border-radius: 2px;
+}
+.nameplate .dealer, .center-seat .dealer {
+  background: linear-gradient(#bd3620, #801509);
+  color: #fff6d9;
+  box-shadow: inset 0 0 0 1px #ffc377;
+  border: 0;
+}
+.nameplate.current {
+  border-color: #ffe8a4;
+  box-shadow: 0 0 9px #edb94299;
+}
+.nameplate.current::after {
+  content: '';
+  position: absolute;
+  inset: auto 15% -1px;
+  height: 2px;
+  background: #ffdc83;
+  box-shadow: 0 0 6px #ffda77;
+}
+.seat-declaration, .riichi-pin {
+  position: absolute;
+  left: 100%;
+  flex: none;
+  font: 700 1em/1.1 var(--serif);
+  text-align: center;
+  padding: .33em .48em;
+  border-radius: 2px;
+  background: linear-gradient(150deg, #1a4644, #112a30);
+  color: #ffedb7;
+  box-shadow: inset 0 0 0 1px #e9c782, 0 2px 4px #0009;
+}
+.riichi-pin { background: linear-gradient(#ad2d17, #69140d); color: #fff4d4; }
+.seat-1 :is(.seat-declaration,.riichi-pin) { left: auto; right: 100%; }
+
+.nameplate:is(.seat-1,.seat-3) {
+  width: var(--seat-width);
+  height: var(--seat-height);
+  top: var(--seat-top);
+  font-size: calc(var(--seat-width) * .106);
+}
+.nameplate.seat-1 { right: var(--seat-inset); }
+.nameplate.seat-3 { left: var(--seat-inset); }
+
+[data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3) {
+  flex-direction: column;
+  font-size: min(calc(var(--seat-width) * .215), 17px);
+  & .portrait {
+    width: 100%;
+    height: min(42%, var(--seat-width));
+    mask-image: linear-gradient(black 73%, transparent);
+    border-radius: 3px 3px 0 0;
+  }
+  & .seat-text { gap: .58em; padding-bottom: .42em; }
+  & .seat-name { writing-mode: vertical-rl; letter-spacing: .12em; font-size: 1.78em; }
+  & :is(.riichi-pin,.seat-declaration) {
+    inset: 99% auto auto;
+    padding-inline: .2em;
+    min-width: 80%;
+  }
+  &.current::after { inset: 28% -1px 28% auto; width: 2px; height: auto; }
+  &.seat-1.current::after { right: auto; left: -1px; }
+}
+
+/* Opposite player shares the top edge with the dora on wide tables. */
+.nameplate.seat-2 {
+  top: min(2cqh, 18px);
+  right: 2cqw;
+  font-size: min(1.25cqw, 2.4cqh, 18px);
+  width: 10.4em;
+  height: 4.5em;
+  & :is(.riichi-pin,.seat-declaration) { left: auto; right: 0; top: 100%; }
+}
+@container (min-width: 761px) and (min-height: 621px) and (max-aspect-ratio: 7/5) {
+  .nameplate.seat-2 {
+    left: 50%;
+    translate: -50% 0;
+    top: 1cqh;
+    font-size: min(1.7cqw, 1.52cqh, 14px);
+    & :is(.riichi-pin,.seat-declaration) { inset: auto auto auto 100%; }
+  }
+}
+@container (max-width: 760px) or (max-height: 620px) {
+  .nameplate.seat-2 {
+    top: 3px;
+    right: 5px;
+    font-size: 10px;
+    width: min(37cqw, 136px);
+    height: 27px;
+    & .portrait { width: 28px; }
+    & .seat-text { flex-direction: row; gap: 3px; }
+    & .seat-name { font-size: 1.16em; }
+    & .seat-role > span:last-child { display: none; }
+    & :is(.riichi-pin,.seat-declaration) { position: static; padding-inline: .2em; }
+  }
+  [data-far-inset] .nameplate.seat-2 {
+    left: 50%;
+    top: calc(36px + 2.1 * round(down, min(5.3cqw, 6.8cqh, 34px), 1px));
+    translate: -50% 0;
+    width: 116px;
+    height: 52px;
+    font-size: 11.5px;
+    & .portrait { width: 51%; }
+    & .seat-text { flex-direction: column; }
+    & .seat-name { font-size: 1.43em; }
+    & .seat-role > span:last-child { display: inline; }
+    & :is(.riichi-pin,.seat-declaration) { position: absolute; inset: auto auto auto 100%; padding-inline: .45em; }
+  }
+}
+@container (max-height: 375px) and (min-aspect-ratio: 17/10) {
+  .nameplate.seat-2 {
+    width: min(25cqw - 12cqh, 130px);
+    right: 11cqh;
+    & .portrait { width: 23px; }
+    &:has(.seat-declaration) .portrait { display: none; }
+  }
+  [data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3) {
+    font-size: 11px;
+    & .seat-text { gap: 3px; padding-bottom: 2px; }
+    & .seat-role > span:last-child { display: none; }
+    & .seat-name { font-size: 1.25em; }
+    & :is(.riichi-pin,.seat-declaration) { writing-mode: vertical-rl; min-width: 0; }
+  }
+}
+
+/* Short portrait screens share a single top strip. A declaration replaces
+   the role caption, never the player's wind or name. */
+[data-seat-strip="header"] {
+  & .dora { left: calc(var(--seat-width) + 6px); }
+  & .nameplate.seat-2 {
+    top: 3px;
+    right: calc(var(--seat-width) + 6px);
+    left: auto;
+    translate: none;
+    height: 27px;
+    width: min(122px, 100cqw - 2 * var(--seat-width) - min(20.5cqw, 85px) - 99px);
+  }
+  & .nameplate {
+    font-size: 10px;
+    & .portrait { width: 25px; }
+    & .seat-name { font-size: 1.1em; }
+    & .seat-text { flex-direction: row; gap: 3px; }
+    & .seat-role > span:last-child { display: none; }
+    &:has(.riichi-pin,.seat-declaration) .seat-text { padding-bottom: 12px; }
+    & :is(.riichi-pin,.seat-declaration) {
+      position: absolute;
+      inset: auto 0 0 25px;
+      padding: 1px 0;
+      font-size: 9px;
+    }
+    &.seat-1 :is(.riichi-pin,.seat-declaration), &.seat-2 :is(.riichi-pin,.seat-declaration) { inset-inline: 0 25px; }
+  }
+}
+@container (max-width: 373px) {
+  [data-seat-strip="header"] .nameplate:is(.seat-1,.seat-2,.seat-3) {
+    & .portrait { display: none; }
+    & :is(.riichi-pin,.seat-declaration) { left: 0; right: 0; }
+  }
+}
+@container (min-width: 761px) and (min-height: 621px) {
+  [data-seat-strip="header"] {
+    & .nameplate.seat-2 { right: auto; left: 54%; translate: -50% 0; }
+    & .dora { top: 1cqh; }
+    & .nameplate:is(.seat-1,.seat-2,.seat-3) { top: 1cqh; height: min(7.3cqh, 62px); }
+  }
+  [data-seat-strip="header"] .nameplate:is(.seat-1,.seat-2,.seat-3) {
+    font-size: min(1.6cqh, 13px);
+    & .portrait { width: 44%; }
+    & .seat-text { flex-direction: column; }
+    & .seat-role > span:last-child { display: inline; }
+    & .seat-name { font-size: 1.3em; }
+    & :is(.seat-declaration,.riichi-pin) { inset: auto 0 0; padding-block: 2px; font-size: 10px; }
+    &:has(.seat-declaration,.riichi-pin) .seat-text { padding-bottom: 14px; }
+  }
+}
+[data-seat-strip="lane"] .nameplate:is(.seat-1,.seat-3) {
+  font-size: clamp(10px, 1.6cqh, 13px);
+  & .portrait { width: 44%; }
+  & .seat-text { gap: 1px; }
+  & .seat-name { font-size: 1.3em; }
+  & :is(.seat-declaration,.riichi-pin) { inset: auto 0 0; padding-block: 1px; font-size: 10px; }
+  &:has(.seat-declaration,.riichi-pin) .seat-text { padding-bottom: 12px; }
+}
+[data-seat-strip="landscape"] {
+  & .dora { left: var(--seat-inset); top: 1px; display: grid; grid-template-columns: auto auto; gap: 0 2px; padding: 1px; }
+  & .board-label { grid-area: 1 / 1; font-size: 8px; letter-spacing: 0; }
+  & .dora-line { grid-area: 1 / 2 / 3; --tile-w: min(2cqw, 13px); margin: 0; }
+  & .table-counters { grid-area: 2 / 1; }
+  & .nameplate:is(.seat-1,.seat-3) {
+    font-size: 9px;
+    & .portrait { width: 16px; }
+    & .seat-text { flex-direction: row; gap: 2px; }
+    & .seat-role > span:last-child { display: none; }
+    & .seat-name { font-size: 10px; }
+    & :is(.seat-declaration,.riichi-pin) { position: static; padding: 1px 2px; }
+  }
+}
+
+/* Self always stays with the action row. */
+.rack .nameplate {
+  position: relative;
+  flex: none;
+  width: clamp(104px, 17cqw, 138px);
+  height: var(--action-row);
+  font-size: clamp(10px, 1.45cqw, 12px);
+  & .portrait { width: 41%; transform: scaleX(-1); mask-image: linear-gradient(270deg, black 60%, transparent); }
+  & .seat-name { font-size: 1.27em; }
+  & :is(.riichi-pin,.seat-declaration) { position: static; margin-left: 3px; }
+  &:has(.riichi-pin,.seat-declaration) { width: auto; padding-right: 3px; gap: 4px; }
+  &:has(.riichi-pin,.seat-declaration) .portrait { width: var(--action-row); }
+}
+@media (max-width: 620px), (max-height: 550px) and (orientation: landscape) {
+  #rack .nameplate { width: auto; padding-right: 4px; gap: 3px; }
+  #rack .nameplate .portrait { width: 31px; height: 100%; }
+  #rack .seat-name { font-size: 11px; }
+  #rack .nameplate :is(.riichi-pin,.seat-declaration) { font-size: 10px; padding-inline: 4px; }
+}
+
+.seat-identity { gap: .22em; font: 600 clamp(10px, min(1.42cqw, 2.3cqh), 16px)/1 var(--serif); }
+.center-seat .dealer::after { content: '親'; margin-inline-start: .13em; font-size: .85em; }
+.center-seat .wind.dealer { width: auto; padding-inline: .22em; }
+.center-seat:is(.seat-1,.seat-3) .wind.dealer { padding-block: .1em; }
+@container (max-width: 760px) or (max-height: 620px) {
+  .seat-identity { font-size: 9px; }
+  .center-seat .dealer::after { display: none; }
+}
+@container (max-width: 760px) and (max-aspect-ratio: 3/4) and (min-height: 420px) {
+  .seat-identity { font-size: 8px; }
+  .center-seat { gap: 1px; padding: 0; }
+}

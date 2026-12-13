@@ -19,16 +19,14 @@
   box-shadow: 0 0 0 3px #081e2070, inset 0 0 0 3px #07242446;
   pointer-events: none;
 }
-.dora, .nameplate {
+.dora {
   position: absolute;
   z-index: 2;
-  border: 1px solid #9b895b;
-  border-radius: 2px;
+  border: 1px solid #ad8d56;
+  border-radius: 4px;
   color: #fff6da;
-  background: linear-gradient(112deg, #303d35f5, #101f22f5 58%, #0d171af5);
+  background: #06191bf2;
   box-shadow: 0 2px 5px #07120fc9, inset 0 0 0 2px #1d2a2866;
-}
-.dora {
   left: clamp(7px, 2cqw, 33px);
   top: clamp(7px, 2.7cqh, 22px);
   padding: 6px 7px 5px;
@@ -84,7 +82,7 @@
   --side-room: max(11.5cqw, 21cqh);
   --far-room: calc(2.1cqh + min(5.15cqw, 6.3cqh, 53px) * 2.18 + 1px);
   --near-room: 8px;
-  --cy: calc((100cqh + var(--far-room) - var(--near-room)) / 2);
+  --cy: calc((100cqh + var(--far-room) - var(--near-room)) / 2 + var(--river-offset, 0px));
   --edge-gap: clamp(5px, .9cqh, 9px);
   --tile-w: var(--discard-width, 18px);
   position: absolute;
@@ -268,8 +266,9 @@
 .concealed:empty { display: none; }
 .opponent-hand :is(.concealed, .meld, .stacked-kan) { isolation: isolate; }
 .opponent-hand .stacked-kan > .meld-piece:last-child { z-index: 1; }
-/* On the right the nearest tile comes first in call / draw order. Paint
-   from the far end without changing that order or the called tile's slot. */
+/* On the right, the nearest group and its nearest tile both come first.
+   Each meld is a stacking context, so paint far to near at both levels. */
+.opponent-hand.seat-1,
 .opponent-hand.seat-1 :is(.concealed, .meld) {
   & > :nth-child(1) { z-index: 14; }
   & > :nth-child(2) { z-index: 13; }
@@ -285,48 +284,6 @@
   & > :nth-child(12) { z-index: 3; }
   & > :nth-child(13) { z-index: 2; }
   & > :nth-child(14) { z-index: 1; }
-}
-.nameplate {
-  cursor: pointer;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: clamp(4px, .7cqw, 10px);
-  padding: 3px clamp(7px, .85cqw, 13px) 3px 3px;
-  min-width: min(11cqw, 136px);
-  text-shadow: 0 1px 2px #050d0d;
-}
-.nameplate .portrait {
-  display: block;
-  width: clamp(30px, min(4.4cqw, 7.7cqh), 54px);
-  height: clamp(33px, min(4.8cqw, 8.3cqh), 59px);
-  border: 1px solid #b4a27b65;
-  border-radius: 1px;
-}
-.seat-text { display: flex; flex-direction: column; gap: 3px; }
-.seat-name { display: flex; gap: 4px; align-items: center; white-space: nowrap; font: 600 clamp(10px, 1.8cqh, 14px)/1.1 var(--serif); }
-.nameplate .wind { width: 1.35em; height: 1.35em; font-size: .8em; border-radius: 2px; }
-.nameplate.current { border-color: #f4d386; box-shadow: 0 0 0 1px #a28348, 0 2px 8px #161b12b3; }
-.nameplate.current::after { content: ''; position: absolute; left: 5px; right: 5px; bottom: -1px; height: 2px; background: #f6dc96; box-shadow: 0 0 6px #e1b86b96; }
-.nameplate.seat-2 { top: clamp(7px, 2.7cqh, 22px); right: clamp(7px, 2cqw, 33px); }
-.nameplate.seat-1 { right: clamp(7px, 2cqw, 33px); }
-.nameplate.seat-3 { left: clamp(7px, 2cqw, 33px); }
-.riichi-pin {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  color: #54231c;
-  background: #f5cc83;
-  border: 1px solid #fff1bd;
-  border-radius: 3px 3px 0 0;
-  padding: 1px 5px;
-  font: 700 10px/1.2 var(--sans);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.nameplate.seat-2 .riichi-pin, .rack .riichi-pin {
-  position: static;
-  border-radius: 3px;
 }
 .rack {
   container-type: inline-size;
@@ -349,20 +306,6 @@
 .rack-header, .rack-foot { display: flex; align-items: center; gap: clamp(8px, 1.6cqw, 24px); min-width: 0; }
 .rack-header { grid-column: 1; grid-row: 1; }
 .rack-foot { grid-column: 2; grid-row: 1; justify-content: flex-end; }
-.rack .nameplate {
-  flex: none;
-  position: relative;
-  padding: 0;
-  min-width: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  gap: 6px;
-}
-.rack .nameplate .portrait { width: 32px; height: 35px; }
-.rack .nameplate.current::after { display: none; }
-.rack .seat-text { flex-direction: row; gap: clamp(5px, .7cqw, 11px); align-items: center; }
-.rack .seat-name { font-size: clamp(11px, 1.15cqw, 15px); }
 .turn-message, .hand-state {
   display: inline-flex;
   align-items: center;
@@ -435,9 +378,6 @@
 .stacked-kan > span:last-child { position: absolute; bottom: 100%; left: 0; }
 @container (max-width: 620px) {
   .rack-anchor.seat-2 { --tile-w: min(5.9cqw, 5.3cqh, 35px); top: calc(60px + var(--tile-w) * 1.32); }
-  .nameplate { padding: 2px 6px 2px 2px; gap: 5px; }
-  .nameplate .portrait { width: 29px; height: 32px; }
-  .seat-name { font-size: 10px; }
   .dora { display: grid; grid-template-columns: auto auto; column-gap: 7px; padding: 4px 5px; }
   .board-label { font-size: 10px; align-self: center; grid-row: 1; grid-column: 1; }
   .dora-line { --tile-w: clamp(16px, 4.4cqw, 22px); grid-column: 2; grid-row: 1 / 3; margin: 0; }
@@ -445,10 +385,8 @@
   .table-counters span { gap: 2px; font-size: 10px; }
   .table-counters .stick { width: 10px; height: 3px; }
   .rack-header, .rack-foot { gap: 5px; }
-  .rack .nameplate .portrait { width: 25px; height: 28px; }
   .hand-state .icon { display: none; }
   .turn-message, .hand-state { font-size: 10px; }
-  .rack .seat-text { flex-direction: column; gap: 1px; }
   .call-actions { gap: 3px; }
   .call-btn { font-size: 12px; padding: 5px 7px; }
 }
@@ -457,11 +395,6 @@
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4cqw, 5.8cqh); top: 52%; }
   .rack-anchor.seat-1 { right: 6.2cqw; }
   .rack-anchor.seat-3 { left: 6.2cqw; }
-  .nameplate { min-width: 0; gap: 4px; padding: 2px 5px 2px 2px; }
-  .nameplate .portrait { width: 22px; height: 25px; }
-  .seat-name { font-size: 9px; }
-  .seat-text { gap: 1px; }
-  .nameplate.seat-2 { top: 5px; }
   .dora { display: grid; grid-template-columns: auto auto; gap: 1px 4px; top: 5px; padding: 3px; }
   .board-label { grid-column: 1; grid-row: 1; font-size: 8px; }
   .dora-line { grid-column: 2; grid-row: 1 / 3; margin: 0; --tile-w: clamp(13px, 5.8cqh, 20px); }
@@ -471,10 +404,7 @@
 }
 @media (orientation: landscape) and (max-height: 550px) {
   .rack { --action-row: 25px; padding: 3px 9px max(4px, env(safe-area-inset-bottom)); gap: 4px; }
-  .rack .nameplate .seat-declaration { position: static; transform: none; font-size: 10px; }
-  .rack .nameplate .portrait { height: 20px; width: 19px; }
-  .rack .seat-name, .turn-message, .hand-state { font-size: 10px; }
-  .rack .seat-text { flex-direction: row; }
+  .turn-message, .hand-state { font-size: 10px; }
   .call-btn { font-size: 12px; padding: 3px 8px; }
 }
 @media (max-width: 620px) {
@@ -483,17 +413,14 @@
 @media (prefers-reduced-motion: reduce) {
   .hand-tile { transition: none; }
 }
-.nameplate:focus-visible { outline: 2px solid #f0d59e; outline-offset: 2px; }
-.rack .nameplate:has(.riichi-pin) .wind { color: #fff1bd; border-color: #e6bd78; }
-.nameplate.seat-1, .nameplate.seat-3 { bottom: 4%; }
-@container (max-aspect-ratio: 1/1) and (min-height: 550px) {
-  .nameplate.seat-1, .nameplate.seat-3 { bottom: 9%; }
-}
 @container (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; }
 }
 @container (max-aspect-ratio: 7/5) {
-  .rack-anchor.seat-2 { top: calc(clamp(53px, 9.5cqh, 82px) + var(--tile-w) * 1.32); }
+  /* An added kan can project below the otherwise clear far rack. Keep
+     that space free even before the first call. */
+  .rack-anchor.seat-2 { top: calc(clamp(53px, 9.5cqh, 82px) + var(--tile-w) * 1.14); }
+  .dora { top: min(1cqh, 10px); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4.8cqw, 6.1cqh, 35px); }
   .rack-anchor.seat-1 { right: min(8.8cqw, 70px); --rotation: -90deg; }
   .rack-anchor.seat-3 { left: min(8.8cqw, 70px); --rotation: 90deg; }
@@ -557,13 +484,8 @@
   .dora-line:has(> :nth-child(4)) { --tile-w: min(4.1cqw, 16px); gap: 0; }
 }
 
-.seat-declaration { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); padding:2px 6px; background:#102b25; color:#ffe9ad; font-size:12px; white-space:nowrap; border-radius:3px; }
 .hand-tile[data-preview]::before { content:"▾"; position:absolute; top:-.6em; left:50%; transform:translateX(-50%); color:#ffd783; text-shadow:0 1px 2px #30291e; z-index:2; pointer-events:none; }
 .rack-pieces { position:relative; }
-
-.nameplate.seat-2 .seat-declaration { top:100%; bottom:auto; right:0; left:auto; transform:none; }
-.nameplate.seat-3 .seat-declaration, .rack .nameplate .seat-declaration { left:0; transform:none; }
-.nameplate.seat-1 .seat-declaration { left:auto; right:0; transform:none; }
 
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --rack-span: 108cqh; --tile-w: min(3.4cqw, 5.8cqh); }
@@ -574,43 +496,26 @@
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
   .dora { left: 11cqh; }
-  .nameplate.seat-1, .nameplate.seat-2 { right: 19cqh; }
   .opponent-hand { --pitch: 28deg; --pitch-row: 2; }
 }
 
-@media (max-width: 620px), (orientation: landscape) and (max-height: 550px) {
-  .nameplate.seat-2 .seat-declaration { position: static; order: -1; transform: none; padding: 3px 4px; }
-  .nameplate.seat-2:has(.seat-declaration) .portrait { display: none; }
-}
 @container (max-aspect-ratio: 7/5) {
-  .ground { --side-room: min(14.5cqw, 112px); --far-room: calc(min(9.5cqh, 82px) + min(5.15cqw, 6.3cqh, 53px) * 1.9 + 5px); }
+  .ground { --rack-layout: stacked; --side-room: min(14.5cqw, 112px); --far-room: calc(min(9.5cqh, 82px) + min(5.15cqw, 6.3cqh, 53px) * 1.9 + 5px); }
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
-  .ground { --hub-width: clamp(132px, 21cqw, 172px); --hub-height: clamp(50px, 21cqh, 58px); --side-room: 14cqh; --far-room: calc(17cqh + 3px); --near-room: 14px; --edge-gap: 4px; }
+  .ground { --rack-layout: short; --hub-width: clamp(132px, 21cqw, 172px); --hub-height: clamp(50px, 21cqh, 58px); --side-room: 14cqh; --far-room: calc(17cqh + 3px); --near-room: 14px; --edge-gap: 4px; }
 }
 
 @container (max-width: 750px) {
   .center-seat .table-score { font-size: 10px; }
 }
 
-@container (max-width: 1240px) {
-  .nameplate:is(.seat-1,.seat-3) { bottom: 4px; min-width: 0; padding: 2px 4px; }
-  .nameplate:is(.seat-1,.seat-3) .portrait { display: none; }
-  .nameplate.seat-1 { right: 3px; }
-  .nameplate.seat-3 { left: 3px; }
-}
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .rack-anchor.seat-2 {
     --rack-span: min(48cqw, 100cqw - 22cqh - 220px);
     --tile-w: min(2.95cqw, 8cqh);
     top: calc(var(--tile-w) * 1.1 + 2px);
   }
-  .nameplate:is(.seat-1,.seat-3) .seat-declaration {
-    position: static; transform: none; font-size: 9px; line-height: 1; padding: 0 3px;
-  }
-  .nameplate:is(.seat-1,.seat-3) { padding: 1px 3px; bottom: 1px; }
-  .nameplate.seat-1 { right: 14cqh; }
-  .nameplate.seat-3 { left: 14cqh; }
 }
 
 /* In a short, moderately wide viewport the far rack fills the centre of
@@ -619,8 +524,6 @@
   .dora { grid-template-columns: auto auto; column-gap: 3px; }
   .dora-line { grid-area: 2 / 1 / 3 / 3; justify-content: center; }
   .table-counters { grid-area: 1 / 2; }
-  .nameplate.seat-2:has(.seat-declaration) { flex-direction: column-reverse; gap: 1px; }
-  .nameplate.seat-2 .seat-declaration { font-size: 9px; padding: 1px 2px; }
 }
 
 /* These clearances are shared by the racks and the river planner. They use
@@ -631,6 +534,7 @@
     --side-tile: round(down, min(5.8cqw, (100cqh - 60px) / 13.5, 34px), 1px);
   }
   .ground {
+    --rack-layout: compact;
     --hub-width: clamp(130px, 23cqw, 174px);
     --hub-height: clamp(51px, 12cqh, 68px);
     --far-room: calc(34px + 2.1 * var(--far-tile));
@@ -648,47 +552,15 @@
   .rack-anchor.seat-1 { right: calc(var(--side-tile) * .68 + 1px); }
   .rack-anchor.seat-3 { left: calc(var(--side-tile) * .68 + 1px); }
   .opponent-hand { --pitch: 24deg; --pitch-row: 1; }
-  .dora, .nameplate.seat-2 { top: 3px; }
-  .dora { left: 4px; display: grid; grid-template-columns: auto auto; gap: 0 5px; padding: 2px 5px; }
+  .dora { top: 3px; left: 4px; display: grid; grid-template-columns: auto auto; gap: 0 5px; padding: 2px 5px; }
   .board-label { grid-area: 1 / 1; font-size: 9px; }
   .dora-line { grid-area: 1 / 2 / 3; margin: 0; --tile-w: min(4.1cqw, 17px); }
   .table-counters { grid-area: 2 / 1; gap: 5px; }
   .table-counters span { font-size: 9px; gap: 3px; }
   .table-counters .stick { width: 12px; }
-  .nameplate.seat-2 { right: 4px; min-width: 0; padding: 2px 5px 2px 2px; }
-  .nameplate.seat-2 .portrait { width: 20px; height: 21px; }
-  .nameplate:is(.seat-1,.seat-3) { bottom: 2px; padding: 1px 4px; }
-  .nameplate:is(.seat-1,.seat-3) .riichi-pin,
-  .nameplate:is(.seat-1,.seat-2,.seat-3) .seat-declaration {
-    position: static;
-    transform: none;
-    border-radius: 2px;
-    font-size: 10px;
-    line-height: 1.1;
-    padding: 0 3px;
-  }
 }
 
-/* Portraits stay outside the lanes for standing, open and laid hands. */
-.nameplate .portrait {
-  object-fit: cover;
-  border-color: #e4bd79;
-  border-radius: 5%;
-  box-shadow: 0 2px 5px #0007;
-}
-.nameplate .wind.dealer, .center-seat .wind.dealer { color: #ff996e; }
 .center-seat .wind:not(.dealer) { color: #ffde97; }
-.dora, .felt .nameplate {
-  border-radius: 4px;
-  background: #06191bf2;
-  border-color: #ad8d56;
-}
-.felt .nameplate.current { border-color: #ffdb8d; }
-.felt .nameplate:is(.seat-1,.seat-2) { flex-direction: row-reverse; }
-.rack .nameplate .portrait {
-  width: min(4.5cqw, var(--action-row));
-  height: min(4.5cqw, var(--action-row));
-}
 @media (min-width: 780px) and (min-height: 551px) {
   .rack-pieces::before, .rack-pieces::after {
     content: '';
@@ -707,6 +579,7 @@
 @container (min-aspect-ratio: 17/10) and (min-width: 680px) and (min-height: 325px) {
   .ground, .rack-anchor { --side-axis: 13.2cqw; }
   .ground {
+    --rack-layout: diagonal;
     --side-room: calc(var(--side-axis) + 10.5cqh);
     --hub-height: clamp(62px, 19cqh, 116px);
     --hub-width: clamp(165px, 21cqw, 270px);
@@ -760,86 +633,12 @@
   .center-seat .table-score { font-size: clamp(11px, min(1.55cqw, 3.35cqh), 19px); }
   .round-display b { font-size: clamp(9px, min(1.35cqw, 2.7cqh), 16px); }
   .round-display strong { font-size: clamp(15px, min(2.4cqw, 4.9cqh), 29px); }
-  .felt .nameplate:is(.seat-1,.seat-3) {
-    --portrait-w: min(8cqw, 18cqh, 124px);
-    flex-direction: column;
-    min-width: var(--portrait-w);
-    padding: 0;
-    gap: 0;
-    border: 0;
-    bottom: 47%;
-    translate: 0 50%;
-    background: transparent;
-  }
-  .felt .nameplate.seat-1 { right: 1.95cqw; }
-  .felt .nameplate.seat-3 { left: 1.95cqw; }
   .dora { left: 1.95cqw; }
-  .felt .nameplate.seat-2 {
-    right: 1.95cqw;
-    padding: 0;
-    gap: 0;
-    border: 0;
-    background: transparent;
-  }
-  .felt .nameplate .portrait {
-    display: block;
-    width: min(6.4cqw, 13cqh, 84px);
-    height: auto;
-    aspect-ratio: 1;
-    border: 2px solid #ecc97f;
-    border-radius: 7%;
-  }
-  .felt .nameplate:is(.seat-1,.seat-3) .portrait { width: var(--portrait-w); }
-  .felt .nameplate .seat-text {
-    flex: 1;
-    align-items: center;
-    align-self: center;
-    padding: .34em .2em;
-    background: linear-gradient(100deg, #101d21, #041111);
-    border-block: 1px solid #eac679;
-    transform: skew(-6deg);
-    font-size: min(1.58cqw, 3.85cqh, 21px);
-    box-shadow: 0 3px 5px #020f13b8;
-  }
-  .felt .nameplate:is(.seat-1,.seat-3) .seat-text {
-    min-width: 100%;
-    margin-top: -.3em;
-  }
-  .felt .nameplate.seat-2 .seat-text { padding-inline: .6em; }
-  .felt .seat-name { font-size: 1em; transform: skew(6deg); }
-  .felt .seat-name .wind { font-size: .9em; border: none; width: auto; height: auto; }
-  .felt .nameplate.current .portrait { border-color: #ffe7a1; box-shadow: 0 0 14px #ffb543a8; }
-  .felt .nameplate.current .seat-text { background: linear-gradient(105deg, #993b1b, #450c09); }
-  .felt .nameplate:is(.seat-1,.seat-3) :is(.seat-declaration, .riichi-pin) { position: absolute; bottom: calc(100% + 3px); }
 }
 @container ((max-width: 760px) or (max-height: 620px)) and (max-aspect-ratio: 17/10) and (min-height: 420px) {
-  /* The side portraits now occupy the lower corners. */
   .rack-anchor:is(.seat-1,.seat-3) {
     --rack-span: calc((100cqh - 108px) / cos(24deg));
     top: calc(50% + 9px);
-  }
-}
-@container (max-aspect-ratio: 17/10) and (min-height: 420px) {
-  .felt .nameplate:is(.seat-1,.seat-3) {
-    min-width: 0;
-    bottom: 7px;
-    padding: 0;
-    gap: 4px;
-    border: 0;
-    background: none;
-  }
-  .felt .nameplate.seat-1 { right: 2cqw; }
-  .felt .nameplate.seat-3 { left: 2cqw; }
-  .felt .nameplate:is(.seat-1,.seat-3) .portrait {
-    display: block;
-    width: min(10cqw, 6.5cqh, 62px);
-    height: auto;
-    aspect-ratio: 1;
-  }
-  .felt .nameplate:is(.seat-1,.seat-3) .seat-text {
-    padding: .32em;
-    background: #08191df5;
-    border-block: 1px solid #dbb777;
   }
 }
 /* Tall phones have room for the full length of the side hands. */
@@ -863,22 +662,6 @@
   .center-seat:is(.seat-1,.seat-3) { padding: 0; }
   .center-seat .table-score { font-size: 10px; letter-spacing: -.025em; }
   .center-seat:is(.seat-1,.seat-3) .table-score { font-size: 9px; }
-  .felt .nameplate:is(.seat-1,.seat-3) {
-    flex-direction: column;
-    gap: 0;
-    width: min(10cqw, 54px);
-  }
-  .felt .nameplate.seat-3 { left: 1.6cqw; }
-  .felt .nameplate.seat-1 { right: 1.6cqw; }
-  .felt .nameplate:is(.seat-1,.seat-3) .portrait { width: 100%; }
-  .felt .nameplate:is(.seat-1,.seat-3) .seat-text { padding: 2px; }
-  .felt .nameplate:is(.seat-1,.seat-3) .seat-name { font-size: min(2.9cqw, 13px); gap: 1px; }
-  .felt .nameplate:is(.seat-1,.seat-3) .wind { border: none; width: auto; }
-  .felt .nameplate:is(.seat-1,.seat-3) :is(.seat-declaration,.riichi-pin) {
-    position: absolute;
-    top: -14px;
-    bottom: auto;
-  }
 }
 @container (min-width: 761px) and (min-height: 621px) and (max-aspect-ratio: 17/10) {
   .ground { --hub-width: clamp(184px, 23cqw, 264px); }
@@ -901,8 +684,6 @@
   }
   .compass { padding-block: 1px; }
   .dora { top: 2px; padding-block: 2px; }
-  .nameplate.seat-2 { right: 14cqh; }
-  .felt .nameplate.seat-2:has(.seat-declaration) { flex-direction: column-reverse; }
 }
 @container ((min-aspect-ratio: 17/10) and (max-height: 324px)) or ((max-width: 760px) and (max-aspect-ratio: 3/4) and (min-height: 420px)) {
   .bet-anchor > .stick {

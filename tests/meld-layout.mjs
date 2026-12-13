@@ -20,10 +20,12 @@ async function mount() {
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;
-  window.renderMelds = code => {
+  window.renderMelds = (code, reveal = false) => {
+    const calls = Array.isArray(code) ? code : [code];
+    const count = 13 - 3 * calls.length;
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
-      id, name, wind: '東南西北'[id], score: 25000, concealedCount: 10, discards: [],
-      melds: [meldInfo(code, id)],
+      id, name, wind: '東南西北'[id], score: 25000, concealedCount: count, discards: [],
+      melds: calls.map(call => meldInfo(call, id)),
     }));
     // Use unmarked faces to sample the body at each orientation.
     const blank = code === 'z555=';
@@ -31,13 +33,20 @@ async function mount() {
       for (const player of players)
         player.discards = Array.from({ length: 7 }, (_, i) => ({ tile: 'z5', riichi: i === 6 }));
     }
+    const hand = reveal ? ['p6','p7','p8','p9'] : ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'];
     const state = {
-      players, hand: blank ? Array(10).fill('z5') : ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'],
+      players, hand: blank ? Array(count).fill('z5') : hand.slice(0, count),
       turn: 0, roundWind: '東', handNumber: 2, remaining: 24, dora: ['z5'],
       honba: 0, riichiSticks: 0, phase: 'playing', actions: [],
     };
-    document.querySelector('#felt').innerHTML = feltHTML(state);
-    document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
+    if (reveal) {
+      state.phase = 'result';
+      state.remaining = 0;
+      state.result = { title: '流局', deltas: [0, 0, 0, 0], revealed: players.map(p => ({ id: p.id, hand: state.hand })) };
+    }
+    const options = { showHints: false, announced: reveal ? 4 : 0, drawSettled: reveal };
+    document.querySelector('#felt').innerHTML = feltHTML(state, null, options);
+    document.querySelector('#rack').innerHTML = rackHTML(state, options);
   };
 }
 
@@ -73,7 +82,7 @@ function inspect() {
 }
 
 // A visible DOM box alone doesn't guarantee that WebKit painted the side of a tile.
-async function inspectTileBodies({ png, angled }) {
+async function inspectTileBodies({ png, angled, meldCount }) {
   const image = new Image();
   image.src = 'data:image/png;base64,' + png;
   await image.decode();
@@ -90,6 +99,23 @@ async function inspectTileBodies({ png, angled }) {
   function checkPaint({ x, y }, label, matches) {
     const [r, g, b] = ctx.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data;
     if (!matches(r, g, b)) throw Error(label + ' missing at ' + [x, y] + ', RGB ' + [r, g, b]);
+  }
+  if (meldCount) {
+    // A projecting rim ignores pointer events. Sample the painted face near
+    // its edges as well as the centre, leaving room for skew and round corners.
+    const marker = (r, g, b) => r > 175 && g < 100 && b > 175;
+    for (const seat of [0, 1, 2, 3]) {
+      const rack = document.querySelector(seat ? '.opponent-hand.seat-' + seat : '.own-melds');
+      if (rack.querySelectorAll('.meld').length !== meldCount) throw Error('Missing meld at seat ' + seat);
+      for (const tile of rack.querySelectorAll('.meld .mj-tile')) {
+        const face = center(tile);
+        const label = innerWidth + 'px seat ' + seat + ' ' + (tile.dataset.face || '_');
+        for (const dx of [-.3, 0, .3]) for (const dy of [-.3, 0, .3]) {
+          checkPaint({ x: face.x + dx * face.width, y: face.y + dy * face.height }, label, marker);
+        }
+      }
+    }
+    return;
   }
   // Walk across the bend, including the pixels where separate planes used
   // to leave a dark line. Blank white dragons keep ink out of the sample.
@@ -301,6 +327,21 @@ try {
       await retina.evaluate(() => window.renderMelds('z555='));
       const capture = await retina.screenshot();
       await retina.evaluate(inspectTileBodies, { png: capture.toString('base64'), angled: true });
+      // At 820 × 1021 the right seat's East pon covered 6m and the sideways
+      // 7m covered 5m. Repeat with angled racks and a full row including kans.
+      for (const [width, height] of [[820, 1021], [1231, 715], [390, 844], [928, 522]]) {
+        await retina.setViewportSize({ width, height });
+        for (const [calls, reveal] of [
+          [['z111=', 'm567-', 'm3-45'], true],
+          [['p555+0', 's0555', 'z6666=', 'm40-6'], false],
+        ]) {
+          await retina.evaluate(([calls, reveal]) => window.renderMelds(calls, reveal), [calls, reveal]);
+          const png = await retina.screenshot({
+            style: '.meld .mj-tile__face { background: #f0f !important; } .meld .mj-tile__ink { visibility: hidden; }',
+          });
+          await retina.evaluate(inspectTileBodies, { png: png.toString('base64'), meldCount: calls.length });
+        }
+      }
       await retina.close();
       console.log(name + ' passed the four-seat chi, pon, closed kan, open kan and added kan views');
     } finally { await browser.close(); }

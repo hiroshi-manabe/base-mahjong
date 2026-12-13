@@ -1,0 +1,136 @@
+// Keep the portraits by their own hands without spending discard space.
+import { chromium, firefox, webkit } from 'playwright';
+import { createServer } from 'vite';
+
+const engines = { chromium, firefox, webkit };
+// Minimum discard widths in CSS pixels, measured with the previous layout.
+const sizes = [
+  [820, 1021, 'middle', 38],
+  [820, 1180, 'upper', 42],
+  [820, 1021, 'middle', 38],
+  [390, 844, 'upper', 27],
+  [375, 667, 'upper', 21],
+  [375, 515, 'upper', 18],
+  [844, 390, 'middle', 22],
+  [1440, 900, 'middle', 46],
+];
+
+async function mount() {
+  const { feltHTML, rackHTML, names } = await import('/src/table.js');
+  const { railHTML } = await import('/src/match-menu.js');
+  document.body.dataset.screen = 'table';
+  document.querySelector('#foyer').hidden = true;
+  document.querySelector('#match-screen').hidden = false;
+  document.querySelector('#game-rail').innerHTML = railHTML();
+  document.querySelector('.table-type').textContent = '東風戦';
+  const hand = 'm5 m6 m7 m9 m9 p2 p3 p4 p7 p7 s3 s4 s5'.split(' ');
+  const pon = (tile, from) => ({ kind: 'pon', tiles: Array(3).fill(tile), calledIndex: 1, from });
+  const calls = [[], [pon('z1', 3), pon('s6', 0), pon('m4', 2)], [], [pon('z7', 1)]];
+  window.showSeats = (turn = 0, open = false, reveal = false, discardCount = 18) => {
+    const players = names.map((name, id) => {
+      const melds = open ? calls[id] : [];
+      const riichi = !melds.length;
+      return {
+        name, id, wind: '西北東南'[id], score: [18000, 20000, 39000, 20000][id],
+        concealedCount: 13 - 3 * melds.length + Number(turn === id), melds, riichi,
+        discards: Array.from({ length: discardCount }, (_, i) => ({ tile: hand[(i + id) % hand.length], riichi: riichi && i === 4 })),
+      };
+    });
+    const state = {
+      players, hand, turn, phase: reveal ? 'result' : 'playing', roundWind: '東', handNumber: 1,
+      honba: 2, riichiSticks: open ? 2 : 4, dora: ['p8', 'm3', 's7', 'z2', 'p5'], actions: [], remaining: reveal ? 0 : 3,
+    };
+    if (reveal) {
+      state.result = { title: '流局', deltas: [0, 0, 0, 0],
+        revealed: players.map(p => ({ id: p.id, hand: hand.slice(0, p.concealedCount) })) };
+    }
+    const options = { announced: reveal ? 4 : 0, drawSettled: reveal };
+    document.querySelector('#felt').innerHTML = feltHTML(state, null, options);
+    document.querySelector('#rack').innerHTML = rackHTML(state, options);
+  };
+  window.showSeats();
+  await document.fonts.ready;
+}
+
+function checkSeats([placement, minWidth]) {
+  const felt = document.querySelector('#felt');
+  const bounds = el => el.getBoundingClientRect();
+  const boxes = selector => [...felt.querySelectorAll(selector)].map(bounds).filter(r => r.width && r.height);
+  const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+    && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const table = bounds(felt);
+  const initial = new Map();
+  const check = (scene, status = '.riichi-pin') => {
+    const obstacles = boxes('.dora, .compass, .river .mj-tile, .opponent-hand .tile-solid, .opponent-hand .mj-tile__face, ' +
+      '.nameplate.seat-2, .seat-2 :is(.riichi-pin, .seat-declaration)');
+    const discard = bounds(felt.querySelector('.river-anchor.seat-0 .mj-tile'));
+    if (discard.width < minWidth - .1) throw Error(`${scene} reduced discards to ${discard.width}px`);
+    for (const id of [1, 3]) {
+      const fail = reason => { throw Error(`${scene}, seat ${id}: ${reason}`); };
+      const badge = felt.querySelector(`.nameplate.seat-${id}`);
+      const plate = bounds(badge);
+      const tag = status && badge.querySelector(status);
+      if ((status && !tag?.offsetWidth) || !bounds(badge.querySelector('.portrait')).width)
+        fail('missing portrait or status');
+      const name = id === 1 ? '旅人' : '夜梟';
+      const score = felt.querySelector(`.center-seat.seat-${id}`);
+      if (badge.querySelector('.seat-name').innerText !== name || badge.dataset.riverOwner !== String(id)
+        || score.querySelector('.seat-label').innerText !== name
+        || badge.querySelector('.wind').textContent !== score.querySelector('.wind').textContent
+        || !score.getAttribute('aria-label').includes(name) || score.dataset.riverOwner !== String(id))
+        fail('portrait, score and river belong to different players');
+      for (const r of tag ? [plate, bounds(tag)] : [plate]) {
+        if (r.left < table.left - 1 || r.top < table.top - 1 || r.bottom > table.bottom + 1 || r.right > table.right + 1)
+          fail('nameplate or status extends outside the table');
+        if (obstacles.some(other => overlap(r, other))) fail('nameplate or status overlaps a tile, score or indicator');
+      }
+      const rack = bounds(felt.querySelector(`.opponent-hand.seat-${id}`));
+      if (placement === 'middle') {
+        const outside = id === 1 ? plate.left >= rack.right - 1 : plate.right <= rack.left + 1;
+        if (Math.abs(plate.y + plate.height / 2 - rack.y - rack.height / 2) > rack.height * .12
+          || (!outside && table.height > 375))
+          fail('expected a portrait beside the middle of the hand');
+      } else if (plate.y + plate.height / 2 > rack.top + rack.height * .12 || plate.left > rack.right || plate.right < rack.left) {
+        fail('expected a portrait at the upper end of the hand');
+      }
+      if (!initial.has(id)) initial.set(id, plate);
+      if (['x', 'y', 'width', 'height'].some(k => Math.abs(initial.get(id)[k] - plate[k]) > .1))
+        fail('nameplate moved during play');
+    }
+  };
+  // Check the existing DOM after resize, before a new render can correct it.
+  check('resize');
+  for (const turn of [1, 3, 0]) {
+    window.showSeats(turn);
+    check(turn ? 'draw' : 'discard');
+  }
+  window.showSeats(1, true);
+  check('open hands', null);
+  window.showSeats(null, true, true);
+  check('reveal', '.seat-declaration');
+  // Synthetic stress case with all five banks full at every seat.
+  window.showSeats(null, true, true, 30);
+  check('overflow', '.seat-declaration');
+  window.showSeats();
+}
+
+const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+try {
+  await server.listen();
+  for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
+    const browser = await engines[name.trim()].launch();
+    try {
+      const page = await browser.newPage({ reducedMotion: 'reduce' });
+      await page.goto(server.resolvedUrls.local[0]);
+      await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+      await page.evaluate(mount);
+      for (const [width, height, placement, minWidth] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        try { await page.evaluate(checkSeats, [placement, minWidth]); }
+        catch (cause) { throw Error(`${name} ${width}×${height}`, { cause }); }
+      }
+      console.log(name + ' kept side portraits clear of hands and rivers across viewport changes, draws and reveals');
+    } finally { await browser.close(); }
+  }
+} finally { await server.close(); }

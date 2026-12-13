@@ -172,36 +172,37 @@ function alignInnerBank(rows, perpendicular, corners, start) {
 
 let observed;
 let observer;
-let badges;
 let lastWidth;
 let lastHeight;
 
-function updateLayout(felt) {
-  const w = felt.clientWidth, h = felt.clientHeight;
-  if (!w || !h || (w === lastWidth && h === lastHeight)) return;
-  // Read the same responsive clearances as the racks and centre panel once
-  // per change of the actual felt dimensions, independent of game state.
+// Measure a vacant side rack. Never infer space from the tiles in play:
+// even on the first turn a laid hand and the fourth tile of an added kan
+// must clear the nameplates and the last two banks of discards.
+function measureTable(felt) {
   const probe = document.createElement('div');
   probe.className = 'ground river-measure';
-  felt.append(probe);
-  const [side, far, near, hubW, hubH, edge] = getComputedStyle(probe).gridTemplateColumns.split(' ').map(parseFloat);
+  const rack = document.createElement('div');
+  rack.className = 'rack-anchor seat-3 rack-measure';
+  const hand = document.createElement('div');
+  hand.className = 'opponent-hand seat-3';
+  rack.append(hand);
+  felt.append(probe, rack);
+  const ground = getComputedStyle(probe);
+  const [side, far, near, hubW, hubH, edge] = ground.gridTemplateColumns.split(' ').map(parseFloat);
+  const layout = ground.getPropertyValue('--rack-layout').trim() || 'wide';
+  const css = getComputedStyle(hand);
+  const [tile, meld, span] = css.gridTemplateColumns.split(' ').map(parseFloat);
+  const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
+  const axis = rack.offsetLeft, center = rack.offsetTop;
   probe.remove();
-  const badgeProbe = document.createElement('div');
-  badgeProbe.style.display = 'contents';
-  badgeProbe.innerHTML = badges();
-  felt.append(badgeProbe);
-  const box = felt.getBoundingClientRect();
-  const cx = box.left + w / 2, cy = box.top + (h + far - near) / 2;
-  const corners = [...badgeProbe.querySelectorAll('.nameplate, .riichi-pin')].flatMap(el => {
-    const b = el.getBoundingClientRect();
-    const rect = { x1: b.left - cx, y1: b.top - cy, x2: b.right - cx, y2: b.bottom - cy };
-    return [rect, opposite(rect)];
-  });
-  badgeProbe.remove();
-  const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners };
+  rack.remove();
+  return { side, far, near, hubW, hubH, edge, tile, meld, span, pitch, layout, axis, center };
+}
+
+function largestRivers(bounds) {
   // Pack whole CSS pixels, including both lengths of a turned tile. Rounding
   // after packing would change which rows fit and where the gaps fall.
-  const depth = Math.min(bounds.x - bounds.hubX, bounds.y - bounds.hubY) - edge;
+  const depth = Math.min(bounds.x - bounds.hubX, bounds.y - bounds.hubY) - bounds.edge;
   const maxHeight = (depth - (MAIN_ROWS - 1) * GAP) / MAIN_ROWS;
   let low = 1, high = Math.floor((maxHeight + .5) / 1.34), best;
   while (low <= high) {
@@ -210,7 +211,152 @@ function updateLayout(felt) {
     if (candidate) { low = mid + 1; best = candidate; }
     else high = mid - 1;
   }
-  if (!best) return;
+  return best;
+}
+
+function placeSeats(felt, bounds, best, rack) {
+  const w = felt.clientWidth, h = felt.clientHeight;
+  const { side, far, tile, meld, span, pitch, layout, axis, center } = rack;
+  const inset = Math.round(Math.min(16, Math.max(5, w * .01)));
+  const width = Math.round(Math.max(44, Math.min(.072 * w, .14 * h, 94)));
+  const height = Math.round(Math.min(width * 2.8, h * .48, 208));
+  const field = felt.style;
+  function place(mode, x, y, width, height, shift = 0, down = 0) {
+    felt.dataset.sideSeats = mode;
+    field.setProperty('--seat-inset', x + 'px');
+    field.setProperty('--seat-top', Math.floor(y) + 'px');
+    field.setProperty('--seat-width', width + 'px');
+    field.setProperty('--seat-height', height + 'px');
+    field.setProperty('--rack-shift', shift + 'px');
+    field.setProperty('--rack-down', down + 'px');
+  }
+  felt.removeAttribute('data-seat-strip');
+  felt.removeAttribute('data-far-inset');
+  field.setProperty('--river-offset', '0px');
+  // Keep the maximum discard size as a hard constraint. A different
+  // arrangement of the five banks at that same size is acceptable.
+  function reserve(next) {
+    const solution = pack(next, best.width);
+    if (!solution) return false;
+    Object.assign(bounds, next);
+    best = solution;
+    return true;
+  }
+  // The wide, slanted racks already reserve a dedicated outside lane.
+  if (layout === 'diagonal') {
+    place('middle', inset, center - height / 2, width, height);
+    return best;
+  }
+
+  // A full row or four long kans, including seams and draw gap, projected
+  // onto the felt. The crown of a standing back projects past the row.
+  const length = Math.min(span, Math.max(14.23 * tile + 14, 3.4 * tile + 17.36 * meld + 18));
+  const half = Math.ceil(length * Math.cos(pitch) / 2);
+  const top = Math.floor(center - half - 1.32 * tile * Math.sin(pitch));
+  // Very short landscape tables have their dora beside the left hand.
+  // Keep those racks fixed and use the gap on their inner side.
+  if (layout === 'short') {
+    for (const slim of [Math.min(42, Math.floor(.12 * h)), 28, 24]) {
+      if (reserve({ ...bounds, x: bounds.x - slim - 2 })) {
+        place('middle', Math.ceil(side), center - 1.5 * slim, slim, slim * 3);
+        return best;
+      }
+    }
+    felt.dataset.seatStrip = 'landscape';
+    place('upper', Math.ceil(side), Math.floor(far) - 18, Math.floor(.25 * w - side), 16);
+    return best;
+  }
+
+  // Leave the far rack's full span clear. When it shares the top edge
+  // with the dora, we can also use the existing outside margin as-is.
+  const sharedTop = layout === 'wide';
+  const spare = h - center - half - 6;
+  const down = sharedTop ? 0 : Math.max(0, Math.ceil(far + 2 - top));
+  for (const size of new Set([width, Math.max(44, Math.round(width * .75))])) {
+    const shift = Math.max(0, Math.ceil(inset + size + 6 + .67 * tile - axis));
+    const clearance = Math.max(side, axis + shift + Math.max(1.5 * meld, .67 * tile) + 3);
+    if (down > spare && clearance > .08 * w) continue;
+    if (clearance === side || reserve({ ...bounds, x: w / 2 - clearance })) {
+      const drop = down > spare ? 0 : down;
+      const cardHeight = Math.min(height, Math.round(2.8 * size));
+      place('middle', inset, center + drop - cardHeight / 2, size, cardHeight, shift, drop);
+      return best;
+    }
+  }
+  if (sharedTop) {
+    const slim = Math.floor(axis - inset - .67 * tile - 4);
+    place('middle', inset, center - 1.4 * slim, slim, Math.round(2.8 * slim));
+    return best;
+  }
+  // Use the lane above each rack when the overflow banks fill the rest
+  // of the width. Keep the declaration inside the badge in this case.
+  if (side >= 100) {
+    const y = Math.ceil(far + 4);
+    const drop = Math.max(0, y + 64 - top);
+    if (drop <= spare) {
+      felt.dataset.seatStrip = 'lane';
+      place('upper', inset, y, Math.min(132, Math.floor(side) - inset - 3), 56, 0, drop);
+      return best;
+    }
+  }
+  // Reserve the complete tenpai label, even if nobody has declared yet.
+  // The solver mirrors each obstacle to keep opposite rivers symmetric.
+  const card = Math.min(132, Math.max(92, Math.round(.264 * w)));
+  const tall = Math.min(Math.round(.54 * card), top - far - 10);
+  const y = top - tall - 6;
+  function reserveCorners(width, height, y) {
+    const y1 = y - far - bounds.y;
+    const left = { x1: -w / 2, x2: -w / 2 + inset + width, y1, y2: y1 + height };
+    const right = { ...left, x1: -left.x2, x2: -left.x1 };
+    return reserve({ ...bounds, corners: [left, right, opposite(left), opposite(right)] });
+  }
+  if (tall >= card * .39 && reserveCorners(card * 1.62, tall, y)) {
+    place('upper', inset, y, card, tall);
+    // Tall phones can place the opposite portrait directly under its hand.
+    if (layout === 'compact' && y - far >= 63) {
+      const across = { x1: -59, x2: 122, y1: -bounds.y, y2: -bounds.y + 59 };
+      if (reserve({ ...bounds, corners: [...bounds.corners, across, opposite(across)] }))
+        felt.setAttribute('data-far-inset', '');
+    }
+    return best;
+  }
+  // Overflow banks sometimes occupy the upper corners even when there is
+  // vertical slack. Test the same discard size below a full-width strip.
+  if (tall >= card * .39) {
+    const strip = tall + 10;
+    if (reserve({ ...bounds, y: bounds.y - strip / 2 })) {
+      field.setProperty('--river-offset', strip / 2 + 'px');
+      const start = Math.ceil(far) + 5;
+      place('upper', inset, start, card, tall, 0, start + tall + 7 - top);
+      return best;
+    }
+  }
+  // A compact card with the declaration inside it may still fit above
+  // the rack, using a little of the slack below the last concealed tile.
+  const start = Math.ceil(far) + 3;
+  const drop = Math.max(0, start + 44 + 7 - top);
+  if (layout === 'compact' && drop <= spare && reserveCorners(72, 44, start)) {
+    felt.dataset.seatStrip = 'lane';
+    place('upper', inset, start, 72, 44, 0, drop);
+    return best;
+  }
+  // In a shallow viewport the only continuous space above both hands is
+  // the header already reserved for the dora and the opposite player.
+  felt.dataset.seatStrip = 'header';
+  place('upper', 3, 3, Math.max(48, Math.min(108, Math.floor((w - 244) / 2))), 27);
+  return best;
+}
+
+function updateLayout(felt) {
+  const w = felt.clientWidth, h = felt.clientHeight;
+  if (!w || !h || (w === lastWidth && h === lastHeight)) return;
+  const rack = measureTable(felt);
+  const { side, far, near, hubW, hubH, edge } = rack;
+  const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
+  const largest = largestRivers(bounds);
+  if (!largest) return;
+  const best = placeSeats(felt, bounds, largest, rack);
+  const { corners } = bounds;
   alignInnerBank(best.horizontal, best.vertical, corners, bounds.hubY + edge);
   alignInnerBank(best.vertical, best.horizontal, corners.map(rotate), bounds.hubX + edge);
   felt.style.setProperty('--discard-width', best.width + 'px');
@@ -226,13 +372,12 @@ function updateLayout(felt) {
   lastHeight = h;
 }
 
-export function prepareRivers(renderBadges) {
+export function prepareRivers() {
   const felt = globalThis.document?.getElementById('felt');
   if (!felt?.isConnected) return;
   if (observed !== felt) {
     observer?.disconnect();
     observed = felt;
-    badges = renderBadges;
     lastWidth = lastHeight = undefined;
     observer = new ResizeObserver(() => updateLayout(felt));
     observer.observe(felt);

@@ -1,5 +1,6 @@
 import './base.css';
 import './board.css';
+import './seats.css';
 import './dialogs.css';
 import './foyer.css';
 import './match-shell.css';
