@@ -242,8 +242,11 @@ async function verify(browser, engine) {
     await replay.waitFor();
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.deepEqual(await page.evaluate(() => window.scoreCues), [], 'Replay and skip must not trigger score cues');
   await page.evaluate(() => window.present());
   assert(await replay.isVisible(), 'Reduced motion should initially open the settlement');
+  // This win settles immediately. Verify its cue before testing the next hand.
+  assert.deepEqual(await page.evaluate(() => window.scoreCues.splice(0)), ['win']);
   await replay.click();
   await expected('[data-ink]', '立直');
   await page.keyboard.press('Escape');
