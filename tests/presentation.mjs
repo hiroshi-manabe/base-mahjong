@@ -1,4 +1,4 @@
-// Build first, or set SMOKE_URL to a running table. CAPTURES saves riichi.png and win.png.
+// Build first, or set SMOKE_URL to a running table. CAPTURES saves riichi, win opening and yaku shots.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -284,6 +284,10 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
     }));
   assert.equal(faces.length, 14);
   assert(faces.every(Boolean), 'The win animation clipped a tile');
+  if (directory) {
+    await reading.locator('.win-hand').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await capture(page, directory, 'win-opening.png');
+  }
   if (delayedSprite) {
     const waiting = reading.locator('.score-ordinal[data-loading]');
     await waiting.waitFor();

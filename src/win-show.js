@@ -300,6 +300,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats, onCu
     sequence?.abort();
     const skipFocused = document.activeElement === controls.querySelector('[data-score="skip"]');
     scene.dataset.show = 'settled';
+    scene.removeAttribute('data-opening');
     if (next) next.disabled = false;
     highlightRows([]);
     if (exhaustive) {

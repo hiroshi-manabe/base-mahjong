@@ -264,7 +264,10 @@
 
 /* A single portrait and the actual hand carry through from the call
    to each narrated yaku, then become the backdrop and rack of the sheet. */
-.score-win[data-show="reading"] { background: radial-gradient(ellipse at 60% 38%,#6e3515,#061822 68%); }
+.score-win[data-show="reading"] {
+  --skip-bottom: max(3.3%, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 60% 38%,#6e3515,#061822 68%);
+}
 .score-win[data-show="reading"]::before { content: none; }
 .score-win[data-show="reading"] .score-hero {
   inset: -4% -2% 28%;
@@ -363,23 +366,66 @@
 .score-win[data-show="reading"] .score-verdict { display: contents; }
 .score-win[data-show="reading"] :is(.score-verdict .portrait,.score-nameplate),
 .score-win[data-show="reading"]:not([data-double-wind]) .score-review { display: none; }
+/* Tilt the entire row once. The height of a .72-width side before
+   rotateX is .72 * tan(pitch), giving .72 * sin(pitch) on screen. */
+@property --win-pitch {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 14deg;
+}
 .score-win[data-show="reading"] .win-hand {
   --tile-w: calc(83cqw / var(--slots));
-  --mj-depth-ratio: .17;
+  --win-pitch: 14deg;
+  --mj-depth-ratio: calc(.72 * tan(var(--win-pitch)));
+  --pitch-row: 2;
   position: absolute;
   left: 50%;
-  bottom: 15%;
-  transform: translateX(-50%) perspective(53cqw) rotateX(14deg) rotateZ(-3deg);
-  filter: drop-shadow(0 .7cqw .55cqw #0006);
+  /* Clear the minimum 36px skip button even on short landscape screens. */
+  bottom: max(16%, var(--skip-bottom) + 42px);
+  transform: translateX(-50%) perspective(65cqw) rotateX(var(--win-pitch)) rotateZ(-3deg);
+  filter: drop-shadow(0 .7cqw .55cqw #0009);
+
+  & .mj-tile {
+    --column: 2;
+    --atlas-rim: calc(.72 * tan(28deg));
+    --bevel: .13;
+    --slice: calc((var(--atlas-rim) + var(--bevel)) * var(--mj-width));
+    background: none;
+    box-shadow: 0 .035em .12em #160c06a8;
+  }
+  & .mj-tile--sideways { --column: 3; }
+  & .mj-tile--hidden { --column: 4; }
+  /* Split the table's 28° solid on the flat part of the face, just above
+     the bevel. Compress only the lower slice as the hand turns. A pixel
+     of overlap prevents a hairline from fractional device coordinates. */
+  & .mj-tile::before, & .mj-tile::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    height: calc(100% - var(--mj-depth) + var(--mj-width) * var(--atlas-rim));
+  }
+  & .mj-tile::before {
+    top: 0;
+    clip-path: inset(0 0 var(--slice));
+  }
+  & .mj-tile::after {
+    bottom: 0;
+    clip-path: inset(calc(100% - var(--slice) - 1px) 0 0);
+    transform-origin: bottom;
+    scale: 1 calc((var(--mj-depth-ratio) + var(--bevel)) / (var(--atlas-rim) + var(--bevel)));
+  }
+  & .mj-tile__face { z-index: 1; background: none; box-shadow: none; }
+  & .mj-tile__ink { scale: .96; }
+  /* The near tile occludes the rim of the added kan. */
+  & .stacked-kan > :first-child { z-index: 1; }
+  & .stacked-kan > :last-child { bottom: calc(100% - var(--mj-depth)); }
+  & .winning-tile {
+    translate: 0 calc(-.2 * var(--mj-width));
+    outline: none;
+    box-shadow: 0 0 .45cqw #ffe285, 0 0 1.6cqw #ffb633a6, 0 .5cqw .65cqw #12090399;
+  }
 }
-.score-win[data-show="reading"] .mj-tile {
-  background: linear-gradient(to top,#c88c45,#ca9148 5%,#ecdabd 6%,#ebe0ca 12%);
-}
-.score-win[data-show="reading"] .winning-tile {
-  translate: .1cqw -1.2cqw;
-  box-shadow: 0 0 2cqw #ffe285;
-  background: linear-gradient(to top,#de9038,#dc9a39 5%,#ebd198 6%);
-}
+.score-win[data-show="reading"][data-opening] .win-hand { --win-pitch: 28deg; }
 .score-win[data-show="reading"] .score-award {
   position: absolute;
   left: 5.5%;
@@ -392,7 +438,7 @@
 .score-win[data-show="reading"] .score-controls {
   position: absolute;
   right: 29%;
-  bottom: max(3.3%, env(safe-area-inset-bottom));
+  bottom: var(--skip-bottom);
   padding: 0;
   width: auto;
   gap: 1.6cqw;
@@ -484,6 +530,13 @@
 .standing-score, .standing strong { font: 700 1em/1.2 system-ui, sans-serif; text-align: right; }
 .standing strong { color: #ffdf95; }
 
+/* Leave space for a stacked kan just below the progress marks. */
+@container (aspect-ratio >= 1.5) {
+  .score-performance { top: 23%; }
+  .score-hero .score-player { bottom: 18%; }
+  .score-reading-track { bottom: 14.5%; }
+  .score-win[data-double-wind] .score-review { top: 45%; }
+}
 @container (aspect-ratio < .8) {
   .score-scroll, .score-controls { --sheet: 94%; }
   .score-verdict {
@@ -698,6 +751,9 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
   .score-win[data-show="reading"] .score-hero { animation: score-slash .27s cubic-bezier(.17,.72,.29,1); }
   .score-win[data-show="reading"] .score-hero::after { animation: score-glint .65s ease-out; }
   .score-win[data-show="reading"] :is(.win-hand,.score-award) { animation: score-up .24s .12s ease-out backwards; }
+  .score-win[data-show="reading"]:not([data-opening]) .win-hand {
+    transition: --win-pitch .36s cubic-bezier(.22,.68,.3,1);
+  }
   .score-win[data-show="settled"] .score-scroll { animation: score-up .25s ease-out; }
   @keyframes score-slash {
     from { clip-path: polygon(0 0,0 0,0 100%,0 100%); }

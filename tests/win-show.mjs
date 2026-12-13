@@ -69,6 +69,55 @@ async function checkColdPortraits(page) {
   });
 }
 
+// Exercise both sides of the handoff to the first spoken yaku. The first
+// meld places a stacked kan directly under the reading progress marks.
+async function checkWinProjection(page) {
+  for (const [width, height] of [[320, 480], [568, 320], [844, 390], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(async () => {
+      const { meldInfo } = await import('/src/engine/presentation.js');
+      window.present('result', true, {
+        kind: 'tsumo', title: 'ツモ', loser: null, hand: ['p8', 'p8'], uraDora: [],
+        melds: ['p555-0', 's0555', 'm40-6', 'z6666='].map(code => meldInfo(code, 1)),
+        yaku: [{ name: '役牌 發', han: 1 }, { name: '三槓子', han: 2 },
+          { name: 'ドラ', han: 4 }, { name: '赤ドラ', han: 3 }],
+        points: 16000, han: 10, fu: 60, deltas: [-8100, 17300, -4100, -4100],
+      });
+    });
+    for (const opening of [true, false]) {
+      if (!opening) await page.locator('.score-win:not([data-opening]) .reading-yaku').first().waitFor({ state: 'attached' });
+      const result = await page.evaluate(async () => {
+        const scene = document.querySelector('.score-win');
+        const hand = scene.querySelector('.win-hand');
+        await Promise.all(hand.getAnimations().map(a => a.finished));
+        const tiles = [...hand.querySelectorAll('.mj-tile')];
+        const rect = el => el.getBoundingClientRect();
+        const face = el => rect(el.querySelector('.mj-tile__face'));
+        const obstacles = [...scene.querySelectorAll('.score-player,.score-reading-track,.score-award,[data-score="skip"]')]
+          .map(rect).filter(r => r.width);
+        const clear = tiles.every(tile => {
+          const r = rect(tile);
+          return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+            obstacles.every(o => o.left >= r.right || o.right <= r.left || o.top >= r.bottom || o.bottom <= r.top);
+        });
+        const [near, far] = hand.querySelectorAll('.stacked-kan .mj-tile');
+        const center = hand.querySelector('[data-face="s0"]');
+        const body = rect(center);
+        return {
+          opening: scene.hasAttribute('data-opening'), clear,
+          rim: (body.bottom - face(center).bottom) / body.width,
+          solids: tiles.filter(t => getComputedStyle(t, '::after').backgroundImage !== 'none').length,
+          stacked: face(far).top < face(near).top && Math.abs(face(far).bottom - face(near).top) < face(near).height * .12,
+        };
+      });
+      assert.equal(result.opening, opening);
+      assert.equal(result.solids, 17);
+      assert(result.clear && result.stacked, JSON.stringify({ width, height, ...result }));
+      assert(Math.abs(result.rim - (opening ? .34 : .17)) < .04, 'Projected side height ' + result.rim);
+    }
+  }
+}
+
 async function verify(browser, engine) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
@@ -124,6 +173,7 @@ async function verify(browser, engine) {
     };
   });
   await checkColdPortraits(page);
+  await checkWinProjection(page);
   await page.evaluate(() => window.present());
   const expected = (selector, value) => page.waitForFunction(([s, v]) =>
     document.querySelector(s)?.textContent === v, [selector, value]);
