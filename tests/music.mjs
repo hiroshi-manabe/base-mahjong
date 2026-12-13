@@ -56,7 +56,11 @@ async function prepare(page, url, withScenes = false) {
       const start = AudioBufferSourceNode.prototype.start;
       window.cues = [];
       AudioBufferSourceNode.prototype.start = function(time, offset, ...args) {
-        const entry = { loop: this.loop, end: this.loopEnd, offset, ended: false };
+        const started = ctx.currentTime;
+        const entry = {
+          loop: this.loop, end: this.loopEnd, offset, ended: false,
+          get elapsed() { return ctx.currentTime - started; },
+        };
         window.cues.push(entry);
         this.addEventListener('ended', () => { entry.ended = true; });
         return start.call(this, time, offset, ...args);
@@ -97,12 +101,19 @@ async function checkScenes(context, url) {
     await page.waitForFunction(() => !song.paused);
     assert.equal(await page.evaluate(() => cues.length), 1, 'Fixed music switched on riichi');
     await page.evaluate(() => { scene('table'); scene('riichi'); scene('riichi'); });
-    await page.waitForFunction(() => song.paused && cues[1]?.end === 30 && audible());
+    // The meter also hears the outgoing table track. Let the riichi loop's
+    // audio clock advance past its 380 ms fade before opening the menu.
+    await page.waitForFunction(() => song.paused && cues[1]?.end === 30 && cues[1].elapsed >= 0.4 && audible());
     assert.equal(await page.evaluate(() => cues.length), 2, 'Successive declarations restarted the music');
-    await page.evaluate(() => scene('riichi', false));
+    const pausedAt = await page.evaluate(() => {
+      const position = cues[1].elapsed;
+      scene('riichi', false);
+      return position;
+    });
     await page.waitForFunction(() => cues[1].ended);
     await page.evaluate(() => scene('riichi'));
-    assert(await page.evaluate(() => cues[2].offset > 0), 'Menu close restarted the riichi loop');
+    const resumedAt = await page.evaluate(() => cues[2].offset);
+    assert(Math.abs(resumedAt - pausedAt) < 0.1, `Riichi paused at ${pausedAt}s but resumed at ${resumedAt}s`);
     await page.evaluate(() => { scene('result'); cue('draw'); });
     await page.waitForFunction(() => cues[2].ended && cues[3].ended);
     await page.evaluate(() => {
