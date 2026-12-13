@@ -80,7 +80,7 @@ async function mount() {
         ...[['m1', 'm2', 'm3'], ['m2', 'm3', 'm4']].map((tiles, i) => ({ type: 'chi', id: 'chi-' + i, label: 'チー', tiles })),
         { type: 'pass', id: 'pass', label: '見送り' }];
     }
-    document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 }, settled ? 4 : 0, settled);
+    document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 }, { announced: settled ? 4 : 0, drawSettled: settled });
     document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: state.shanten === 2, picker: scene === 'picker' ? 'chi' : null,
       announced: settled ? 4 : 0, drawSettled: settled });
   };

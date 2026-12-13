@@ -75,6 +75,7 @@ function settings(p) {
     ${switchRow('showHints', '向聴数・待ち牌を表示', p.showHints, '印のある牌にカーソルを合わせるか選択すると、打牌後の待ちと見えていない枚数を表示。タッチで即打牌する設定では長押し')}
     ${switchRow('showWaitScores', '待ち牌ごとの点数を表示', p.showWaitScores, '待ち牌の表示にロンとツモの点数を追加。リーチを選ぶと立直込み。本場・供託・一発・裏ドラなどは除きます。')}
     ${switchRow('shadeDiscards', 'ツモ切りを暗く表示', p.shadeDiscards, '手出しとツモ切りを河で見分ける')}
+    ${switchRow('showCalledDiscards', '鳴かれた牌を河に残す', p.showCalledDiscards, '元の位置に水色で残し、角に青い三角を付けます。「ツモ切りを暗く表示」と併用できます。')}
     </div><p class="form-note">設定と進行中の対局は、このブラウザに自動保存されます。</p>`;
 }
 

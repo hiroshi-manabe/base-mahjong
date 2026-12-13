@@ -16,7 +16,7 @@ export function tileName(code) {
 }
 
 /** Return an inert tile. Place the tile inside a button when it is actionable. */
-export function tile(code, { size = 'hand', sideways = false, classes = '' } = {}) {
+export function tile(code, { size = 'hand', sideways = false, called = false, classes = '' } = {}) {
   if (size === 'back') {
     // A standing tile has a narrow ivory crown and a bamboo back facing the
     // centre of the table. Its player's face is never sent to this renderer.
@@ -26,10 +26,12 @@ export function tile(code, { size = 'hand', sideways = false, classes = '' } = {
   const back = !validCode.test(value);
   const classNames = ['mj-tile', `mj-tile--${sizes.has(size) ? size : 'hand'}`];
   if (sideways) classNames.push('mj-tile--sideways');
+  if (called) classNames.push('called-discard');
   if (back) classNames.push('mj-tile--hidden');
   for (const name of String(classes).split(/\s+/)) {
     if (/^[a-zA-Z0-9_-]+$/.test(name)) classNames.push(name);
   }
   const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 120 160" aria-hidden="true" focusable="false"><use href="#${value}"></use></svg>`;
-  return `<span class="${classNames.join(' ')}" role="img" aria-label="${tileName(value)}"${back ? '' : ` data-face="${value}"`}><span class="mj-tile__face">${face}</span></span>`;
+  const label = tileName(value) + (called ? '、鳴かれた牌' : '');
+  return `<span class="${classNames.join(' ')}" role="img" aria-label="${label}"${back ? '' : ` data-face="${value}"`}><span class="mj-tile__face">${face}</span></span>`;
 }

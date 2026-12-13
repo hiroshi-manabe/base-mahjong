@@ -27,12 +27,13 @@ async function checkRivers() {
   const options = { showHints: true, selected: null };
   let previous = new Map();
   let last;
+  let showCalledDiscards = false;
 
   function checkPositions() {
     const current = new Map();
     const board = felt.getBoundingClientRect();
     for (const player of players) {
-      const discards = player.discards.map((discard, i) => ({ ...discard, i })).filter(d => !d.called);
+      const discards = player.discards.map((discard, i) => ({ ...discard, i })).filter(d => showCalledDiscards || !d.called);
       const nodes = felt.querySelectorAll('.river-anchor.seat-' + player.id + ' .mj-tile');
       if (nodes.length !== discards.length) throw Error('Visible discard count changed');
       let uprightSize;
@@ -42,6 +43,15 @@ async function checkRivers() {
         if (tile.dataset.face !== d.tile) throw Error('Discard order changed');
         if (tile.getAnimations({ subtree: true }).length) throw Error('Discard has a moving effect');
         const key = player.id + '/' + d.i;
+        if (showCalledDiscards) {
+          if (tile.classList.contains('called-discard') !== !!d.called || tile.classList.contains('tsumogiri') !== !!d.tsumogiri)
+            throw Error('Seat/discard ' + key + ' has incorrect call or tsumogiri markers');
+          if (tile.classList.contains('mj-tile--sideways') !== !!d.riichi)
+            throw Error('Only the original declaration should be sideways at ' + key);
+          const latest = !d.called && last?.player === player.id && d.i === player.discards.length - 1;
+          if (tile.classList.contains('latest-tile') !== latest)
+            throw Error('Seat/discard ' + key + ' has incorrect latest-discard highlight');
+        }
         const rect = tile.getBoundingClientRect();
         if (!rect.width || rect.left < board.left - 1 || rect.top < board.top - 1
           || rect.right > board.right + 1 || rect.bottom > board.bottom + 1)
@@ -84,13 +94,13 @@ async function checkRivers() {
   function render(type, player) {
     state.event = { type, player };
     state.turn = player;
-    felt.innerHTML = feltHTML(state, last);
+    felt.innerHTML = feltHTML(state, last, { showCalledDiscards });
     rack.innerHTML = rackHTML(state, options);
     playTableEvent(state);
     checkPositions();
   }
-  function discard(player, tile, riichi = false) {
-    players[player].discards.push({ tile, riichi });
+  function discard(player, tile, riichi = false, tsumogiri = false) {
+    players[player].discards.push({ tile, riichi, tsumogiri });
     if (riichi) players[player].riichi = true;
     last = { player };
     render(riichi ? 'riichi' : 'discard', player);
@@ -107,6 +117,26 @@ async function checkRivers() {
       discard(seat, hand[(i + seat) % hand.length], i === declarations[seat]);
     }
   }
+
+  // Keep the declaration in slot six after a pon. The next tsumogiri
+  // starts row two and stays upright even when it too is called.
+  showCalledDiscards = true;
+  state.remaining = 46;
+  previous.clear();
+  for (const p of players) {
+    p.discards = ['z4', 'm9', 'p1', 's8', 'm4'].map(tile => ({ tile }));
+    p.riichi = false;
+  }
+  for (const p of players) {
+    discard(p.id, 'z1', true);
+    p.discards.at(-1).called = true;
+    render('pon', (p.id + 1) % 4);
+    discard(p.id, 'm2', false, true);
+    p.discards.at(-1).called = true;
+    render('chi', (p.id + 1) % 4);
+    discard(p.id, 's7', false, true);
+  }
+  showCalledDiscards = false;
 
   previous.clear();
   for (const player of players) { player.discards = []; player.riichi = false; }

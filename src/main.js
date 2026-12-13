@@ -52,6 +52,7 @@ const prefs = {
   showHints: true,
   showWaitScores: true,
   shadeDiscards: false,
+  showCalledDiscards: false,
   speed: 1,
   muted: false,
   voice: true,
@@ -203,7 +204,9 @@ function renderTable() {
   if (!state) return;
   $('.table-type').textContent = lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
-  $('#felt').innerHTML = feltHTML(state, lastDiscard, announcedSeats, drawSettled);
+  $('#felt').innerHTML = feltHTML(state, lastDiscard, {
+    announced: announcedSeats, drawSettled, showCalledDiscards: prefs.showCalledDiscards,
+  });
   if (state.event.type === 'draw' && state.event.player !== 0) {
     $(`.rack-anchor.seat-${state.event.player} .concealed`)?.classList.add('draw-pending');
   }
@@ -562,8 +565,8 @@ function changePref(key) {
     showDialog(dialogName);
     $('#dialog').querySelector(`[data-pref="${key}"]`)?.focus();
   }
-  renderRack();
-  $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
+  if (key === 'showCalledDiscards' || key === 'shadeDiscards') renderTable();
+  else renderRack();
   autoAction();
 }
 

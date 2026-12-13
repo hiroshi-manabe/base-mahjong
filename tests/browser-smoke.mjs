@@ -11,6 +11,7 @@ const engines = { chromium, firefox, webkit };
 const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(name => name.trim());
 const handButton = '.hand-tile[data-action]:enabled';
 const v1 = JSON.parse(await readFile(new URL('./fixtures/v1-hand.json', import.meta.url), 'utf8'));
+const draw = JSON.parse(await readFile(new URL('./fixtures/exhaustive-draw.json', import.meta.url), 'utf8'));
 const prefix = 'tsukikage.v1.';
 const viewports = [
   { width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 },
@@ -277,6 +278,51 @@ async function replacement(page) {
   assert.equal((await saved(page, 'checkpoint')).rules.length, 'south');
 }
 
+async function calledDiscards(page, url) {
+  // West's fifth decision leaves a called tsumogiri (白) and hand discard
+  // (發) on either side of the six-tile boundary in the left player's history.
+  const river = page.locator('.river-anchor.seat-3');
+  const faces = () => river.locator('.mj-tile').evaluateAll(tiles => tiles.map(t => t.dataset.face));
+  const keep = page.locator('[data-pref="showCalledDiscards"]');
+  const shade = page.locator('[data-pref="shadeDiscards"]');
+  const marked = river.locator('.called-discard');
+  const shading = () => marked.evaluateAll(tiles => tiles.map(tile =>
+    getComputedStyle(tile.querySelector('.mj-tile__face')).filter !== 'none'));
+  async function settings() {
+    await command(page, 'table-menu').click();
+    await command(page, 'settings').click();
+  }
+  await page.goto(url);
+  await command(page, 'resume').click();
+  await page.locator(handButton).first().waitFor();
+  const before = await visibleState(page);
+  assert.deepEqual(await faces(), ['z3', 'z5', 'z2', 'z1', 'm1', 'm3']);
+  await settings();
+  assert.equal(await keep.getAttribute('aria-checked'), 'false');
+  await keep.click();
+  assert.deepEqual(await faces(), ['z3', 'z5', 'z2', 'z1', 'm1', 'z5', 'z6', 'm3']);
+  assert.deepEqual(await marked.evaluateAll(tiles => tiles.map(t => t.getAttribute('aria-label'))),
+    ['白、鳴かれた牌', '發、鳴かれた牌']);
+  assert.deepEqual(await shading(), [false, false]);
+  await shade.click();
+  assert.deepEqual(await shading(), [true, false]);
+  assert(await marked.evaluateAll(tiles => tiles.every(t => getComputedStyle(t, '::after').content !== 'none')));
+  await command(page, 'close').click();
+  await marked.first().click();
+  assert.equal(await page.locator('.record-river .was-called').count(), 2);
+  assert.equal(await page.locator('.record-river .record-tile').count(), 8);
+  await command(page, 'close').click();
+  await page.reload();
+  await command(page, 'resume').click();
+  await page.locator(handButton).first().waitFor();
+  assert.deepEqual(await shading(), [true, false], 'Resume must restore both preferences');
+  await settings();
+  await keep.click();
+  assert.equal(await shade.getAttribute('aria-checked'), 'true');
+  await command(page, 'close').click();
+  assert.deepEqual(await visibleState(page), before, 'Display settings changed the saved game');
+}
+
 async function returningPlayer(page, url) {
   // This fixture was captured through the v1.0.0 UI after three manual discards.
   await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -417,12 +463,12 @@ async function touchPlayer(page, url) {
   assert.equal(await page.evaluate(() => visualViewport.scale), zoom);
 }
 
-function legacyStorage(url) {
+function savedStorage(url, storage) {
   return {
     cookies: [],
     origins: [{
       origin: new URL(url).origin,
-      localStorage: Object.entries(v1.storage).map(([key, value]) => ({ name: prefix + key, value: JSON.stringify(value) })),
+      localStorage: Object.entries(storage).map(([key, value]) => ({ name: prefix + key, value: JSON.stringify(value) })),
     }],
   };
 }
@@ -458,7 +504,13 @@ async function run(name, url) {
       await newPlayer(page, url);
       await replacement(page);
     });
-    await scenario(browser, name + '-return', url, { storageState: legacyStorage(url) }, returningPlayer);
+    await scenario(browser, name + '-return', url, { storageState: savedStorage(url, v1.storage) }, returningPlayer);
+    await scenario(browser, name + '-called-discards', url, {
+      viewport: { width: 375, height: 515 },
+      storageState: savedStorage(url, {
+        checkpoint: { ...draw, decisions: draw.decisions.slice(0, 5) }, prefs: { muted: true, music: false },
+      }),
+    }, calledDiscards);
     await scenario(browser, name + '-draw', url, { viewport: { width: 390, height: 844 } }, seatReveals);
     for (const tenpai of [false, true]) {
       await scenario(browser, name + (tenpai ? '-tenpai' : '-noten'), url, { reducedMotion: 'no-preference' },

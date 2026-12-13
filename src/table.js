@@ -80,21 +80,23 @@ function tableMelds(player) {
   return player.melds.slice().reverse().map(meld => meldHTML(meld, player.id, 'mini', true)).join('');
 }
 
-function river(player, last) {
+function river(player, last, showCalledDiscards) {
   let carryRiichi = false;
   const visible = [];
   for (const [index, d] of player.discards.entries()) {
-    if (d.called) {
+    // Only transfer the riichi marker if its original slot is omitted.
+    if (d.called && !showCalledDiscards) {
       carryRiichi ||= d.riichi;
       continue;
     }
     const sideways = d.riichi || carryRiichi;
     carryRiichi = false;
-    const active = last?.player === player.id && index === player.discards.length - 1;
+    const active = !d.called && last?.player === player.id && index === player.discards.length - 1;
     visible.push(
       tile(d.tile, {
         size: 'river',
         sideways,
+        called: d.called,
         classes: [active ? 'latest-tile' : '', d.tsumogiri ? 'tsumogiri' : ''].join(' '),
       }),
     );
@@ -135,7 +137,7 @@ function drawSeat(s, p, announced, settled) {
   return { revealed, declaration: { text: revealed ? 'テンパイ' : 'ノーテン', active: !settled && order === announced } };
 }
 
-export function feltHTML(s, last, announced = 0, drawSettled = false) {
+export function feltHTML(s, last, { announced = 0, drawSettled = false, showCalledDiscards = false } = {}) {
   prepareRivers(() => [1, 3].map(id => seatBadge(s.players, { ...s.players[id], riichi: true })).join(''));
   const players = drawSettled && s.result?.title === '流局'
     ? s.players.map(p => ({ ...p, score: p.score + s.result.deltas[p.id] })) : s.players;
@@ -146,7 +148,7 @@ export function feltHTML(s, last, announced = 0, drawSettled = false) {
     .join('');
   const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');
   const closedSlots = '<span class="dora-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 5 - s.dora.length));
-  const rivers = players.map((p) => river(p, last));
+  const rivers = players.map((p) => river(p, last, showCalledDiscards));
   return `<div class="inner-frame" aria-hidden="true"></div>
     <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="ドラ表示牌 ${s.dora.map(tileName).join('・')}。ドラを確認">ドラ表示牌${icon('chevron-right')}</button><div class="dora-line">${doraTiles}${closedSlots}</div>
     <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet" aria-hidden="true"></i>${s.riichiSticks}</span></div></div>
