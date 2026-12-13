@@ -224,13 +224,17 @@
    at 2x. Size the tiles once in the rack's plane. Leave the unused space
    at the ends of the centered row and keep the anchor at its usual height. */
 .rack-anchor {
-  --rack-limit: calc(var(--tile-w) * var(--rack-scale));
+  /* The span is measured in the plane of the rack, before projection.
+     Reserve 14 backs, 13 seams and the extra gap before the draw. */
+  --rack-span: 106cqh;
+  --rack-limit: min(var(--tile-w), (var(--rack-span) - 13px) / 14.23);
   position: absolute;
   width: 0;
   height: 0;
   --tile-w: min(4.7cqw, 6.35cqh, 54px);
 }
 .rack-anchor.seat-2 {
+  --rack-span: 84cqw;
   --tile-w: min(5.15cqw, 6.3cqh, 53px);
   left: 50%;
   top: calc(var(--tile-w) * 1.24 + 2.1cqh);
@@ -241,10 +245,14 @@
 .rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 90deg; }
 .opponent-hand {
   --tile-w: round(down, var(--rack-limit), 1px);
+  --rack-draw-gap: round(var(--tile-w) * .23, 1px);
+  --group-gap: round(var(--tile-w) * .16, 1px);
+  --first-meld-gap: round(var(--tile-w) * .5, 1px);
+  --next-meld-gap: 0px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: round(var(--tile-w) * .16, 1px);
+  gap: var(--group-gap);
   width: max-content;
   position: absolute;
   --pitch: 45deg;
@@ -254,6 +262,7 @@
 .concealed {
   display: flex;
   align-items: flex-end;
+  min-width: calc(var(--slots) * (var(--tile-w) + 1px) - 1px + var(--rack-draw-gap));
   gap: 1px;
 }
 .concealed:empty { display: none; }
@@ -496,6 +505,11 @@
   .table-counters { grid-column: 1; grid-row: 2; gap: 8px; }
   .table-counters .stick { width: 15px; }
 }
+/* Where the far hand shares the top edge with the indicators, allow for
+   the five dora slots and their label on both ends of the centered row. */
+@container (min-aspect-ratio: 7/5) and (min-height: 376px) {
+  .rack-anchor.seat-2 { --rack-span: calc(96cqw - min(25cqw, 45cqh, 340px) - 224px); }
+}
 @media (max-width: 500px) and (orientation: portrait) {
   .rack { --hand-row: max(44px, 10.4vw); }
   .rack-pieces { flex-wrap: nowrap; gap: 3px; }
@@ -552,7 +566,11 @@
 .nameplate.seat-1 .seat-declaration { left:auto; right:0; transform:none; }
 
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
-  .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(3.4cqw, 7.4cqh); }
+  .rack-anchor.seat-1, .rack-anchor.seat-3 { --rack-span: 108cqh; --tile-w: min(3.4cqw, 5.8cqh); }
+  .opponent-hand:is(.seat-1,.seat-3) {
+    --group-gap: 1px;
+    --first-meld-gap: round(var(--tile-w) * .3, 1px);
+  }
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
   .dora { left: 11cqh; }
@@ -582,7 +600,11 @@
   .nameplate.seat-3 { left: 3px; }
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
-  .rack-anchor.seat-2 { --tile-w: min(2.95cqw, 8cqh); top: calc(var(--tile-w) * 1.1 + 2px); }
+  .rack-anchor.seat-2 {
+    --rack-span: min(48cqw, 100cqw - 22cqh - 220px);
+    --tile-w: min(2.95cqw, 8cqh);
+    top: calc(var(--tile-w) * 1.1 + 2px);
+  }
   .nameplate:is(.seat-1,.seat-3) .seat-declaration {
     position: static; transform: none; font-size: 9px; line-height: 1; padding: 0 3px;
   }
@@ -617,8 +639,12 @@
     --side-room: calc(var(--side-tile) * 1.94 + 1px);
     --edge-gap: 3px;
   }
-  .rack-anchor.seat-2 { --tile-w: var(--far-tile); top: calc(33px + var(--tile-w)); }
-  .rack-anchor:is(.seat-1,.seat-3) { --tile-w: var(--side-tile); top: calc(50% + 13px); }
+  .rack-anchor.seat-2 { --rack-span: 84cqw; --tile-w: var(--far-tile); top: calc(33px + var(--tile-w)); }
+  .rack-anchor:is(.seat-1,.seat-3) {
+    --rack-span: calc((100cqh - 66px) / cos(24deg));
+    --tile-w: var(--side-tile);
+    top: calc(50% + 13px);
+  }
   .rack-anchor.seat-1 { right: calc(var(--side-tile) * .68 + 1px); }
   .rack-anchor.seat-3 { left: calc(var(--side-tile) * .68 + 1px); }
   .opponent-hand { --pitch: 24deg; --pitch-row: 1; }
@@ -692,14 +718,18 @@
      vector lifts the crown of a standing tile and the ink of a laid tile.
      Keep the crown as the origin for the discard animation. */
   .rack-anchor:is(.seat-1,.seat-3) {
-    top: 54%;
-    --tile-w: min(5.45cqh, 50px);
+    top: 57%;
+    --rack-span: 90cqh;
+    --tile-w: min(5cqh, 50px);
     --rise: calc(-.54 * var(--direction));
     --outward: .30;
     --along: calc(.88 * var(--direction));
     --across: calc(-1 * var(--direction));
 
     & .opponent-hand {
+      --group-gap: round(var(--tile-w) * .16, 1px);
+      --first-meld-gap: round(var(--tile-w) * .82, 1px);
+      --next-meld-gap: round(var(--tile-w) * .31, 1px);
       /* Both rows open towards the viewer. The short seams stay level. */
       transform: translate(-50%, -50%) matrix(-.076, var(--along), var(--across), 0, 0, 0);
     }
@@ -722,10 +752,9 @@
       transform: scaleX(var(--direction));
       background: url('./art/side-tiles.png?inline') var(--pose) / 200% 200% no-repeat;
     }
-    & .meld + .meld { margin-inline-start: round(var(--tile-w) * .31, 1px); }
   }
-  /* The right player's standing tiles project towards their first meld. */
-  .opponent-hand.seat-1 .concealed:not(:empty) + .meld { margin-inline-start: round(var(--tile-w) * .82, 1px); }
+  /* Budget the larger right-hand gap on both sides for identical meld
+     sizes. On the left the tiles project away from the first meld. */
   .opponent-hand.seat-3 .concealed:not(:empty) + .meld { margin-inline-start: round(var(--tile-w) * .40, 1px); }
   .center-seat .wind { font-size: clamp(9px, min(1.42cqw, 2.8cqh), 16px); }
   .center-seat .table-score { font-size: clamp(11px, min(1.55cqw, 3.35cqh), 19px); }
@@ -783,6 +812,13 @@
   .felt .nameplate.current .seat-text { background: linear-gradient(105deg, #993b1b, #450c09); }
   .felt .nameplate:is(.seat-1,.seat-3) :is(.seat-declaration, .riichi-pin) { position: absolute; bottom: calc(100% + 3px); }
 }
+@container ((max-width: 760px) or (max-height: 620px)) and (max-aspect-ratio: 17/10) and (min-height: 420px) {
+  /* The side portraits now occupy the lower corners. */
+  .rack-anchor:is(.seat-1,.seat-3) {
+    --rack-span: calc((100cqh - 108px) / cos(24deg));
+    top: calc(50% + 9px);
+  }
+}
 @container (max-aspect-ratio: 17/10) and (min-height: 420px) {
   .felt .nameplate:is(.seat-1,.seat-3) {
     min-width: 0;
@@ -812,8 +848,6 @@
      row between each side rack (including a stacked kan) and the scores. */
   .ground, .rack-anchor { --side-tile: min(5cqw, 30px); }
   .ground { --hub-width: clamp(88px, 22cqw, 130px); --hub-height: 84px; --edge-gap: 2px; }
-  /* Even a four-kan hand fits along this longer axis at full scale. */
-  .rack-anchor:is(.seat-1,.seat-3) { --rack-limit: var(--tile-w); }
   .compass-ring { grid-template: 1fr 1fr 1.35fr 1fr / 1fr 1fr; }
   .center-seat.seat-2 { grid-area: 1 / 1 / 2 / 3; }
   .round-display {
@@ -855,7 +889,7 @@
 }
 
 @container (min-aspect-ratio: 17/10) and (min-width: 680px) and (325px <= height <= 375px) {
-  .rack-anchor:is(.seat-1,.seat-3) { top: 56%; --tile-w: 5.35cqh; }
+  .rack-anchor:is(.seat-1,.seat-3) { top: 56%; --rack-span: 86cqh; --tile-w: 4.8cqh; }
 }
 
 @container (min-aspect-ratio: 17/10) and (max-height: 324px) {

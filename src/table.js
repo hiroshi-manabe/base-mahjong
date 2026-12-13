@@ -122,11 +122,10 @@ function opponent(players, p, current, declaration, revealed) {
     ? (revealed?.hand ?? Array(p.concealedCount).fill('_')).map(code => tilePiece(code, 'river')).join('')
     : backs;
   const melding = tableMelds(p);
-  const meldGap = p.melds.length && p.concealedCount ? .5 : 0;
-  const slots = p.melds.reduce((total, m) => total + .2 +
-    .91 * ((m.added ? 3 : m.tiles.length) + (m.concealed ? 0 : .34)), p.concealedCount + meldGap);
-  const scale = Math.min(1, 13 / Math.max(1, slots));
-  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}${declaration?.active ? ' revealing' : ''}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
+  // A kan also replaces three concealed slots. Keep the draw slot empty
+  // between turns so centering the whole row never moves the other tiles.
+  const slots = 14 - 3 * p.melds.length;
+  return `<div class="rack-anchor seat-${p.id}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}${declaration?.active ? ' revealing' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
 }
 
 function drawSeat(s, p, announced, settled) {

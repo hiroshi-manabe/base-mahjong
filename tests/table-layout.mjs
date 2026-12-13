@@ -30,7 +30,7 @@ async function mount() {
     { tiles: ['s4', 's4', 's4', 's4'], concealed: true },
     { tiles: ['z1', 'z1', 'z1', 'z1'], calledIndex: 1 },
   ];
-  window.showTable = (discards, openSeat, remaining = discards < 6 ? 69 : 7, scene = 'playing') => {
+  const tableState = (discards, openSeat, remaining = discards < 6 ? 69 : 7, scene = 'playing') => {
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
       id, name, wind: '東南西北'[id], score: [25400, -11800, -22200, 108600][id], riichi: id !== openSeat,
       concealedCount: id === openSeat ? 1 : 14,
@@ -69,8 +69,7 @@ async function mount() {
       state.turn = 0;
       state.shanten = 2;
     }
-    const settled = scene === 'draw';
-    if (settled) {
+    if (scene === 'draw') {
       state.phase = 'result';
       state.result = { title: '流局', deltas: [-1500, 1500, -1500, 1500],
         revealed: [1, 3].map(id => ({ id, hand: sample.slice(0, players[id].concealedCount) })) };
@@ -80,9 +79,62 @@ async function mount() {
         ...[['m1', 'm2', 'm3'], ['m2', 'm3', 'm4']].map((tiles, i) => ({ type: 'chi', id: 'chi-' + i, label: 'チー', tiles })),
         { type: 'pass', id: 'pass', label: '見送り' }];
     }
+    return state;
+  };
+  window.showTable = (discards, openSeat, remaining, scene) => {
+    const state = tableState(discards, openSeat, remaining, scene);
+    const settled = state.phase === 'result';
     document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 }, { announced: settled ? 4 : 0, drawSettled: settled });
     document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: state.shanten === 2, picker: scene === 'picker' ? 'chi' : null,
       announced: settled ? 4 : 0, drawSettled: settled });
+  };
+
+  window.checkTurnSizes = () => {
+    const state = tableState(23, -1);
+    state.drawn = null;
+    state.actions = [];
+    document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
+    const opponents = state.players.slice(1);
+    const felt = document.querySelector('#felt');
+    const pon = { kind: 'pon', tiles: ['z7', 'z7', 'z7'], calledIndex: 1 };
+    const kans = ['p5', 'm6', 's4', 'z1'].map(tile => ({ kind: 'kan', tiles: Array(4).fill(tile), calledIndex: 0 }));
+    const baseline = new Map();
+    // Stress all three seats in the same render. Leave the longest rack
+    // in place for the clearance checks with all five indicators showing.
+    for (const melds of [[], [pon], kans]) {
+      const anchors = new Map();
+      const meldCount = melds.reduce((n, m) => n + m.tiles.length, 0);
+      for (const p of opponents) {
+        p.riichi = false;
+        p.melds = melds.map(m => ({ ...m, from: (p.id + 2) % 4 }));
+      }
+      for (const turn of [0, 1, 2, 3, 0]) {
+        state.turn = turn;
+        for (const p of opponents) p.concealedCount = 13 - 3 * melds.length + Number(p.id === turn);
+        felt.innerHTML = feltHTML(state);
+        if (turn) felt.querySelector(`.seat-${turn} .concealed`).classList.add('draw-pending');
+        for (const p of opponents) {
+          const rack = felt.querySelector(`.opponent-hand.seat-${p.id}`);
+          const backs = rack.querySelectorAll('.concealed .tile-solid');
+          if (backs.length !== p.concealedCount || rack.querySelectorAll('.meld .tile-solid').length !== meldCount)
+            throw Error('Missing hand or meld tile for seat ' + p.id);
+          for (const tile of rack.querySelectorAll('.tile-solid, .mj-tile__face')) {
+            const pose = tile.closest('.mj-tile--back') ? 'back' : tile.closest('.sideways') ? 'sideways' : 'upright';
+            const key = `seat ${p.id} ${pose} ${tile.className}`;
+            const { width, height } = tile.getBoundingClientRect();
+            if (!baseline.has(key)) baseline.set(key, { width, height });
+            const expected = baseline.get(key);
+            if (!width || !height || Math.abs(width - expected.width) > .1 || Math.abs(height - expected.height) > .1)
+              throw Error(`${key} with ${p.concealedCount} concealed tiles changed from ${expected.width}×${expected.height} to ${width}×${height}`);
+          }
+          const first = backs[0].getBoundingClientRect();
+          if (!anchors.has(p.id)) anchors.set(p.id, first);
+          const start = anchors.get(p.id);
+          if (Math.abs(first.left - start.left) > .1 || Math.abs(first.top - start.top) > .1)
+            throw Error(`Seat ${p.id} first back moved with ${p.concealedCount} concealed tiles`);
+        }
+      }
+    }
   };
 }
 
@@ -304,6 +356,10 @@ try {
       for (const [width, height] of sizes) {
         await resizeTable(page, width, height);
         const compact = compactSizes.some(([w, h]) => width === w && height === h);
+        await page.evaluate(() => window.checkTurnSizes()).catch(cause => {
+          throw Error(`${name} ${width}×${height} during draw and discard`, { cause });
+        });
+        assert.deepEqual(await page.evaluate(checkGeometry, compact), [], `${name} ${width}×${height} / four open kans`);
         if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
         if (height <= 390) await checkShortLandscape(page, name + ' ' + width + '×' + height);
         if (compact) await checkShortPortrait(page, name, width, height);

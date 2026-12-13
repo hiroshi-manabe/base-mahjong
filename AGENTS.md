@@ -2,6 +2,10 @@
 
 Respond in English unless the user explicitly requests another language.
 
+## Table layout
+
+Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
+
 ## Maintaining the mahjong design guide
 
 When development, playtesting, or research reveals a lesson that other mahjong game developers could use, update [the Japanese design guide](docs/mahjong-game-design.md) in the same change. Keep the link near the top of [README.md](README.md) working.
