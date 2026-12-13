@@ -87,12 +87,19 @@ export async function seatReveals(page, url) {
   assert(!await ledger.isVisible());
   assert.deepEqual(await page.locator('.score-pay .delta').evaluateAll(els => els.map(el => el.dataset.seat)),
     ['2', '3', '0', '1'], 'Detail hands and player balances must have matching wind order');
+  // Measure in the click task. A transition can leave the expanded dialog
+  // intercepting taps for a frame even when reduced motion is requested.
+  await page.locator('#dialog').evaluate(dialog => {
+    dialog.addEventListener('click', () => {
+      window.drawRightEdge = dialog.getBoundingClientRect().right;
+    }, { once: true });
+  });
   await page.locator('.draw-details-button').click();
-  // The compact result dialog overlays the table. A tap on a declared hand
-  // behind it still belongs to that player's seat.
+  const rightEdge = await page.evaluate(() => window.drawRightEdge);
   const hand = page.locator('.opponent-hand.seat-1 .concealed [data-face]');
   const count = await hand.count();
   const rect = await hand.first().boundingBox();
+  assert(rightEdge < rect.x + rect.width / 2, 'The score panel still covers the right player’s hand');
   await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
   await page.locator('.record-hand').waitFor();
   assert.equal(await page.locator('.record-hand [data-face]').count(), count);

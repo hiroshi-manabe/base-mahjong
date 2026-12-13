@@ -320,6 +320,8 @@ h1 {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* Even a tiny duration starts transitions on otherwise instant layout
+       changes, leaving the full-size score dialog over the exposed hands. */
+    transition: none !important;
   }
 }
