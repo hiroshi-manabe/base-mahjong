@@ -205,17 +205,44 @@ function endOfEastHand(options, hand, scores, dealerRepeats = false, abortive = 
   return game._status
 }
 
-test('bust ends a match only below zero, and disabling it allows a riichi loan', () => {
+test('bust ends a match only below zero', () => {
   const belowZero = [35000, 35000, 30100, -100]
   assert.equal(endOfEastHand({}, 1, belowZero), 'jieju')
   assert.equal(endOfEastHand({ bustEnd: false }, 1, belowZero), 'qipai')
   assert.equal(endOfEastHand({}, 1, [35000, 35000, 30000, 0]), 'qipai')
+})
 
-  const game = table({ bustEnd: false })
-  game.model.lunban = 0
-  game.model.defen[0] = 900
-  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p123s44')
-  assert(legalActions(game, { zimo: { l: 0, p: 's4' } }).some(a => a.type === 'riichi'))
+test('riichi requires the full stake only with bust enabled and charges it on acceptance', () => {
+  // Player 0 is North in East 2. Scores are indexed by player, hands by seat.
+  for (const [bustEnd, score, after] of [
+    [true,  1000, 0], [true, 900, null], [true, 0, null],
+    [false, 1000, 0], [false, 900, -100], [false, 0, -1000], [false, -100, -1100],
+  ]) {
+    const game = table({ bustEnd })
+    const { model } = game
+    model.jushu = 1
+    model.player_id = [1, 2, 3, 0]
+    model.defen = [score, 35000, 35000, 30000 - score]
+    model.lunban = 3
+    for (const seat of [0, 1, 2]) model.shoupai[seat] = Majiang.Shoupai.fromString('m123456p123456z1')
+    model.shoupai[3] = Majiang.Shoupai.fromString('m123456789p123s4z7')
+    const actions = legalActions(game, { zimo: { l: 3, p: 'z7' } })
+    const label = `bustEnd=${bustEnd}, score=${score}`
+    assert(actions.some(a => a.type === 'discard' && a.drawn), label)
+    if (after === null) {
+      assert(!actions.some(a => a.type === 'riichi'), label)
+      continue
+    }
+    const declaration = actions.find(a => a.type === 'riichi' && a.drawn)
+    assert(declaration, label)
+    game._reply = [declaration.reply, {}, {}, {}]
+    game.reply_zimo()
+    assert.deepEqual([model.defen[0], model.lizhibang], [score, 0], label)
+    game._reply = [{}, {}, {}, {}]
+    game.delay = () => {}
+    game.reply_dapai()
+    assert.deepEqual([model.defen[0], model.lizhibang], [after, 1], label)
+  }
 })
 
 test('agari-yame requires the repeating final dealer to rank first with 30,000 or more', () => {
