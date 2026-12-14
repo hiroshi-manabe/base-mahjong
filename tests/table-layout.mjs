@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
 const compactSizes = [
-  [375, 495], [375, 496], [375, 500], [375, 515], [375, 548], [375, 600],
+  [375, 495], [375, 496], [375, 500], [375, 502], [375, 515], [375, 548], [375, 600],
   [320, 480], [412, 550], [414, 414], [507, 620], [621, 720],
 ];
 const sizes = [
@@ -422,7 +422,7 @@ try {
         if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
         if (height <= 390) await checkShortLandscape(page, name + ' ' + width + '×' + height);
         if (compact) await checkShortPortrait(page, name, width, height);
-        for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [30, -1]]) {
+        for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [27, -1]]) {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
           assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
           if (width === 1231 && height === 715 && openSeat === 1) {

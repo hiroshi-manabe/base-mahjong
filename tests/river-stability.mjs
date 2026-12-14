@@ -3,7 +3,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-const sizes = [[1231, 715], [1440, 900], [1280, 720], [900, 780], [768, 1024], [500, 690],
+const sizes = [[375, 502], [375, 495], [820, 1021], [621, 720], [1231, 715], [1440, 900], [1280, 720], [900, 780], [768, 1024], [500, 690],
   [390, 844], [320, 568], [375, 515], [844, 390], [568, 320]];
 
 async function checkRivers() {
@@ -37,7 +37,8 @@ async function checkRivers() {
       const nodes = felt.querySelectorAll('.river-anchor.seat-' + player.id + ' .mj-tile');
       if (nodes.length !== discards.length) throw Error('Visible discard count changed');
       let uprightSize;
-      let rowStart, baseline, end;
+      let rowStart, baseline, end, previousStart, direction;
+      const faces = [];
       nodes.forEach((tile, i) => {
         const d = discards[i];
         if (tile.dataset.face !== d.tile) throw Error('Discard order changed');
@@ -64,7 +65,29 @@ async function checkRivers() {
         const outer = [rect.bottom / scale, rect.right, -rect.top / scale, -rect.left][player.id];
         if ([rect.width, rect.height / scale].some(n => Math.abs(n - Math.round(n)) > .03))
           throw Error('Seat/discard ' + key + ' has fractional tile dimensions');
-        if (i % 6 === 0) {
+        const length = player.id % 2 ? rect.height / scale : rect.width;
+        const depth = player.id % 2 ? rect.width : rect.height / scale;
+        const run = player.id % 2 === 0 ? Number(felt.dataset.joinedRiver) : 0;
+        if (i === 18 && player.id % 2 === 0 && innerWidth === 375 && [495, 502, 515].includes(innerHeight)
+            && Math.abs(start - rowStart) > .03)
+          throw Error('Fourth row starts off the SE river axis at seat ' + player.id);
+        if (i === 26 && player.id % 2 === 0 && innerWidth === 375 && [495, 502, 515].includes(innerHeight)
+            && (Math.abs(start - end) > .03 || Math.abs(outer - faces[18].outer) > .03))
+          throw Error('The 27th discard must follow the 26th in the aligned fourth row');
+        if (i % 6 === 0 && !(run && i === 24)) {
+          direction = i < 18 || run ? 1 : 0;
+          // A reserved row may be nearby while its first visible tile is
+          // several tile widths away. Measure only faces already on the felt.
+          if (i >= 18) {
+            const distance = Math.min(...faces.map(f => Math.hypot(
+              Math.max(0, start - f.end, f.start - start - length),
+              Math.max(0, outer - depth - f.outer, f.inner - outer))));
+            // Allow the bank separator and unused sideways-riichi reserve.
+            // On the SE the opposite 19th face can touch row three directly.
+            const flush = innerWidth === 375 && innerHeight === 502 && player.id === 2 && i === 18 && !tile.classList.contains("mj-tile--sideways");
+            if (distance > (flush ? 0 : Math.min(length, depth) * .6) + .03)
+              throw Error('Detached discard ' + (i + 1) + ' at seat ' + player.id + ': ' + distance + 'px');
+          }
           if (i === 0) rowStart = start;
           else if (i < 18) {
             const gap = outer - baseline - Math.max(rect.width, rect.height / scale);
@@ -72,10 +95,15 @@ async function checkRivers() {
               throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must start the next aligned row');
           }
           baseline = outer;
-        } else if (Math.abs(outer - baseline) > .03 || Math.abs(start - end) > .03) {
-          throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must touch the previous tile');
+        } else {
+          direction ||= Math.sign(start - previousStart);
+          const gap = direction === 1 ? start - end : previousStart - start - length;
+          if (Math.abs(outer - baseline) > .03 || Math.abs(gap) > .03)
+            throw Error('Seat ' + player.id + ' visible discard ' + (i + 1) + ' must touch the previous tile');
         }
-        end = start + (player.id % 2 ? rect.height / scale : rect.width);
+        previousStart = start;
+        end = start + length;
+        faces.push({ start, end, outer, inner: outer - depth });
         if (!tile.classList.contains('mj-tile--sideways')) {
           if (uprightSize && (Math.abs(rect.width - uprightSize.width) > .03 || Math.abs(rect.height - uprightSize.height) > .03))
             throw Error('Seat/discard ' + key + ' has a different tile size in its continuation bank');
@@ -113,10 +141,20 @@ async function checkRivers() {
   // Each seat declares on the first slot of a different row. Replacing the
   // latest marker and adding the next upright tile must leave that slot still.
   const declarations = [0, 6, 12, 18];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 27; i++) {
     for (let seat = 0; seat < 4; seat++) {
       state.remaining = Math.max(0, state.remaining - 1);
-      discard(seat, hand[(i + seat) % hand.length], i === declarations[seat]);
+      discard(seat, seat === 2 && i === 18 ? 's3' : hand[(i + seat) % hand.length], i === declarations[seat]);
+    }
+  }
+
+  // A late declaration changes the run length only on its own side.
+  if (felt.dataset.joinedRiver) {
+    for (const index of [18, 23, 24, 26]) {
+      previous.clear();
+      for (const seat of [0, 1, 2, 3])
+        players[seat].discards.forEach((d, i) => { d.riichi = i === index; });
+      render('discard', 2);
     }
   }
 

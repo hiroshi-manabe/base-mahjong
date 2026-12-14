@@ -110,7 +110,7 @@
   position: absolute;
   pointer-events: none;
   inset: 0 0 auto;
-  z-index: calc(-100000 + var(--row-depth) + var(--step, 0) * var(--slot, 0) * var(--river-step));
+  z-index: calc(-100000 + var(--row-depth) + var(--step, 0) * var(--row-sign, 1) * var(--slot, 0) * var(--river-step));
   height: calc(100% + var(--river-rim));
   border-radius: var(--mj-radius);
   box-shadow: 1px 1px 2px #071d1799;

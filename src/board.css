@@ -223,6 +223,21 @@
   flex-direction: column;
   align-items: flex-start;
 }
+/* Anchor either end of a continuation even when just one tile is present. */
+.river-row:nth-child(n+4) {
+  --bank-length: calc(5 * var(--discard-width) + var(--discard-height));
+}
+:is(.seat-0,.seat-2) .river-row:nth-child(n+4) { width: var(--bank-length); }
+:is(.seat-1,.seat-3) .river-row:nth-child(n+4) { height: var(--bank-length); }
+/* Keep the fourth row contiguous even if the declaration uses the extra width. */
+[data-joined-river] :is(.seat-0,.seat-2) .river-row:nth-child(5) {
+  --run: calc(6 * var(--discard-width));
+  --bank-x: calc(var(--horizontal-x3) + var(--run));
+  width: calc(2 * var(--discard-width) + var(--discard-height));
+}
+[data-joined-river] :is(.seat-0,.seat-2) .river-row:nth-child(4):has(.mj-tile--sideways) + .river-row {
+  --run: var(--bank-length);
+}
 .river .mj-tile__face { inset: 0; }
 .river .latest-tile .mj-tile__face { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
 .shade-discards .tsumogiri::before, .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }

@@ -105,8 +105,14 @@ function river(player, last, showCalledDiscards) {
     );
   }
   const rows = [];
-  for (let i = 0; i < visible.length; i += 6)
-    rows.push(`<div class="river-row" style="--row-depth:var(--depth-${player.id}-${i / 6})">${visible.slice(i, i + 6).join('')}</div>`);
+  for (let i = 0; i < visible.length; i += 6) {
+    const row = i / 6;
+    const key = player.id + '-' + row;
+    const style = `--row-depth:var(--depth-${key})` + (row < 3 ? '' :
+      `;flex-direction:var(--flow-${key});--row-sign:var(--vertical-step-${row})`);
+    const tiles = visible.slice(i, i + 6);
+    rows.push(`<div class="river-row" style="${style}">${tiles.join('')}</div>`);
+  }
   return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 

@@ -4,6 +4,8 @@ Respond in English unless the user explicitly requests another language.
 
 ## Table layout
 
+Align the leading edges of [vertically stacked river rows](docs/mahjong-game-design.md#牌の寸法と各段の開始位置) in each seat’s own coordinates, including sideways declarations. Row ends may differ. Reserve [27 discards per seat](docs/mahjong-game-design.md#四人打ちで1人が捨てる牌の最大枚数), including called tiles. Check that the aligned fourth row on the SE continues in order through discard 27.
+
 Keep [adjacent discard faces touching](docs/mahjong-game-design.md#河の牌の間隔) within each row and between regular rows. Check all seats, including sideways riichi tiles, with `node tests/river-stability.mjs`. Treat the opponent-to-discard width ratio as a visual target and preserve readability on small screens.
 
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.

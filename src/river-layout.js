@@ -111,18 +111,33 @@ function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, heig
   const start = Math.min(0, bank + GAP - y);
   const row = (x1, y1) => ({ x1, y1, x2: x1 + bank, y2: y1 + height });
   const main = (along, depth) => Array.from({ length: MAIN_ROWS }, (_, i) => row(along, depth + i * pitch));
-  const horizontal = [...main(-bank / 2, near), row(-x, outer), row(-x + bank + GAP, outer)];
   const vertical = [...main(start, side), row(-y, x - height - pitch), row(-y, x - height)];
-
-  const occupied = [{ x1: -hubX, x2: hubX, y1: -hubY, y2: hubY }, ...corners];
-  for (const tileRow of [...horizontal, ...vertical.map(rotate)]) {
-    for (const r of [tileRow, opposite(tileRow)]) {
-      if (r.x1 < -x - EPS || r.x2 > x + EPS || r.y1 < -y - EPS || r.y2 > y + EPS ||
-          occupied.some((other, i) => overlap(other, r, i <= corners.length ? GAP : 0))) return;
-      occupied.push(r);
+  function fits(horizontal, sides = vertical) {
+    const occupied = [{ x1: -hubX, x2: hubX, y1: -hubY, y2: hubY }, ...corners];
+    for (const tileRow of [...horizontal, ...sides.map(rotate)]) {
+      for (const r of [tileRow, opposite(tileRow)]) {
+        if (r.x1 < -x - EPS || r.x2 > x + EPS || r.y1 < -y - EPS || r.y2 > y + EPS ||
+            occupied.some((other, i) => overlap(other, r, i <= corners.length ? GAP : 0))) return false;
+        occupied.push(r);
+      }
     }
+    return true;
   }
-  return { width, height, horizontal, vertical };
+
+  // Put the full six-tile continuation outside. The inner column
+  // needs just 25–27, anchored at the end closest to the side river.
+  const origin = Math.min(-bank / 2, x - height - bank - 3 * width);
+  const horizontalRun = main(origin, near);
+  const strip = { ...row(origin, outer), x2: origin + bank + 3 * width };
+  const inner = vertical[3];
+  const short = { ...inner, x1: inner.x2 - (2 * width + height) };
+  if (fits([...horizontalRun, strip], [...vertical.slice(0, 3), vertical[4], short])) {
+    horizontalRun.push(row(origin, outer), row(origin + bank, outer));
+    return { width, height, horizontal: horizontalRun,
+      vertical: [...vertical.slice(0, 3), vertical[4], inner], run: 9 };
+  }
+  const horizontal = [...main(-bank / 2, near), row(-x + bank + GAP, outer), row(-x, outer)];
+  if (fits(horizontal)) return { width, height, horizontal, vertical };
 }
 
 function project(bounds, width) {
@@ -164,7 +179,7 @@ function pack(space, width) {
 
 // A continuation column can force the grid against the outer edge. Slide
 // the main column back towards the scores as a unit, stopping at the first
-// reserved obstacle. This still uses all 30 slots, even on the first turn.
+// reserved obstacle. This still uses all 27 slots, even on the first turn.
 function alignInnerBank(rows, perpendicular, corners, start) {
   if (rows[0].col !== 0 || rows[0].y1 <= start) return;
   const bank = rows.filter(row => row.col === 0);
@@ -452,6 +467,8 @@ function updateLayout(felt) {
     largest = pack(bounds, target) ?? largest;
   }
   const best = placeSeats(felt, bounds, largest, rack);
+  if (best.run) felt.dataset.joinedRiver = best.run;
+  else felt.removeAttribute('data-joined-river');
   const { corners, hubY } = project(bounds, best.width);
   alignInnerBank(best.horizontal, best.vertical, corners, hubY + edge);
   alignInnerBank(best.vertical, best.horizontal, corners.map(rotate), bounds.hubX + edge);
@@ -461,7 +478,19 @@ function updateLayout(felt) {
   style.setProperty('--river-rim', best.width * LIFT / SCALE + 'px');
   style.setProperty('--river-step', best.width);
   for (let i = 0; i < ROWS; i++) {
-    const y = best.horizontal[i].y1, x = best.vertical[i].x1;
+    // Populate a displaced continuation from the end closest to the
+    // previous rows. Never use the current discard count for positioning.
+    const hRow = best.horizontal[i], vRow = best.vertical[i];
+    const reverseH = i >= MAIN_ROWS && hRow.x2 <= best.horizontal[0].x2 - best.width;
+    const reverseV = i >= MAIN_ROWS && vRow.x2 <= best.vertical[0].x2 - best.width;
+    const y = hRow.y1, x = reverseV ? vRow.x2 - best.width : vRow.x1;
+    if (i >= MAIN_ROWS) {
+      const flows = ['row', 'column-reverse', 'row-reverse', 'column'];
+      if (reverseH) [flows[0], flows[2]] = [flows[2], flows[0]];
+      if (reverseV) [flows[1], flows[3]] = [flows[3], flows[1]];
+      flows.forEach((flow, seat) => style.setProperty('--flow-' + seat + '-' + i, flow));
+      style.setProperty('--vertical-step-' + i, reverseV ? -1 : 1);
+    }
     [y, -x - best.width, -y - best.height, x].forEach((depth, seat) =>
       style.setProperty('--depth-' + seat + '-' + i, depth));
   }
