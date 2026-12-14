@@ -29,7 +29,7 @@ function storage(url, opponent) {
 // The observer also records each visible inscription without taking control of animation timing.
 function watchPerformance() {
   const played = [], readings = [], accents = [], decoded = [], tiles = [], music = [];
-  window.performanceLog = { played, readings, accents, decoded, tiles, music };
+  window.performanceLog = { played, readings, accents, decoded, tiles, music, pitches: [] };
   const files = new WeakMap();
   const read = Response.prototype.arrayBuffer;
   Response.prototype.arrayBuffer = async function() {
@@ -84,7 +84,14 @@ function watchPerformance() {
       };
     }
     const ink = document.querySelector('dialog[open] [data-show="reading"] [data-ink]')?.textContent;
-    if (ink && readings.at(-1) !== ink) readings.push(ink);
+    if (ink && readings.at(-1) !== ink) {
+      readings.push(ink);
+      const hand = document.querySelector('dialog[open] .score-win[data-show="reading"] .win-hand');
+      if (hand) {
+        const matrix = new DOMMatrix(getComputedStyle(hand).transform);
+        window.performanceLog.pitches.push(Math.atan2(matrix.m23, matrix.m22) * 180 / Math.PI);
+      }
+    }
   });
   observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-show'] });
 }
@@ -310,6 +317,8 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert.equal(await sheet.locator('.win-hand .mj-tile').count(), 14);
   const log = await page.evaluate(() => window.performanceLog);
   assert.deepEqual(log.readings, ['ツモ', ...yaku.map(([name]) => name)]);
+  assert.equal(log.pitches.length, log.readings.length);
+  assert(log.pitches.every(angle => Math.abs(angle - 20) < .01), 'Win angle changed during narration');
   const clips = log.played.filter(cue => cue.narrator);
   assert.equal(clips.length, yaku.length);
   for (const [index, [name, han]] of yaku.entries()) {
@@ -341,6 +350,9 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   await page.waitForFunction(count => window.performanceLog.played.filter(c => c.narrator).length > count, clips.length);
   await sheet.waitFor();
   assert(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).at(-1).stopped));
+  const replayAngles = await page.evaluate(() => window.performanceLog.pitches);
+  assert(replayAngles.length > log.pitches.length && Math.abs(replayAngles.at(-1) - 20) < .01,
+    'Replay should use the same angle as the initial win');
 
   // A reopened result is a static score sheet. An explicit replay remains available.
   const checkColdReplay = delayedSprite ? await delayFirstReading(page) : null;

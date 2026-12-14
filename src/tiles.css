@@ -51,9 +51,7 @@
 /* The table uses rounded solids. The engraved SVG remains a separate layer
    so the marks keep their size and can still be inspected and highlighted.
    Each 100% cell has a 2% gutter on either side (scripts/render-tiles.mjs). */
-.hand-tile > .mj-tile, .dora-line .mj-tile, .river .mj-tile::before, .tile-solid,
-.score-win[data-show="reading"] .win-hand .mj-tile::before,
-.score-win[data-show="reading"] .win-hand .mj-tile::after {
+.hand-tile > .mj-tile, .dora-line .mj-tile, .river .mj-tile::before, .tile-solid {
   background-image: url('./art/table-tiles.png?inline');
   background-position: calc((2% + 104% * var(--column, 0)) / 4.2)
                        calc((2% + 104% * var(--pitch-row, 0)) / 4.2);

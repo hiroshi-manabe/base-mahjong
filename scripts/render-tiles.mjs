@@ -23,6 +23,11 @@ const straight = [
     [1, 1.34, .72, 'up'], [1.34, 1, .72, 'up'], [1, 1.34, .72, 'down'],
   ].map(pose => [...pose, 0, Math.tan(degrees * Math.PI / 180)])),
 ];
+// The winning row holds one pose throughout the call and yaku reading.
+// Keep the face, corner radius and amber backing at their table dimensions.
+const winning = [
+  [1, 1.34, .85, 'up'], [1.34, 1, .85, 'up'], [1, 1.34, .85, 'down'],
+].map(pose => [...pose, 0, Math.tan(20 * Math.PI / 180)]);
 const radius = .095;
 const ivory = [252, 249, 236];
 const amber = [239, 171, 76];
@@ -109,15 +114,16 @@ function chunk(type, data = Buffer.alloc(0)) {
 
 function atlas(file, poses, columns, size, gutter = 0) {
   const cell = size + 2 * gutter;
-  const side = cell * columns;
+  const width = cell * columns;
+  const height = cell * Math.ceil(poses.length / columns);
   // Each RGBA scanline starts with a zero PNG filter byte.
-  const stride = 1 + side * 4;
-  const pixels = Buffer.alloc(side * stride);
+  const stride = 1 + width * 4;
+  const pixels = Buffer.alloc(height * stride);
   poses.forEach((pose, index) => {
     const start = 1 + gutter * (stride + 4) + cell * (Math.floor(index / columns) * stride + index % columns * 4);
     if (pose) render(pixels, start, stride, pose, size);
   });
-  const header = Buffer.concat([uint32(side), uint32(side), Buffer.from([8, 6, 0, 0, 0])]);
+  const header = Buffer.concat([uint32(width), uint32(height), Buffer.from([8, 6, 0, 0, 0])]);
   writeFileSync(new URL('../src/art/' + file, import.meta.url), Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'),
     chunk('IHDR', header),
@@ -129,3 +135,4 @@ function atlas(file, poses, columns, size, gutter = 0) {
 atlas('side-tiles.png', angled, 2, 224);
 // Leave a 2% transparent margin so resizing cannot blend adjacent poses.
 atlas('table-tiles.png', straight, 5, 200, 4);
+atlas('winning-tiles.png', winning, 3, 200, 4);

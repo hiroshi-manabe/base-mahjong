@@ -366,18 +366,12 @@
 .score-win[data-show="reading"] .score-verdict { display: contents; }
 .score-win[data-show="reading"] :is(.score-verdict .portrait,.score-nameplate),
 .score-win[data-show="reading"]:not([data-double-wind]) .score-review { display: none; }
-/* Tilt the entire row once. The height of a .72-width side before
-   rotateX is .72 * tan(pitch), giving .72 * sin(pitch) on screen. */
-@property --win-pitch {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 14deg;
-}
+/* Match the dedicated solids in scripts/render-tiles.mjs. The projected
+   side is .85 * sin(20deg) at both the call and the first spoken yaku. */
 .score-win[data-show="reading"] .win-hand {
   --tile-w: calc(83cqw / var(--slots));
-  --win-pitch: 14deg;
-  --mj-depth-ratio: calc(.72 * tan(var(--win-pitch)));
-  --pitch-row: 2;
+  --win-pitch: 20deg;
+  --mj-depth-ratio: calc(.85 * tan(var(--win-pitch)));
   position: absolute;
   left: 50%;
   /* Clear the minimum 36px skip button even on short landscape screens. */
@@ -386,35 +380,14 @@
   filter: drop-shadow(0 .7cqw .55cqw #0009);
 
   & .mj-tile {
-    --column: 2;
-    --atlas-rim: calc(.72 * tan(28deg));
-    --bevel: .13;
-    --slice: calc((var(--atlas-rim) + var(--bevel)) * var(--mj-width));
-    background: none;
+    /* Three bodies in a single row, each with a 2% gutter on all sides. */
+    --column: 0;
+    background: url('./art/winning-tiles.png?inline') calc((2% + 104% * var(--column)) / 2.12) 50% / 312% 104% no-repeat;
     box-shadow: 0 .035em .12em #160c06a8;
   }
-  & .mj-tile--sideways { --column: 3; }
-  & .mj-tile--hidden { --column: 4; }
-  /* Split the table's 28° solid on the flat part of the face, just above
-     the bevel. Compress only the lower slice as the hand turns. A pixel
-     of overlap prevents a hairline from fractional device coordinates. */
-  & .mj-tile::before, & .mj-tile::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    height: calc(100% - var(--mj-depth) + var(--mj-width) * var(--atlas-rim));
-  }
-  & .mj-tile::before {
-    top: 0;
-    clip-path: inset(0 0 var(--slice));
-  }
-  & .mj-tile::after {
-    bottom: 0;
-    clip-path: inset(calc(100% - var(--slice) - 1px) 0 0);
-    transform-origin: bottom;
-    scale: 1 calc((var(--mj-depth-ratio) + var(--bevel)) / (var(--atlas-rim) + var(--bevel)));
-  }
-  & .mj-tile__face { z-index: 1; background: none; box-shadow: none; }
+  & .mj-tile--sideways { --column: 1; }
+  & .mj-tile--hidden { --column: 2; }
+  & .mj-tile__face { background: none; box-shadow: none; }
   & .mj-tile__ink { scale: .96; }
   /* The near tile occludes the rim of the added kan. */
   & .stacked-kan > :first-child { z-index: 1; }
@@ -425,7 +398,6 @@
     box-shadow: 0 0 .45cqw #ffe285, 0 0 1.6cqw #ffb633a6, 0 .5cqw .65cqw #12090399;
   }
 }
-.score-win[data-show="reading"][data-opening] .win-hand { --win-pitch: 28deg; }
 .score-win[data-show="reading"] .score-award {
   position: absolute;
   left: 5.5%;
@@ -530,12 +502,22 @@
 .standing-score, .standing strong { font: 700 1em/1.2 system-ui, sans-serif; text-align: right; }
 .standing strong { color: #ffdf95; }
 
-/* Leave space for a stacked kan just below the progress marks. */
+/* Reserve room for a second tile above a pon. Keep the caption, name
+   and progress marks together and leave the winning hand at full size. */
+@container (aspect-ratio >= 1.3) {
+  .score-win[data-show="reading"] :is(.score-performance, .score-player, .score-reading-track) {
+    translate: 0 -2.5cqw;
+  }
+}
 @container (aspect-ratio >= 1.5) {
   .score-performance { top: 23%; }
   .score-hero .score-player { bottom: 18%; }
   .score-reading-track { bottom: 14.5%; }
   .score-win[data-double-wind] .score-review { top: 45%; }
+}
+@container (aspect-ratio >= 1.5) and (height < 450px) {
+  /* Clear the progress marks above a stacked kan without crowding Skip. */
+  .score-win[data-show="reading"] .win-hand { bottom: max(16% - 2px, var(--skip-bottom) + 38px); }
 }
 @container (aspect-ratio < .8) {
   .score-scroll, .score-controls { --sheet: 94%; }
@@ -573,7 +555,7 @@
   .score-player { font-size: 4.55cqw; left: 8%; bottom: 13%; padding: .8cqw 2.6cqw; }
   .score-reading-track { left: 8%; gap: 1cqw; bottom: 9%; }
   .score-reading-track i { width: 5cqw; height: .8cqw; }
-  .score-win[data-show="reading"] .win-hand { --tile-w: calc(89cqw / var(--slots)); bottom: 27.5%; }
+  .score-win[data-show="reading"] .win-hand { --tile-w: calc(89cqw / var(--slots)); bottom: 25%; }
   .score-win[data-show="reading"] .score-award { bottom: 14%; font-size: 7.5cqw; }
   .score-win[data-show="reading"] .score-award strong { font-size: 8.8cqw; }
   .score-win[data-show="reading"] .score-controls { bottom: max(4%, env(safe-area-inset-bottom)); right: 33%; }
@@ -751,9 +733,6 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
   .score-win[data-show="reading"] .score-hero { animation: score-slash .27s cubic-bezier(.17,.72,.29,1); }
   .score-win[data-show="reading"] .score-hero::after { animation: score-glint .65s ease-out; }
   .score-win[data-show="reading"] :is(.win-hand,.score-award) { animation: score-up .24s .12s ease-out backwards; }
-  .score-win[data-show="reading"]:not([data-opening]) .win-hand {
-    transition: --win-pitch .36s cubic-bezier(.22,.68,.3,1);
-  }
   .score-win[data-show="settled"] .score-scroll { animation: score-up .25s ease-out; }
   @keyframes score-slash {
     from { clip-path: polygon(0 0,0 0,0 100%,0 100%); }

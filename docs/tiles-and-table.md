@@ -24,7 +24,7 @@
 
 [MJの副露](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg) や [雀魂の手牌](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) を参考に、隣の牌との隙間には影を残し、一枚の牌の角は光の変化で表す。四家の手牌と副露、河、ドラ表示牌には、角を丸めた立体を各視点から描き出した画像を使う。対面の牌は背と上面、自分の牌は絵柄と足元のわずかな厚みが見える。河では立直の横向きの牌を含め、どの向きでも厚みが画面の下側に見えるようにする。
 
-牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で [正面と卓上の牌](../src/art/table-tiles.png) と [斜めの牌](../src/art/side-tiles.png) を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
+牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で[正面と卓上の牌](../src/art/table-tiles.png)、[斜めの牌](../src/art/side-tiles.png)、[和了演出用の牌](../src/art/winning-tiles.png)を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。[和了演出](mahjong-game-design.md#和了演出の視点)では牌幅の0.85倍の厚みで、正面から20度傾けた牌を使う。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
 
 手牌は傾きを付ける前に牌の幅と間隔を CSS ピクセル単位の整数に揃える。余白は列の両端に分け、ツモ牌と副露の区切りだけを広く取る。他家の手牌にはツモ牌の位置を常に確保し、[ツモや打牌で手牌と副露の大きさが変わらないようにする](mahjong-game-design.md#対局中の牌の大きさ)。河も縦横の寸法と間隔を先に決め、横向きの立直宣言牌は同じ寸法の縦横を入れ替える。
 
