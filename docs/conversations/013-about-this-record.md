@@ -1,6 +1,6 @@
 # 第13章　会話を記録に残す提案
 
-2026年12月14日（日本時間）　·　[← 前章](012-seat-identity.md)　·　[会話の目次](README.md)
+2026年12月14日（日本時間）　·　[← 前章](012-seat-identity.md)　·　[会話の目次](README.md)　·　[次章 →](014-opponent-tiles.md)
 
 設計上の結論や比較資料に加えて、提案が変わった経緯をどのように残すかを話し合った。
 
@@ -73,8 +73,10 @@ My recommendation is to publish a **lightly edited transcript**, retaining the c
 
 > じゃあ、その方針で、この会話のログを最初からまとめてみて。
 
-*編集注　この依頼までを今回の記録の範囲とした。*
+*編集注　この依頼までを初版の記録の範囲とした。以後の記録の公開と更新手順に関するやり取りは省き、[次章](014-opponent-tiles.md#turn-110)から卓の表示の話に戻る。*
+
+関連する変更　[開発記録の初版と検索画面](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b5a097ef707572d8667837990be8e84723919e17)
 
 ---
 
-[← 前章](012-seat-identity.md)　·　[会話の目次](README.md)
+[← 前章](012-seat-identity.md)　·　[会話の目次](README.md)　·　[次章 →](014-opponent-tiles.md)
