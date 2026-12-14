@@ -58,7 +58,7 @@ export function meldHTML(meld, owner, size = 'mini', onTable = false) {
   const { tiles, calledIndex, concealed, added, from } = meld;
   const piece = (code, sideways = false) => tilePiece(code, size, sideways, onTable);
   if (concealed)
-    return `<span class="meld" role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
+    return `<span class="meld closed-kan" role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
   const called = tiles[calledIndex];
   const upright = tiles.filter((_, index) => index !== calledIndex && (!added || index !== tiles.length - 1));
   const relative = (from - owner + 4) % 4;
@@ -71,8 +71,9 @@ export function meldHTML(meld, owner, size = 'mini', onTable = false) {
     added ? `<span class="stacked-kan">${side}${piece(tiles.at(-1), true)}</span>` : side,
   );
   const source = ['', '下家', '対面', '上家'][relative];
-  const label = added ? '加槓' : ({ chi: 'チー', pon: 'ポン', kan: '大明槓' })[meld.kind] || '副露';
-  return `<span class="meld" role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
+  const direct = !added && tiles.length === 4;
+  const label = added ? '加槓' : direct ? '大明槓' : ({ chi: 'チー', pon: 'ポン' })[meld.kind] || '副露';
+  return `<span class="meld${direct ? ' direct-kan' : ''}" role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
 }
 
 function tableMelds(player) {

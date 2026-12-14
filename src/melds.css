@@ -1,16 +1,56 @@
 /* The printed face and the animation anchor on the crown are positioned
    independently of the rounded body. All lengths are in the rack's plane. */
-/* Reserve two backs and the gaps in a four-kan hand. One open kan is
-   3 upright tiles plus a sideways tile whose length rounds to a pixel. */
-.opponent-hand {
-  --kan-span: calc((var(--rack-span) - 13px - 2 * var(--tile-w) - var(--rack-draw-gap)
-    - 4 * var(--group-gap) - var(--first-meld-gap) - 3 * var(--next-meld-gap)) / 4);
-  --meld-width: min(round(var(--rack-limit) * .91, 1px), round(down, (var(--kan-span) + .49px) / 4.34, 1px));
+.opponent-hand .concealed + .meld { margin-inline-start: calc(var(--first-meld-gap) - var(--group-gap)); }
+
+/* The called tile stays in source order in the DOM. On a short rack
+   move just that tile across the three originals, at the caller's left,
+   middle or right. The two turned tiles of an added kan stay together. */
+[data-compact-across] .seat-2 .direct-kan,
+[data-compact-sides] :is(.seat-1,.seat-3) .direct-kan {
+  position: relative;
+  & > .sideways {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    z-index: 15;
+  }
+  & > .sideways:nth-child(2) { left: calc((100% - var(--tile-length)) / 2); }
+  & > .sideways:last-child { left: auto; right: 0; }
 }
-.opponent-hand .concealed:not(:empty) + .meld { margin-inline-start: var(--first-meld-gap); }
-.opponent-hand .meld + .meld { margin-inline-start: var(--next-meld-gap); }
+
+/* Keep the two backs at the ends of a concealed kan. Turn the exposed
+   middle pair together to fit the same envelope as an added kan. */
+[data-compact-across] .opponent-hand.seat-2 .closed-kan,
+[data-compact-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan {
+  position: relative;
+  & > :is(:nth-child(2), :nth-child(3)) {
+    --foot-w: var(--length);
+    --foot-h: var(--tile-w);
+    --column: 3;
+    --pose: 0 100%;
+    & .mj-tile__ink {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--mj-width);
+      height: var(--mj-height);
+      transform: translate(-50%, -50%) rotate(-90deg);
+    }
+  }
+  & > :nth-child(3) {
+    position: absolute;
+    left: var(--tile-w);
+    bottom: var(--tile-w);
+  }
+}
+/* The two face-up tiles share a depth along a side row. Keep the nearer
+   end tile in front of both, even when the rack is angled. */
+[data-compact-sides] .opponent-hand.seat-1 .closed-kan > :nth-child(3) { z-index: 13; }
+[data-compact-across] .opponent-hand.seat-2 .closed-kan > :nth-child(3) { z-index: 1; }
+[data-compact-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan > :is(:nth-child(2), :nth-child(3)) {
+  --column: 2;
+}
 .own-melds {
-  --meld-width: var(--tile-w);
   --pitch: 38deg;
   --pitch-row: 3;
   --rotation: 0deg;
@@ -19,26 +59,28 @@
   transform: rotateX(var(--pitch));
   transform-origin: bottom center;
 }
-.own-melds:has(.stacked-kan) { min-height: calc(var(--meld-width) * 1.82); }
+.own-melds:has(.stacked-kan) { min-height: calc(var(--tile-w) * 1.82); }
 .own-melds .stacked-kan > :first-child { z-index: 1; }
-.laid-hand { --meld-width: var(--tile-w); }
+@container (max-width: 500px) {
+  .own-melds .meld { gap: 0; }
+}
 
 .mj-tile--back {
   --foot-w: var(--mj-width);
   --foot-h: calc(var(--mj-width) * var(--tile-thickness));
-  --elevation: calc(var(--mj-width) * 1.32);
+  --elevation: var(--tile-length);
   --column: 0;
 }
 .draw-pending .mj-tile--back:last-child { margin-inline-start: var(--rack-draw-gap); }
 .meld-piece {
-  --length: round(var(--meld-width) * 1.34, 1px);
-  --thickness: calc(var(--meld-width) * var(--tile-thickness));
-  --foot-w: var(--meld-width);
+  --length: var(--tile-length, round(var(--tile-w) * 1.34, 1px));
+  --thickness: calc(var(--tile-w) * var(--tile-thickness));
+  --foot-w: var(--tile-w);
   --foot-h: var(--length);
   --elevation: var(--thickness);
   --column: 2;
 }
-.meld-piece.sideways { --foot-w: var(--length); --foot-h: var(--meld-width); --column: 3; }
+.meld-piece.sideways { --foot-w: var(--length); --foot-h: var(--tile-w); --column: 3; }
 .meld-piece.face-down { --column: 4; }
 .mj-tile--back, .meld-piece {
   --lift: calc(var(--elevation) * tan(var(--pitch)));
@@ -53,7 +95,7 @@
   box-shadow: 0 1px 3px #02171488;
 }
 .tile-crown, .meld-piece > .mj-tile {
-  --mj-width: var(--meld-width);
+  --mj-width: var(--tile-w);
   --mj-height: var(--length);
   --mj-depth: 0px;
   position: absolute;
@@ -98,6 +140,16 @@
   inherits: true;
   initial-value: 38deg;
 }
+/* The player's upright tiles are larger touch targets. During the turn
+   bring them down to the existing meld scale, leaving a closed hand alone. */
+@property --standing-fraction {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.hand.laid-hand:has(+ .own-melds:not(:empty)) {
+  --tile-w: calc(var(--laid-width) + var(--standing-fraction) * (var(--standing-width) - var(--laid-width)));
+}
 .rack-pieces .laid-hand {
   --hand-pitch: 38deg;
   --pitch-row: 3;
@@ -135,7 +187,7 @@
   top: 50%;
   width: 100%;
   height: var(--thickness);
-  border-radius: calc(var(--meld-width) * .06);
+  border-radius: calc(var(--tile-w) * .06);
   background: linear-gradient(#f4edda, #ded4bb 67%, #daa055 72%, #a26f33);
   transform: translateY(calc(-50% + var(--edge-offset))) scaleY(max(0, var(--edge-scale)));
 }

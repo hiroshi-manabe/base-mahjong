@@ -69,8 +69,8 @@ export function layDownHand(standing, laid) {
   // The upright hand shows 15° of edge. Compensate for its foreshortening.
   laid.classList.add('turning');
   const turn = laid.animate([
-    { '--hand-pitch': down ? '195deg' : '15deg', transform: 'scaleY(1.035)' },
-    { '--hand-pitch': '38deg', transform: 'scaleY(1)' },
+    { '--hand-pitch': down ? '195deg' : '15deg', '--standing-fraction': 1, transform: 'scaleY(1.035)' },
+    { '--hand-pitch': '38deg', '--standing-fraction': 0, transform: 'scaleY(1)' },
   ], { duration: 250, easing: 'cubic-bezier(.32,.05,.38,1)' });
   turn.onfinish = turn.oncancel = () => {
     if (down) fronts.forEach(front => front.remove());

@@ -20,7 +20,7 @@ async function mount() {
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;
-  window.renderMelds = (code, reveal = false) => {
+  window.renderMelds = (code, tenpai = null) => {
     const calls = Array.isArray(code) ? code : [code];
     const count = 13 - 3 * calls.length;
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
@@ -33,21 +33,92 @@ async function mount() {
       for (const player of players)
         player.discards = Array.from({ length: 7 }, (_, i) => ({ tile: 'z5', riichi: i === 6 }));
     }
-    const hand = reveal ? ['p6','p7','p8','p9'] : ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'];
+    const hand = count === 4 ? ['p6','p7','p8','p9'] : ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'];
     const state = {
       players, hand: blank ? Array(count).fill('z5') : hand.slice(0, count),
       turn: 0, roundWind: '東', handNumber: 2, remaining: 24, dora: ['z5'],
       honba: 0, riichiSticks: 0, phase: 'playing', actions: [],
     };
-    if (reveal) {
+    if (tenpai) {
       state.phase = 'result';
       state.remaining = 0;
-      state.result = { title: '流局', deltas: [0, 0, 0, 0], revealed: players.map(p => ({ id: p.id, hand: state.hand })) };
+      state.result = { title: '流局', deltas: [0, 0, 0, 0], revealed: tenpai.map(id => ({ id, hand: state.hand })) };
     }
-    const options = { showHints: false, announced: reveal ? 4 : 0, drawSettled: reveal };
+    const options = { showHints: false, announced: tenpai ? 4 : 0, drawSettled: !!tenpai };
     document.querySelector('#felt').innerHTML = feltHTML(state, null, options);
     document.querySelector('#rack').innerHTML = rackHTML(state, options);
   };
+}
+
+async function checkDrawSizes({ calls, tenpai }) {
+  const { layDownHand } = await import('/src/table-effects.js');
+  const racks = () => [0, 1, 2, 3].map(id => document.querySelector(id ? '.opponent-hand.seat-' + id : '.rack-pieces'));
+  const melds = rack => [...rack.querySelectorAll('.meld .meld-piece')];
+  const elevation = tile => parseFloat(getComputedStyle(tile).getPropertyValue('--test-elevation'));
+  function size(tile) {
+    const face = tile.querySelector('.mj-tile__face').getBoundingClientRect();
+    const body = tile.querySelector('.tile-solid').getBoundingClientRect();
+    return [tile.offsetWidth, tile.offsetHeight, elevation(tile), face.width, face.height, body.width, body.height];
+  }
+  window.renderMelds(calls);
+  const before = racks().map(rack => melds(rack).map(size));
+  const backs = racks().map(rack => {
+    const tile = rack.querySelector('.mj-tile--back');
+    return tile && [tile.offsetWidth, parseFloat(getComputedStyle(tile).height), elevation(tile)];
+  });
+  const standing = document.querySelector('#rack .hand');
+  const playingWidth = standing.querySelector('.mj-tile').offsetWidth;
+  window.renderMelds(calls, tenpai);
+  let opponent;
+  racks().forEach((rack, seat) => {
+    const label = innerWidth + '×' + innerHeight + ' seat ' + seat + ' ' + calls;
+    const hand = [...rack.querySelectorAll('.laid-hand .meld-piece')];
+    if (hand.length !== 13 - 3 * calls.length || hand.some(tile => tile.matches('.face-down') === tenpai.includes(seat)))
+      throw Error(label + ' missing or incorrectly revealed hand');
+    function same(actual, expected, why) {
+      if (!expected.every((value, i) => Math.abs(actual[i] - value) <= .1))
+        throw Error(label + ' ' + why + ': ' + actual + ' vs ' + expected);
+    }
+    const standard = size(hand[0]);
+    if (seat) {
+      // Other players share physical dimensions. Their projected rectangles
+      // differ with the viewing angle. Our own rack uses larger touch targets.
+      opponent ??= standard.slice(0, 3);
+      same(standard.slice(0, 3), opponent, 'opponent laid dimensions');
+      same(backs[seat], backs[1], 'opponent standing dimensions');
+      same([standard[0], standard[2], standard[1]], backs[seat], 'dimensions changed at reveal');
+      // In these two reference layouts, a chi, a pon and an added kan
+      // should still fit beside the revealed hand at the target scale.
+      const target = innerWidth === 375 && innerHeight === 515 ? 20
+        : innerWidth === 1230 && innerHeight === 716 ? 25 : 0;
+      if (target && (standard[0] < target || [...rack.children].some(group => group.offsetTop !== 0)))
+        throw Error(label + ' shrank or wrapped a regular hand');
+    }
+    for (const tile of hand) same(size(tile), standard, 'uneven hand sizes');
+    const exposed = melds(rack);
+    if (!exposed.length || exposed.length !== before[seat].length) throw Error(label + ' missing meld');
+    exposed.forEach((tile, i) => {
+      const actual = size(tile);
+      same(actual, before[seat][i], 'meld resized at draw');
+      // Foreshortening follows the table, so swap the axes of a called tile
+      // in the rack plane only. Upright tiles must also match after projection.
+      if (tile.matches('.sideways')) same(actual.slice(0, 3), [standard[1], standard[0], standard[2]], 'sideways footprint');
+      else same(actual, standard, 'hand and meld sizes');
+    });
+  });
+
+  // Our larger tap targets must turn from their playing size without a jump.
+  const laid = document.querySelector('#rack .laid-hand');
+  const width = () => laid.firstElementChild.getBoundingClientRect().width;
+  const settledWidth = width();
+  layDownHand(standing, laid);
+  const [turn] = laid.getAnimations();
+  turn.pause();
+  turn.currentTime = 0;
+  if (Math.abs(width() - playingWidth) > .1) throw Error('Player hand jumped at start of turn');
+  turn.currentTime = turn.effect.getTiming().duration / 2;
+  if (!(settledWidth < width() && width() < playingWidth)) throw Error('Player hand skipped intermediate size');
+  turn.finish();
 }
 
 function inspect() {
@@ -321,21 +392,35 @@ try {
       });
       // Same viewport and density as the reported gap in the opposite hand.
       const retina = await browser.newPage({ viewport: { width: 1231, height: 715 }, deviceScaleFactor: 2 });
+      await retina.emulateMedia({ reducedMotion: 'no-preference' });
       await retina.goto(server.resolvedUrls.local[0]);
       await retina.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await retina.evaluate(mount);
       await retina.evaluate(() => window.renderMelds('z555='));
       const capture = await retina.screenshot();
       await retina.evaluate(inspectTileBodies, { png: capture.toString('base64'), angled: true });
+      // Resolve the CSS depth expression in pixels without changing any boxes.
+      await retina.addStyleTag({ content: `
+        @property --test-elevation { syntax: '<length>'; inherits: false; initial-value: 0px; }
+        .mj-tile--back, .meld-piece { --test-elevation: var(--elevation); }
+      ` });
+      // At 1230 × 716 the left and right melds used 18px next to 25px laid
+      // tiles. At 375 × 515 the opposite hand was smaller than both sides.
+      for (const [width, height] of [[1230, 716], [820, 1021], [390, 844], [375, 515], [928, 522]]) {
+        await retina.setViewportSize({ width, height });
+        await retina.evaluate(checkDrawSizes, { calls: ['z777-'], tenpai: [2, 3] });
+        await retina.evaluate(checkDrawSizes, { calls: ['z555=', 'm40-6', 'z777-7'], tenpai: [0, 1] });
+      }
       // At 820 × 1021 the right seat's East pon covered 6m and the sideways
       // 7m covered 5m. Repeat with angled racks and a full row including kans.
-      for (const [width, height] of [[820, 1021], [1231, 715], [390, 844], [928, 522]]) {
+      for (const [width, height] of [[820, 1021], [1231, 715], [390, 844], [928, 522], [375, 515]]) {
         await retina.setViewportSize({ width, height });
-        for (const [calls, reveal] of [
-          [['z111=', 'm567-', 'm3-45'], true],
-          [['p555+0', 's0555', 'z6666=', 'm40-6'], false],
+        for (const [calls, tenpai] of [
+          [['z111=', 'm567-', 'm3-45'], [0, 1, 2, 3]],
+          [['p555+0', 's0555', 'z6666=', 'm40-6'], null],
+          [['z7777=', 'm333-3', 'p555+0'], [0, 1, 2, 3]],
         ]) {
-          await retina.evaluate(([calls, reveal]) => window.renderMelds(calls, reveal), [calls, reveal]);
+          await retina.evaluate(args => window.renderMelds(...args), [calls, tenpai]);
           const png = await retina.screenshot({
             style: '.meld .mj-tile__face { background: #f0f !important; } .meld .mj-tile__ink { visibility: hidden; }',
           });

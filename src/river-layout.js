@@ -175,28 +175,85 @@ let observer;
 let lastWidth;
 let lastHeight;
 
-// Measure a vacant side rack. Never infer space from the tiles in play:
-// even on the first turn a laid hand and the fourth tile of an added kan
-// must clear the nameplates and the last two banks of discards.
+// A compact direct kan takes three widths, a pon or a stacked kan takes
+// two widths and one length. Reserve whichever is longer, even at deal.
+function rackPlan(width, room, angled) {
+  const long = Math.round(1.34 * width);
+  const draw = Math.round(.23 * width);
+  const seam = Math.max(1, Math.round(.12 * width));
+  // The right-hand standing tiles project towards the first open group.
+  const first = angled ? Math.ceil(.55 * long) : 1;
+  const hand = 2 * width + 1 + draw;
+  const standard = hand + 4 * (3 * width + long);
+  const compact = standard + first + 3 > room;
+  const base = compact ? hand + 4 * (2 * width + long) : standard;
+  const gap = Math.min(seam, Math.floor((room - base - first) / 3));
+  if (gap < 1 || 14 * width + 13 + draw > room) return;
+  const start = Math.min(Math.floor(room) - base - 3 * gap, Math.round(width * (angled ? .85 : .5)));
+  return { compact, gap, start, length: base + start + 3 * gap };
+}
+
+function planRacks(cap, span, farSpan, layout) {
+  const angled = layout === 'diagonal';
+  let best;
+  for (let w = Math.floor(cap); w > 0; w--) {
+    const sides = rackPlan(w, span, angled);
+    const across = rackPlan(w, farSpan, false);
+    if (!sides || !across) continue;
+    const plan = { tile: w, sides, across };
+    best ??= plan;
+    if (!sides.compact && !across.compact) return plan;
+    // Only spend a little of a large rack's width on a traditional row.
+    if (w <= 26 || w <= best.tile * .9) break;
+  }
+  return best;
+}
+
+// Measure empty rack limits, never the current tiles. Both side seats
+// share the same span, but the opposite seat can be the tighter one.
 function measureTable(felt) {
   const probe = document.createElement('div');
   probe.className = 'ground river-measure';
   const rack = document.createElement('div');
   rack.className = 'rack-anchor seat-3 rack-measure';
+  const across = document.createElement('div');
+  across.className = 'rack-anchor seat-2 rack-measure';
   const hand = document.createElement('div');
   hand.className = 'opponent-hand seat-3';
   rack.append(hand);
-  felt.append(probe, rack);
+  felt.append(probe, rack, across);
   const ground = getComputedStyle(probe);
-  const [side, far, near, hubW, hubH, edge] = ground.gridTemplateColumns.split(' ').map(parseFloat);
   const layout = ground.getPropertyValue('--rack-layout').trim() || 'wide';
   const css = getComputedStyle(hand);
-  const [tile, meld, span] = css.gridTemplateColumns.split(' ').map(parseFloat);
+  const limits = el => getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
+  const [cap, span] = limits(rack);
+  const [farCap, farSpan] = limits(across);
+  const plan = planRacks(Math.min(cap, farCap), span, farSpan, layout);
+  if (plan) {
+    felt.style.setProperty('--opponent-width', plan.tile + 'px');
+    felt.toggleAttribute('data-compact-across', plan.across.compact);
+    felt.toggleAttribute('data-compact-sides', plan.sides.compact);
+  }
+  const [side, far, near, hubW, hubH, edge] = limits(probe);
   const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
   const axis = rack.offsetLeft, center = rack.offsetTop;
   probe.remove();
   rack.remove();
-  return { side, far, near, hubW, hubH, edge, tile, meld, span, pitch, layout, axis, center };
+  across.remove();
+  if (!plan) return;
+  const { tile, sides, across: top } = plan;
+  const long = Math.round(1.34 * tile);
+  // A sideways tile behind three upright faces reaches one full short
+  // edge inwards. Include the entire footprint before packing any rivers.
+  // The upright phones use a 24 degree pitch along the side rows.
+  // Foreshorten the perpendicular axis by a similar amount on deep racks.
+  const scale = sides.compact && layout === 'compact' ? .89 : 1;
+  const origin = layout === 'compact' ? .5 + scale * long / 2 : axis;
+  const reach = sides.compact ? scale * (long / 2 + tile) : 2 * tile - long / 2;
+  const margin = layout === 'diagonal' ? side : Math.max(side, origin + reach + .5);
+  const length = Math.max(sides.length, 14 * tile + 13 + Math.round(.23 * tile));
+  return { side: margin, far, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
+    sides, across: top, scale, reach };
 }
 
 function largestRivers(bounds) {
@@ -216,7 +273,7 @@ function largestRivers(bounds) {
 
 function placeSeats(felt, bounds, best, rack) {
   const w = felt.clientWidth, h = felt.clientHeight;
-  const { side, far, tile, meld, span, pitch, layout, axis, center } = rack;
+  const { side, far, tile, length, pitch, layout, axis, center } = rack;
   const inset = Math.round(Math.min(16, Math.max(5, w * .01)));
   const width = Math.round(Math.max(44, Math.min(.072 * w, .14 * h, 94)));
   const height = Math.round(Math.min(width * 2.8, h * .48, 208));
@@ -230,7 +287,6 @@ function placeSeats(felt, bounds, best, rack) {
     field.setProperty('--rack-shift', shift + 'px');
     field.setProperty('--rack-down', down + 'px');
   }
-  felt.removeAttribute('data-seat-strip');
   felt.removeAttribute('data-far-inset');
   field.setProperty('--river-offset', '0px');
   // Keep the maximum discard size as a hard constraint. A different
@@ -248,11 +304,10 @@ function placeSeats(felt, bounds, best, rack) {
     return best;
   }
 
-  // A full row or four long kans, including seams and draw gap, projected
-  // onto the felt. The crown of a standing back projects past the row.
-  const length = Math.min(span, Math.max(14.23 * tile + 14, 3.4 * tile + 17.36 * meld + 18));
+  // Project the longest row including seams and draw gap onto the felt.
+  // The crown of a standing back projects past the row.
   const half = Math.ceil(length * Math.cos(pitch) / 2);
-  const top = Math.floor(center - half - 1.32 * tile * Math.sin(pitch));
+  const top = Math.floor(center - half - Math.round(1.34 * tile) * Math.sin(pitch));
   // Very short landscape tables have their dora beside the left hand.
   // Keep those racks fixed and use the gap on their inner side.
   if (layout === 'short') {
@@ -274,7 +329,7 @@ function placeSeats(felt, bounds, best, rack) {
   const down = sharedTop ? 0 : Math.max(0, Math.ceil(far + 2 - top));
   for (const size of new Set([width, Math.max(44, Math.round(width * .75))])) {
     const shift = Math.max(0, Math.ceil(inset + size + 6 + .67 * tile - axis));
-    const clearance = Math.max(side, axis + shift + Math.max(1.5 * meld, .67 * tile) + 3);
+    const clearance = Math.max(side, axis + shift + rack.reach + 3);
     if (down > spare && clearance > .08 * w) continue;
     if (clearance === side || reserve({ ...bounds, x: w / 2 - clearance })) {
       const drop = down > spare ? 0 : down;
@@ -343,14 +398,24 @@ function placeSeats(felt, bounds, best, rack) {
   // In a shallow viewport the only continuous space above both hands is
   // the header already reserved for the dora and the opposite player.
   felt.dataset.seatStrip = 'header';
-  place('upper', 3, 3, Math.max(48, Math.min(108, Math.floor((w - 244) / 2))), 27);
+  place('upper', 3, 3, Math.max(48, Math.min(108, Math.floor((w - 244) / 2))), 27, 0,
+    Math.max(0, Math.min(spare, down)));
   return best;
 }
 
 function updateLayout(felt) {
   const w = felt.clientWidth, h = felt.clientHeight;
   if (!w || !h || (w === lastWidth && h === lastHeight)) return;
+  felt.removeAttribute('data-seat-strip');
   const rack = measureTable(felt);
+  if (!rack) return;
+  for (const key of ['sides', 'across']) {
+    const { start, gap } = rack[key];
+    felt.style.setProperty('--' + key + '-start', start + 'px');
+    felt.style.setProperty('--' + key + '-gap', gap + 'px');
+  }
+  felt.style.setProperty('--side-scale', rack.scale);
+  felt.style.setProperty('--rack-axis', rack.axis + 'px');
   const { side, far, near, hubW, hubH, edge } = rack;
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
   const largest = largestRivers(bounds);

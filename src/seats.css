@@ -1,10 +1,8 @@
 /* Measure the actual CSS tile limits, independently of calls and draws. */
 .rack-measure {
   visibility: hidden;
-  & .opponent-hand {
-    display: grid;
-    grid-template-columns: var(--tile-w) var(--meld-width) var(--rack-span);
-  }
+  display: grid;
+  grid-template-columns: var(--tile-w) var(--rack-span);
 }
 .rack-anchor.seat-3:not(.rack-measure) { translate: var(--rack-shift) var(--rack-down); }
 .rack-anchor.seat-1 { translate: calc(-1 * var(--rack-shift)) var(--rack-down); }
@@ -165,7 +163,7 @@
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .nameplate.seat-2 {
     width: min(25cqw - 12cqh, 130px);
-    right: 11cqh;
+    right: max(11cqh, 5.8cqh + 1.75 * var(--opponent-width));
     & .portrait { width: 23px; }
     &:has(.seat-declaration) .portrait { display: none; }
   }
@@ -237,6 +235,7 @@
   &:has(.seat-declaration,.riichi-pin) .seat-text { padding-bottom: 12px; }
 }
 [data-seat-strip="landscape"] {
+  /* Reserve the label, counters and five indicators even with four kans. */
   & .dora { left: var(--seat-inset); top: 1px; display: grid; grid-template-columns: auto auto; gap: 0 2px; padding: 1px; }
   & .board-label { grid-area: 1 / 1; font-size: 8px; letter-spacing: 0; }
   & .dora-line { grid-area: 1 / 2 / 3; --tile-w: min(2cqw, 13px); margin: 0; }

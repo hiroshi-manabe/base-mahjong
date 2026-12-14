@@ -6,7 +6,13 @@ Respond in English unless the user explicitly requests another language.
 
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
 
+Use [one tile size for the three opponents](docs/mahjong-game-design.md#他家三席の寸法の比較) before projection. Compare width, length and thickness across seats. Keep the player’s larger touch targets independent.
+
+At each seat, [match the size of laid hand tiles and melds](docs/mahjong-game-design.md#倒した手牌と副露牌の寸法) for both tenpai and noten. Account for sideways calls before projection. Keep melds at their playing size through the reveal.
+
 Keep [exposed tile faces visible](docs/mahjong-game-design.md#副露牌の描画順) within and between melds. When changing tile rendering or stacking order, run `node tests/meld-layout.mjs` to check all four seats.
+
+Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明槓と加槓が混在する場合) after the call animation. Reserve the projected depth of the innermost tile before placing the rivers. Check both side seats and the opposite seat with `node tests/kan-layout.mjs`.
 
 ## Maintaining the mahjong design guide
 
@@ -24,3 +30,13 @@ When a comparison with another game informs a design decision, add or revise the
 - Name the product and identify the platform, version, mode and date when known. Cite the source beside each observation, including a timestamp for video. Distinguish live play, settings, replays and explanatory diagrams. Identify direct observations, vendor statements, secondary reports and inferences separately.
 - Record what was adopted, which alternatives remain open, and how to check the resulting behavior. Preserve the conditions of earlier measurements. Mark missing evidence and distinguish the original observation date from later verification.
 - Link to original third-party material. Only include media cleared for redistribution. Keep private logs, local paths and personal data out of published notes.
+
+## Maintaining the conversation archive
+
+At a significant release or design decision, prepare a chapter for the [development conversation archive](docs/conversations/README.md) when the discussion explains how the project reached that point. Group related exchanges in chronological order. Skip routine status updates.
+
+- Follow the archive’s editing policy. Preserve the developer’s wording, informal exchanges, disagreements, failed attempts and changes of direction. Include Japanese summaries and the original completed replies in collapsible sections. Mark gaps in the available record.
+- Link relevant commits, project screenshots, design guidance and comparison notes. Preserve earlier mistakes and add an editorial note linking to the later correction.
+- Continue the chapter numbers and `turn-NNN` anchors from the last published entry. Keep existing links stable. Update the index, dates, counts and adjacent chapter links.
+- Review the text, links, images and metadata before publication. Exclude raw logs, private details, credentials, local paths, internal instructions and tool output. Use only media cleared for redistribution.
+- Edit the Markdown source. Run `npm run build` and check the new entries, search, links and images in the generated reader. Publish only the reviewed material when authorized.

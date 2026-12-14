@@ -13,6 +13,7 @@ const sizes = [
   [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
   [1440, 900], [1280, 720], [1231, 715], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
   [390, 844], [320, 568], [844, 390], [568, 320], [568, 430], [667, 500],
+  [1253, 523], [609, 499], [768, 850], [840, 940],
 ];
 
 async function mount() {
@@ -99,6 +100,7 @@ async function mount() {
     const pon = { kind: 'pon', tiles: ['z7', 'z7', 'z7'], calledIndex: 1 };
     const kans = ['p5', 'm6', 's4', 'z1'].map(tile => ({ kind: 'kan', tiles: Array(4).fill(tile), calledIndex: 0 }));
     const baseline = new Map();
+    let standing;
     // Stress all three seats in the same render. Leave the longest rack
     // in place for the clearance checks with all five indicators showing.
     for (const melds of [[], [pon], kans]) {
@@ -118,6 +120,13 @@ async function mount() {
           const backs = rack.querySelectorAll('.concealed .tile-solid');
           if (backs.length !== p.concealedCount || rack.querySelectorAll('.meld .tile-solid').length !== meldCount)
             throw Error('Missing hand or meld tile for seat ' + p.id);
+          // Compare the standing footprint before the rack's rotation and tilt.
+          for (const back of rack.querySelectorAll('.mj-tile--back')) {
+            const size = back.offsetWidth + '×' + back.offsetHeight;
+            standing ??= size;
+            if (size !== standing)
+              throw Error(`Seat ${p.id} standing tile measures ${size}, expected ${standing}`);
+          }
           for (const tile of rack.querySelectorAll('.tile-solid, .mj-tile__face')) {
             const pose = tile.closest('.mj-tile--back') ? 'back' : tile.closest('.sideways') ? 'sideways' : 'upright';
             const key = `seat ${p.id} ${pose} ${tile.className}`;
@@ -161,6 +170,9 @@ function checkGeometry(compact = false) {
   const hand = bounds(document.querySelector('.hand'));
   const melds = collect('.own-melds')[0];
   const drawn = document.querySelector('.hand-tile.drawn');
+  // Include mixed racks where only one opponent has called.
+  const shortEdges = nodes('.opponent-hand :is(.mj-tile--back, .meld-piece)')
+    .map(tile => tile.matches('.mj-tile--back') ? tile.offsetWidth : Math.min(tile.offsetWidth, tile.offsetHeight));
   // Measure the projected step, including both axes on a diagonal rack.
   // Unfilled dora slots share a baseline with the thicker exposed tiles.
   const evenRows = nodes('.concealed, .hand, .dora-line').every(row => {
@@ -171,6 +183,7 @@ function checkGeometry(compact = false) {
   });
   const check = {
     'each rack and indicator row uses a uniform tile width and step': evenRows,
+    'all opposing hands and melds use one tile width': shortEdges[0] > 0 && shortEdges.every(w => w === shortEdges[0]),
     'the player’s hand and melds are centered together':
       Math.abs((hand.left - shelf.left) - (shelf.right - (melds || hand).right)) < .1,
     'drawn tile has a separate gap': !drawn || bounds(drawn).left - bounds(drawn.previousElementSibling).right >= 3,
@@ -178,6 +191,7 @@ function checkGeometry(compact = false) {
     'all faces lie on felt': [...players, ...rivers].every(face => inside(face, felt)),
     'entire human hand is visible': playerTiles.every(face => inside(face, viewport)),
     'seat badges and indicators clear all racks': !collide(players, controls),
+    'the opposing racks clear one another': racks.every((rack, i) => !racks.slice(i + 1).some(other => collide(rack, other))),
     'riichi sticks clear the rivers': !collide(rivers, collect('.bet-anchor .stick')),
     'rivers clear the centre console and badges': !collide(rivers, controls),
     'opponents and discards are distinct': !collide(rivers, players),
@@ -191,12 +205,14 @@ function checkGeometry(compact = false) {
     'every dora indicator and reserved slot fits in its panel': collect('.dora-line > *')
       .every(slot => inside(slot, bounds(document.querySelector('.dora')))),
   };
+  // At the SE size, matching the smaller top rack would leave all three at 14px.
+  if (innerWidth === 375 && innerHeight === 515)
+    check['opponent tile widths stay at least 20px on iPhone SE'] = shortEdges.every(w => w >= 20);
   if (compact) {
     check['controls fit on the felt'] = controls.every(rect => inside(rect, felt));
     const ownDeclaration = collect('#rack .seat-declaration');
     check['the player’s draw declaration clears their hand and result button'] = ownDeclaration.every(rect => inside(rect, viewport))
       && !collide(ownDeclaration, [...playerTiles, ...collect('#rack .call-btn')]);
-    check['the opposing racks clear one another'] = racks.every((rack, i) => !racks.slice(i + 1).some(other => collide(rack, other)));
   }
   const seats = nodes('.river');
   check['all four seats have discards to compare'] = new Set(seats.map(river => river.dataset.inspectSeat)).size === 4
