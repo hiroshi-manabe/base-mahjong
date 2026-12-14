@@ -1,4 +1,4 @@
-import Majiang from '@kobalab/majiang-core'
+import Majiang from './core.js'
 
 export const WINDS = ['東', '南', '西', '北']
 
@@ -70,7 +70,7 @@ export function roundResult(model, msg) {
         // Structural waits come only from a declared hand. A hidden noten
         // hand or an abortive draw can never produce a wait hint.
         return [{ id, hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, id)),
-          waits: draw.name === '荒牌平局' ? Majiang.Util.tingpai(hand) : [] }]
+          waits: draw.name === '荒牌平局' ? tenpaiWaits(hand) : [] }]
       }),
     }
   }
@@ -157,6 +157,12 @@ function waitScorer(game, table) {
   }
 }
 
+// The core's shape calculation can return zero even when every completion
+// would require a fifth copy. A wait with zero unseen copies still counts.
+function tenpaiWaits(hand, shanten = Majiang.Util.xiangting(hand)) {
+  return shanten === 0 && !hand._zimo ? Majiang.Util.tingpai(hand) : []
+}
+
 export function discardPreviews(game, table, actions) {
   const previews = {}
   const legal = actions.filter(a => a.type === 'discard')
@@ -169,8 +175,8 @@ export function discardPreviews(game, table, actions) {
   const preview = waitScorer(game, table)
   for (const code of new Set(legal.map(a => a.tile))) {
     const hand = model.shoupai[seat].clone().dapai(code)
-    if (Majiang.Util.xiangting(hand) !== 0) continue
-    const tiles = Majiang.Util.tingpai(hand)
+    const tiles = tenpaiWaits(hand)
+    if (!tiles.length) continue
     const furiten = (hand.lizhi && !game._neng_rong[seat]) || tiles.some(t => t === normalize(code) || river.includes(t))
     previews[code] = preview(hand, tiles, furiten, declarations.has(code))
   }
@@ -183,8 +189,14 @@ export function visibleTable(game, round) {
   const seat = model.player_id.indexOf(0)
   const humanHand = model.shoupai[seat]
   const hand = handTiles(humanHand)
-  const shanten = Majiang.Util.xiangting(humanHand)
-  const waits = shanten === 0 && !humanHand._zimo ? Majiang.Util.tingpai(humanHand) : []
+  let shanten = Majiang.Util.xiangting(humanHand)
+  const waits = tenpaiWaits(humanHand, shanten)
+  if (shanten === 0 && !waits.length) {
+    // On our turn the hand is tenpai if at least one legal discard works.
+    const canKeepTenpai = humanHand._zimo && humanHand.get_dapai()
+      .some(p => tenpaiWaits(humanHand.clone().dapai(p)).length)
+    if (!canKeepTenpai) shanten = 1
+  }
   // _neng_rong describes ron between turns. While choosing a discard the
   // waits can change, so only the per-discard previews describe furiten.
   const canShowWait = waits.length && !['hule', 'pingju', 'jieju'].includes(game._status)

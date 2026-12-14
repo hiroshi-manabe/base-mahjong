@@ -1,4 +1,4 @@
-import Majiang from '@kobalab/majiang-core'
+import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { DEFAULT_RULES, coreRuleOptions } from './rules.js'
 import { legalActions } from './actions.js'
