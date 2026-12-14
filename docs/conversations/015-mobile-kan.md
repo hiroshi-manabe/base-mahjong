@@ -140,6 +140,54 @@ So it is an original proposal from this development process, as far as our resea
 
 </details>
 
+<a name="turn-118"></a>
+
+## 118　牌が卓の枠をまたいでいる
+
+**開発者**
+
+> 画面の枠？ 的なものをはみ出してるな。枠のほうを広げてもいいと思うけど、枠を描く場合はその枠の中に牌を置くというのも不変条件としていいんじゃないかな。SE 3。
+
+*編集注　添付1枚。iPhone SE（第3世代）での報告。東三局、上家が中をポンしていた。116で対処した河との重なりはなくても、左右の手牌と副露牌が卓の外周の線を越えていた。返信の比較画像は[当時の公開版](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b0bf15fa7834b268bba6933fdc395e7238a583ab)と修正版に検証用の局面を表示し、WebKit で撮影したもの。*
+
+**Codex の回答要旨**　牌の側面まで枠の内側に収めることを配置の条件に加えた。手牌と捨て牌の幅を保って枠線を外側に移し、3種類のブラウザで36通りの表示寸法を検査した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I’ve added a new layout invariant. **Every tile, including its visible thickness, must remain inside the frame.**
+
+I reproduced the SE 3 issue and moved the frame outward, preserving the existing hand and discard widths.
+
+| Before | After |
+| --- | --- |
+| ![Before](../design/frame-se-before.png) | ![After](../design/frame-se-after.png) |
+
+The regression tests passed at 36 screen sizes across Chromium, Firefox and WebKit. I also documented the invariant in the design guide and `AGENTS.md`.
+
+The fix is local. Physical-device testing and publication are still pending.
+
+</details>
+
+関連資料　[卓と手牌欄の枠](../mahjong-game-design.md#卓と手牌欄の枠)・[配置の検査](../../tests/table-layout.mjs)・[枠と牌の配置を修正した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/a085eb8447eec196584ddc18fec01be9cc9723d0)
+
+<a name="turn-119"></a>
+
+## 119　狭い画面では枠の装飾を減らす
+
+**開発者**
+
+> そうだね、枠は装飾のためだから、狭い画面ではafterぐらいの感じでいいと思う。
+
+**Codex の回答要旨**　狭い画面では比較画像の右側の枠を採用する。牌の判別しやすさと寸法を優先し、余裕がある場合に枠の装飾を増やす。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Agreed. We’ll keep the After design for narrow screens, with more decorative framing where space permits. Tile readability, consistent sizing and visibility will always take priority over decoration.
+
+</details>
+
 ---
 
 [← 前章](014-opponent-tiles.md)　·　[会話の目次](README.md)
