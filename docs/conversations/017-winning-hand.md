@@ -1,6 +1,6 @@
 # 第17章　和了手の厚みと役の読み上げ中の視点
 
-2026年12月14日（日本時間）　·　[← 前章](016-fifth-tile.md)　·　[会話の目次](README.md)
+2026年12月14日（日本時間）　·　[← 前章](016-fifth-tile.md)　·　[会話の目次](README.md)　·　[次章 →](018-table-pitch.md)
 
 [第11章](011-rules-and-rendering.md#turn-097)では、卓上と同じ厚みの牌を使い、ロン・ツモのときに28度傾けた牌列を最初の役に合わせて14度に戻した。開発者が記録を読み返したのを機に、和了手にだけ厚い牌を使う方法と、役が出るときに牌列を動かす必要があるかを順に検討した。
 
@@ -92,10 +92,26 @@ I've updated the research notes. The game remains unchanged.
 
 > じゃあ、その方針で実装してみて、公開までお願い。
 
-*編集注　この章は実装と公開の依頼までを収録した。*
+**Codex の回答要旨**　和了手を厚くし、20度で固定した。公開後の対局画面でも確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and published. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+
+- Winning tiles now have a thickness of **85% of their width**, compared with 72% during ordinary play.
+- The viewing angle stays fixed at **20°** throughout the win sequence.
+- The previous rotation during yaku narration is removed. The subtle 3° diagonal composition remains.
+- Ordinary gameplay and score settlement are unchanged.
+
+[View the updated winning hand](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/win.webp) · [Development notes](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-123)
+
+All automated checks passed across Chromium, Firefox, and WebKit, including simulated mobile layouts. I also verified the live game after deployment.
+
+</details>
 
 関連する変更　[和了手の牌の厚みを牌幅の0.85倍、視点を20度に固定](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/637a1083118115e688e73b4b36eb4833948ea6c4)
 
 ---
 
-[← 前章](016-fifth-tile.md)　·　[会話の目次](README.md)
+[← 前章](016-fifth-tile.md)　·　[会話の目次](README.md)　·　[次章 →](018-table-pitch.md)
