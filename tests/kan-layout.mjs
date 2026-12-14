@@ -143,7 +143,11 @@ try {
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
       const failures = [];
-      for (const [width, height] of [[375, 515], [390, 844], [844, 390], [480, 320], [609, 499], [1230, 716], [1440, 900]]) {
+      // The first three sizes had collisions when the pitch alone changed to 24°.
+      for (const [width, height] of [
+        [768, 850], [840, 940], [1280, 1024], [820, 1012], [375, 503], [375, 515],
+        [390, 844], [844, 390], [480, 320], [609, 499], [1230, 716], [1440, 900],
+      ]) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
         for (const reason of await page.evaluate(compare)) failures.push(width + '×' + height + ' / ' + reason);

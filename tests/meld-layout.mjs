@@ -81,6 +81,17 @@ async function checkDrawSizes({ calls, tenpai }) {
     }
     const standard = size(hand[0]);
     if (seat) {
+      // Measure the projected lift, including diagonal racks. The short
+      // edge runs vertically on side seats unless the tile was called.
+      for (const piece of [...hand, ...melds(rack)]) {
+        const foot = piece.getBoundingClientRect();
+        const face = piece.querySelector('.mj-tile__face').getBoundingClientRect();
+        const lift = foot.y + foot.height / 2 - face.y - face.height / 2;
+        const vertical = seat === 2 ? piece.offsetHeight : piece.offsetWidth;
+        const expected = standard[0] * .72 * Math.tan(24 * Math.PI / 180) * face.height / vertical;
+        if (Math.abs(lift - expected) > .25)
+          throw Error(label + ' projected thickness ' + lift + ' expected ' + expected);
+      }
       // Other players share physical dimensions. Their projected rectangles
       // differ with the viewing angle. Our own rack uses larger touch targets.
       opponent ??= standard.slice(0, 3);
@@ -406,7 +417,8 @@ try {
       ` });
       // At 1230 × 716 the left and right melds used 18px next to 25px laid
       // tiles. At 375 × 515 the opposite hand was smaller than both sides.
-      for (const [width, height] of [[1230, 716], [820, 1021], [390, 844], [375, 515], [928, 522]]) {
+      for (const [width, height] of [[1230, 716], [820, 1021], [390, 844], [375, 515], [928, 522],
+        [760, 1012], [761, 1012], [820, 1012], [375, 503], [844, 390]]) {
         await retina.setViewportSize({ width, height });
         await retina.evaluate(checkDrawSizes, { calls: ['z777-'], tenpai: [2, 3] });
         await retina.evaluate(checkDrawSizes, { calls: ['z555=', 'm40-6', 'z777-7'], tenpai: [0, 1] });

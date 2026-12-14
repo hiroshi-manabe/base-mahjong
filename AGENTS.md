@@ -8,6 +8,8 @@ Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中�
 
 Use [one tile size for the three opponents](docs/mahjong-game-design.md#他家三席の寸法の比較) before projection. Compare width, length and thickness across seats. Keep the player’s larger touch targets independent.
 
+Keep [apparent opponent tile thickness](docs/mahjong-game-design.md#画面寸法による副露牌の見かけの厚み) consistent across viewport sizes. Check the projected lift relative to the face height for matching orientations in straight and diagonal racks with `node tests/meld-layout.mjs`. Reserve space for long rows before choosing the tile size.
+
 At each seat, [match the size of laid hand tiles and melds](docs/mahjong-game-design.md#倒した手牌と副露牌の寸法) for both tenpai and noten. Account for sideways calls before projection. Keep melds at their playing size through the reveal.
 
 Keep [exposed tile faces visible](docs/mahjong-game-design.md#副露牌の描画順) within and between melds. When changing tile rendering or stacking order, run `node tests/meld-layout.mjs` to check all four seats.

@@ -8,7 +8,7 @@ import { crc32, deflateSync } from 'node:zlib';
 const angled = [
   [1, .72, 1.32, 'standing'], [1, 1.34, .72, 'up'],
   [1.34, 1, .72, 'up'], [1, 1.34, .72, 'down'],
-].map(pose => [...pose, .54, .30]);
+].map(pose => [...pose, .445, .30]);
 
 // Straight views face the camera. Each row uses the pitch from board.css.
 // Columns are standing back, end-on back, exposed, called, and face down.

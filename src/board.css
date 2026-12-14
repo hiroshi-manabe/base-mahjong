@@ -248,7 +248,7 @@
   --rack-span: 84cqw;
   --tile-w: min(5.15cqw, 6.3cqh, 53px);
   left: 50%;
-  top: calc(var(--opponent-width, var(--tile-w)) * 1.42 + 4px);
+  top: calc(var(--opponent-width, var(--tile-w)) * 1.18 + 4px);
   --rotation: 180deg;
 }
 .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 54%; }
@@ -266,8 +266,8 @@
   gap: var(--group-gap);
   width: max-content;
   position: absolute;
-  --pitch: 45deg;
-  --pitch-row: 4;
+  --pitch: 24deg;
+  --pitch-row: 1;
   transform: translate(-50%, -50%) scaleX(var(--across-scale, 1)) rotateX(var(--pitch)) rotateZ(var(--rotation));
 }
 .concealed {
@@ -513,7 +513,6 @@
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
   .dora { left: max(11cqh, 5.8cqh + 1.75 * var(--opponent-width)); }
-  .opponent-hand { --pitch: 28deg; --pitch-row: 2; }
 }
 
 @container (max-aspect-ratio: 7/5) {
@@ -532,7 +531,7 @@
     /* Include both top panels if the nameplates share the header. */
     --rack-span: min(48cqw, 100cqw - 22cqh - 220px, 100cqw - 28cqh - 124px - min(20cqw, 130px));
     --tile-w: min(2.95cqw, 8cqh);
-    /* Half the laid length and the projecting crown at a 28° pitch. */
+    /* Half the laid length and the projecting crown at a 24° pitch. */
     top: calc(var(--tile-w) * 1.22 + 2px);
   }
 }
@@ -543,6 +542,15 @@
   .dora { grid-template-columns: auto auto; column-gap: 3px; }
   .dora-line { grid-area: 2 / 1 / 3 / 3; justify-content: center; }
   .table-counters { grid-area: 1 / 2; }
+}
+
+/* At 24° side racks occupy more of the felt vertically. Reserve the
+   upper strip for the far rack and indicators before choosing a tile size. */
+@container (min-width: 761px) and (min-height: 621px) and (aspect-ratio < 17/10) {
+  .rack-anchor:is(.seat-1,.seat-3) { top: 58%; --rack-span: 87cqh; }
+}
+@container (min-width: 761px) and (min-height: 621px) and (max-aspect-ratio: 7/5) {
+  .rack-anchor:is(.seat-1,.seat-3) { top: 61%; --rack-span: 83.5cqh; }
 }
 
 /* These clearances are shared by the racks and the river planner. They use
@@ -586,10 +594,7 @@
   .rack-anchor.seat-1 { right: var(--rack-axis); }
   .rack-anchor.seat-3 { left: var(--rack-axis); }
   .opponent-hand:is(.seat-1, .seat-3) { --across-scale: var(--side-scale); }
-  .opponent-hand {
-    --pitch: 24deg;
-    --pitch-row: 1;
-  }
+
   .dora { top: 3px; left: 4px; display: grid; grid-template-columns: auto auto; gap: 0 5px; padding: 2px 5px; }
   .board-label { grid-area: 1 / 1; font-size: 9px; }
   .dora-line { grid-area: 1 / 2 / 3; margin: 0; --tile-w: min(4.1cqw, 17px); }
@@ -633,7 +638,8 @@
     /* Above the short layout, clear the full-height dora panel. */
     --rack-span: min(94cqh, 128cqh - 148px);
     --tile-w: min(5cqh, 50px);
-    --rise: calc(-.54 * var(--direction));
+    /* tan(24deg), shared with the pre-rendered side bodies. */
+    --rise: calc(-.445 * var(--direction));
     --outward: .30;
     --along: calc(.88 * var(--direction));
     --across: calc(-1 * var(--direction));
@@ -656,7 +662,7 @@
     & .opponent-hand :is(.mj-tile--back, .meld-piece) > .tile-solid {
       top: 0;
       left: calc(min(0, var(--rise)) * var(--elevation));
-      width: calc(100% + .54 * var(--elevation));
+      width: calc(100% + .445 * var(--elevation));
       height: calc(100% + var(--outward) * var(--elevation));
       transform: scaleX(var(--direction));
       background: url('./art/side-tiles.png?inline') var(--pose) / 200% 200% no-repeat;
