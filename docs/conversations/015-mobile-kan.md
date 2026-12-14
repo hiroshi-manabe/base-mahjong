@@ -1,6 +1,6 @@
 # 第15章　狭い画面での大明槓と加槓、河との重なり
 
-2026年12月14日（日本時間）　·　[← 前章](014-opponent-tiles.md)　·　[会話の目次](README.md)
+2026年12月14日（日本時間）　·　[← 前章](014-opponent-tiles.md)　·　[会話の目次](README.md)　·　[次章 →](016-fifth-tile.md)
 
 [前章で保留した大明槓4組](014-opponent-tiles.md#turn-114)を、他家三席の牌幅をそろえた卓に並べた。横向きの牌を別の段に置くと列は短くなる。対面で収まった配置を上家に移すと、今度は河に牌が重なった。
 
@@ -190,4 +190,4 @@ Agreed. We’ll keep the After design for narrow screens, with more decorative f
 
 ---
 
-[← 前章](014-opponent-tiles.md)　·　[会話の目次](README.md)
+[← 前章](014-opponent-tiles.md)　·　[会話の目次](README.md)　·　[次章 →](016-fifth-tile.md)

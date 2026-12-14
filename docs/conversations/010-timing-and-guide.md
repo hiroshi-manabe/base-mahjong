@@ -229,6 +229,8 @@ All 55 tests passed, and the published files were verified on GitHub.
 
 関連する変更　[`a5c32e9`](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/a5c32e94f1f13a43b547504aec0e570f71f7b8a4)
 
+*編集注　ここでいう残り0枚は、待ち牌がすべて河などに見えている場合を指す。自分の手牌と副露だけで4枚を使い切った場合の扱いは、[第16章](016-fifth-tile.md#turn-120)で改めて検討した。*
+
 ---
 
 [← 前章](009-tile-geometry.md)　·　[会話の目次](README.md)　·　[次章 →](011-rules-and-rendering.md)
