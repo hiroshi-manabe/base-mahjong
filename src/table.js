@@ -8,6 +8,7 @@ import './melds.css';
 const kanji = '〇一二三四五六七八九';
 export const names = ['あなた', '旅人', '白鶴', '夜梟'];
 const seats = ['自分', '下家', '対面', '上家'];
+const frame = '<div class="inner-frame" aria-hidden="true"></div>';
 export const lengths = { single: '一局戦', east: '東風戦', south: '半荘戦' };
 export const format = (value) => Number(value).toLocaleString('ja-JP');
 export const roundName = (state) => state.roundWind + kanji[state.handNumber] + '局';
@@ -153,7 +154,7 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, showCall
   const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');
   const closedSlots = '<span class="dora-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 5 - s.dora.length));
   const rivers = players.map((p) => river(p, last, showCalledDiscards));
-  return `<div class="inner-frame" aria-hidden="true"></div>
+  return `${frame}
     <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="ドラ表示牌 ${s.dora.map(tileName).join('・')}。ドラを確認">ドラ表示牌${icon('chevron-right')}</button><div class="dora-line">${doraTiles}${closedSlots}</div>
     <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet" aria-hidden="true"></i>${s.riichiSticks}</span></div></div>
     ${players
@@ -238,7 +239,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   else if (s.actions.length) message = '鳴くか選択';
   const callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
-  return `<div class="rack-header">${seatBadge(s.players, self, s.turn === 0, declaration)}
+  return `${frame}<div class="rack-header">${seatBadge(s.players, self, s.turn === 0, declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
     <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>

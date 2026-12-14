@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
 const compactSizes = [
-  [375, 496], [375, 500], [375, 515], [375, 548], [375, 600],
+  [375, 495], [375, 496], [375, 500], [375, 515], [375, 548], [375, 600],
   [320, 480], [412, 550], [414, 414], [507, 620], [621, 720],
 ];
 const sizes = [
@@ -13,7 +13,7 @@ const sizes = [
   [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
   [1440, 900], [1280, 720], [1231, 715], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
   [390, 844], [320, 568], [844, 390], [568, 320], [568, 430], [667, 500],
-  [1253, 523], [609, 499], [768, 850], [840, 940],
+  [1253, 523], [609, 499], [661, 525], [768, 850], [840, 940],
 ];
 
 async function mount() {
@@ -181,6 +181,35 @@ function checkGeometry(compact = false) {
       (i < 2 || ['left', 'bottom'].every(axis => Math.abs(tile[axis] - tiles[i - 1][axis]
         - (tiles[1][axis] - tiles[0][axis])) < .03)));
   });
+  // The viewport can contain a tile even when the decorative line runs
+  // through its body. Measure the inner edge of the actual rounded border.
+  function checkFrame(area, selector) {
+    const frame = document.querySelector(area + ' > .inner-frame');
+    const rect = bounds(frame);
+    const style = getComputedStyle(frame);
+    const border = parseFloat(style.borderLeftWidth);
+    const radius = parseFloat(style.borderTopLeftRadius);
+    if (!(border > 0 && radius >= 0)) return [area + ' has no measurable frame'];
+    const clear = border + .5;
+    for (const tile of document.querySelector(area).querySelectorAll(selector)) {
+      const r = bounds(tile);
+      if (!r.width || !r.height) continue;
+      // Discard bodies are counter-rotated and extend below the face
+      // in screen coordinates, even on a sideways declaration tile.
+      const height = tile.closest('.river') ? parseFloat(getComputedStyle(tile, '::before').height) : r.height;
+      const x = Math.min(r.left - rect.left, rect.right - r.right);
+      const y = Math.min(r.top - rect.top, rect.bottom - r.top - height);
+      const corner = Math.hypot(Math.max(0, radius - x), Math.max(0, radius - y));
+      if (Math.min(x, y) < clear || corner > Math.max(0, radius - clear))
+        return [area + ' frame at ' + tile.parentElement.className + ' / ' + tile.className +
+          ' (outer gaps ' + x.toFixed(2) + ', ' + y.toFixed(2) + 'px)'];
+    }
+    return [];
+  }
+  const frameErrors = [
+    ...checkFrame('#felt', '.tile-solid, .river .mj-tile, .dora-line > *'),
+    ...checkFrame('#rack', '.tile-solid, .hand-tile > .mj-tile, .call-tiles .mj-tile, .waits .mj-tile'),
+  ];
   const check = {
     'each rack and indicator row uses a uniform tile width and step': evenRows,
     'all opposing hands and melds use one tile width': shortEdges[0] > 0 && shortEdges.every(w => w === shortEdges[0]),
@@ -245,7 +274,7 @@ function checkGeometry(compact = false) {
       check['rivers ' + a + ' and ' + b + ' clear one another'] = !collide(first, second);
     }
   }
-  return Object.keys(check).filter(name => !check[name]);
+  return [...frameErrors, ...Object.keys(check).filter(name => !check[name])];
 }
 
 async function openTable(page, url) {
@@ -330,7 +359,7 @@ async function checkPhoneToolbarResize(browser, url) {
     await openTable(page, url);
     await page.evaluate(() => window.showTable(3, 3, 61, 'pon'));
     // The address bar and browser controls change height during the same hand.
-    for (const height of [515, 600, 500, 667]) {
+    for (const height of [495, 515, 600, 500, 667, 495]) {
       await resizeTable(page, 375, height);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.deepEqual(await page.evaluate(checkGeometry, true), [], 'iPhone SE WebKit 2× height ' + height);

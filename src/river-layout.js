@@ -223,6 +223,7 @@ function measureTable(felt) {
   rack.append(hand);
   felt.append(probe, rack, across);
   const ground = getComputedStyle(probe);
+  const frameWidth = parseFloat(ground.getPropertyValue('--frame-width'));
   const layout = ground.getPropertyValue('--rack-layout').trim() || 'wide';
   const css = getComputedStyle(hand);
   const limits = el => getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
@@ -243,14 +244,20 @@ function measureTable(felt) {
   if (!plan) return;
   const { tile, sides, across: top } = plan;
   const long = Math.round(1.34 * tile);
-  // A sideways tile behind three upright faces reaches one full short
-  // edge inwards. Include the entire footprint before packing any rivers.
-  // The upright phones use a 24 degree pitch along the side rows.
-  // Foreshorten the perpendicular axis by a similar amount on deep racks.
-  const scale = sides.compact && layout === 'compact' ? .89 : 1;
-  const origin = layout === 'compact' ? .5 + scale * long / 2 : axis;
-  const reach = sides.compact ? scale * (long / 2 + tile) : 2 * tile - long / 2;
-  const margin = layout === 'diagonal' ? side : Math.max(side, origin + reach + .5);
+  // A compact direct kan reaches one short edge past a laid tile.
+  const depth = sides.compact ? long + tile : 2 * tile;
+  let margin = side, scale = 1, origin = axis;
+  if (layout === 'compact') {
+    // Retain the existing allowance for a foreshortened kan at a 24° pitch.
+    // Moving only the axis would shrink the rivers. Fit the whole rack
+    // between 1px of felt inside the frame and 0.5px before the river.
+    margin = Math.max(side, depth * (sides.compact ? .89 : 1) + 1);
+    const outside = frameWidth + 1;
+    scale = Math.min(1, (margin - outside - .5) / depth);
+    origin = outside + scale * long / 2;
+  }
+  const reach = scale * (depth - long / 2);
+  if (layout !== 'compact' && layout !== 'diagonal') margin = Math.max(side, origin + reach + .5);
   const length = Math.max(sides.length, 14 * tile + 13 + Math.round(.23 * tile));
   return { side: margin, far, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
     sides, across: top, scale, reach };

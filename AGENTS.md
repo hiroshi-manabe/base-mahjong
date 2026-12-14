@@ -12,6 +12,8 @@ At each seat, [match the size of laid hand tiles and melds](docs/mahjong-game-de
 
 Keep [exposed tile faces visible](docs/mahjong-game-design.md#副露牌の描画順) within and between melds. When changing tile rendering or stacking order, run `node tests/meld-layout.mjs` to check all four seats.
 
+Keep [tile bodies inside their visible frames](docs/mahjong-game-design.md#卓と手牌欄の枠). Check the projected edges, including the rims of discards, against the inner edge and rounded corners of the felt and player rack with `node tests/table-layout.mjs`. Allow room for the frame before positioning tiles.
+
 Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明槓と加槓が混在する場合) after the call animation. Reserve the projected depth of the innermost tile before placing the rivers. Check both side seats and the opposite seat with `node tests/kan-layout.mjs`.
 
 ## Maintaining the mahjong design guide
