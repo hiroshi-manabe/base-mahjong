@@ -1,6 +1,6 @@
 # 第16章　残り0枚と5枚目待ちの区別
 
-2026年12月14日（日本時間）　·　[← 前章](015-mobile-kan.md)　·　[会話の目次](README.md)
+2026年12月14日（日本時間）　·　[← 前章](015-mobile-kan.md)　·　[会話の目次](README.md)　·　[次章 →](017-winning-hand.md)
 
 [第10章](010-timing-and-guide.md#turn-089)では、待ち牌が残り0枚でもテンパイになるという説明を設計ガイドに残した。開発者が気づいたのは、自分の手だけで同じ牌を4枚使っている場合だった。例に挙がった萬子8枚を、すべて手の内にある場合と、二萬をポンしている場合に分けて調べた。
 
@@ -85,4 +85,4 @@ The changes are local and have not yet been published.
 
 ---
 
-[← 前章](015-mobile-kan.md)　·　[会話の目次](README.md)
+[← 前章](015-mobile-kan.md)　·　[会話の目次](README.md)　·　[次章 →](017-winning-hand.md)

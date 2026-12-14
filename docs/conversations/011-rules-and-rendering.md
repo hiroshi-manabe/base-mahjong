@@ -313,7 +313,7 @@ Your suspicion is supported, particularly by **Mahjong Fight Girl**. Some games 
 
 Fight Girl is particularly instructive. I measured the visible side of a tile relative to its width.
 
-- [Tsukikage’s current animation](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/win.webp) — approximately **17%**
+- [Tsukikage’s current animation](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/995a755e1ebc36ebe0a732f458dfdd88680154ad/docs/win.webp) — approximately **17%**
 - [Fight Girl’s winning animation](https://eacache.s.konaminet.jp/game/mfg/1/images/howto/guide/play_guide3.png) — approximately **50%**
 
 That's roughly three times the apparent thickness.
@@ -353,7 +353,7 @@ Implemented the new winning animation.
 
 Watch the 10-second preview (silent)
 
-[New winning animation](../win-opening.webp)
+[New winning animation](../design/win-opening-28.webp)
 
 All 56 unit tests passed, along with browser tests in Chromium, Firefox and WebKit. The design guide and research notes are updated.
 
@@ -361,7 +361,9 @@ The changes are local and haven't been published yet.
 
 </details>
 
-[和了時の手牌](../win-opening.webp)・[役の読み上げ](../win.webp)・[精算](../score.webp)
+[和了時の手牌](../design/win-opening-28.webp)・[役の読み上げ](../design/win-reading-14.webp)・[精算](../score.webp)
+
+*編集注　28度から14度に戻す動きは月影麻雀での提案だった。[第17章](017-winning-hand.md#turn-123)で麻雀ファイトガールの役満の映像を確認すると、斜めの牌列が背景に残り、その手前に別の牌列が現れていた。*
 
 <a name="turn-098"></a>
 
