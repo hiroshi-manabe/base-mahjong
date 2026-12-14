@@ -106,7 +106,7 @@ function river(player, last, showCalledDiscards) {
   }
   const rows = [];
   for (let i = 0; i < visible.length; i += 6)
-    rows.push(`<div class="river-row">${visible.slice(i, i + 6).join('')}</div>`);
+    rows.push(`<div class="river-row" style="--row-depth:var(--depth-${player.id}-${i / 6})">${visible.slice(i, i + 6).join('')}</div>`);
   return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
@@ -165,7 +165,7 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, showCall
       })
       .join('')}
     <div class="ground"><div class="compass" aria-label="持ち点・局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div></div></div></div>
-    ${rivers.join('')}
+    <div class="river-plane">${rivers.join('')}</div>
     ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet" aria-hidden="true"></i></div>`).join('')}</div>`;
 }
 

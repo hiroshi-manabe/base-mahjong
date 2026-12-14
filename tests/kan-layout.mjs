@@ -56,7 +56,7 @@ function compare() {
     '375x515': [1, 2, 3],
     '390x844': [2],
     '844x390': [1, 3],
-    '1440x900': [],
+    '1440x900': [1, 3],
   }[innerWidth + 'x' + innerHeight];
   const fourDirect = ['z7777=', 'm3333-', 'p5550+', 's6666='];
   const cases = [

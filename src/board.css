@@ -98,7 +98,7 @@
   --side-room: max(11.5cqw, 21cqh);
   --far-room: calc(2.1cqh + min(5.15cqw, 6.3cqh, 53px) * 2.18 + 1px);
   --near-room: 8px;
-  --cy: calc((100cqh + var(--far-room) - var(--near-room)) / 2 + var(--river-offset, 0px));
+  --cy: calc((100cqh + var(--far-room) + var(--far-extra, 0px) - var(--near-room)) / 2 + var(--river-offset, 0px));
   --edge-gap: clamp(5px, .9cqh, 9px);
   --tile-w: var(--discard-width, 18px);
   position: absolute;
@@ -170,13 +170,20 @@
   --along-hub: var(--hub-height);
   --outward-hub: var(--hub-width);
 }
-.river-anchor.seat-1, .bet-anchor.seat-1 { transform: rotate(-90deg); }
-.river-anchor.seat-2, .bet-anchor.seat-2 { transform: rotate(180deg); }
-.river-anchor.seat-3, .bet-anchor.seat-3 { transform: rotate(90deg); }
+.bet-anchor.seat-1 { transform: rotate(-90deg); }
+.bet-anchor.seat-2 { transform: rotate(180deg); }
+.bet-anchor.seat-3 { transform: rotate(90deg); }
 .river-measure {
   display: grid;
   grid-template-columns: var(--side-room) var(--far-room) var(--near-room) var(--hub-width) var(--hub-height) var(--edge-gap);
   visibility: hidden;
+}
+/* Project all four rivers together. Only the ink turns with the seat,
+   so a tile in front can cover a rim from any other seat. */
+.river-plane {
+  position: absolute;
+  transform-origin: 0 0;
+  transform: translateY(calc(-.5 * var(--river-lift))) scaleY(var(--river-scale));
 }
 .river-row {
   position: absolute;
@@ -184,7 +191,7 @@
   top: var(--bank-y);
   display: flex;
   align-items: flex-end;
-  gap: var(--river-gap, 1px);
+  gap: 0;
   height: var(--discard-height, 24px);
   width: max-content;
 }
@@ -198,10 +205,26 @@
 .river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(3) { --bank-x: var(--vertical-x2); --bank-y: var(--vertical-y2); }
 .river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(4) { --bank-x: var(--vertical-x3); --bank-y: var(--vertical-y3); }
 .river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(5) { --bank-x: var(--vertical-x4); --bank-y: var(--vertical-y4); }
-.river .mj-tile { --mj-height: var(--discard-height, 24px); height: var(--mj-height); }
-.river .mj-tile--sideways { height: var(--mj-width); }
+.seat-2 .river-row {
+  inset: auto var(--bank-x) var(--bank-y) auto;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+}
+:is(.seat-1,.seat-3) .river-row {
+  width: var(--discard-height);
+  height: max-content;
+}
+.seat-1 .river-row {
+  inset: auto auto var(--bank-x) var(--bank-y);
+  flex-direction: column-reverse;
+}
+.seat-3 .river-row {
+  inset: var(--bank-x) var(--bank-y) auto auto;
+  flex-direction: column;
+  align-items: flex-start;
+}
 .river .mj-tile__face { inset: 0; }
-.river .latest-tile { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
+.river .latest-tile .mj-tile__face { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
 .shade-discards .tsumogiri::before, .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
 /* Keep the corner visible through both tsumogiri shading and matching-tile highlights. */
 .river .called-discard .mj-tile__face {
@@ -636,8 +659,8 @@
   .rack-anchor:is(.seat-1,.seat-3) {
     top: 57%;
     /* Above the short layout, clear the full-height dora panel. */
-    --rack-span: min(94cqh, 128cqh - 148px);
-    --tile-w: min(5cqh, 50px);
+    --rack-span: min(96.2cqh, 128cqh - 148px);
+    --tile-w: min(5.9cqh, 50px);
     /* tan(24deg), shared with the pre-rendered side bodies. */
     --rise: calc(-.445 * var(--direction));
     --outward: .30;

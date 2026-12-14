@@ -3,11 +3,12 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-// Minimum discard widths in CSS pixels, measured with the previous layout.
+// Minimum face widths in CSS pixels. The projected rows leave room for
+// centred side portraits at 820 × 1180, but need the upper strip at 820 × 1021.
 const sizes = [
-  [820, 1021, 'middle', 38],
-  [820, 1180, 'upper', 42],
-  [820, 1021, 'middle', 38],
+  [820, 1021, 'upper', 39],
+  [820, 1180, 'middle', 43],
+  [820, 1021, 'upper', 39],
   [390, 844, 'upper', 27],
   [375, 667, 'upper', 21],
   [375, 515, 'upper', 18],

@@ -4,6 +4,8 @@ Respond in English unless the user explicitly requests another language.
 
 ## Table layout
 
+Keep [adjacent discard faces touching](docs/mahjong-game-design.md#河の牌の間隔) within each row and between regular rows. Check all seats, including sideways riichi tiles, with `node tests/river-stability.mjs`. Treat the opponent-to-discard width ratio as a visual target and preserve readability on small screens.
+
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
 
 Use [one tile size for the three opponents](docs/mahjong-game-design.md#他家三席の寸法の比較) before projection. Compare width, length and thickness across seats. Keep the player’s larger touch targets independent.

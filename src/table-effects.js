@@ -97,15 +97,14 @@ function animateDiscard(id, origin, dwell) {
   if (!target) return;
   const rect = target.getBoundingClientRect();
   const delta = new DOMPoint(origin.x - rect.left - rect.width / 2, origin.y - rect.top - rect.height / 2, 0, 0);
-  // The river turns with the seat and the ground may compress vertically.
+  // All rivers share the same vertically foreshortened plane.
   // Transform a direction (w = 0) so a table translation cannot offset it.
   const matrixOf = el => {
     const css = getComputedStyle(el).transform;
     return new DOMMatrix(css === 'none' ? undefined : css);
   };
   const projection = matrixOf(anchor.closest('.ground'))
-    .multiply(matrixOf(anchor))
-    .multiply(matrixOf(target.closest('.river')));
+    .multiply(matrixOf(anchor.closest('.river-plane')));
   const { x, y } = projection.inverse().transformPoint(delta);
   return target.animate([
     { translate: `${x}px ${y}px`, opacity: .65 },

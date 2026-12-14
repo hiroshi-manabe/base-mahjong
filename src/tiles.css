@@ -70,47 +70,48 @@
   box-shadow: none;
 }
 
-/* Rotate just the body back to screen coordinates. The face and its hit
-   box stay in the same fixed river slot, including sideways riichi tiles. */
-.river-anchor.seat-0 { --counter-turn: 0deg; }
-.river-anchor.seat-1 { --counter-turn: 90deg; }
-.river-anchor.seat-2 { --counter-turn: 180deg; }
-.river-anchor.seat-3 { --counter-turn: -90deg; }
-.river { isolation: isolate; }
-/* Keep every body behind the ink. Where a rim reaches the next slot,
-   paint from top to bottom on screen, including the two reversed seats. */
-:is(.river-anchor.seat-2 .river-row, .river-anchor.seat-1 .mj-tile) {
-  &:nth-child(1) { --body-layer: -1; }
-  &:nth-child(2) { --body-layer: -2; }
-  &:nth-child(3) { --body-layer: -3; }
-  &:nth-child(4) { --body-layer: -4; }
-  &:nth-child(5) { --body-layer: -5; }
-  &:nth-child(6) { --body-layer: -6; }
-}
+/* Sort the solids by screen Y under the four rivers' ink. Coordinates
+   are measured in the table plane, before foreshortening. */
+.river-anchor.seat-0 { --turn: 0deg; }
+.river-anchor.seat-1 { --turn: -90deg; --step: -1; }
+.river-anchor.seat-2 { --turn: 180deg; }
+.river-anchor.seat-3 { --turn: 90deg; --step: 1; }
 .river .mj-tile {
-  --rim: clamp(1px, calc(var(--tile-w) * .075), 3.5px);
-  --screen-w: var(--mj-width);
-  --screen-h: var(--mj-height);
-  --column: 1;
+  --mj-height: var(--discard-height);
+  --column: 2;
+  --pitch-row: 1;
+  width: var(--mj-width);
+  height: var(--mj-height);
   background: none;
   box-shadow: none;
 }
 .river-anchor:is(.seat-0,.seat-2) .mj-tile--sideways,
 .river-anchor:is(.seat-1,.seat-3) .mj-tile:not(.mj-tile--sideways) {
-  --screen-w: var(--mj-height);
-  --screen-h: var(--mj-width);
-  --column: 2;
+  width: var(--mj-height);
+  height: var(--mj-width);
+  --column: 3;
 }
+.river .mj-tile__ink {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--mj-width);
+  height: var(--mj-height);
+  transform: translate(-50%, -50%) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
+}
+.river .mj-tile--sideways { --called-turn: -90deg; }
+.river-row > :nth-child(2) { --slot: 1; }
+.river-row > :nth-child(3) { --slot: 2; }
+.river-row > :nth-child(4) { --slot: 3; }
+.river-row > :nth-child(5) { --slot: 4; }
+.river-row > :nth-child(6) { --slot: 5; }
 .river .mj-tile::before {
   content: '';
   position: absolute;
   pointer-events: none;
-  z-index: var(--body-layer, -1);
-  left: 50%;
-  top: 50%;
-  width: var(--screen-w);
-  height: calc(var(--screen-h) + var(--rim));
-  transform: translate(-50%, -50%) rotate(var(--counter-turn)) translateY(calc(var(--rim) / 2));
+  inset: 0 0 auto;
+  z-index: calc(-100000 + var(--row-depth) + var(--step, 0) * var(--slot, 0) * var(--river-step));
+  height: calc(100% + var(--river-rim));
   border-radius: var(--mj-radius);
   box-shadow: 1px 1px 2px #071d1799;
 }

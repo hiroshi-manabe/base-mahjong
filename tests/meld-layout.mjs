@@ -212,7 +212,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
   const amber = (r, g, b) => r > 155 && r - g > 30 && g - b > 27;
   // A uniform flex gap still painted a double-width seam after tile five.
   // Scan between the first and last centres, so no outside shadows count.
-  function checkRow(selector, count, offset = 0) {
+  function checkRow(selector, count, offset = 0, touching = false) {
     const tiles = [...document.querySelectorAll(selector)].map(center).sort((a, b) => a.x - b.x);
     if (tiles.length !== count) throw Error('Incomplete row ' + selector);
     const { x, y, height } = tiles[0];
@@ -225,13 +225,25 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       if (!i || line[i - 4] > 110) seams.push({ start: i / 4, width: 0 });
       seams.at(-1).width++;
     }
+    // Rasterization can darken a shared bevel. Check physical contact
+    // independently of whether that bevel crosses the colour threshold.
+    if (touching) {
+      if (tiles.some(({ x: cx, width }, i) => Math.abs(cx - x - i * width) > .03))
+        throw Error(selector + " contains a gap");
+      // A bevel may fall above the threshold at some edges. A dark
+      // pixel must still land on a shared edge, never form a strip.
+      if (seams.some(({ start, width }) => width > scale ||
+          Math.abs((start + width / 2) % pitch - pitch / 2) > scale))
+        throw Error(selector + ' unexpected river seam: ' + JSON.stringify(seams));
+      return;
+    }
     if (seams.length !== count - 1 || seams.some((s, i) =>
       s.width !== seams[0].width || Math.abs(s.start - seams[0].start - pitch * i) > .1))
       throw Error(selector + ' at ' + innerWidth + 'px ×' + scale + ' uneven seams: ' + JSON.stringify(seams));
   }
   checkRow('.opponent-hand.seat-2 .concealed .tile-solid', 10, .18);
   checkRow('.hand-tile .mj-tile', 10);
-  checkRow('.river-anchor.seat-0 .river-row:first-child .mj-tile', 6);
+  checkRow('.river-anchor.seat-0 .river-row:first-child .mj-tile', 6, 0, true);
   const standing = center(document.querySelector('.hand-tile [data-face="z5"]'));
   const front = center(document.querySelector('.hand-tile [data-face="z5"] .mj-tile__face'));
   checkBend(front, { x: standing.x, y: standing.y + standing.height * .44 }, 'player hand', ivory);

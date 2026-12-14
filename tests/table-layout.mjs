@@ -161,7 +161,15 @@ function checkGeometry(compact = false) {
   const rackParts = 'i,.mj-tile:not(.mj-tile--back)';
   const racks = nodes('.opponent-hand').map(rack => [...rack.querySelectorAll(rackParts)].map(bounds).filter(b => b.width));
   const players = racks.flat();
-  const rivers = collect('.river .mj-tile');
+  // Include the rim when checking the table boundary and other objects.
+  // Within the rivers a nearer tile must conceal the rim behind it.
+  const scale = Math.cos(24 * Math.PI / 180);
+  const rivers = nodes('.river .mj-tile').map(tile => {
+    const { left, top, right, height } = bounds(tile);
+    const body = getComputedStyle(tile, '::before');
+    return { left, top, right, bottom: top + parseFloat(body.height) * scale,
+      faceBottom: top + height, depth: Number(body.zIndex) };
+  });
   const controls = collect(compact ? '#felt .nameplate,#felt .riichi-pin,#felt .seat-declaration,.dora,.compass' : '#felt .nameplate,.dora,.compass');
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
@@ -196,7 +204,7 @@ function checkGeometry(compact = false) {
       if (!r.width || !r.height) continue;
       // Discard bodies are counter-rotated and extend below the face
       // in screen coordinates, even on a sideways declaration tile.
-      const height = tile.closest('.river') ? parseFloat(getComputedStyle(tile, '::before').height) : r.height;
+      const height = tile.closest('.river') ? parseFloat(getComputedStyle(tile, '::before').height) * scale : r.height;
       const x = Math.min(r.left - rect.left, rect.right - r.right);
       const y = Math.min(r.top - rect.top, rect.bottom - r.top - height);
       const corner = Math.hypot(Math.max(0, radius - x), Math.max(0, radius - y));
@@ -211,6 +219,8 @@ function checkGeometry(compact = false) {
     ...checkFrame('#rack', '.tile-solid, .hand-tile > .mj-tile, .call-tiles .mj-tile, .waits .mj-tile'),
   ];
   const check = {
+    'nearer discard faces cover rims across all seats': rivers.every(back =>
+      rivers.every(front => front.top < back.faceBottom - .1 || !overlap(back, front) || front.depth > back.depth)),
     'each rack and indicator row uses a uniform tile width and step': evenRows,
     'all opposing hands and melds use one tile width': shortEdges[0] > 0 && shortEdges.every(w => w === shortEdges[0]),
     'the player’s hand and melds are centered together':
@@ -256,7 +266,11 @@ function checkGeometry(compact = false) {
       const face = bounds(tile.querySelector('.mj-tile__face'));
       const horizontal = (seat % 2 === 1) !== tile.classList.contains('mj-tile--sideways');
       for (const [kind, rect] of [['body', body], ['face', face]]) {
-        const size = horizontal ? [rect.height, rect.width] : [rect.width, rect.height];
+        const planeHeight = rect.height / scale;
+        const size = horizontal ? [planeHeight, rect.width] : [rect.width, planeHeight];
+        const rim = parseFloat(getComputedStyle(tile, '::before').height) - planeHeight;
+        if (kind === 'face' && Math.abs(rim - size[0] * .72 * Math.tan(24 * Math.PI / 180)) > .15)
+          return ['Incorrect projected river thickness at seat ' + seat];
         if (size[0] >= size[1]) return [`Seat ${seat} discard ${kind} has the wrong orientation`];
         if (!reference.has(kind)) reference.set(kind, size);
         const expected = reference.get(kind);
@@ -413,7 +427,9 @@ try {
           assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
           if (width === 1231 && height === 715 && openSeat === 1) {
             const tile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
-            assert(tile.width >= 37, 'The three rows should fill the available depth at 1231×715');
+            const opponent = await page.locator('#felt').evaluate(el => parseFloat(el.style.getPropertyValue('--opponent-width')));
+            assert(opponent >= 29 && tile.width >= 35 && opponent / tile.width >= .8,
+              `${name} 1231×715: opponents ${opponent}px, discards ${tile.width}px`);
           }
           if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {
             const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();

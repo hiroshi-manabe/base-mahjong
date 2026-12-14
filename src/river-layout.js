@@ -1,7 +1,13 @@
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // A slot holds a whole row of six, including room for a sideways riichi.
+// Same face and side projection as a laid opponent tile. The whole
+// plane rises half a rim so the outer bounds stay symmetric.
+const ANGLE = 24 * Math.PI / 180;
+const SCALE = Math.cos(ANGLE);
+const LIFT = .72 * Math.sin(ANGLE);
 const ROWS = 5;
 const MAIN_ROWS = 3;
+// Clearance between separate banks only. Within a bank tile faces touch.
 const GAP = 1;
 const BANK_GAP = 3 * GAP;
 const EPS = 0.0001;
@@ -23,7 +29,7 @@ function order(a, b) {
 
 function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edgeGap, corners) {
   const pitch = bank + BANK_GAP;
-  const stride = tileHeight + GAP;
+  const stride = tileHeight;
   const start = hubDepth + edgeGap;
   const origins = roomForBanks(along, bank, pitch, hubAlong);
   const result = [];
@@ -32,7 +38,7 @@ function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edge
     const right = Math.floor((along - bank - x + EPS) / pitch);
     // Slack along the long axis can also make room for a neighbouring bank.
     for (let rowCount = ROWS; rowCount >= MAIN_ROWS; rowCount--) {
-      const lastY = depth - rowCount * stride + GAP;
+      const lastY = depth - rowCount * stride;
       if (lastY < 0 || (right - left + 1) * rowCount < ROWS) continue;
       for (const y of new Set([start, lastY, Math.max(0, start - stride), Math.max(0, start - 2 * stride)])) {
         if (y > lastY + EPS) continue;
@@ -57,9 +63,9 @@ function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edge
   return result.sort((a, b) => a.penalty - b.penalty);
 }
 
-function overlap(a, b) {
-  return a.x1 < b.x2 + GAP - EPS && a.x2 + GAP - EPS > b.x1 &&
-    a.y1 < b.y2 + GAP - EPS && a.y2 + GAP - EPS > b.y1;
+function overlap(a, b, clearance = GAP) {
+  return a.x1 < b.x2 + clearance - EPS && a.x2 + clearance - EPS > b.x1 &&
+    a.y1 < b.y2 + clearance - EPS && a.y2 + clearance - EPS > b.y1;
 }
 
 function opposite(r) {
@@ -98,7 +104,7 @@ function firstFive(slots, allowed) {
 // On nearly square tables the corners can hold the two overflow rows.
 // Keep all four main rectangles intact and stagger only the overflow.
 function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, height) {
-  const pitch = height + GAP;
+  const pitch = height;
   const near = hubY + edge;
   const side = hubX + edge;
   const outer = Math.max(near + MAIN_ROWS * pitch, 2 * (bank + GAP) - y);
@@ -112,18 +118,25 @@ function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, heig
   for (const tileRow of [...horizontal, ...vertical.map(rotate)]) {
     for (const r of [tileRow, opposite(tileRow)]) {
       if (r.x1 < -x - EPS || r.x2 > x + EPS || r.y1 < -y - EPS || r.y2 > y + EPS ||
-          occupied.some(other => overlap(other, r))) return;
+          occupied.some((other, i) => overlap(other, r, i <= corners.length ? GAP : 0))) return;
       occupied.push(r);
     }
   }
   return { width, height, horizontal, vertical };
 }
 
-function pack(bounds, width) {
+function project(bounds, width) {
+  const half = width * LIFT / 2;
+  return { ...bounds, y: (bounds.y - half) / SCALE, hubY: (bounds.hubY + half) / SCALE,
+    corners: bounds.corners.map(r => ({ ...r, y1: (r.y1 - half) / SCALE, y2: (r.y2 + half) / SCALE })) };
+}
+
+function pack(space, width) {
+  const bounds = project(space, width);
   const { x, y, hubX, hubY, edge, corners = [] } = bounds;
   // A sideways riichi takes exactly one tile length in the row.
   const height = Math.round(1.34 * width);
-  const bank = 5 * (width + GAP) + height;
+  const bank = 5 * width + height;
   const horizontal = configurations(x, y, hubX, hubY, bank, height, edge, corners);
   const vertical = configurations(y, x, hubY, hubX, bank, height, edge, corners.map(rotate));
   if (!horizontal.length || !vertical.length) return cornerBanks(bounds, width, bank, height);
@@ -237,7 +250,7 @@ function measureTable(felt) {
   }
   const [side, far, near, hubW, hubH, edge] = limits(probe);
   const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
-  const axis = rack.offsetLeft, center = rack.offsetTop;
+  const axis = rack.offsetLeft, center = rack.offsetTop, farAxis = across.offsetTop;
   probe.remove();
   rack.remove();
   across.remove();
@@ -259,15 +272,20 @@ function measureTable(felt) {
   const reach = scale * (depth - long / 2);
   if (layout !== 'compact' && layout !== 'diagonal') margin = Math.max(side, origin + reach + .5);
   const length = Math.max(sides.length, 14 * tile + 13 + Math.round(.23 * tile));
-  return { side: margin, far, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
+  // A second sideways tile can extend past the far rack toward the
+  // viewer. Reserve that reach even when the current hand has no kans.
+  const farDepth = (top.compact ? long + tile : 2 * tile) - long / 2;
+  const extra = Math.max(0, Math.ceil(farAxis + farDepth * SCALE + 1 - far));
+  felt.style.setProperty('--far-extra', extra + 'px');
+  return { side: margin, far: far + extra, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
     sides, across: top, scale, reach };
 }
 
 function largestRivers(bounds) {
   // Pack whole CSS pixels, including both lengths of a turned tile. Rounding
   // after packing would change which rows fit and where the gaps fall.
-  const depth = Math.min(bounds.x - bounds.hubX, bounds.y - bounds.hubY) - bounds.edge;
-  const maxHeight = (depth - (MAIN_ROWS - 1) * GAP) / MAIN_ROWS;
+  const depth = Math.min(bounds.x - bounds.hubX, (bounds.y - bounds.hubY) / SCALE) - bounds.edge;
+  const maxHeight = depth / MAIN_ROWS;
   let low = 1, high = Math.floor((maxHeight + .5) / 1.34), best;
   while (low <= high) {
     const mid = Math.floor((high + low) / 2);
@@ -425,15 +443,30 @@ function updateLayout(felt) {
   felt.style.setProperty('--rack-axis', rack.axis + 'px');
   const { side, far, near, hubW, hubH, edge } = rack;
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
-  const largest = largestRivers(bounds);
+  let largest = largestRivers(bounds);
   if (!largest) return;
+  // On wide tables aim for roughly 80–85% without sacrificing more
+  // than a tenth of the river width or reducing small phone faces.
+  if (rack.layout === 'diagonal' && largest.width > 30 && rack.tile < .8 * largest.width) {
+    const target = Math.max(30, Math.ceil(.9 * largest.width), Math.round(rack.tile / .83));
+    largest = pack(bounds, target) ?? largest;
+  }
   const best = placeSeats(felt, bounds, largest, rack);
-  const { corners } = bounds;
-  alignInnerBank(best.horizontal, best.vertical, corners, bounds.hubY + edge);
+  const { corners, hubY } = project(bounds, best.width);
+  alignInnerBank(best.horizontal, best.vertical, corners, hubY + edge);
   alignInnerBank(best.vertical, best.horizontal, corners.map(rotate), bounds.hubX + edge);
+  const style = felt.style;
+  style.setProperty('--river-scale', SCALE);
+  style.setProperty('--river-lift', best.width * LIFT + 'px');
+  style.setProperty('--river-rim', best.width * LIFT / SCALE + 'px');
+  style.setProperty('--river-step', best.width);
+  for (let i = 0; i < ROWS; i++) {
+    const y = best.horizontal[i].y1, x = best.vertical[i].x1;
+    [y, -x - best.width, -y - best.height, x].forEach((depth, seat) =>
+      style.setProperty('--depth-' + seat + '-' + i, depth));
+  }
   felt.style.setProperty('--discard-width', best.width + 'px');
   felt.style.setProperty('--discard-height', best.height + 'px');
-  felt.style.setProperty('--river-gap', GAP + 'px');
   for (const axis of ['horizontal', 'vertical']) {
     best[axis].forEach((p, i) => {
       felt.style.setProperty(`--${axis}-x${i}`, p.x1 + 'px');
