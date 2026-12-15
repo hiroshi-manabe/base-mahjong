@@ -47,8 +47,10 @@ function animateDraw(player, duration) {
   const selector = player === 0
     ? '.hand .drawn .mj-tile'
     : `.rack-anchor.seat-${player} .concealed .mj-tile:last-child`;
+  // A slide along a tightly packed rack can pass through an exposed
+  // set or cross the frame. Keep the draw inside its reserved slot.
   return document.querySelector(selector)?.animate(
-    [{ translate: '9px -7px', opacity: 0.25 }, { translate: '0 0', opacity: 1 }],
+    [{ opacity: .25 }, { opacity: 1 }],
     { duration, easing: 'ease-out' },
   );
 }
@@ -106,9 +108,12 @@ function animateDiscard(id, origin, dwell) {
   const projection = matrixOf(anchor.closest('.ground'))
     .multiply(matrixOf(anchor.closest('.river-plane')));
   const { x, y } = projection.inverse().transformPoint(delta);
+  // Use the same easing for position and depth, including the final frame.
+  // y is already in the unprojected coordinates used by the river rows.
+  const depth = Number(getComputedStyle(target).zIndex);
   return target.animate([
-    { translate: `${x}px ${y}px`, opacity: .65 },
-    { translate: '0px 0px', opacity: 1 },
+    { translate: `${x}px ${y}px`, opacity: .65, zIndex: depth + Math.round(y) },
+    { translate: '0px 0px', opacity: 1, zIndex: depth },
   ], { duration: Math.min(165, dwell), easing: 'cubic-bezier(.20,.65,.25,1)' });
 }
 
@@ -160,7 +165,7 @@ export function showWinSource(state, previous, concise) {
     const tile = state.result.hand.at(-1);
     selector = `${rack} .stacked-kan .meld-piece:last-child [data-face="${tile}"]`;
   }
-  else selector = `.river-anchor.seat-${loser} .latest-tile`;
+  else selector = `.river-anchor.seat-${loser} .latest-tile .mj-tile__face`;
   const target = document.querySelector(selector);
   const duration = concise ? 120 : 260;
   target?.classList.add('winning-source');

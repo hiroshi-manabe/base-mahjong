@@ -295,7 +295,8 @@
 .opponent-hand {
   --tile-w: var(--opponent-width, 16px);
   --tile-length: round(var(--tile-w) * 1.34, 1px);
-  --rack-draw-gap: round(var(--tile-w) * .23, 1px);
+  --draw-space: round(var(--tile-w) * .23, 1px);
+  --rack-draw-gap: var(--draw-space);
   --first-meld-gap: var(--sides-start, 2px);
   --group-gap: var(--sides-gap, 1px);
   display: flex;
@@ -313,6 +314,14 @@
   align-items: flex-end;
   min-width: calc(var(--slots) * (var(--tile-w) + 1px) - 1px + var(--rack-draw-gap));
   gap: 1px;
+}
+/* On the right the standing crown projects towards the first exposed
+   face. Borrow from the reserved draw gap before extending the rack. */
+.opponent-hand.seat-1:has(.meld) {
+  --extra-height: calc(var(--tile-length) - var(--tile-w) * var(--tile-thickness));
+  --clearance: round(up, var(--extra-height) * tan(var(--pitch)), 1px);
+  --first-meld-gap: max(var(--sides-start, 2px), var(--clearance));
+  --rack-draw-gap: max(2px, var(--draw-space) - var(--first-meld-gap) + var(--sides-start, 2px));
 }
 .opponent-hand.seat-2 {
   --first-meld-gap: var(--across-start, 2px);

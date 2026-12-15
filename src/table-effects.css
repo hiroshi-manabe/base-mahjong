@@ -146,7 +146,8 @@
   left: 5%;
   bottom: 5%;
 }
-.winning-source {
+.winning-source,
+.river .latest-tile .mj-tile__face.winning-source {
   outline: 2px solid #ffe7ae;
   box-shadow: 0 0 5px 3px #ffb932, 0 0 30px 8px #e9771cba;
   z-index: 8;

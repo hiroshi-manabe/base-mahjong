@@ -1,6 +1,6 @@
 # 第18章　卓の視点と副露牌の厚み
 
-2026年12月14日（日本時間）　·　[← 前章](017-winning-hand.md)　·　[会話の目次](README.md)
+2026年12月14日（日本時間）　·　[← 前章](017-winning-hand.md)　·　[会話の目次](README.md)　·　[次章 →](019-river-depth.md)
 
 和了演出の変更後、対局中の副露牌が端末によって違って見えるという報告があった。[第14章](014-opponent-tiles.md)で統一した投影前の寸法に加え、画面に映る側面と牌面の比を調べた。
 
@@ -151,4 +151,4 @@ I think this is a useful general design principle worth documenting. **In a pseu
 
 ---
 
-[← 前章](017-winning-hand.md)　·　[会話の目次](README.md)
+[← 前章](017-winning-hand.md)　·　[会話の目次](README.md)　·　[次章 →](019-river-depth.md)

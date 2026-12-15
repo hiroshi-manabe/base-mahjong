@@ -477,6 +477,7 @@ function updateLayout(felt) {
   style.setProperty('--river-lift', best.width * LIFT + 'px');
   style.setProperty('--river-rim', best.width * LIFT / SCALE + 'px');
   style.setProperty('--river-step', best.width);
+  style.setProperty('--turn-delta', best.height - best.width);
   for (let i = 0; i < ROWS; i++) {
     // Populate a displaced continuation from the end closest to the
     // previous rows. Never use the current discard count for positioning.
@@ -491,7 +492,7 @@ function updateLayout(felt) {
       flows.forEach((flow, seat) => style.setProperty('--flow-' + seat + '-' + i, flow));
       style.setProperty('--vertical-step-' + i, reverseV ? -1 : 1);
     }
-    [y, -x - best.width, -y - best.height, x].forEach((depth, seat) =>
+    [y + best.height, -x, -y, x + best.width].forEach((depth, seat) =>
       style.setProperty('--depth-' + seat + '-' + i, depth));
   }
   felt.style.setProperty('--discard-width', best.width + 'px');

@@ -168,7 +168,7 @@ function checkGeometry(compact = false) {
     const { left, top, right, height } = bounds(tile);
     const body = getComputedStyle(tile, '::before');
     return { left, top, right, bottom: top + parseFloat(body.height) * scale,
-      faceBottom: top + height, depth: Number(body.zIndex) };
+      faceBottom: top + height, depth: Number(getComputedStyle(tile).zIndex) };
   });
   const controls = collect(compact ? '#felt .nameplate,#felt .riichi-pin,#felt .seat-declaration,.dora,.compass' : '#felt .nameplate,.dora,.compass');
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));

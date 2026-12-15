@@ -70,14 +70,18 @@
   box-shadow: none;
 }
 
-/* Sort the solids by screen Y under the four rivers' ink. Coordinates
-   are measured in the table plane, before foreshortening. */
+/* Order each complete tile by the lower edge of its face in the table
+   plane. Animating the parent must not promote its rim above another face. */
 .river-anchor.seat-0 { --turn: 0deg; }
 .river-anchor.seat-1 { --turn: -90deg; --step: -1; }
 .river-anchor.seat-2 { --turn: 180deg; }
 .river-anchor.seat-3 { --turn: 90deg; --step: 1; }
 .river .mj-tile {
   --mj-height: var(--discard-height);
+  --river-direction: calc(var(--step, 0) * var(--row-sign, 1));
+  z-index: calc(100000 + var(--row-depth)
+    + var(--river-direction) * (var(--slot, 0) * var(--river-step) + var(--preceding-turn, 0))
+    + var(--own-turn, 0));
   --column: 2;
   --pitch-row: 1;
   width: var(--mj-width);
@@ -100,6 +104,14 @@
   transform: translate(-50%, -50%) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
 }
 .river .mj-tile--sideways { --called-turn: -90deg; }
+/* A declaration occupies one extra length-width difference. In a side
+   river that affects all later slots and the long tile's own lower edge
+   when the row runs down the screen. */
+.river-row > .mj-tile--sideways ~ .mj-tile { --preceding-turn: var(--turn-delta); }
+.river-anchor:is(.seat-1,.seat-3) .mj-tile--sideways {
+  --own-turn: calc(max(0, var(--river-direction)) * var(--turn-delta));
+}
+.river-anchor.seat-2 .mj-tile--sideways { --own-turn: calc(-1 * var(--turn-delta)); }
 .river-row > :nth-child(2) { --slot: 1; }
 .river-row > :nth-child(3) { --slot: 2; }
 .river-row > :nth-child(4) { --slot: 3; }
@@ -110,7 +122,7 @@
   position: absolute;
   pointer-events: none;
   inset: 0 0 auto;
-  z-index: calc(-100000 + var(--row-depth) + var(--step, 0) * var(--row-sign, 1) * var(--slot, 0) * var(--river-step));
+  z-index: -1;
   height: calc(100% + var(--river-rim));
   border-radius: var(--mj-radius);
   box-shadow: 1px 1px 2px #071d1799;

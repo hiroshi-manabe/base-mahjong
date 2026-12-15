@@ -44,7 +44,8 @@ async function mount() {
   };
 }
 
-function compare() {
+async function compare() {
+  const { playTableEvent } = await import('/src/table-effects.js');
   const failures = [];
   const box = el => el.getBoundingClientRect();
   const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
@@ -66,6 +67,25 @@ function compare() {
     ['z7777=', 'm333-3', 'p555+0', 's666=6'],
   ];
   const playable = row => row.querySelector('.hand-tile .mj-tile').offsetWidth;
+  // Snapshot the complete solid through the draw. Even when the final
+  // positions were correct the moving tile could cover the adjacent pon.
+  for (const player of [0, 1, 2, 3]) {
+    const row = window.renderKans(player, ['z555='], false, 18);
+    const draw = row.querySelector(player ? '.concealed .mj-tile:last-child' : '.drawn .mj-tile');
+    const solid = player ? draw.querySelector('.tile-solid') : draw;
+    const slot = box(solid);
+    const done = playTableEvent({ event: { type: 'draw', player } });
+    const motion = draw.getAnimations()[0];
+    motion.pause();
+    for (const fraction of [0, .5, 1]) {
+      motion.currentTime = motion.effect.getTiming().duration * fraction;
+      const actual = box(solid);
+      if (['top', 'bottom', 'left', 'right'].some(edge => Math.abs(actual[edge] - slot[edge]) > .1))
+        failures.push('seat ' + player + ' / draw left its slot at ' + fraction);
+    }
+    motion.finish();
+    await done;
+  }
   const tapWidth = playable(window.renderKans(0, [], false, 18));
   const own = window.renderKans(0, fourDirect, false, 18);
   if (playable(own) !== tapWidth || own.querySelectorAll('.own-melds .meld-piece').length !== 16 ||
@@ -120,11 +140,16 @@ function compare() {
       check(!bodies.some(b => panels.some(p => overlaps(b, p))), 'badge or indicator overlaps rack');
       const others = [...document.querySelectorAll('.opponent-hand .tile-solid')].filter(el => !row.contains(el)).map(box);
       check(!bodies.some(b => others.some(other => overlaps(b, other))), 'racks intersect');
-      const faces = [...row.querySelectorAll('.mj-tile__face')].map(face => {
+      const footprint = face => {
         const { x, y } = centre(face);
         const w = face.offsetWidth / 2, h = face.offsetHeight / 2;
         return { left: x - w, right: x + w, top: y - h, bottom: y + h };
-      });
+      };
+      const faces = [...row.querySelectorAll('.mj-tile__face')].map(footprint);
+      if (!reveal) {
+        const crown = footprint(row.querySelector('.concealed .mj-tile:last-child .tile-crown'));
+        check(!faces.some(face => overlaps(crown, face)), 'drawn tile covers meld');
+      }
       check(faces.length === calls.length * 4 + (reveal ? 13 - 3 * calls.length : 0), 'missing face');
       check(!faces.some((a, i) => faces.slice(i + 1).some(b => overlaps(a, b))), 'covered face');
     }
@@ -145,7 +170,7 @@ try {
       const failures = [];
       // The first three sizes had collisions when the pitch alone changed to 24°.
       for (const [width, height] of [
-        [768, 850], [840, 940], [1280, 1024], [820, 1012], [375, 503], [375, 515],
+        [768, 850], [840, 940], [1280, 1024], [820, 1012], [820, 1021], [375, 502], [375, 503], [375, 515],
         [390, 844], [844, 390], [480, 320], [609, 499], [1230, 716], [1440, 900],
       ]) {
         await page.setViewportSize({ width, height });
