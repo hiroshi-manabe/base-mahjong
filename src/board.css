@@ -326,9 +326,6 @@
 .opponent-hand.seat-2 {
   --first-meld-gap: var(--across-start, 2px);
   --group-gap: var(--across-gap, 1px);
-  /* Composite the row as a unit. Firefox otherwise rasterizes some
-     identical 1px seams two pixels wide at a 30px tile width. */
-  filter: brightness(1);
 }
 .opponent-hand > .meld { gap: 0; }
 .opponent-hand :is(.concealed, .meld, .stacked-kan) { isolation: isolate; }
@@ -610,11 +607,9 @@
   }
   /* Include the inward tile and its rim above the overflow banks. Use
      spare felt at the player's end before taking space from the rivers. */
-  [data-compact-across] .ground {
+  .ground {
     --kan-depth: calc(.5 * round(1.34 * var(--opponent-width), 1px) + var(--opponent-width));
     --kan-clearance: max(0px, var(--far-axis) + var(--kan-depth) * cos(24deg) + 1px - 34px - 2.7 * var(--far-tile));
-  }
-  .ground {
     --rack-layout: compact;
     --hub-width: clamp(130px, 23cqw, 174px);
     --hub-height: clamp(51px, 12cqh, 68px);
@@ -699,10 +694,6 @@
     & .meld-piece { --pose: 100% 0; }
     & .meld-piece.sideways { --pose: 0 100%; }
     & .meld-piece.face-down { --pose: 100% 100%; }
-    & :is(.mj-tile--back, .meld-piece) {
-      box-shadow: calc(1px * var(--direction)) 2px 3px #02171499,
-        calc(2px * var(--direction)) 4px 6px #010d0b60;
-    }
     & :is(.tile-crown, .meld-piece > .mj-tile) {
       transform: translate(calc(var(--rise) * var(--elevation)), calc(var(--outward) * var(--elevation)));
     }

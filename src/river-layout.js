@@ -203,8 +203,8 @@ let observer;
 let lastWidth;
 let lastHeight;
 
-// A compact direct kan takes three widths, a pon or a stacked kan takes
-// two widths and one length. Reserve whichever is longer, even at deal.
+// Opponents always put the called tile of a direct kan above three tiles.
+// A pon or added kan takes more space. Only the concealed kan can be wider.
 function rackPlan(width, room, angled) {
   const long = Math.round(1.34 * width);
   const draw = Math.round(.23 * width);
@@ -212,29 +212,22 @@ function rackPlan(width, room, angled) {
   // The right-hand standing tiles project towards the first open group.
   const first = angled ? Math.ceil(.55 * long) : 1;
   const hand = 2 * width + 1 + draw;
-  const standard = hand + 4 * (3 * width + long);
-  const compact = standard + first + 3 > room;
-  const base = compact ? hand + 4 * (2 * width + long) : standard;
+  const fourClosed = hand + 4 * (4 * width);
+  const foldClosed = fourClosed + first + 3 > room;
+  const base = foldClosed ? hand + 4 * (2 * width + long) : fourClosed;
   const gap = Math.min(seam, Math.floor((room - base - first) / 3));
   if (gap < 1 || 14 * width + 13 + draw > room) return;
   const start = Math.min(Math.floor(room) - base - 3 * gap, Math.round(width * (angled ? .85 : .5)));
-  return { compact, gap, start, length: base + start + 3 * gap };
+  return { foldClosed, gap, start, length: base + start + 3 * gap };
 }
 
 function planRacks(cap, span, farSpan, layout) {
   const angled = layout === 'diagonal';
-  let best;
   for (let w = Math.floor(cap); w > 0; w--) {
     const sides = rackPlan(w, span, angled);
     const across = rackPlan(w, farSpan, false);
-    if (!sides || !across) continue;
-    const plan = { tile: w, sides, across };
-    best ??= plan;
-    if (!sides.compact && !across.compact) return plan;
-    // Only spend a little of a large rack's width on a traditional row.
-    if (w <= 26 || w <= best.tile * .9) break;
+    if (sides && across) return { tile: w, sides, across };
   }
-  return best;
 }
 
 // Measure empty rack limits, never the current tiles. Both side seats
@@ -260,8 +253,8 @@ function measureTable(felt) {
   const plan = planRacks(Math.min(cap, farCap), span, farSpan, layout);
   if (plan) {
     felt.style.setProperty('--opponent-width', plan.tile + 'px');
-    felt.toggleAttribute('data-compact-across', plan.across.compact);
-    felt.toggleAttribute('data-compact-sides', plan.sides.compact);
+    felt.toggleAttribute('data-fold-closed-across', plan.across.foldClosed);
+    felt.toggleAttribute('data-fold-closed-sides', plan.sides.foldClosed);
   }
   const [side, far, near, hubW, hubH, edge] = limits(probe);
   const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
@@ -273,13 +266,13 @@ function measureTable(felt) {
   const { tile, sides, across: top } = plan;
   const long = Math.round(1.34 * tile);
   // A compact direct kan reaches one short edge past a laid tile.
-  const depth = sides.compact ? long + tile : 2 * tile;
+  const depth = long + tile;
   let margin = side, scale = 1, origin = axis;
   if (layout === 'compact') {
     // Retain the existing allowance for a foreshortened kan at a 24° pitch.
     // Moving only the axis would shrink the rivers. Fit the whole rack
     // between 1px of felt inside the frame and 0.5px before the river.
-    margin = Math.max(side, depth * (sides.compact ? .89 : 1) + 1);
+    margin = Math.max(side, depth * .89 + 1);
     const outside = frameWidth + 1;
     scale = Math.min(1, (margin - outside - .5) / depth);
     origin = outside + scale * long / 2;
@@ -287,9 +280,8 @@ function measureTable(felt) {
   const reach = scale * (depth - long / 2);
   if (layout !== 'compact' && layout !== 'diagonal') margin = Math.max(side, origin + reach + .5);
   const length = Math.max(sides.length, 14 * tile + 13 + Math.round(.23 * tile));
-  // A second sideways tile can extend past the far rack toward the
-  // viewer. Reserve that reach even when the current hand has no kans.
-  const farDepth = (top.compact ? long + tile : 2 * tile) - long / 2;
+  // Reserve the called tile's reach toward the viewer from the deal.
+  const farDepth = depth - long / 2;
   const extra = Math.max(0, Math.ceil(farAxis + farDepth * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
   return { side: margin, far: far + extra, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
@@ -375,6 +367,18 @@ function placeSeats(felt, bounds, best, rack) {
       const drop = down > spare ? 0 : down;
       const cardHeight = Math.min(height, Math.round(2.8 * size));
       place('middle', inset, center + drop - cardHeight / 2, size, cardHeight, shift, drop);
+      return best;
+    }
+  }
+  // A two-row kan can use the entire inner margin on portrait tablets.
+  // Fit a smaller portrait in the existing outer lane before moving it
+  // above the rack. Leave 5px by the frame and 2px by the longest tile.
+  if (layout === 'stacked' && down <= spare) {
+    const slim = Math.floor(axis - 5 - .67 * tile - 2);
+    const clearance = Math.max(side, axis + rack.reach + 3);
+    if (slim >= 38 && reserve({ ...bounds, x: w / 2 - clearance })) {
+      const cardHeight = Math.min(height, Math.round(2.8 * slim));
+      place('middle', 5, center + down - cardHeight / 2, slim, cardHeight, 0, down);
       return best;
     }
   }

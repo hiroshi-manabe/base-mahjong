@@ -81,6 +81,14 @@ async function checkWinProjection(page) {
     await page.setViewportSize({ width, height });
     await page.evaluate(async largeKan => {
       const { meldInfo } = await import('/src/engine/presentation.js');
+      const { sound } = await import('/src/sound.js');
+      // Keep the opening on screen until its geometry is sampled, even
+      // when a slow browser paints its first frame after the minimum dwell.
+      const wait = sound.waitForOpeningYaku;
+      sound.waitForOpeningYaku = () => {
+        sound.waitForOpeningYaku = wait;
+        return new Promise(resolve => { window.releaseOpening = resolve; });
+      };
       const melds = largeKan ? ['p555-0', 's055-', 'z333-', 'z666='] : ['p555-0', 's0555', 'm40-6', 'z6666='];
       window.present('result', true, {
         kind: 'tsumo', title: 'ツモ', loser: null, hand: ['p8', 'p8'], uraDora: [],
@@ -112,6 +120,9 @@ async function checkWinProjection(page) {
             obstacles.every(o => o.left >= r.right || o.right <= r.left || o.top >= r.bottom || o.bottom <= r.top);
         });
         const [near, far] = hand.querySelectorAll('.stacked-kan .mj-tile');
+        const direct = hand.querySelector('.compact-kan');
+        const called = direct?.querySelector('.mj-tile--sideways');
+        const base = direct?.querySelectorAll('.mj-tile:not(.mj-tile--sideways)');
         const center = hand.querySelector('[data-face="s0"]');
         const body = rect(center);
         const matrix = new DOMMatrix(getComputedStyle(hand).transform);
@@ -126,16 +137,22 @@ async function checkWinProjection(page) {
           solids: tiles.filter(t => getComputedStyle(t).backgroundImage.startsWith('url(')).length,
           poses: new Set(tiles.map(t => getComputedStyle(t).backgroundPosition)).size,
           stacked: face(far).top < face(near).top && Math.abs(face(far).bottom - face(near).top) < face(near).height * .12,
+          compact: !!called && base.length === 3 &&
+            Math.abs(face(called).bottom - face(base[1]).top) < face(called).height * .12,
         };
       });
       assert.equal(result.opening, opening);
       assert.equal(result.solids, largeKan ? 15 : 17);
       assert.equal(result.poses, largeKan ? 2 : 3, 'Upright, sideways and optional face-down bodies');
+      assert.equal(result.compact, !largeKan, 'Opponent direct kan keeps the called tile above the three originals');
       assert(result.clear && result.stacked, JSON.stringify({ width, height, ...result }));
       assert(Math.abs(result.pitch - 20) < .01, 'Winning row angle ' + result.pitch);
       assert(Math.abs(result.thickness - .85) < .005, 'Winning tile thickness ' + result.thickness);
       assert(Math.abs(result.rim - .29) < .025, 'Projected side height ' + result.rim);
-      if (opening) initial = result.positions;
+      if (opening) {
+        initial = result.positions;
+        await page.evaluate(() => window.releaseOpening());
+      }
       else {
         assert.equal(result.animations, 0, 'First yaku should not animate the hand');
         assert.deepEqual(result.positions, initial, 'Tiles moved between tsumo and the first yaku');

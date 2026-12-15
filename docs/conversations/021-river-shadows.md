@@ -1,6 +1,6 @@
 # 第21章　同じ高さに並ぶ捨て牌と影
 
-2026年12月15日（日本時間）　·　[← 前章](020-river-overflow.md)　·　[会話の目次](README.md)
+2026年12月15日（日本時間）　·　[← 前章](020-river-overflow.md)　·　[会話の目次](README.md)　·　[次章 →](022-meld-layout.md)
 
 [前章](020-river-overflow.md#turn-143)では打牌中に奥の牌の側面が手前の牌面に重なる問題を扱った。今度は対面の河で、横に並んだ牌の境目に影が見えた。画像は月影麻雀で同じ局面の影の描き方だけを変えた比較である。
 
@@ -53,8 +53,8 @@ I’ve only investigated and tested the proposed correction. The game and publis
 
 > じゃあ、それで最後までお願い。
 
-*編集注　この章は実装と公開の依頼までを収録した。*
+*編集注　この章は実装と公開の依頼までを収録した。[河の影を分離した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/7ac074ed14071af3e52146da24c413b866d8ad1f)の後、[副露牌の試作](022-meld-layout.md#turn-148)でも同じ高さの牌に影が落ちるという指摘があった。*
 
 ---
 
-[← 前章](020-river-overflow.md)　·　[会話の目次](README.md)
+[← 前章](020-river-overflow.md)　·　[会話の目次](README.md)　·　[次章 →](022-meld-layout.md)

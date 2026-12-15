@@ -55,6 +55,11 @@ function tilePiece(code, size, sideways = false, solid = true) {
   return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i>${edges}</span>`;
 }
 
+// Use the same shape on the table, in the discard log and in results.
+export function compactDirectKan(meld, owner) {
+  return owner !== 0 && !meld.concealed && !meld.added && meld.tiles.length === 4;
+}
+
 export function meldHTML(meld, owner, size = 'mini', onTable = false) {
   const { tiles, calledIndex, concealed, added, from } = meld;
   const piece = (code, sideways = false) => tilePiece(code, size, sideways, onTable);
@@ -74,7 +79,8 @@ export function meldHTML(meld, owner, size = 'mini', onTable = false) {
   const source = ['', '下家', '対面', '上家'][relative];
   const direct = !added && tiles.length === 4;
   const label = added ? '加槓' : direct ? '大明槓' : ({ chi: 'チー', pon: 'ポン' })[meld.kind] || '副露';
-  return `<span class="meld${direct ? ' direct-kan' : ''}" role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
+  const shape = compactDirectKan(meld, owner) ? ' compact-kan' : '';
+  return `<span class="meld${shape}" role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
 }
 
 function tableMelds(player) {

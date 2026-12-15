@@ -233,7 +233,7 @@ body.table-expanded #game-rail .rail-name img {
   --tile-w: clamp(27px, 8.7vw, 40px);
 }
 .record-melds { gap: 7px 12px; }
-.record-melds .meld:has(.stacked-kan) { padding-top: calc(var(--tile-w) + 3px); }
+.record-melds .meld:is(.compact-kan, :has(.stacked-kan)) { margin-top: calc(var(--tile-w) + 3px); }
 .river-view h3 { font-size: 1rem; margin: 14px 0 8px; color: #e2c88e; }
 .record-river p {
   grid-column: 1/-1;

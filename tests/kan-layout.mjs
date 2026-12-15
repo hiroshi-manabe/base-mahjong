@@ -51,18 +51,12 @@ async function compare() {
   const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
     && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   const short = window.renderKans(1, [], false, 18).querySelector('.mj-tile--back').offsetWidth;
-  // Portrait and landscape have opposite constraints. Measure the rendered
-  // shape rather than relying on the attributes set by the planner.
-  const compactSeats = {
-    '375x515': [1, 2, 3],
-    '390x844': [2],
-    '844x390': [1, 3],
-    '1440x900': [1, 3],
-  }[innerWidth + 'x' + innerHeight];
   const fourDirect = ['z7777=', 'm3333-', 'p5550+', 's6666='];
   const cases = [
     ['p5550+'],
+    ['z7777=', 'p5550+', 's666-6'], // Two identical direct kan layouts beside an added kan.
     ['z7777=', 'm333-3', 'p555+0'], // The revealed hand covered the added red five on the SE.
+    ['m2222', 'p3333', 's8888', 'z4444'],
     fourDirect, // The compact red five reached into the left river.
     ['z7777=', 'm333-3', 'p555+0', 's666=6'],
   ];
@@ -91,6 +85,12 @@ async function compare() {
   if (playable(own) !== tapWidth || own.querySelectorAll('.own-melds .meld-piece').length !== 16 ||
       box(own.querySelector('.hand')).left < 0 || box(own.querySelector('.own-melds')).right > innerWidth)
     failures.push('player hand shrank or ran off screen with four direct kans');
+  for (const [i, group] of [...own.querySelectorAll('.own-melds .meld')].reverse().entries()) {
+    const pieces = [...group.children];
+    const called = pieces.findIndex(t => t.matches('.sideways'));
+    if (called !== [1, 0, 3, 1][i] || pieces.some(t => t.offsetTop + t.offsetHeight !== group.offsetHeight))
+      failures.push('player direct kan must keep all four tiles on one baseline in source order');
+  }
   for (const seat of [1, 2, 3]) {
     for (const calls of cases) for (const reveal of [false, true]) {
       const label = 'seat ' + seat + ' / ' + calls + (reveal ? ' / revealed' : ' / drawn');
@@ -113,25 +113,32 @@ async function compare() {
       const groups = [...row.querySelectorAll('.meld')].reverse();
       check(groups.length === calls.length, 'missing meld');
       groups.forEach((group, index) => {
+        if (!/[+=-]/.test(calls[index])) {
+          const pieces = [...group.children];
+          check(pieces.length === 4 && pieces.map(t => Number(t.matches('.face-down'))).join('') === '1001',
+            'incorrect concealed kan');
+          return;
+        }
         const added = /[+=-]\d$/.test(calls[index]);
         const turns = group.querySelectorAll('.sideways');
         check(group.querySelectorAll('.meld-piece').length === 4 && turns.length === (added ? 2 : 1),
           'incorrect open kan shape');
         check(group.querySelectorAll('.stacked-kan .sideways').length === (added ? 2 : 0), 'incorrect added kan');
-        if (!added && compactSeats && turns[0]) {
-          const raised = centre(turns[0]).y < centre(group).y - short;
-          check(raised === compactSeats.includes(seat), 'incorrect compact or traditional placement');
-        }
+        if (!turns.length) return;
+        if (!added)
+          check(group.offsetWidth === 3 * short && turns[0].offsetTop + turns[0].offsetHeight === 0,
+            'opponent direct kan must have one turned tile above three upright tiles');
         if (calls[index].includes('0'))
           check(turns[Number(added)]?.querySelector('[data-face="p0"]'), 'missing or misplaced red five');
-        // In a linear direct kan, a call from across occupies slot two.
-        // The compact pattern centres the sideways tile over the middle.
+        // Measure in the caller's rack plane, including angled seats.
         const offset = (centre(turns[0]).x - centre(group).x) / short;
         const source = offset < -.6 ? '-' : offset > .6 ? '+' : '=';
         check(calls[index].includes(source), 'wrong source direction in ' + calls[index]);
       });
       for (const tile of row.querySelectorAll('.meld-piece')) {
-        const [w, h] = tile.matches('.sideways') ? [tile.offsetHeight, tile.offsetWidth] : [tile.offsetWidth, tile.offsetHeight];
+        // The two middle tiles of a folded concealed kan also turn, but
+        // they're not called tiles and never have a sideways call marker.
+        const [w, h] = [tile.offsetWidth, tile.offsetHeight].sort((a, b) => a - b);
         check(w === short && h === Math.round(short * 1.34), 'changed tile dimensions');
       }
       const bodies = [...row.querySelectorAll('.tile-solid')].map(box);
@@ -157,6 +164,34 @@ async function compare() {
   return [...new Set(failures)];
 }
 
+// Opening the discard viewer must not change the meaning of a kan.
+async function checkViewer() {
+  const { menuHTML } = await import('/src/match-menu.js');
+  const { meldInfo } = await import('/src/engine/presentation.js');
+  const players = [...'東南西北'].map((wind, id) => ({
+    id, wind, name: wind, discards: [],
+    melds: ['z7777=', 'p5550+', 's666-6'].map(call => meldInfo(call, id)),
+  }));
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed; inset:0; visibility:hidden';
+  document.body.append(panel);
+  for (const { id } of players) {
+    panel.innerHTML = menuHTML('rivers', { players }, {}, null, null, id);
+    const row = panel.querySelector('.record-melds');
+    const faces = [...row.querySelectorAll('.mj-tile__face')].map(el => el.getBoundingClientRect());
+    if (faces.length !== 12 || row.querySelectorAll('.compact-kan').length !== (id ? 2 : 0) ||
+        row.querySelectorAll('.stacked-kan .mj-tile--sideways').length !== 2)
+      throw Error('discard viewer, seat ' + id + ': inconsistent kan shape');
+    for (const [i, a] of faces.entries()) {
+      if (a.top < row.getBoundingClientRect().top - 1 || faces.slice(i + 1).some(b =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1))
+        throw Error('discard viewer, seat ' + id + ': tile covers another face or label');
+    }
+  }
+  panel.remove();
+}
+
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 try {
   await server.listen();
@@ -171,11 +206,12 @@ try {
       // The first three sizes had collisions when the pitch alone changed to 24°.
       for (const [width, height] of [
         [768, 850], [840, 940], [1280, 1024], [820, 1012], [820, 1021], [375, 502], [375, 503], [375, 515],
-        [390, 844], [844, 390], [480, 320], [609, 499], [1230, 716], [1440, 900],
+        [390, 844], [844, 390], [480, 320], [609, 499], [1230, 716], [1440, 900], [1920, 1080],
       ]) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
         for (const reason of await page.evaluate(compare)) failures.push(width + '×' + height + ' / ' + reason);
+        await page.evaluate(checkViewer);
       }
       assert.deepEqual(failures, [], name + ' kan layout');
       console.log(name + ' passed kan shapes, dimensions and river clearance');

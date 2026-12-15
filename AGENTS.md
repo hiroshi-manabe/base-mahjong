@@ -24,11 +24,11 @@ Keep [apparent opponent tile thickness](docs/mahjong-game-design.md#画面寸法
 
 At each seat, [match the size of laid hand tiles and melds](docs/mahjong-game-design.md#倒した手牌と副露牌の寸法) for both tenpai and noten. Account for sideways calls before projection. Keep melds at their playing size through the reveal.
 
-Keep [exposed tile faces visible](docs/mahjong-game-design.md#副露牌の描画順) within and between melds. When changing tile rendering or stacking order, run `node tests/meld-layout.mjs` to check all four seats.
+Keep [exposed tile faces visible](docs/mahjong-game-design.md#副露牌の描画順) within and between melds. Cast the rack's shadow on the felt without darkening adjacent faces. Check all four seats with `node tests/meld-layout.mjs` and `node tests/meld-shadows.mjs`, including the angled racks and revealed hands.
 
 Keep [tile bodies inside their visible frames](docs/mahjong-game-design.md#卓と手牌欄の枠). Check the projected edges, including the rims of discards, against the inner edge and rounded corners of the felt and player rack with `node tests/table-layout.mjs`. Allow room for the frame before positioning tiles.
 
-Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明槓と加槓が混在する場合) after the call animation. Reserve the projected depth of the innermost tile before placing the rivers. Check both side seats and the opposite seat with `node tests/kan-layout.mjs`.
+Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明槓と加槓が混在する場合) after the call animation. All three opponents use one sideways tile above three upright tiles for a direct kan, regardless of available space. The player uses a single row of four. An added kan has two stacked sideways tiles at every seat. Preserve these shapes in the discard viewer and results. Reserve the projected depth of the innermost tile before placing the rivers. Check with `node tests/kan-layout.mjs`, `node tests/seat-positions.mjs` and `node tests/win-show.mjs`.
 
 ## Maintaining the mahjong design guide
 

@@ -2,26 +2,48 @@
    independently of the rounded body. All lengths are in the rack's plane. */
 .opponent-hand .concealed + .meld { margin-inline-start: calc(var(--first-meld-gap) - var(--group-gap)); }
 
-/* The called tile stays in source order in the DOM. On a short rack
-   move just that tile across the three originals, at the caller's left,
-   middle or right. The two turned tiles of an added kan stay together. */
-[data-compact-across] .seat-2 .direct-kan,
-[data-compact-sides] :is(.seat-1,.seat-3) .direct-kan {
+/* Composite each rack before casting its shadow. Offsets in the local
+   plane point towards the viewer after rotation. This also keeps the
+   seams of the opposite rack rasterized together in Firefox. */
+.opponent-hand, .own-melds {
+  --rack-shadow: drop-shadow(0 1.5px 1.5px #01060599);
+  filter: var(--rack-shadow);
+}
+.opponent-hand.seat-1 { --rack-shadow: drop-shadow(-2px 0 1.5px #01060599); }
+.opponent-hand.seat-2 { --rack-shadow: drop-shadow(0 -2px 1.5px #01060599); }
+.opponent-hand.seat-3 { --rack-shadow: drop-shadow(2px 0 1.5px #01060599); }
+
+/* Leave the player's direct kan in source order. For all opponents the
+   single turned tile is on the far side of the three originals. */
+.meld.compact-kan {
   position: relative;
-  & > .sideways {
+  isolation: isolate;
+  & > :is(.sideways, .mj-tile--sideways) {
     position: absolute;
     bottom: 100%;
     left: 0;
-    z-index: 15;
   }
-  & > .sideways:nth-child(2) { left: calc((100% - var(--tile-length)) / 2); }
-  & > .sideways:last-child { left: auto; right: 0; }
+  & > :is(.sideways, .mj-tile--sideways):nth-child(2) { left: 50%; translate: -50% 0; }
+  & > :is(.sideways, .mj-tile--sideways):last-child { left: auto; right: 0; }
+  /* In the log and scoring panels, tuck the rim behind the nearer row. */
+  & > .mj-tile--sideways { bottom: calc(100% - var(--mj-depth)); z-index: -1; }
+}
+/* The diagonal racks expose an inward edge. Keep the called tile in
+   front of the three rims without raising the set over the next meld. */
+.opponent-hand .meld.compact-kan > .meld-piece.sideways { z-index: 15; }
+
+/* The flat review panels use the same layering as the winning hand. */
+:is(.record-melds, .win-hand) {
+  filter: drop-shadow(1px 2px 2px #09151270);
+  & .mj-tile { box-shadow: none; }
+  & .stacked-kan > :first-child { z-index: 1; }
+  & .stacked-kan > :last-child { bottom: calc(100% - var(--mj-depth)); }
 }
 
 /* Keep the two backs at the ends of a concealed kan. Turn the exposed
    middle pair together to fit the same envelope as an added kan. */
-[data-compact-across] .opponent-hand.seat-2 .closed-kan,
-[data-compact-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan {
+[data-fold-closed-across] .opponent-hand.seat-2 .closed-kan,
+[data-fold-closed-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan {
   position: relative;
   & > :is(:nth-child(2), :nth-child(3)) {
     --foot-w: var(--length);
@@ -45,9 +67,9 @@
 }
 /* The two face-up tiles share a depth along a side row. Keep the nearer
    end tile in front of both, even when the rack is angled. */
-[data-compact-sides] .opponent-hand.seat-1 .closed-kan > :nth-child(3) { z-index: 13; }
-[data-compact-across] .opponent-hand.seat-2 .closed-kan > :nth-child(3) { z-index: 1; }
-[data-compact-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan > :is(:nth-child(2), :nth-child(3)) {
+[data-fold-closed-sides] .opponent-hand.seat-1 .closed-kan > :nth-child(3) { z-index: 13; }
+[data-fold-closed-across] .opponent-hand.seat-2 .closed-kan > :nth-child(3) { z-index: 1; }
+[data-fold-closed-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan > :is(:nth-child(2), :nth-child(3)) {
   --column: 2;
 }
 .own-melds {
@@ -59,7 +81,11 @@
   transform: rotateX(var(--pitch));
   transform-origin: bottom center;
 }
-.own-melds:has(.stacked-kan) { min-height: calc(var(--tile-w) * 1.82); }
+/* Include both faces and the projected rim in the filter bounds. WebKit
+   clips the upper tile at high pixel densities if the box is too short. */
+.own-melds:has(.stacked-kan) {
+  min-height: calc(var(--tile-w) * (2 * cos(var(--pitch)) + var(--tile-thickness) * sin(var(--pitch))) + 1px);
+}
 .own-melds .stacked-kan > :first-child { z-index: 1; }
 @container (max-width: 500px) {
   .own-melds .meld { gap: 0; }
@@ -92,7 +118,7 @@
   height: var(--foot-h);
   background: none;
   border-radius: calc(var(--tile-w) * .09);
-  box-shadow: 0 1px 3px #02171488;
+  box-shadow: none;
 }
 .tile-crown, .meld-piece > .mj-tile {
   --mj-width: var(--tile-w);

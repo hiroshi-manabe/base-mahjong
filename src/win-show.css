@@ -130,7 +130,7 @@
   line-height: 1;
 }
 .win-hand .meld { gap: inherit; margin-left: calc(var(--tile-w) * .15); }
-.win-hand:has(.stacked-kan) { padding-top: var(--tile-w); }
+.win-hand:has(.stacked-kan, .compact-kan) { padding-top: var(--tile-w); }
 .win-hand .winning-tile {
   margin-left: calc(var(--tile-w) * .2);
   outline: max(1px, .18cqw) solid #e6ae45;
@@ -383,15 +383,11 @@
     /* Three bodies in a single row, each with a 2% gutter on all sides. */
     --column: 0;
     background: url('./art/winning-tiles.png?inline') calc((2% + 104% * var(--column)) / 2.12) 50% / 312% 104% no-repeat;
-    box-shadow: 0 .035em .12em #160c06a8;
   }
   & .mj-tile--sideways { --column: 1; }
   & .mj-tile--hidden { --column: 2; }
   & .mj-tile__face { background: none; box-shadow: none; }
   & .mj-tile__ink { scale: .96; }
-  /* The near tile occludes the rim of the added kan. */
-  & .stacked-kan > :first-child { z-index: 1; }
-  & .stacked-kan > :last-child { bottom: calc(100% - var(--mj-depth)); }
   & .winning-tile {
     translate: 0 calc(-.2 * var(--mj-width));
     outline: none;
