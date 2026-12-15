@@ -78,7 +78,14 @@ jobs:
         env:
           BROWSERS: chromium
       - name: Verify tile art, melds, discards and table geometry across browsers
-        run: node tests/tile-art.mjs && node tests/meld-layout.mjs && node tests/kan-layout.mjs && node tests/river-motion.mjs && node tests/river-stability.mjs && node tests/table-layout.mjs
+        run: |
+          node tests/tile-art.mjs
+          node tests/meld-layout.mjs
+          node tests/kan-layout.mjs
+          node tests/river-shadows.mjs
+          node tests/river-motion.mjs
+          node tests/river-stability.mjs
+          node tests/table-layout.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -14,13 +14,14 @@ export function clearEffects() {
   document.getElementById('table-fx')?.replaceChildren();
 }
 
-function untilFinished(ms, animation) {
+function untilFinished(ms, animation, companion) {
   return new Promise(resolve => {
     const finish = () => {
       if (finishBeat !== finish) return;
       clearTimeout(timer);
       finishBeat = null;
       animation?.cancel();
+      companion?.cancel();
       resolve();
     };
     const timer = setTimeout(finish, animation ? ms + 100 : ms);
@@ -111,10 +112,16 @@ function animateDiscard(id, origin, dwell) {
   // Use the same easing for position and depth, including the final frame.
   // y is already in the unprojected coordinates used by the river rows.
   const depth = Number(getComputedStyle(target).zIndex);
-  return target.animate([
-    { translate: `${x}px ${y}px`, opacity: .65, zIndex: depth + Math.round(y) },
-    { translate: '0px 0px', opacity: 1, zIndex: depth },
-  ], { duration: Math.min(165, dwell), easing: 'cubic-bezier(.20,.65,.25,1)' });
+  const timing = { duration: Math.min(165, dwell), easing: 'cubic-bezier(.20,.65,.25,1)' };
+  const start = { translate: `${x}px ${y}px`, opacity: .65 };
+  const end = { translate: '0px 0px', opacity: 1 };
+  // The shadow follows the same path but never rises above the felt.
+  const shadow = target.parentElement.querySelector('.river-shadow').animate([start, end], timing);
+  const tile = target.animate([
+    { ...start, zIndex: depth + Math.round(y) },
+    { ...end, zIndex: depth },
+  ], timing);
+  return { tile, shadow };
 }
 
 function showCall(state, compact, duration) {
@@ -195,7 +202,7 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
   }
   if (type === 'discard' || type === 'riichi') {
     const movement = animateDiscard(player, origin, dwell);
-    if (movement) await untilFinished(Math.min(165, dwell), movement);
+    if (movement) await untilFinished(Math.min(165, dwell), movement.tile, movement.shadow);
     if (document.hidden || signal?.aborted) return;
     onContact?.();
   }

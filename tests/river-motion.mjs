@@ -36,6 +36,7 @@ async function setup() {
     const origin = discardOrigin(state);
     felt.innerHTML = feltHTML(state, { player: id });
     const moving = felt.querySelector('.latest-tile');
+    const shadow = moving.parentElement.querySelector('.river-shadow');
     const settled = moving.getBoundingClientRect();
     const landingDepth = Number(getComputedStyle(moving).zIndex);
     if (!moving.contains(document.elementFromPoint(settled.left + settled.width / 2, settled.top + settled.height / 2)))
@@ -46,14 +47,28 @@ async function setup() {
     if (type === 'ron') showWinSource({ result: { loser: id, yaku: [] } }, state.event, false);
     else playTableEvent(state, origin, 165, false, null, abort.signal);
     const animation = moving.getAnimations({ subtree: true })[0];
+    const flight = shadow.getAnimations()[0];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (Boolean(animation) === reduced) throw Error('Unexpected motion state: ' + type);
+    if (Boolean(flight) !== (!reduced && type !== 'ron')) throw Error('Unexpected shadow motion: ' + type);
     animation?.pause();
+    flight?.pause();
     let checked = 0;
     const scale = parseFloat(getComputedStyle(felt).getPropertyValue('--river-scale'));
     for (const fraction of animation ? [.1, .3, .5, .7, .85, .95, .99] : [1]) {
-      if (animation) animation.currentTime = fraction * animation.effect.getTiming().duration;
+      if (animation) {
+        // Reading currentTime can round the value. Seek both animations
+        // to the same unrounded timestamp, even at high speeds.
+        const time = fraction * animation.effect.getTiming().duration;
+        animation.currentTime = time;
+        if (flight) flight.currentTime = time;
+      }
       const r = moving.getBoundingClientRect();
+      const s = shadow.getBoundingClientRect();
+      if (Math.abs(r.left - s.left) > .1 || Math.abs(r.top - s.top) > .1 ||
+          Math.abs(r.width - s.width) > .1 || Math.abs(r.bottom + rim - s.bottom) > .1 ||
+          Number(getComputedStyle(shadow).zIndex) >= 0)
+        throw Error(`Detached or raised shadow in seat ${id} ${type} #${count} at ${fraction}`);
       // Every seat, even ones that have no rim contact in this frame,
       // must use the flying face's current lower edge for depth sorting.
       const depthChange = Number(getComputedStyle(moving).zIndex) - landingDepth;
@@ -78,6 +93,7 @@ async function setup() {
     }
     abort.abort();
     clearEffects();
+    if (shadow.getAnimations().length) throw Error('Interrupted discard left its shadow moving');
     return checked;
   };
 }

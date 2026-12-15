@@ -1,0 +1,99 @@
+// Compare the same table with and without cast shadows. The rounded edges
+// are part of the tile art and should be identical in both captures.
+import { chromium, firefox, webkit } from 'playwright';
+import { createServer } from 'vite';
+
+async function mount() {
+  const { feltHTML, rackHTML } = await import('/src/table.js');
+  document.body.dataset.screen = 'table';
+  document.querySelector('#foyer').hidden = true;
+  document.querySelector('#match-screen').hidden = false;
+  const players = [...'東南西北'].map((wind, id) => ({
+    id, wind, name: wind, score: 25000, concealedCount: 13, melds: [],
+    discards: Array.from({ length: 12 }, (_, i) => ({ tile: 'z5', riichi: i === 8 })),
+  }));
+  const state = {
+    players, hand: Array(13).fill('m1'), drawn: 'p1', turn: 0, roundWind: '東', handNumber: 1,
+    dora: ['z1'], honba: 0, riichiSticks: 0, phase: 'playing', actions: [], remaining: 21,
+  };
+  document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
+  document.querySelector('#felt').innerHTML = feltHTML(state);
+  await document.fonts.ready;
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+}
+
+async function compare([painted, control]) {
+  async function pixels(png) {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + png;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return ctx.getImageData(0, 0, img.width, img.height).data;
+  }
+  const a = await pixels(painted), b = await pixels(control);
+  const d = devicePixelRatio;
+  const darkening = (x, y) => {
+    const green = 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d)) + 1;
+    return b[green] - a[green];
+  };
+  for (const seat of [2, 3, 0, 1]) {
+    const tiles = [...document.querySelectorAll('.river-anchor.seat-' + seat + ' .mj-tile')]
+      .map(t => t.getBoundingClientRect());
+    const label = innerWidth + 'px seat ' + seat;
+    function checkJoin(edge, middle, across) {
+      // At fractional CSS positions the first pixel on either side of
+      // the rasterized edge can include felt. Sample the next two inward.
+      const seam = Math.round(edge * d);
+      for (const offset of [-2.5, -1.5, 1.5, 2.5]) {
+        const pos = (seam + offset) / d;
+        const change = across ? darkening(pos, middle) : darkening(middle, pos);
+        if (change > 6) throw Error(label + ' cast shadow inside adjacent face, green decreased by ' + change);
+      }
+    }
+    let across = 0, down = 0;
+    for (const first of tiles) for (const next of tiles) {
+      const top = Math.max(first.top, next.top), bottom = Math.min(first.bottom, next.bottom);
+      const left = Math.max(first.left, next.left), right = Math.min(first.right, next.right);
+      if (Math.abs(first.right - next.left) < .03 && bottom - top >= 8) {
+        checkJoin(next.left, (top + bottom) / 2, true);
+        across++;
+      }
+      if (Math.abs(first.bottom - next.top) < .03 && right - left >= 8) {
+        checkJoin(next.top, (left + right) / 2, false);
+        down++;
+      }
+    }
+    if (across < 5 || down < 5) throw Error(label + ' missing adjacent faces');
+    // Removing the shadow entirely must also fail. Probe the exposed edge
+    // of the outermost tile where the light strikes the felt.
+    const edge = tiles.reduce((a, b) => a.right > b.right ? a : b);
+    const shade = [0.5, 1, 1.5, 2].map(dx => darkening(edge.right + dx, edge.top + edge.height / 2));
+    if (!(Math.max(...shade) > 4)) throw Error(label + ' missing shadow on felt');
+  }
+}
+
+const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+try {
+  await server.listen();
+  for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
+    const browser = await ({ chromium, firefox, webkit })[name].launch();
+    try {
+      for (const [width, height, deviceScaleFactor] of [[820, 1021, 2], [375, 502, 2], [1231, 715, 1]]) {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
+        await page.goto(server.resolvedUrls.local[0]);
+        await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+        await page.evaluate(mount);
+        const capture = async () => (await page.screenshot()).toString('base64');
+        const painted = await capture();
+        await page.addStyleTag({ content: '.river-shadow, .river .mj-tile, .river .mj-tile::before { box-shadow:none !important }' });
+        await page.evaluate(compare, [painted, await capture()]);
+        await page.close();
+      }
+      console.log(name, 'river shadows stay on the felt at all four seats');
+    } finally { await browser.close(); }
+  }
+} finally { await server.close(); }

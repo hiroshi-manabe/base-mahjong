@@ -95,14 +95,13 @@ function river(player, last, showCalledDiscards) {
     const sideways = d.riichi || carryRiichi;
     carryRiichi = false;
     const active = !d.called && last?.player === player.id && index === player.discards.length - 1;
-    visible.push(
-      tile(d.tile, {
-        size: 'river',
-        sideways,
-        called: d.called,
-        classes: [active ? 'latest-tile' : '', d.tsumogiri ? 'tsumogiri' : ''].join(' '),
-      }),
-    );
+    const discard = tile(d.tile, {
+      size: 'river',
+      sideways,
+      called: d.called,
+      classes: [active ? 'latest-tile' : '', d.tsumogiri ? 'tsumogiri' : ''].join(' '),
+    });
+    visible.push(`<span class="river-slot"><i class="river-shadow" aria-hidden="true"></i>${discard}</span>`);
   }
   const rows = [];
   for (let i = 0; i < visible.length; i += 6) {

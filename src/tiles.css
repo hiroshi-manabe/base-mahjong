@@ -1,12 +1,12 @@
 /* Repeated faces must use the same raster size, including miniatures,
    result hands and the empty spaces reserved for kan dora. */
-.mj-tile, .dora-slot {
+.mj-tile, .dora-slot, .river-shadow {
   --mj-width: round(down, var(--tile-w, var(--mj-default-w, 48px)), 1px);
   --mj-height: round(var(--mj-width) * 1.34, 1px);
+  --mj-radius: max(1.8px, calc(var(--mj-width) * .09));
 }
 .mj-tile {
   --mj-depth: max(1.6px, calc(var(--mj-width) * var(--mj-depth-ratio, .14)));
-  --mj-radius: max(1.8px, calc(var(--mj-width) * .09));
   position: relative;
   display: inline-block;
   flex: none;
@@ -70,6 +70,22 @@
   box-shadow: none;
 }
 
+/* Slots position the shadows without creating stacking contexts. All
+   four seats cast onto the same plane below every tile, even in flight. */
+.river-slot {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.river-shadow {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--river-rim));
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--mj-radius);
+  box-shadow: 1px 1px 2px #071d1799;
+}
+
 /* Order each complete tile by the lower edge of its face in the table
    plane. Animating the parent must not promote its rim above another face. */
 .river-anchor.seat-0 { --turn: 0deg; }
@@ -107,7 +123,7 @@
 /* A declaration occupies one extra length-width difference. In a side
    river that affects all later slots and the long tile's own lower edge
    when the row runs down the screen. */
-.river-row > .mj-tile--sideways ~ .mj-tile { --preceding-turn: var(--turn-delta); }
+.river-slot:has(> .mj-tile--sideways) ~ .river-slot { --preceding-turn: var(--turn-delta); }
 .river-anchor:is(.seat-1,.seat-3) .mj-tile--sideways {
   --own-turn: calc(max(0, var(--river-direction)) * var(--turn-delta));
 }
@@ -125,5 +141,4 @@
   z-index: -1;
   height: calc(100% + var(--river-rim));
   border-radius: var(--mj-radius);
-  box-shadow: 1px 1px 2px #071d1799;
 }

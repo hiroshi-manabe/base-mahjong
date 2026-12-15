@@ -8,6 +8,8 @@ For requested implementation changes to this game, update the relevant documenta
 
 ## Table layout
 
+Keep [cast shadows on the felt](docs/mahjong-game-design.md#河の牌面と卓上の影). Tiles at the same elevation must not cast shadows on one another's faces. Retain the shading of rounded edges. Run `node tests/river-shadows.mjs` to compare the painted seams and exposed felt at all four seats, and `node tests/river-motion.mjs` to verify that the shadow follows a moving discard.
+
 Preserve [tile visibility throughout motion and highlights](docs/mahjong-game-design.md#打牌中と和了時の河の描画順). A rear tile’s lower rim must never cover a nearer tile’s face, including during discard, riichi, and ron. A drawn tile must clear exposed melds throughout its animation. Check intermediate frames on all four seats with `node tests/river-motion.mjs` and `node tests/kan-layout.mjs` in addition to the settled state.
 
 Align the leading edges of [vertically stacked river rows](docs/mahjong-game-design.md#牌の寸法と各段の開始位置) in each seat’s own coordinates, including sideways declarations. Row ends may differ. Reserve [27 discards per seat](docs/mahjong-game-design.md#四人打ちで1人が捨てる牌の最大枚数), including called tiles. Check that the aligned fourth row on the SE continues in order through discard 27.

@@ -1,6 +1,6 @@
 # 第20章　対面の三索と河の27枚目
 
-2026年12月15日（日本時間）　·　[← 前章](019-river-depth.md)　·　[会話の目次](README.md)
+2026年12月15日（日本時間）　·　[← 前章](019-river-depth.md)　·　[会話の目次](README.md)　·　[次章 →](021-river-shadows.md)
 
 [第9章](009-tile-geometry.md#turn-075)で河の3段を確保した。今度は iPhone SE で、対面の4段目の先頭に置くはずの三索がほかの牌から離れた。19枚目を近づけてから27枚目まで並べてみると、最後の1枚だけが逆側に付いた。以下の画像は月影麻雀で枚数を指定した検証用の局面である。
 
@@ -216,8 +216,33 @@ All 73 unit tests and cross-browser checks passed.
 
 > 特に対面と下家なんだけど、牌を捨てるときき、牌の下側が既存の下の牌を一瞬隠すことがある。これも疑似3Dだから起こることだな。物理世界では起こらないことで、違和感がある。この件に対処して、他に同じような現象がないか確認して、あれば対処して。また、条件に加えておいて。文書更新・公開までお願い。また、それを今後デフォルトにして。
 
-*編集注　この章は打牌中の描画に関する依頼までを収録した。関連する[設計ガイド](../mahjong-game-design.md#打牌中と和了時の河の描画順)と[描画テスト](../../tests/river-motion.mjs)を参照。*
+**Codex の回答要旨**　打牌やロンの強調表示の途中で、奥の牌の側面が手前の牌面を隠していた。移動中も牌の位置に合わせて描画順を変え、ロンの強調は牌面だけに適用した。ツモ牌が副露牌にかかる問題も修正した。以後は実装の依頼に文書の更新と公開を含めることにした。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Fixed and [published to 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+
+The animation temporarily changed the drawing order, allowing a tile’s lower rim to obscure neighboring faces. I corrected this for discards, riichi declarations, and ron highlights. I also fixed a similar overlap between drawn tiles and exposed melds.
+
+**Before and after**
+
+| Before | After |
+|---|---|
+| ![Before](../design/river-motion-before-2-discard.webp) | ![After](../design/river-motion-final-2-discard.webp) |
+
+Tile faces must now remain visible throughout animations. This invariant is documented and automatically tested across all four seats in Chromium, Firefox, and WebKit.
+
+All tests passed, and the live deployment was verified.
+
+I also updated `AGENTS.md` so that **documentation updates and publication are the default** for future implementation requests.
+
+[Design guide](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md#打牌中と和了時の河の描画順) · [Commit 3157491](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/3157491)
+
+</details>
+
+*編集注　[打牌中の検査](../../tests/river-motion.mjs)では移動中の7時点を調べた。静止した牌の間に残る影については[次章](021-river-shadows.md#turn-144)で調べた。*
 
 ---
 
-[← 前章](019-river-depth.md)　·　[会話の目次](README.md)
+[← 前章](019-river-depth.md)　·　[会話の目次](README.md)　·　[次章 →](021-river-shadows.md)
