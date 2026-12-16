@@ -68,6 +68,8 @@ async function checkDrawSizes({ calls, tenpai }) {
   });
   const standing = document.querySelector('#rack .hand');
   const playingWidth = standing.querySelector('.mj-tile').offsetWidth;
+  const playerMelds = () => [...document.querySelectorAll('.own-melds .tile-solid')].map(tile => tile.getBoundingClientRect());
+  const placed = playerMelds();
   window.renderMelds(calls, tenpai);
   let opponent;
   racks().forEach((rack, seat) => {
@@ -125,10 +127,18 @@ async function checkDrawSizes({ calls, tenpai }) {
   layDownHand(standing, laid);
   const [turn] = laid.getAnimations();
   turn.pause();
-  turn.currentTime = 0;
+  const checkTurn = fraction => {
+    turn.currentTime = turn.effect.getTiming().duration * fraction;
+    const now = playerMelds();
+    if (now.length !== placed.length || placed.some((tile, i) =>
+      Math.abs(tile.left - now[i].left) > .1 || Math.abs(tile.top - now[i].top) > .1))
+      throw Error(innerWidth + 'px: player meld moved during reveal at ' + fraction);
+  };
+  checkTurn(0);
   if (Math.abs(width() - playingWidth) > .1) throw Error('Player hand jumped at start of turn');
-  turn.currentTime = turn.effect.getTiming().duration / 2;
+  checkTurn(.5);
   if (!(settledWidth < width() && width() < playingWidth)) throw Error('Player hand skipped intermediate size');
+  checkTurn(1);
   turn.finish();
 }
 

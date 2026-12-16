@@ -174,9 +174,13 @@ function checkGeometry(compact = false) {
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
   const handFaces = collect('.hand .mj-tile');
-  const shelf = bounds(document.querySelector('.rack-pieces'));
+  const rack = document.querySelector('.rack-pieces');
+  const shelf = bounds(rack);
+  const shelfStyle = getComputedStyle(rack);
   const hand = bounds(document.querySelector('.hand'));
   const melds = collect('.own-melds')[0];
+  const handStart = shelf.left + parseFloat(shelfStyle.paddingLeft);
+  const handEnd = melds ? melds.left - parseFloat(shelfStyle.columnGap) : shelf.right;
   const drawn = document.querySelector('.hand-tile.drawn');
   // Include mixed racks where only one opponent has called.
   const shortEdges = nodes('.opponent-hand :is(.mj-tile--back, .meld-piece)')
@@ -223,8 +227,12 @@ function checkGeometry(compact = false) {
       rivers.every(front => front.top < back.faceBottom - .1 || !overlap(back, front) || front.depth > back.depth)),
     'each rack and indicator row uses a uniform tile width and step': evenRows,
     'all opposing hands and melds use one tile width': shortEdges[0] > 0 && shortEdges.every(w => w === shortEdges[0]),
-    'the player’s hand and melds are centered together':
-      Math.abs((hand.left - shelf.left) - (shelf.right - (melds || hand).right)) < .1,
+    'the player’s hand is centered in the remaining rack space':
+      hand.left >= handStart - .1 && hand.right <= handEnd + .1 &&
+      Math.abs((hand.left - handStart) - (handEnd - hand.right)) < .1,
+    'player melds stay on the right edge and baseline of the reserved area':
+      !melds || (Math.abs(shelf.right - parseFloat(shelfStyle.paddingRight) - melds.right) < .1 &&
+        Math.abs(shelf.bottom - melds.bottom) < .1),
     'drawn tile has a separate gap': !drawn || bounds(drawn).left - bounds(drawn.previousElementSibling).right >= 3,
     'the entire concealed hand shares one baseline': handFaces.every(face => Math.abs(face.bottom - handFaces[0].bottom) < 1),
     'all faces lie on felt': [...players, ...rivers].every(face => inside(face, felt)),

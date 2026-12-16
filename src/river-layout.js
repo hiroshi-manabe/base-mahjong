@@ -159,6 +159,7 @@ function measureTable(felt) {
     felt.style.setProperty('--opponent-width', plan.tile + 'px');
     felt.style.setProperty('--far-reach', plan.across.reach + 'px');
     felt.style.setProperty('--far-length', plan.across.length + 'px');
+    felt.style.setProperty('--side-length', plan.sides.length + 'px');
     felt.toggleAttribute('data-pair-kans-across', plan.across.pair);
     felt.toggleAttribute('data-pair-kans-sides', plan.sides.pair);
   }

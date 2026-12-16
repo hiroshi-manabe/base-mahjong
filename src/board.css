@@ -9,8 +9,10 @@
   container-type: size;
   height: clamp(375px, 62vh, 690px);
   overflow: hidden;
-  /* The art is a low-contrast woven indigo cloth with a quiet centre. */
-  background: radial-gradient(ellipse at 50% 53%, transparent 28%, #021c25a6 83%, #020e16ef),
+  /* Keep the rack's shadow on the felt. The left opponent's first meld
+     can reach the bottom edge even when there is only one open group. */
+  background: linear-gradient(to top, #0a181765, transparent 20px),
+    radial-gradient(ellipse at 50% 53%, transparent 28%, #021c25a6 83%, #020e16ef),
     url('/art/brocade-table.webp') center / cover no-repeat, #153f40;
   box-shadow: inset 0 0 35px #071414;
 }
@@ -248,8 +250,7 @@
 }
 
 /* Rasterization can round each edge to CSS pixels before projection, even
-   at 2x. Size the tiles once in the rack's plane. Leave the unused space
-   at the ends of the centered row and keep the anchor at its usual height. */
+   at 2x. Size the tiles once in the rack's plane. */
 .rack-anchor {
   --rack-span: 106cqh;
   position: absolute;
@@ -274,6 +275,7 @@
   --rack-draw-gap: var(--draw-space);
   --first-meld-gap: var(--sides-start, 2px);
   --group-gap: var(--sides-gap, 1px);
+  --rack-length: var(--side-length);
   display: flex;
   align-items: flex-end;
   height: var(--tile-length);
@@ -283,6 +285,12 @@
   --pitch: 24deg;
   --pitch-row: 1;
   transform: translate(-50%, -50%) scaleX(var(--across-scale, 1)) rotateX(var(--pitch)) rotateZ(var(--rotation));
+}
+/* Center the unopened hand. From the first call, the right edge belongs
+   to the oldest meld. Losing concealed slots can only move the left end. */
+.opponent-hand:has(> .meld) {
+  width: var(--rack-length);
+  justify-content: end;
 }
 .concealed {
   display: flex;
@@ -299,6 +307,7 @@
   --rack-draw-gap: max(2px, var(--draw-space) - var(--first-meld-gap) + var(--sides-start, 2px));
 }
 .opponent-hand.seat-2 {
+  --rack-length: var(--far-length);
   --first-meld-gap: var(--across-start, 2px);
   --group-gap: var(--across-gap, 1px);
 }
@@ -340,7 +349,6 @@
   padding: 7px clamp(8px, 2vw, 30px) max(7px, env(safe-area-inset-bottom));
   background: linear-gradient(#041e22a1, #030f17d4), url('/art/brocade-table.webp') center bottom / cover;
   border-top: 1px solid #cdb781;
-  box-shadow: 0 -6px 15px #0a181782;
 }
 .rack-header, .rack-foot { display: flex; align-items: center; gap: clamp(8px, 1.6cqw, 24px); min-width: 0; }
 .rack-header { grid-column: 1; grid-row: 1; }
@@ -377,20 +385,36 @@
 .call-tiles { --tile-w: 13px; }
 .rack-pieces {
   --laid-width: round(down, min(4.5cqw, 6.5svh, 62px), 1px);
+  --hand-gap: clamp(1px, round(.12cqw, 1px), 2px);
+  --draw-gap: round(down, clamp(3px, 1.15cqw, 17px), 1px);
+  --hand-limit: min(6.8cqw, 8.9svh, 91px);
+  --standing-width: round(down, min(var(--hand-limit), (100cqw - 13 * var(--hand-gap) - var(--draw-gap)) / 14), 1px);
+  --first-gap: round(clamp(4px, 1.6cqw, 20px), 1px);
+  --meld-gap: round(max(3px, .4cqw), 1px);
+  --piece-gap: 1px;
   grid-column: 1 / -1;
   grid-row: 2;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: round(clamp(4px, 1.6cqw, 20px), 1px);
+  gap: var(--first-gap);
+}
+/* Fix both the right edge and the baseline before the first call. Reserve
+   one direct kan and two playable tiles including the draw. Each remaining
+   slot must fit either three standing tiles or another direct kan. */
+.rack-pieces:has(.own-melds:not(:empty)) {
+  --kan: calc(3 * var(--laid-width) + round(1.34 * var(--laid-width), 1px) + 3 * var(--piece-gap));
+  --slot-width: max(3 * (var(--standing-width) + var(--hand-gap)), var(--kan) + var(--meld-gap));
+  --span: calc(2 * var(--standing-width) + var(--hand-gap) + var(--draw-gap)
+    + var(--first-gap) + var(--kan) + 3 * var(--slot-width));
+  align-self: stretch;
+  justify-content: flex-end;
+  padding-inline: max(0px, (100cqw - var(--span)) / 2);
+  & .hand { margin-inline: auto; }
 }
 .hand {
   display: flex;
   align-items: flex-end;
-  --hand-gap: clamp(1px, round(.12cqw, 1px), 2px);
-  --draw-gap: round(down, clamp(3px, 1.15cqw, 17px), 1px);
-  --hand-limit: min(6.8cqw, 8.9svh, 91px);
-  --standing-width: round(down, min(var(--hand-limit), (100cqw - 13 * var(--hand-gap) - var(--draw-gap)) / 14), 1px);
   --tile-w: var(--standing-width);
   gap: var(--hand-gap);
   --mj-depth-ratio: .19;
@@ -413,7 +437,7 @@
 }
 .hand:has(button:not(:disabled)) button:disabled { filter: brightness(.68); }
 .meld, .own-melds { display: inline-flex; align-items: flex-end; gap: 1px; }
-.own-melds { --tile-w: var(--laid-width); gap: round(max(3px, .4cqw), 1px); }
+.own-melds { --tile-w: var(--laid-width); gap: var(--meld-gap); }
 .own-melds:empty { display: none; }
 .stacked-kan { position: relative; display: inline-flex; }
 .stacked-kan > span:last-child { position: absolute; bottom: 100%; left: 0; }
@@ -480,8 +504,7 @@
 }
 @media (max-width: 500px) and (orientation: portrait) {
   .rack { --hand-row: max(44px, 10.4vw); }
-  .rack-pieces { flex-wrap: nowrap; gap: 3px; --laid-width: round(down, 4.7cqw, 1px); }
-  .hand { --hand-limit: 6.8cqw; }
+  .rack-pieces { --first-gap: 3px; --laid-width: round(down, 4.7cqw, 1px); --hand-limit: 6.8cqw; }
   .hand-tile { min-height: 44px; align-items: flex-end; }
 }
 @container (min-width: 621px) and (max-width: 960px) and (min-aspect-ratio: 6/5) and (min-height: 376px) {
@@ -557,9 +580,9 @@
   }
 }
 
-/* In a short, moderately wide viewport the far rack fills the centre of
-   the top edge. Stack the corner panels to keep the whole rack visible. */
-@container (max-height: 375px) and (min-aspect-ratio: 17/10) and (max-aspect-ratio: 8/3) {
+/* Stack the indicator panel when the fixed end of the far rack leaves
+   little space. A short phone can be narrow even in a very wide ratio. */
+@container (max-height: 375px) and (aspect-ratio > 17/10) and ((max-aspect-ratio: 8/3) or (max-width: 620px)) {
   .dora { grid-template-columns: auto auto; column-gap: 3px; }
   .dora-line { grid-area: 2 / 1 / 3 / 3; justify-content: center; }
   .table-counters { grid-area: 1 / 2; }
@@ -577,6 +600,8 @@
 /* These clearances are shared by the racks and the river planner. They use
    the actual felt height, which changes as the mobile browser bars appear. */
 @container ((max-width: 760px) or (max-height: 620px)) and (max-aspect-ratio: 17/10) {
+  /* Side racks can reach the frame's six-pixel end clearance. */
+  .felt > .inner-frame { border-radius: clamp(4px, 1cqw, 6px); }
   .ground, .rack-anchor {
     --far-tile: round(down, min(5.3cqw, 6.8cqh, 34px), 1px);
     --side-tile: round(down, min(5.8cqw, (100cqh - 60px) / 13.5, 34px), 1px);

@@ -14,10 +14,13 @@ async function mount() {
   document.querySelector('#game-rail').innerHTML = railHTML();
   document.querySelector('.table-type').textContent = '東風戦';
   const sample = 's6 s6 p3 p3 m2 m4 m6 p4 p9 s2 s3 s7 z5'.split(' ');
-  window.renderKans = (seat, calls, reveal, count) => {
+  window.renderKans = (seat, calls, phase, count) => {
+    const reveal = phase === 'tenpai' || phase === 'noten';
+    const draw = phase === 'draw';
+    const held = 13 - 3 * calls.length + Number(phase === 'call');
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
       id, name, wind: '東南西北'[id], score: 25000,
-      concealedCount: id === seat ? 13 - 3 * calls.length + Number(!reveal) : 13,
+      concealedCount: id === seat ? held + Number(draw) : 13,
       melds: id === seat ? calls.map(call => meldInfo(call, id)) : [],
       // Synthetic geometry stress case, including the start of a continuation bank.
       discards: Array.from({ length: count }, (_, i) => ({
@@ -25,23 +28,71 @@ async function mount() {
       })),
     }));
     const state = {
-      players, hand: seat === 0 ? sample.slice(0, 13 - 3 * calls.length) : sample,
-      drawn: seat === 0 && !reveal ? 'z2' : null, turn: reveal ? null : seat, roundWind: '東', handNumber: 1,
+      players, hand: seat === 0 ? sample.slice(0, held) : sample,
+      drawn: seat === 0 && draw ? 'z2' : null, turn: reveal ? null : seat, roundWind: '東', handNumber: 1,
       dora: ['p4', 's4', 'p6', 'z1', 's7'].slice(0, 1 + calls.length),
       remaining: reveal ? 0 : 1, honba: 0, riichiSticks: 3, phase: reveal ? 'result' : 'playing', actions: [],
     };
     if (reveal) state.result = {
       title: '流局', deltas: [0, 0, 0, 0],
-      revealed: [{ id: seat, hand: sample.slice(0, players[seat].concealedCount) }],
+      revealed: phase === 'noten' ? [] : [{ id: seat, hand: sample.slice(0, players[seat].concealedCount) }],
     };
     const options = { announced: reveal ? 4 : 0, drawSettled: reveal };
     document.querySelector('#felt').innerHTML = feltHTML(state, null, options);
     document.querySelector('#rack').innerHTML = rackHTML(state, options);
     if (seat === 0) return document.querySelector('.rack-pieces');
     const row = document.querySelector('.opponent-hand.seat-' + seat);
-    if (!reveal) row.querySelector('.concealed').classList.add('draw-pending');
+    if (draw) row.querySelector('.concealed').classList.add('draw-pending');
     return row;
   };
+}
+
+// Compare each tile to its first placement, including the pon underneath
+// an added kan. A changed viewport starts a fresh set of coordinates.
+function checkPositions() {
+  const sequences = [
+    ['m2222', 's666=', 'z777-', 'p5550+', 's666=6'], // Upgrade the middle pon after the upper kan.
+    ['z7777=', 'm3333-', 's1-23', 'p555+', 'p555+0'],
+  ];
+  for (const seat of [0, 1, 2, 3]) for (const sequence of sequences) {
+    const calls = [];
+    const placed = new Map();
+    function check(phase) {
+      const row = window.renderKans(seat, calls, phase, 1);
+      const groups = [...row.querySelectorAll('.meld')].reverse();
+      const label = innerWidth + '×' + innerHeight + ' seat ' + seat + ' / ' + calls + ' / ' + phase;
+      if (groups.length !== calls.length) throw Error(label + ' missing meld');
+      groups.forEach((group, index) => {
+        const tiles = [...group.querySelectorAll('.meld-piece')];
+        if (tiles.length !== calls[index].match(/\d/g).length) throw Error(label + ' missing tile');
+        // The added tile arrives last even when the sideways tile is in the middle.
+        let slot = 0;
+        for (const tile of tiles) {
+          const key = index + '/' + (tile.matches('.stacked-kan > :last-child') ? 3 : slot++);
+          const box = tile.querySelector('.mj-tile__face').getBoundingClientRect();
+          if (!placed.has(key)) placed.set(key, box);
+          const first = placed.get(key);
+          for (const edge of ['left', 'top', 'right', 'bottom']) {
+            if (Math.abs(box[edge] - first[edge]) > .1)
+              throw Error(label + ' moved meld/tile ' + key + ' ' + edge + ' from ' + first[edge] + ' to ' + box[edge]);
+          }
+        }
+      });
+    }
+    for (const call of sequence) {
+      const pon = calls.indexOf(call.slice(0, -1));
+      if (pon < 0) calls.push(call);
+      else calls[pon] = call;
+      // After a chi or pon the extra tile is in the hand, without a draw gap.
+      check(call.match(/\d/g).length === 3 ? 'call' : 'draw');
+      check('discard');
+      if (calls.length === 1 || calls.length === 4) {
+        check('tenpai');
+        check('noten');
+      }
+      check('draw');
+    }
+  }
 }
 
 async function compare() {
@@ -50,7 +101,7 @@ async function compare() {
   const box = el => el.getBoundingClientRect();
   const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
     && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-  const short = window.renderKans(1, [], false, 18).querySelector('.mj-tile--back').offsetWidth;
+  const short = window.renderKans(1, [], 'draw', 18).querySelector('.mj-tile--back').offsetWidth;
   const fourDirect = ['z7777=', 'm3333-', 'p5550+', 's6666='];
   const cases = [
     ['p5550+'],
@@ -68,7 +119,7 @@ async function compare() {
   // Snapshot the complete solid through the draw. Even when the final
   // positions were correct the moving tile could cover the adjacent pon.
   for (const player of [0, 1, 2, 3]) {
-    const row = window.renderKans(player, ['m3333-', 'p5550+', 'z555='], false, 18);
+    const row = window.renderKans(player, ['m3333-', 'p5550+', 'z555='], 'draw', 18);
     const draw = row.querySelector(player ? '.concealed .mj-tile:last-child' : '.drawn .mj-tile');
     const solid = player ? draw.querySelector('.tile-solid') : draw;
     const slot = box(solid);
@@ -84,8 +135,8 @@ async function compare() {
     motion.finish();
     await done;
   }
-  const tapWidth = playable(window.renderKans(0, [], false, 18));
-  const own = window.renderKans(0, fourDirect, false, 18);
+  const tapWidth = playable(window.renderKans(0, [], 'draw', 18));
+  const own = window.renderKans(0, fourDirect, 'draw', 18);
   if (playable(own) !== tapWidth || own.querySelectorAll('.own-melds .meld-piece').length !== 16 ||
       box(own.querySelector('.hand')).left < 0 || box(own.querySelector('.own-melds')).right > innerWidth)
     failures.push('player hand shrank or ran off screen with four direct kans');
@@ -100,7 +151,7 @@ async function compare() {
       const label = 'seat ' + seat + ' / ' + calls + (reveal ? ' / revealed' : ' / drawn');
       const check = (ok, reason) => { if (!ok) failures.push(label + ' / ' + reason); };
       const count = 27;
-      const row = window.renderKans(seat, calls, reveal, count);
+      const row = window.renderKans(seat, calls, reveal ? 'tenpai' : 'draw', count);
       const felt = row.closest('#felt');
       const pair = felt.hasAttribute(seat === 2 ? 'data-pair-kans-across' : 'data-pair-kans-sides');
       if (innerWidth === 375) check(pair, 'reserve two rows on the SE');
@@ -244,10 +295,11 @@ try {
       // The first three sizes had collisions when the pitch alone changed to 24°.
       for (const [width, height] of [
         [768, 850], [840, 940], [1280, 1024], [820, 1012], [820, 1021], [375, 502], [375, 503], [375, 515],
-        [390, 844], [844, 390], [480, 320], [720, 390], [609, 499], [1230, 716], [1440, 900], [1920, 1080],
+        [390, 844], [844, 390], [480, 320], [510, 320], [720, 390], [609, 499], [1230, 716], [1440, 900], [1920, 1080],
       ]) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
+        if ([375, 480, 820, 1440].includes(width)) await page.evaluate(checkPositions);
         for (const reason of await page.evaluate(compare)) failures.push(width + '×' + height + ' / ' + reason);
         await page.evaluate(checkViewer);
       }
@@ -255,7 +307,7 @@ try {
       // The same opponent can change between one and two tracks while
       // waiting for input. Resize without re-rendering or changing calls.
       const upper = await page.evaluateHandle(() => {
-        const row = window.renderKans(2, ['p5550+', 's666-6', 'z7777='], false, 27);
+        const row = window.renderKans(2, ['p5550+', 's666-6', 'z7777='], 'draw', 27);
         return row.querySelector('.direct-kan');
       });
       for (const [width, height, paired] of [[375, 502, true], [1440, 900, false]]) {
@@ -266,7 +318,7 @@ try {
         assert(await upper.evaluate(el => el.isConnected), 'resize replaced a meld');
       }
       await upper.dispose();
-      console.log(name + ' passed kan shapes, dimensions and river clearance');
+      console.log(name + ' passed kan shapes, dimensions, fixed meld positions and river clearance');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }

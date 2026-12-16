@@ -13,6 +13,16 @@
 .opponent-hand.seat-2 { --rack-shadow: drop-shadow(0 -2px 1.5px #01060599); }
 .opponent-hand.seat-3 { --rack-shadow: drop-shadow(2px 0 1.5px #01060599); }
 
+/* In a paired rack the first concealed kan must already have space for
+   a wider, sideways call above it. Melds are in reverse call order. */
+[data-pair-kans-across] .opponent-hand.seat-2,
+[data-pair-kans-sides] .opponent-hand:is(.seat-1,.seat-3) {
+  & > .closed-kan:nth-last-child(1 of .closed-kan, .direct-kan) {
+    min-width: calc(3 * var(--tile-w) + var(--tile-length));
+    justify-content: center;
+  }
+}
+
 /* Share the first full kan's track with the second, even if another
    call intervened. In the rack's coordinates the centre of the table
    is above the hand. Neither group changes its tile order or scale. */
@@ -20,6 +30,7 @@
 [data-pair-kans-sides] .opponent-hand:is(.seat-1,.seat-3):has([data-upper-kan]) {
   display: grid;
   grid-template-rows: var(--tile-length);
+  grid-auto-columns: max-content;
   & > .concealed { grid-area: 1 / 1; }
   & > .meld {
     grid-area: 1 / var(--meld-column);
@@ -50,6 +61,7 @@
   --rotation: 0deg;
 }
 .own-melds .meld {
+  gap: var(--piece-gap);
   transform: rotateX(var(--pitch));
   transform-origin: bottom center;
 }
@@ -60,7 +72,7 @@
 }
 .own-melds .stacked-kan > :first-child { z-index: 1; }
 @container (max-width: 500px) {
-  .own-melds .meld { gap: 0; }
+  .rack-pieces { --piece-gap: 0px; }
 }
 
 .mj-tile--back {

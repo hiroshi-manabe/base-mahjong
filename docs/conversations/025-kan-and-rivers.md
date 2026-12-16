@@ -1,6 +1,6 @@
 # 第25章　槓を一組ごと二段に置く案と、河の19枚目からの方向
 
-2026年12月16日（日本時間）　·　[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)
+2026年12月16〜17日（日本時間）　·　[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)
 
 [第22章](022-meld-layout.md#turn-149)では他家の大明槓を縦3枚の奥に横1枚を置く形に統一した。その後、最初の1組を4枚一列に戻し、次の1組を丸ごとその奥に置く案が出た。河を27枚まで埋めてみると、上家と下家で古い捨て牌の左側に新しい牌が並んでいた。
 
@@ -125,7 +125,83 @@ It’s an interesting lesson for mockups, too. Even when evaluating geometry alo
 
 > じゃあ、通常形・二段併用の方針で実装して。河のほうも、既存の捨て牌より左に置かないというのを不変条件に加えて、今回のモックのようにして。公開までお願い。
 
-*編集注　この章は実装と公開の依頼までを収録した。採用した配置と検証条件は[設計ガイド](../mahjong-game-design.md#大明槓と加槓が混在する場合)、[槓の配置テスト](../../tests/kan-layout.mjs)、[河の配置テスト](../../tests/river-stability.mjs)を参照。*
+**Codex の回答要旨**　大明槓と暗槓を四席とも4枚一列とし、必要な席では2組目を丸ごと奥に置いた。河は各席から見て左へ延ばさず、27枚分の位置を確保した。公開後に WebKit で iPhone SE 相当の画面を確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and [published the updated game](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+
+- **Kans** retain their conventional four-tile shapes. When space is limited, the second kan occupies a separate row behind the first.
+- **Rivers** now have an explicit invariant prohibiting leftward continuation. The layout reserves space for all 27 discards before play begins.
+- **Documentation** and regression tests have been updated.
+
+On the SE portrait layout, the trade-off is approximately 1 CSS pixel of tile width compared with the previous compact layout.
+
+#### Live screenshots
+
+[Two-tier kans](images/kan-se-two-tier.webp) · [19th discard](images/kan-se-discard-19.webp) · [27-discard stress test](images/kan-se-stress-27.webp)
+
+All 83 unit tests and the Chromium, Firefox and WebKit checks passed. I also verified the deployed game in WebKit at SE dimensions. Physical-device verification remains outstanding.
+
+[GitHub release commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b088581f6ff6f154b3f0dbfc6b4383e62bce3472) · [Design discussion](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-156)
+
+</details>
+
+*編集注　返信中の最初の2枚は公開版で保存局面を再開した画面。1枚目は下家の中の大明槓と白の暗槓、2枚目は鳴かれた牌を河に残したときの上家の19枚目を示す。3枚目は下家の大明槓4組と四席の捨て牌各27枚を同時に置いた配置試験で、実戦では生じない。この時点では[後の槓で先に置いた牌が動く問題](#turn-161)が残っていた。*
+
+関連する変更　[槓と河の配置](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/93157f24c4224d4f69049cc3b6e01c6af378a5be)・[河の影の検査](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b088581f6ff6f154b3f0dbfc6b4383e62bce3472)
+
+---
+
+**12月17日**
+
+<a name="turn-161"></a>
+
+## 161　2組目の槓を置いたときに1組目が動かないか
+
+**開発者**
+
+> Two-tier kansだけど、副露は最初からもうちょっと右（本人視点）に寄せておかなくて大丈夫かな。既存の副露を後から動かすことは避けたいというか。
+
+**Codex の回答要旨**　手牌と副露をまとめて中央にそろえると、手前の列が短くなった分だけ既存の副露が移動した。左右の席で最初から本人の右端を基準に置く方法を試した。自分の手牌欄ではツモと打牌でも副露が動いていた。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Yes, I confirmed that existing melds currently move. The game centers the concealed hand and melds together, so adding a second kan changes the entire row’s position.
+
+On the SE portrait layout, the first kan moves **26 CSS pixels to the caller’s left** when the second kan is placed behind it.
+
+I tested anchoring melds to the caller’s right edge from the first call.
+
+| Viewport | Initial rightward adjustment | Subsequent movement |
+|---|---:|---:|
+| SE portrait | 6.9 px | 0 px |
+| iPad portrait | 17.8 px | 0 px |
+| Desktop | 15.8 px | 0 px |
+
+These measurements are for the side opponents. Chromium and WebKit produced identical results, with no reduction in tile size.
+
+I recommend adding another invariant — **once a meld is placed, its existing tiles must retain their positions throughout the hand**, including subsequent calls, added kans and hand reveals, provided the viewport remains unchanged.
+
+I also found that the human player's melds move during ordinary draws and discards. I would address that under the same invariant.
+
+The investigation is complete. The published game remains unchanged.
+
+</details>
+
+*編集注　試作時の表示領域は表の上から順に 375 × 502、820 × 1,021、1,440 × 900 CSS ピクセル。最初の大明槓を置く位置の変更量と、そこから別の面子を加えたときの移動量を分けて測った。*
+
+<a name="turn-162"></a>
+
+## 162　自分の副露牌も一度置いたら動かさない
+
+**開発者**
+
+> じゃあ、その方針で実装して。自分も含めて、一度置いた副露牌は動かさないというのを不変条件に加えておいて。公開までお願い。
+
+*編集注　この章は実装と公開の依頼までを収録した。[設計ガイド](../mahjong-game-design.md#副露牌の位置)と[四席の配置テスト](../../tests/kan-layout.mjs)に、先に置いた牌の位置を比較する条件を記した。*
 
 ---
 
