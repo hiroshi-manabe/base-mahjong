@@ -74,7 +74,7 @@ jobs:
         env:
           BROWSERS: chromium
       - name: Verify riichi, winning hands and narration
-        run: node tests/presentation.mjs && node tests/win-show.mjs
+        run: node tests/presentation.mjs && node tests/table-pacing.mjs && node tests/win-source.mjs && node tests/win-show.mjs
         env:
           BROWSERS: chromium
       - name: Verify tile art, melds, discards and table geometry across browsers

@@ -78,11 +78,17 @@ function watchPerformance() {
       const rect = cutIn.getBoundingClientRect();
       window.performanceLog.riichi = {
         seat: cutIn.dataset.seat, text: cutIn.innerText,
+        scene: document.querySelector('#table').dataset.scene,
         art: cutIn.querySelector('img').getAttribute('src'),
         visible: rect.width > 0 && rect.height > 0 && getComputedStyle(cutIn).visibility === 'visible',
         animation: getComputedStyle(cutIn).animationName,
       };
     }
+    const source = document.querySelector('.winning-source');
+    if (source) window.performanceLog.source = {
+      drawn: !!source.closest('.drawn'), face: source.dataset.face,
+      kind: document.querySelector('.source-light')?.dataset.kind,
+    };
     const ink = document.querySelector('dialog[open] [data-show="reading"] [data-ink]')?.textContent;
     if (ink && readings.at(-1) !== ink) {
       readings.push(ink);
@@ -259,6 +265,7 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   await discardDraw(page);
   const effect = await (await page.waitForFunction(() => window.performanceLog.riichi)).jsonValue();
   assert.equal(effect.seat, '0');
+  assert.equal(effect.scene, 'table', 'A pending declaration must not change the scene');
   assert(effect.visible);
   assert.notEqual(effect.animation, 'none');
   assert.match(effect.text, /東家.*あなた/);
@@ -277,9 +284,13 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert(await stick.isVisible());
   assert((await stick.boundingBox()).height >= 5);
   assert.equal(await page.locator('#rack .riichi-pin').innerText(), '立直');
+  assert.equal(await page.locator('#table').getAttribute('data-scene'), 'riichi');
   await tsumo.click();
   const reading = page.locator(scene + '[data-show="reading"]');
   await reading.waitFor();
+  assert.equal(await page.locator('#table').getAttribute('data-scene'), 'result');
+  assert.deepEqual(await page.evaluate(() => window.performanceLog.source), { drawn: true, face: 'p2', kind: 'tsumo' });
+  assert.equal(await page.locator('.source-light, .winning-source').count(), 0);
   assert(await page.evaluate(() => window.tableRecording?.paused), 'Table music continued into the winning hand');
   assert.match(await reading.locator('[data-ink]').innerText(), /ツモ/);
   // Check the animated hand in the production bundle, before the sheet

@@ -237,3 +237,81 @@
   24% { opacity: 1; scale: 1; }
   to { opacity: 0; scale: 2.4; }
 }
+
+.source-light {
+  --fire: #ffac32;
+  --glow: #ffe38b;
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 15;
+  pointer-events: none;
+  color: #fffce7;
+  animation: source-fade var(--duration) ease-out both;
+}
+.source-light[data-kind="chankan"] { --fire: #48c9ff; --glow: #a6f7ff; }
+.source-light[data-tier="2"] { --fire: #ff451c; --glow: #ffcb64; }
+.source-light svg {
+  position: absolute;
+  width: var(--reach);
+  height: min(var(--room), calc(var(--reach) * 2.8));
+  left: calc(-.5 * var(--reach));
+  bottom: var(--top);
+  filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 5px var(--fire));
+  animation: source-strike var(--duration) ease-out both;
+}
+.source-light.from-below svg {
+  height: calc(var(--reach) * 2.15);
+  top: var(--top);
+  rotate: 180deg;
+}
+.source-light b {
+  position: absolute;
+  width: calc(2 * var(--radius));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid var(--glow);
+  box-shadow: 0 0 10px var(--fire), inset 0 0 6px var(--fire);
+  border-radius: 50%;
+  animation: source-ring var(--duration) ease-out both;
+}
+.source-light[data-kind="tsumo"] b {
+  border-color: transparent;
+  box-shadow: inset 3px 4px 1px #fffcdb, inset 4px 6px 8px var(--fire), 0 0 12px var(--glow);
+}
+.source-light[data-kind="tsumo"]:not([data-tier="0"]) b::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  border: 1px solid var(--glow);
+  border-radius: 50%;
+}
+.source-light i {
+  position: absolute;
+  width: clamp(1.5px, calc(.05 * var(--reach)), 4px);
+  height: calc((var(--reach) - var(--radius)) * var(--length));
+  transform-origin: 50% 0;
+  rotate: var(--angle);
+  background: linear-gradient(transparent, var(--glow) 35%, white 80%, var(--fire));
+  clip-path: polygon(50% 0,100% 78%,50% 100%,0 78%);
+  animation: source-spark var(--duration) ease-out both;
+}
+@keyframes source-fade {
+  0%, 100% { opacity: 0; }
+  12%, 60% { opacity: 1; }
+}
+@keyframes source-strike {
+  from { clip-path: inset(0 0 100%); }
+  20%, 40% { clip-path: inset(0); opacity: 1; }
+  70%, to { clip-path: inset(100% 0 0); opacity: 0; }
+}
+@keyframes source-ring {
+  0%, 14% { scale: 1; opacity: 0; }
+  25% { opacity: 1; }
+  to { scale: 1.65; opacity: 0; }
+}
+@keyframes source-spark {
+  0%, 14% { transform: translateY(var(--radius)) scaleY(0); }
+  45% { transform: translateY(calc(var(--radius) * 1.1)); }
+  to { transform: translateY(var(--reach)) scaleY(.2); }
+}

@@ -1,6 +1,6 @@
 # 第23章　東風戦と半荘戦の連荘、南入・西入
 
-2026年12月16日（日本時間）　·　[← 前章](022-meld-layout.md)　·　[会話の目次](README.md)
+2026年12月16日（日本時間）　·　[← 前章](022-meld-layout.md)　·　[会話の目次](README.md)　·　[次章 →](024-presentation-effects.md)
 
 [第2章](002-tiles-and-rounds.md#turn-010)では、東風戦で南入したことに気付かなかったため、局名の表示を見直した。今回は東四局で親がテンパイして流局したとき、もう一度東四局を行うか、南一局に進むか、そこで終局するかを比較した。
 
@@ -166,8 +166,8 @@ The underlying engine already supports all four combinations, as well as 連荘�
 
 > じゃあ、それでお願い。公開まで。
 
-*編集注　この章は実装と公開の依頼までを収録した。採用した初期値と検証方法は[設計ガイド](../mahjong-game-design.md#ルール設定の境界条件)と[比較調査](../research/round-rules.md#月影麻雀での採用方針)を参照。*
+*編集注　この章は実装と公開の依頼までを収録した。[対局形式別の初期値を設定した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/6a9568722e06a127ed5e976f2c55ccb8a7f80a4f)と、採用理由や検証方法を記した[設計ガイド](../mahjong-game-design.md#ルール設定の境界条件)・[比較調査](../research/round-rules.md#月影麻雀での採用方針)を参照。*
 
 ---
 
-[← 前章](022-meld-layout.md)　·　[会話の目次](README.md)
+[← 前章](022-meld-layout.md)　·　[会話の目次](README.md)　·　[次章 →](024-presentation-effects.md)

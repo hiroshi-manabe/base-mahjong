@@ -31,11 +31,16 @@ export async function humanDeclaration(page, url, tenpai) {
       const seats = document.querySelectorAll('.seat-declaration').length;
       if (!seats) return;
       const hand = rack.querySelector('.hand');
+      const speakers = [...document.querySelectorAll('.seat-declaration.speaking')];
+      const caption = document.querySelector('.score-draw-title [data-declaration]');
       window.declarations.push({
         seats, faces: faces(), laid: hand.classList.contains('laid-hand'),
         moving: hand.getAnimations().length > 0,
+        speakers: speakers.map(el => el.closest('.nameplate').dataset.riverOwner),
+        matches: caption ? speakers[0]?.textContent === caption.textContent
+          && speakers[0]?.dataset.declaration === caption.dataset.declaration : speakers.length === 0,
       });
-      if (seats === 4) observer.disconnect();
+      if (seats === 4 && !speakers.length) observer.disconnect();
     });
     observer.observe(rack, { childList: true });
     return faces();
@@ -44,10 +49,11 @@ export async function humanDeclaration(page, url, tenpai) {
   await last.click();
   await page.locator('#dialog[data-board-draw] [data-show="settled"]').waitFor();
   assert.deepEqual(await page.evaluate(() => window.declarations), [
-    { seats: 1, faces: original, laid: false, moving: false },
-    { seats: 2, faces: original, laid: false, moving: false },
-    { seats: 3, faces: tenpai ? original : [], laid: true, moving: true },
-    { seats: 4, faces: tenpai ? original : [], laid: true, moving: false },
+    { seats: 1, faces: original, laid: false, moving: false, speakers: ['2'], matches: true },
+    { seats: 2, faces: original, laid: false, moving: false, speakers: ['3'], matches: true },
+    { seats: 3, faces: tenpai ? original : [], laid: true, moving: true, speakers: ['0'], matches: true },
+    { seats: 4, faces: tenpai ? original : [], laid: true, moving: false, speakers: ['1'], matches: true },
+    { seats: 4, faces: tenpai ? original : [], laid: true, moving: false, speakers: [], matches: true },
   ]);
   const hand = page.locator('#rack .laid-hand');
   assert.equal(await hand.locator('.face-down').count(), tenpai ? 0 : original.length);
@@ -74,6 +80,13 @@ export async function seatReveals(page, url) {
   }
   assert.equal(await page.locator('.opponent-hand.seat-3 > .meld .meld-piece.face-down').count(), 0);
   assert.equal(await page.locator('.seat-declaration').count(), 4);
+  assert.equal(await page.locator('.seat-declaration.speaking, .nameplate.current').count(), 0);
+  const tenpai = page.locator('.seat-declaration[data-declaration="tenpai"]');
+  const noten = page.locator('.seat-declaration[data-declaration="noten"]');
+  assert.deepEqual(await tenpai.allTextContents(), ['テンパイ', 'テンパイ']);
+  assert.deepEqual(await noten.allTextContents(), ['ノーテン', 'ノーテン']);
+  const ink = el => getComputedStyle(el).color;
+  assert.notEqual(await tenpai.first().evaluate(ink), await noten.first().evaluate(ink));
   const ledger = page.locator('.draw-ledger');
   assert(await ledger.isVisible());
   assert.deepEqual(await ledger.locator('.draw-account strong').allTextContents(),

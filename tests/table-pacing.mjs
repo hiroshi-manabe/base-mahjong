@@ -17,6 +17,7 @@ function observe({ save, prefs, menu }) {
     if (!left) return;
     const banner = $('.riichi-sweep');
     const record = {
+      scene: $('#table').dataset.scene,
       seat: banner?.dataset.seat,
       compact: banner?.classList.contains('compact'),
       left: Number(left.textContent),
@@ -78,10 +79,12 @@ async function check(browser, url, { speed, width, height, opponent = false, con
     assert.equal(stamp.length, 1, 'the table changed under the banner ' + JSON.stringify(trace));
     const left = opponent ? 68 : 49;
     assert.deepEqual(stamp[0].state, {
+      scene: 'table',
       seat: opponent ? '1' : '0', compact: !!(concise || reduce), left,
       discarded: opponent ? 2 : 21, stake: false, ready: false, clear: true,
     });
     const paid = trace.find(t => t.state.stake);
+    assert.equal(paid.state.scene, 'riichi');
     assert.equal(paid.state.left, left, 'the next draw leaked into the stake confirmation');
     assert.equal(paid.state.ready, false);
     assert.equal(paid.state.seat, undefined);
@@ -112,10 +115,31 @@ async function rejectedRiichi(browser, url) {
     await more.filter({ hasText: 'ダブロン合計' }).waitFor();
     const states = await page.evaluate(() => window.trace.map(entry => entry.state));
     assert(states.some(s => s.seat === '1'));
+    assert(states.every(s => s.scene !== 'riichi' && s.scene !== 'chase'));
     assert(states.every(s => !s.stake && !(s.ready && s.seat)));
     assert.equal(await page.locator('.riichi-pin').count(), 0);
     assert.equal(await page.locator('.earlier-win').count(), 1);
     assert.equal(await page.locator('.delta strong.gain').count(), 2);
+  } finally { await page.close(); }
+}
+
+// Restore East 4 with the local player as dealer. Even with the sound off,
+// the cloth, score frame and accepted sticks must tell the same story.
+async function competingRiichi(browser, url) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const save = checkpoint(['m123456789p34s22', 'm123456789s34p22', 'm123456789s67p88',
+    'm123406789p67s88'], ['z1', 'z1', 'z1', 'z1'], 1);
+  save.rules.length = 'east';
+  save.round.jushu = save.round.maxHand = 3;
+  try {
+    await page.addInitScript(observe, { save, prefs: { speed: 2, confirm: false, muted: true } });
+    await page.goto(url);
+    await page.locator('[data-cmd="resume"]:visible').click();
+    await page.locator('[data-cmd="riichi"]').click();
+    await page.locator('.drawn[data-action]').click();
+    await page.locator('#table[data-scene="result"]').waitFor({ timeout: 15000 });
+    const scenes = await page.evaluate(() => window.trace.map(t => t.state.scene));
+    assert.deepEqual(scenes.filter((s, i) => s !== scenes[i - 1]), ['lastHand', 'riichi', 'chase', 'result']);
   } finally { await page.close(); }
 }
 
@@ -128,7 +152,8 @@ try {
     try {
       for (const scenario of scenarios) await check(browser, url, scenario);
       await rejectedRiichi(browser, url);
-      console.log(name, 'riichi visibility, stake order, menu pause and double ron passed');
+      await competingRiichi(browser, url);
+      console.log(name, 'riichi visibility, stake order, menu pause, double ron and competing riichi passed');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }

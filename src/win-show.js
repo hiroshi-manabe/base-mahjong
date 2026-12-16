@@ -2,13 +2,13 @@ import './win-show.css';
 import { duelArt } from './duel-art.js';
 import { icon } from './icons.js';
 import { sound } from './sound.js';
-import { compactDirectKan, escape, format, meldHTML, portrait, roundName } from './table.js';
+import { compactDirectKan, drawLabel, escape, format, meldHTML, portrait, roundName } from './table.js';
 import { tile, tileName } from './tiles.js';
 
 const inkDigits = '〇一二三四五六七八九';
 const signed = (n) => (n > 0 ? '+' : '') + format(n);
 
-function limitName(r, rules) {
+export function limitName(r, rules) {
   if (r.yakuman) return r.yakuman === 1 ? '役満' : (inkDigits[r.yakuman] || r.yakuman) + '倍役満';
   if (r.han >= 13) return '数え役満';
   if (r.han >= 11) return '三倍満';
@@ -159,10 +159,10 @@ function drawLedger(s) {
     <div class="draw-reason"><b>流局</b><span>${drawSummary(s)}</span>
       <small>${r.deltas.some(Boolean) ? 'ノーテン罰符' : '点棒移動なし'}</small><small>${drawProgress(s)}</small></div>
     ${s.players.map(p => {
-      const ready = r.revealed.some(h => h.id === p.id);
+      const label = drawLabel(r.revealed.some(h => h.id === p.id));
       const d = r.deltas[p.id];
       return `<div data-seat="${p.id}" class="draw-account ${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">
-        <div><span>${escape(p.wind)}</span><b>${escape(p.name)}</b><em>${ready ? 'テンパイ' : 'ノーテン'}</em></div>
+        <div><span>${escape(p.wind)}</span><b>${escape(p.name)}</b><em data-declaration="${label.status}">${label.text}</em></div>
         <strong>${d ? signed(d) : '±0'}</strong>
         <small>${format(p.score)}<span> → ${format(p.score + d)}</span></small>
       </div>`;
@@ -174,10 +174,10 @@ function declarationRow(s, p, announced, active = false, hints = false) {
   const melds = p.melds || [];
   const rack = open ? handRow(open.hand, open.melds, p.id)
     : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id);
-  const state = announced ? (open ? 'テンパイ' : 'ノーテン') : '';
+  const label = announced ? drawLabel(open) : null;
   const waits = hints && open?.waits?.length
     ? `<p class="draw-waits">待ち　${open.waits.map(tileName).join('・')}</p>` : '';
-  return `<section class="draw-player"${active ? ' data-active' : ''}><div class="draw-player-head"><h4><span>${p.wind}家</span>${escape(p.name)}</h4><strong class="${open ? 'ready' : ''}">${state}</strong></div>${rack}${waits}</section>`;
+  return `<section class="draw-player"${active ? ' data-active' : ''}><div class="draw-player-head"><h4><span>${p.wind}家</span>${escape(p.name)}</h4><strong${label ? ` data-declaration="${label.status}"` : ''}>${label?.text ?? ''}</strong></div>${rack}${waits}</section>`;
 }
 
 function drawScene(s) {
@@ -375,20 +375,23 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats, onCu
       if (signal.aborted) return;
       if (batch) {
         declarations.innerHTML = seats.map(p => declarationRow(s, p, true)).join('');
-        if (boardDraw) onSeats(4);
       } else {
         for (const [index, player] of seats.entries()) {
           if (signal.aborted) return;
           const tenpai = s.result.revealed.some(p => p.id === player.id);
-          caption.textContent = `${player.wind}家　${player.name}　${tenpai ? 'テンパイ' : 'ノーテン'}`;
+          const label = drawLabel(tenpai);
+          caption.innerHTML = `${player.wind}家　${escape(player.name)}　<strong data-declaration="${label.status}">${label.text}</strong>`;
           if (index) declarations.children[index - 1].removeAttribute('data-active');
           declarations.children[index].outerHTML = declarationRow(s, player, true, true);
-          if (boardDraw) onSeats(index + 1);
+          if (boardDraw) onSeats(index + 1, false, player.id);
           const voice = sound.drawDeclaration(player.id, tenpai, signal).catch(() => {});
           await Promise.all([dwell(900, signal), voice.then(() => dwell(60, signal))]);
         }
       }
       if (signal.aborted) return;
+      // Keep all four labels, but no speaker, while the points are counted.
+      declarations.querySelector('[data-active]')?.removeAttribute('data-active');
+      if (boardDraw) onSeats(4);
       caption.textContent = drawSummary(s);
       await dwell(batch ? 420 : 220, signal);
       if (signal.aborted) return;

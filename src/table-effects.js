@@ -1,6 +1,7 @@
 import './table-effects.css';
 import { duelArt } from './duel-art.js';
 import { escape } from './table.js';
+import { limitName } from './win-show.js';
 
 const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,28 +159,75 @@ export function confirmStick(player, concise) {
   return untilFinished(duration, slide || null);
 }
 
-// Keep the actual winning tile in view briefly, including the concealed rack
-// when the winner draws. A robbed kan has no new discard to highlight.
-export function showWinSource(state, previous, concise) {
-  const { loser, winner } = state.result;
+// The highlight is on the original face. The light is a separate, inert layer
+// spanning both felt and rack, so it never reorders the tiles or their rims.
+function sourceLight(target, kind, tier, duration) {
+  const table = document.getElementById('table');
+  const rect = target.getBoundingClientRect();
+  if (!table || !rect.width || !rect.height) return;
+  const bounds = table.getBoundingClientRect();
+  const x = rect.left + rect.width / 2 - bounds.left;
+  const y = rect.top + rect.height / 2 - bounds.top;
+  const radius = Math.hypot(rect.width, rect.height) / 2;
+  const reach = Math.max(36, radius * [1.75, 2.45, 3.25][tier]);
+  const room = rect.top - document.getElementById('felt').getBoundingClientRect().top;
+  const light = document.createElement('div');
+  light.className = 'source-light';
+  light.setAttribute('aria-hidden', 'true');
+  light.dataset.kind = kind;
+  light.dataset.tier = tier;
+  light.style.cssText = `left:${x}px;top:${y}px;--radius:${radius}px;--reach:${reach}px;
+    --top:${rect.height / 2}px;--room:${Math.max(room, 0)}px;--duration:${duration}ms`;
+  const count = [8, 15, 24][tier];
+  // Stagger the glints around the outside, leaving the engraving clear.
+  const rays = Array.from({ length: count }, (_, i) =>
+    `<i style="--angle:${i * 360 / count + (i % 3) * 5}deg;--length:${.26 + (i * 7 % 5) * .12}"></i>`).join('');
+  const bolt = kind !== 'tsumo' && tier > 0
+    ? `<svg viewBox="0 0 100 180" preserveAspectRatio="none" fill="currentColor">
+      <path d="M79 0 38 57 49 54 20 107 43 97 31 128 47 122 50 180 53 114 41 119 55 87 32 96 58 48 46 51Z"/>
+      <path d="M48 43 67 55 75 54 94 98 73 57 65 59Z M38 118 18 128 2 157 16 126Z"/>
+      ${tier === 2 ? '<path d="M14 0 22 38 17 39 38 76 13 37 19 36Z M51 142 79 105 65 109 90 61 73 104 86 99Z"/>' : ''}
+    </svg>`
+    : '';
+  light.innerHTML = `${bolt}<b></b>${rays}`;
+  if (bolt && room < reach) light.classList.add('from-below');
+  table.append(light);
+  return light;
+}
+
+// A robbed kan has no new discard. Multiple winners can claim the same
+// fourth tile, even when the first winner's sheet was shown in between.
+export function showWinSource({ result, rules }, previous, concise) {
+  const { loser, winner, yaku } = result;
+  const robbed = previous?.type === 'kan' || yaku.some(y => y.name === '槍槓');
+  const kind = loser == null ? 'tsumo' : robbed ? 'chankan' : 'ron';
   let selector;
-  if (loser == null) selector = winner === 0 ? '.hand .drawn .mj-tile'
-    : `.rack-anchor.seat-${winner} .concealed .mj-tile:last-child`;
-  else if (previous?.type === 'kan' || state.result.yaku.some(y => y.name === '槍槓')) {
-    // An added kan can be in any exposed set, and a second ron follows
-    // the first winner's sheet. Match the fourth tile, including red fives.
+  if (kind === 'tsumo') selector = winner === 0 ? '.hand .drawn .mj-tile'
+    : `.rack-anchor.seat-${winner} .concealed .mj-tile:last-child .tile-solid`;
+  else if (kind === 'chankan') {
     const rack = loser === 0 ? '.own-melds' : `.rack-anchor.seat-${loser}`;
-    const tile = state.result.hand.at(-1);
-    selector = `${rack} .stacked-kan .meld-piece:last-child [data-face="${tile}"]`;
-  }
-  else selector = `.river-anchor.seat-${loser} .latest-tile .mj-tile__face`;
+    selector = `${rack} .stacked-kan .meld-piece:last-child [data-face="${result.hand.at(-1)}"]`;
+  } else selector = `.river-anchor.seat-${loser} .latest-tile .mj-tile__face`;
   const target = document.querySelector(selector);
-  const duration = concise ? 120 : 260;
-  target?.classList.add('winning-source');
-  const pulse = !reducedMotion() && target?.animate(
-    [{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration },
-  );
-  return untilFinished(duration, pulse || null).then(() => target?.classList.remove('winning-source'));
+  if (!target || document.hidden) return Promise.resolve();
+
+  const special = robbed || yaku.some(y => ['一発', '海底摸月', '河底撈魚', '嶺上開花'].includes(y.name));
+  const tier = result.yakuman || result.han >= 13 ? 2 : special || limitName(result, rules || {}) ? 1 : 0;
+  const brief = concise || reducedMotion();
+  const duration = brief ? 120 : [300, 440, 560][tier];
+  target.classList.add('winning-source');
+  const light = brief ? null : sourceLight(target, kind, tier, duration);
+  const pulse = brief ? null : target.animate([
+    { filter: 'brightness(1)' }, { filter: 'brightness(1.32)', offset: .25 }, { filter: 'brightness(1)' },
+  ], { duration });
+  // Rotation invalidates the measured coordinates. Keep only the in-place outline.
+  const remove = () => light?.remove();
+  if (light) window.addEventListener('resize', remove, { once: true });
+  return untilFinished(duration, pulse).then(() => {
+    window.removeEventListener('resize', remove);
+    remove();
+    target.classList.remove('winning-source');
+  });
 }
 
 export async function playTableEvent(state, origin, dwell = 165, concise = false, onContact, signal) {

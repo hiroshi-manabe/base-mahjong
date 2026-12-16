@@ -392,3 +392,31 @@ body.table-expanded #game-rail .rail-name img {
     font-size: 11px;
   }
 }
+
+/* Only tint the cloth and the score frame. The tiles and their shadows keep
+   the same contrast and stacking order even with music disabled. */
+#table[data-scene="lastHand"] { --scene-rgb: 251 186 62; --scene-edge: #ffe09b; }
+#table[data-scene="riichi"]   { --scene-rgb: 73 181 247; --scene-edge: #9de6ff; }
+#table[data-scene="chase"]    { --scene-rgb: 249 76 75; --scene-edge: #ffb38b; }
+#table[data-scene="result"]   { --scene-rgb: 4 14 31; --scene-edge: #c4b797; }
+#table .felt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: rgb(var(--scene-rgb) / .22);
+  mask-image: radial-gradient(ellipse at center, transparent 36%, black 110%);
+}
+#table .felt > .inner-frame {
+  border-color: var(--scene-edge, #bb965b);
+}
+#table .compass {
+  border-color: var(--scene-edge, #efbf70);
+}
+#table:is([data-scene="lastHand"], [data-scene="riichi"], [data-scene="chase"], [data-scene="result"]) .compass-ring {
+  background: radial-gradient(ellipse at center, rgb(var(--scene-rgb) / .30), transparent 82%), #071819;
+}
+#table .round-display b { color: var(--scene-edge, #e4cf9d); }
+@media (prefers-reduced-motion: no-preference) {
+  #table .felt::before { transition: background-color .45s ease-out; }
+}

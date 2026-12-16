@@ -79,12 +79,45 @@
   text-align: center;
   padding: .33em .48em;
   border-radius: 2px;
-  background: linear-gradient(150deg, #1a4644, #112a30);
-  color: #ffedb7;
+}
+.riichi-pin {
+  background: linear-gradient(#ad2d17, #69140d);
+  color: #fff4d4;
   box-shadow: inset 0 0 0 1px #e9c782, 0 2px 4px #0009;
 }
-.riichi-pin { background: linear-gradient(#ad2d17, #69140d); color: #fff4d4; }
 .seat-1 :is(.seat-declaration,.riichi-pin) { left: auto; right: 100%; }
+
+/* Share the seat colours with the live caption and the payment sheet.
+   Only the speaker gets a light plaque and a lit portrait frame. */
+[data-declaration="tenpai"], .nameplate:has([data-declaration="tenpai"]) {
+  --call-light: #ffdf89;
+  --call-ink: #391904;
+  --call-edge: #e99e3e;
+}
+[data-declaration="noten"], .nameplate:has([data-declaration="noten"]) {
+  --call-light: #abe4ff;
+  --call-ink: #08233d;
+  --call-edge: #61b8e8;
+}
+.seat-declaration {
+  color: var(--call-light);
+  background: linear-gradient(155deg, #ffffff16, transparent 64%), var(--call-ink);
+  box-shadow: inset 0 0 0 1px var(--call-edge), 0 2px 4px #0009;
+}
+.nameplate:has(.speaking) {
+  border-color: var(--call-light);
+  box-shadow: 0 0 0 1px var(--call-light), 0 0 9px var(--call-edge);
+}
+.seat-declaration.speaking {
+  color: var(--call-ink);
+  background: linear-gradient(#fff, var(--call-light) 32%, var(--call-edge));
+  box-shadow: inset 0 0 0 1px var(--call-light), 0 0 6px var(--call-edge);
+  text-shadow: 0 1px 0 #ffffff61;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seat-declaration.speaking { animation: declaration-light .32s ease-out; }
+  @keyframes declaration-light { from { box-shadow: inset 0 0 0 1px #fff, 0 0 12px 2px var(--call-light); } }
+}
 
 .nameplate:is(.seat-1,.seat-3) {
   width: var(--seat-width);

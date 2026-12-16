@@ -5,6 +5,15 @@ const tracks = {
   lounge: { file: 'music/lounge.mp3', bytes: 4308591, gain: 0.74 },
 };
 
+export function playingMusicScene(state, isLastHand) {
+  // A pending declaration can still be won on. The engine only marks
+  // accepted riichi here. Count players, since double riichi is one voice.
+  const count = state.players.filter(player => player.riichi).length;
+  if (count >= 2) return 'chase';
+  if (count === 1) return 'riichi';
+  return isLastHand ? 'lastHand' : 'table';
+}
+
 async function download(track, url, request, retry, progress) {
   // Preserve the caller's cancellation state. A timeout or an oversized
   // response must report a load failure so the player can actually retry.

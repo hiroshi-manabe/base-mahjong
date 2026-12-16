@@ -13,7 +13,7 @@ import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
-import { prepareTableMusic } from './music.js';
+import { playingMusicScene, prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
 import { bonusTile } from './dora.js';
 import { tileName } from './tiles.js';
@@ -68,11 +68,12 @@ const prefs = {
 };
 if (prefs.musicTrack !== 'lounge') prefs.musicTrack = 'japanese';
 let tableSession;
-function syncMusic() {
+function syncScene() {
   const table = document.body.dataset.screen === 'table';
   const score = dialogName === 'result' || dialogName === 'final';
   const scene = !table ? 'title' : !state ? 'silent' : state.phase !== 'playing' ? 'result'
-    : state.players.some(p => p.riichi) ? 'riichi' : 'table';
+    : playingMusicScene(state, openingNote(state) === 'オーラス');
+  if ($('#table').dataset.scene !== scene) $('#table').dataset.scene = scene;
   sound.setScene(scene, table, leaving || ($('#dialog').open && !(table && score)));
 }
 const speedMs = [380, 195, 55];
@@ -86,6 +87,7 @@ let scoreTab = 'scores';
 let selected = null;
 let announcedSeats = 0;
 let drawSettled = false;
+let drawSpeaker = null;
 let riichi = false;
 let inspectingWaits = false;
 let callPicker = null;
@@ -110,7 +112,7 @@ function completedMatch() {
 
 function setScreen(screen) {
   document.body.dataset.screen = screen;
-  syncMusic();
+  syncScene();
   $('#foyer').hidden = screen === 'table';
   $('#match-screen').hidden = screen !== 'table';
   window.scrollTo(0, 0);
@@ -147,7 +149,7 @@ async function leaveTable(destination = 'title') {
   if (leaving) return;
   leaving = true;
   tableSession?.abort();
-  syncMusic();
+  syncScene();
   closeDialog();
   clearTimeout(autoTimer);
   clearEffects();
@@ -202,7 +204,7 @@ function renderRack() {
       riichi,
       selected,
       confirm: prefs.confirm,
-      showHints: prefs.showHints, announced: announcedSeats, drawSettled,
+      showHints: prefs.showHints, announced: announcedSeats, drawSettled, drawSpeaker,
     });
     if (inspectingWaits && state.waitPreview) previewDiscard();
     if (restoreFocus) $('#rack [data-cmd="waits"]')?.focus({ preventScroll: true });
@@ -214,9 +216,9 @@ function renderTable() {
   $('.table-type').textContent = lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   $('#felt').innerHTML = feltHTML(state, lastDiscard, {
-    announced: announcedSeats, drawSettled, showCalledDiscards: prefs.showCalledDiscards,
+    announced: announcedSeats, drawSettled, drawSpeaker, showCalledDiscards: prefs.showCalledDiscards,
   });
-  if (state.event.type === 'draw' && state.event.player !== 0) {
+  if (['draw', 'tsumo'].includes(state.event.type) && state.event.player !== 0) {
     $(`.rack-anchor.seat-${state.event.player} .concealed`)?.classList.add('draw-pending');
   }
   renderRack();
@@ -254,11 +256,12 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
       });
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
-  syncMusic();
-  mountScoreShow(dialog, name, dialogState, { autoplay, prefs, onCue: scoreCue, onSeats: (count, settled = false) => {
+  syncScene();
+  mountScoreShow(dialog, name, dialogState, { autoplay, prefs, onCue: scoreCue, onSeats: (count, settled = false, speaker = null) => {
     const standing = !settled && $('#rack .hand:not(.laid-hand)');
     drawSettled = settled;
     announcedSeats = count;
+    drawSpeaker = speaker;
     renderTable();
     if (standing) layDownHand(standing, $('#rack .laid-hand'));
   } });
@@ -428,6 +431,7 @@ async function receive(next, signal) {
       // meld into the pause for the stick, even if a call takes the tile.
       state = { ...state, riichiSticks: next.riichiSticks, presenting: '立直成立',
         players: state.players.map(p => p.id !== id ? p : { ...p, score: next.players[id].score, riichi: true }) };
+      syncScene();
       renderTable();
       sound.effect('stick', id);
       await confirmStick(id, concise);
@@ -443,20 +447,19 @@ async function receive(next, signal) {
   callPicker = null;
   announcedSeats = 0;
   drawSettled = false;
+  drawSpeaker = null;
   const win = type === 'ron' || type === 'tsumo';
-  const newHand = next.roundWind !== state?.roundWind || next.handNumber !== state?.handNumber;
   const note = type === 'deal' ? openingNote(next, state) : '';
   const wait = next.awaitingPresentation || (!resume && win);
   const presenting = declarations[type] || (type === 'deal' ? '配牌' : next.turn === 0 ? '自分の手番' : '他家の手番');
   const origin = resume ? null : discardOrigin(next);
   state = wait ? { ...next, actions: [], presenting } : next;
-  syncMusic();
+  syncScene();
   if (!resume && win) sound.prepareYaku(yakuCues(next.result.yaku));
   reportEvent(next, resume, note);
   renderTable();
   if (!resume) {
     if (type === 'deal') {
-      if (newHand && note === 'オーラス') sound.cue('lastHand');
       await playOpening(intro, prefs.concise);
     } else if (win) {
       await showWinSource(next, previous, concise);
@@ -782,11 +785,12 @@ $('#dialog').addEventListener('close', () => {
   if ($('#dialog').hasAttribute('data-board-draw') && state?.result?.title === '流局') {
     announcedSeats = 4;
     drawSettled = true;
+    drawSpeaker = null;
     renderTable();
   }
   stopScoreShow();
   dialogName = '';
-  syncMusic();
+  syncScene();
   // Safari does not always focus a button clicked with a pointer.
   const owner = dialogOpener?.dataset.riverOwner;
   const seatControl = dialogOpener?.classList.contains('center-seat') ? '.center-seat' : '.nameplate';

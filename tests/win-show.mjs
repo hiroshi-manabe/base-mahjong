@@ -411,12 +411,17 @@ async function verify(browser, engine) {
     await page.waitForFunction(n => window.drawCalls.length === n, i + 1);
     const calls = await page.evaluate(() => window.drawCalls.map(v => [v.seat, v.tenpai]));
     assert.deepEqual(calls.at(-1), [seat, seat === 2 || seat === 0]);
+    const state = i % 2 ? 'noten' : 'tenpai';
+    assert.equal(await page.locator('.score-draw-title p [data-declaration]').getAttribute('data-declaration'), state);
+    assert.equal(await page.locator('.draw-player[data-active] strong').getAttribute('data-declaration'), state);
+    assert.equal(await seats.locator('[data-declaration]').count(), i + 1, 'Only announced labels should be visible');
     await page.evaluate(() => window.finishCall());
   }
   await page.waitForFunction(() => document.querySelector('[data-show="transfer"]'));
   await replay.waitFor();
   assert.deepEqual(await page.evaluate(() => window.scoreCues), ['transfer']);
   assert.deepEqual(await statuses.allTextContents(), ['テンパイ', 'ノーテン', 'テンパイ', 'ノーテン']);
+  assert.equal(await page.locator('.score-draw-title [data-declaration], .draw-player[data-active]').count(), 0);
   assert.equal(await seats.nth(1).locator('[data-face]').count(), 0);
   assert.equal(await seats.nth(2).locator('[data-face]').count(), 13);
   assert(await page.locator('.score-pay').isVisible());
@@ -480,6 +485,7 @@ async function verify(browser, engine) {
         const loss = ['±0', '-1,000', '-1,500', '-3,000', ''][n];
         if (card.dataset.seat !== String(id) || card.querySelector('div span').textContent !== winds[id]
             || card.querySelector('strong').textContent !== (tenpai ? gain : loss)
+            || card.querySelector('em').dataset.declaration !== (tenpai ? 'tenpai' : 'noten')
             || card.querySelector('em').textContent !== (tenpai ? 'テンパイ' : 'ノーテン'))
           throw Error('Seat ' + id + ' mismatch for ' + mask + ' at ' + winds);
       }
@@ -499,8 +505,16 @@ async function verify(browser, engine) {
     }, {width, height}, {timeout: 3500});
     await snapshot('draw-board-' + width);
   }
-  await page.evaluate(() => window.showBoardResult(6, '西北東南', { autoplay: true, prefs: {concise:true, voice:false} }));
+  await page.evaluate(() => {
+    window.batch = [];
+    window.showBoardResult(6, '西北東南', {
+      autoplay: true, prefs: { concise: true, voice: false },
+      onSeats: (n, settled = false, speaker = null) => window.batch.push([n, settled, speaker]),
+    });
+  });
   await page.locator('[data-show="settled"] .draw-ledger').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.batch), [[0, false, null], [4, false, null], [4, true, null]],
+    'Batch mode should never pick a single speaker');
   assert.equal(await page.evaluate(() => window.drawCalls.length), count, 'Concise muted result should batch all four calls');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.showBoardResult(6, '西北東南', { autoplay: true, prefs: { voice: true } }));

@@ -126,7 +126,7 @@ function seatBadge(players, p, current, declaration) {
   return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[p.id]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
       <span class="seat-role">${windBadge(p)}<span>${role}</span></span><span class="seat-name">${escape(p.name)}</span>
-    </span>${declaration ? `<strong class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>`
+    </span>${declaration ? `<strong data-declaration="${declaration.status}" class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>`
       : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
@@ -145,20 +145,25 @@ function opponent(players, p, current, declaration, revealed) {
   return `<div class="rack-anchor seat-${p.id}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}${declaration?.active ? ' revealing' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
 }
 
-function drawSeat(s, p, announced, settled) {
+export function drawLabel(ready) {
+  return ready ? { status: 'tenpai', text: 'テンパイ' } : { status: 'noten', text: 'ノーテン' };
+}
+
+function drawSeat(s, p, announced, speaker) {
   if (s.result?.title !== '流局') return {};
   const order = '東南西北'.indexOf(p.wind) + 1;
   if (order > announced) return {};
   const revealed = s.result.revealed.find(h => h.id === p.id);
-  return { revealed, declaration: { text: revealed ? 'テンパイ' : 'ノーテン', active: !settled && order === announced } };
+  return { revealed, declaration: { ...drawLabel(revealed), active: p.id === speaker } };
 }
 
-export function feltHTML(s, last, { announced = 0, drawSettled = false, showCalledDiscards = false } = {}) {
+export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, showCalledDiscards = false } = {}) {
   prepareRivers();
+  const turn = s.result?.title === '流局' ? null : s.turn;
   const players = drawSettled && s.result?.title === '流局'
     ? s.players.map(p => ({ ...p, score: p.score + s.result.deltas[p.id] })) : s.players;
   const compass = players.map((p) =>
-    `<button type="button" class="center-seat seat-${p.id}${s.turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
+    `<button type="button" class="center-seat seat-${p.id}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
       <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score">${format(p.score)}</strong></button>`
   )
     .join('');
@@ -171,8 +176,8 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, showCall
     ${players
       .slice(1)
       .map((p) => {
-        const { declaration, revealed } = drawSeat(s, p, announced, drawSettled);
-        return opponent(players, p, s.turn === p.id, declaration, revealed);
+        const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);
+        return opponent(players, p, turn === p.id, declaration, revealed);
       })
       .join('')}
     <div class="ground"><div class="compass" aria-label="持ち点・局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div></div></div></div>
@@ -216,10 +221,10 @@ function handStatus(s) {
   return `<button class="waits" data-cmd="waits" aria-expanded="false" aria-controls="wait-preview" aria-label="待ち牌の詳細　${s.waits.map(tileName).join('、')}">待ち ${faces}</button>`;
 }
 
-export function rackHTML(s, { riichi, picker, selected, confirm, showHints, automatic, announced = 0, drawSettled = false }) {
+export function rackHTML(s, { riichi, picker, selected, confirm, showHints, automatic, announced = 0, drawSettled = false, drawSpeaker }) {
   const self = drawSettled && s.result?.title === '流局'
     ? { ...s.players[0], score: s.players[0].score + s.result.deltas[0] } : s.players[0];
-  const { declaration, revealed } = drawSeat(s, self, announced, drawSettled);
+  const { declaration, revealed } = drawSeat(s, self, announced, drawSpeaker);
   const lowered = Boolean(declaration);
   const bonuses = s.dora.map(bonusTile);
   const standard = s.actions.filter((a) => a.type === (riichi ? 'riichi' : 'discard'));
@@ -250,7 +255,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   else if (s.actions.length) message = '鳴くか選択';
   const callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
-  return `${frame}<div class="rack-header">${seatBadge(s.players, self, s.turn === 0, declaration)}
+  return `${frame}<div class="rack-header">${seatBadge(s.players, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
     <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>

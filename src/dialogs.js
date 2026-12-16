@@ -91,7 +91,7 @@ function settings(p) {
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
     ${switchRow('music', '対局BGM', p.music, '選んだ曲を読み込んでから開局します。')}
-    ${switchRow('sceneMusic', '場面に合わせてBGMを変更', p.sceneMusic, 'タイトル・立直・和了・流局・対局終了で曲が変わります。オフにすると対局中は選んだ曲だけが流れます。')}
+    ${switchRow('sceneMusic', '場面に合わせてBGMを変更', p.sceneMusic, 'タイトル・オーラス・立直・追いかけ立直・和了・流局・対局終了で曲が変わります。オフにすると対局中は選んだ曲だけが流れます。')}
     <label class="music-choice"><span>楽曲</span><select data-music-track>
       <option value="japanese"${p.musicTrack === 'lounge' ? '' : ' selected'}>Oboro（尺八・琴）</option>
       <option value="lounge"${p.musicTrack === 'lounge' ? ' selected' : ''}>Airport Lounge（ラウンジ）</option>

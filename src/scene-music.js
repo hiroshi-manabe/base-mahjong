@@ -1,18 +1,21 @@
-// Timings are seconds within two complete recordings. Short excerpts and
-// credits are documented in third_party/music.md. Only the opening 30 s of
-// the suite loop. Its remaining slots are individual calls to the mixer.
+// Timings are seconds within two complete recordings. See third_party/music.md.
 const title = { file: 'scenes/title-v1.mp3', bytes: 469080 };
-const suite = { file: 'scenes/suite-v1.mp3', bytes: 580608 };
+const suite = { file: 'scenes/suite-v2.mp3', bytes: 1464912 };
 export const suiteBytes = suite.bytes;
+const loops = {
+  //          start   length    gain
+  riichi:    [ 0.00,  30,       0.39],
+  chase:     [30.00,  30,       0.35],
+  lastHand:  [60.20,  64 * 60 / 85, 0.33],
+};
 const clips = {
   //          start   length   gain
-  win:       [30.20,   2.78,   0.76],
-  lose:      [33.20,   2.70,   0.40],
-  limit:     [38.21,   3.30,   0.44],
-  first:     [36.20,   5.35,   0.45],
-  end:       [41.80,   4.05,   0.48],
-  draw:      [46.00,   0.50,   0.33],
-  lastHand:  [46.60,   1.50,   0.41],
+  win:       [105.60,  2.78,   0.76],
+  lose:      [108.60,  2.70,   0.40],
+  limit:     [113.61,  3.30,   0.44],
+  first:     [111.60,  5.35,   0.45],
+  end:       [117.20,  4.05,   0.48],
+  draw:      [121.40,  0.50,   0.33],
 };
 
 // A fresh hand needs its chosen table track. Optional cues have a limited
@@ -76,13 +79,14 @@ export function createSceneMusic(context, master, table, load) {
       const gainNow = amp.gain.value;
       amp.gain.cancelScheduledValues(now);
       amp.gain.setValueAtTime(gainNow, now);
-      amp.gain.setTargetAtTime(0, now, fade / 4);
+      // Match the incoming loop's linear ramp when changing arrangements.
+      amp.gain.linearRampToValueAtTime(0, now + fade);
       source.stop(now + fade);
     }
     return { source, started, stop };
   }
 
-  function playLoop() {
+  function playLoop(fade = 0.38) {
     if (loop || !active || !linked) return;
     if (scene === 'title' && !title.buffer && !titleRequest) {
       const request = titleRequest = new AbortController();
@@ -94,12 +98,14 @@ export function createSceneMusic(context, master, table, load) {
       return;
     }
     const foyer = scene === 'title';
-    const buffer = foyer ? title.buffer : scene === 'riichi' && suite.buffer;
+    const buffer = foyer ? title.buffer : Object.hasOwn(loops, scene) && suite.buffer;
     if (!buffer) return;
-    loop = voice(buffer, foyer ? 0.42 : 0.39, 0.38);
+    const [start, length, gain] = foyer ? [0, buffer.duration, 0.42] : loops[scene];
+    loop = voice(buffer, gain, fade);
     loop.source.loop = true;
-    loop.source.loopEnd = foyer ? buffer.duration : 30;
-    loop.source.start(0, position % loop.source.loopEnd);
+    loop.source.loopStart = start;
+    loop.source.loopEnd = start + length;
+    loop.source.start(0, start + position % length);
   }
 
   function stopCue() {
@@ -112,6 +118,9 @@ export function createSceneMusic(context, master, table, load) {
     update(enabled, gain, atTable, selection, next = 'table', sceneMode = true) {
       const change = next !== scene || sceneMode !== linked;
       const entering = change || !active;
+      const inSuite = Object.hasOwn(loops, next);
+      const playing = next === 'table' || inSuite;
+      const crossfade = enabled && sceneMode && inSuite && loop;
       active = enabled;
       linked = sceneMode;
       if (volume !== gain) {
@@ -125,25 +134,31 @@ export function createSceneMusic(context, master, table, load) {
         stopCue();
         if (loop) {
           position += context.currentTime - loop.started;
-          loop.stop(next === 'silent' && scene === 'title' ? 0.25 : next === 'result' ? 0.08 : 0.035);
+          const leavingTitle = next === 'silent' && scene === 'title';
+          loop.stop(leavingTitle ? 0.25 : (next === 'result' || crossfade) ? 0.08 : 0.035);
           loop = null;
         }
-        if (change) position = 0;
+        // Both riichi arrangements have the same 16-bar grid. Switch on
+        // the same beat, including when resuming from the table menu.
+        if (change && !(scene === 'riichi' && next === 'chase')) {
+          // Start at the koto pickup formerly used as a separate cue.
+          position = next === 'lastHand' ? 20.58 : 0;
+        }
       }
       scene = next;
       // Enabling sound from the table menu can bypass the seating loader.
-      if (enabled && linked && scene === 'table' && !suiteRequested) void prepareSuite(load);
+      if (enabled && linked && playing && !suiteRequested) void prepareSuite(load);
       // Never switch mid-turn if an optional pack becomes available late.
-      if (entering) playLoop();
+      if (entering) playLoop(crossfade ? 0.08 : 0.38);
 
-      const background = enabled && (scene === 'table' || (scene === 'riichi' && !loop));
+      const background = enabled && playing && !loop;
       if (change || background || !enabled || !atTable) {
         clearTimeout(pauseTimer);
         pauseTimer = null;
       }
       if (!background && enabled && atTable && tableRunning) {
         // Preserve the table track's clock. Pause it only after the fade.
-        const seconds = scene === 'riichi' ? 0.38 : 0.08;
+        const seconds = playing ? 0.38 : 0.08;
         table.update(true, 0, true, selection, seconds / 4);
         pauseTimer = setTimeout(() => {
           pauseTimer = null;
@@ -161,7 +176,7 @@ export function createSceneMusic(context, master, table, load) {
 
     cue(name) {
       if (!active || !linked || !suite.buffer || !Object.hasOwn(clips, name)) return;
-      if (scene !== (name === 'lastHand' ? 'table' : 'result')) return;
+      if (scene !== 'result') return;
       stopCue();
       const [offset, duration, gain] = clips[name];
       accent = voice(suite.buffer, gain);

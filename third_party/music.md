@@ -1,17 +1,17 @@
 # Music in 月影麻雀
 
-## Title, riichi and results
+## Title, last hand, riichi and results
 
 These excerpts are from recordings by **PeriTune / むつき醒 (Sei Mutsuki)**. All were published before March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/). The edits for 月影麻雀 include excerpting, fades, level changes, sequencing and conversion to 32 kHz stereo MP3.
 
 | Source recording | Use |
 | --- | --- |
 | [Shizima3 (Piano Solo)](https://peritune.com/blog/2018/06/17/shizima3/) | The first 16 bars of the piano loop play on the title screen. Short piano phrases mark an opponent’s win, a draw and the end of a match. |
-| [Amenoshita3](https://peritune.com/blog/2020/08/13/amenoshita3/) | The first accepted riichi starts a 30-second loop from the opening, with the lead-in silence trimmed. |
-| [Oboro2](https://peritune.com/blog/2019/04/10/oboro2/) | Koto phrases from the loop introduce the last hand and mark a local win. |
+| [Amenoshita3](https://peritune.com/blog/2020/08/13/amenoshita3/) | The first accepted riichi loops bars 1–16 (0.43–30.43 s). A second accepted riichi switches to bars 17–32 (30.43–60.43 s) at the same beat within the phrase. Both passages are at the original 128 BPM. |
+| [Oboro2](https://peritune.com/blog/2019/04/10/oboro2/) | The last scheduled hand uses the first 16 bars of the 85 BPM loop. Playback starts at the koto pickup at 20.58 s. A separate excerpt at 59.20 s marks a local win. |
 | [Win2 from Win & Lose 1–3](https://peritune.com/blog/2016/11/12/winlose1-3/) | The orchestral fanfare marks first place. Its cadence marks a local mangan or higher. |
 
-The title recording is in `public/audio/scenes/title-v1.mp3` at 80 kb/s. The riichi loop and the six short phrases are in `public/audio/scenes/suite-v1.mp3` at 96 kb/s. This arrangement lets the browser prepare every in-game musical cue before the first draw. The shorter limit-win cue uses part of the same first-place fanfare.
+The title recording is in `public/audio/scenes/title-v1.mp3` at 80 kb/s. The three in-game loops and five short phrases are in `public/audio/scenes/suite-v2.mp3` at 96 kb/s. This arrangement lets the browser prepare every in-game musical cue before the first draw. The shorter limit-win cue uses part of the same first-place fanfare.
 
 ## Oboro
 

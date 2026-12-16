@@ -6,9 +6,27 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
+import { playingMusicScene } from '../src/music.js';
+import { suiteBytes } from '../src/scene-music.js';
 
 const songs = Object.fromEntries(await Promise.all(['table.mp3', 'lounge.mp3'].map(async file =>
   [file, await readFile(new URL('../public/audio/music/' + file, import.meta.url))])));
+const suiteFile = 'suite-v2.mp3';
+assert.equal((await readFile(new URL('../public/audio/scenes/' + suiteFile, import.meta.url))).length, suiteBytes);
+
+// A declaration on the latest discard stays pending until the engine
+// marks its player. Neither a double riichi nor carried sticks make a chase.
+const players = [0, 1, 2, 3].map(() => ({ riichi: false }));
+const state = { players, riichiSticks: 2, event: { type: 'riichi' } };
+assert.equal(playingMusicScene(state, false), 'table');
+assert.equal(playingMusicScene(state, true), 'lastHand');
+players[2].riichi = 2;
+assert.equal(playingMusicScene(state, true), 'riichi');
+for (const seat of [0, 3, 1]) {
+  players[seat].riichi = true;
+  assert.equal(playingMusicScene(state, false), 'chase');
+  assert.equal(playingMusicScene(state, true), 'chase');
+}
 const engines = { chromium, firefox, webkit };
 let serveSong;
 const server = await createServer({
@@ -57,8 +75,12 @@ async function prepare(page, url, withScenes = false) {
       window.cues = [];
       AudioBufferSourceNode.prototype.start = function(time, offset, ...args) {
         const started = ctx.currentTime;
+        const first = Math.round(offset * this.buffer.sampleRate);
+        const frames = Math.round((args[0] ?? 1) * this.buffer.sampleRate);
+        const samples = this.buffer.getChannelData(0).subarray(first, first + frames);
         const entry = {
-          loop: this.loop, end: this.loopEnd, offset, ended: false,
+          loop: this.loop, start: this.loopStart, end: this.loopEnd, offset, ended: false,
+          hasAudio: samples.some(value => Math.abs(value) > 0.01),
           get elapsed() { return ctx.currentTime - started; },
         };
         window.cues.push(entry);
@@ -88,23 +110,26 @@ async function checkScenes(context, url) {
     await page.waitForFunction(() => cues[0]?.loop && cues[0].end > 46 && audible());
     await page.evaluate(() => scene('silent', false));
     await page.waitForFunction(() => cues[0].ended);
-    await page.route('**/audio/scenes/suite-v1.mp3', route => route.fulfill({ status: 503 }));
+    const suiteURL = '**/audio/scenes/' + suiteFile;
+    await page.route(suiteURL, route => route.fulfill({ status: 503 }));
     await page.evaluate(() => loadMusic());
-    await page.evaluate(() => scene('riichi'));
+    await page.evaluate(() => { scene('lastHand'); scene('riichi'); scene('chase'); });
     await page.waitForFunction(() => window.song?.currentTime > 0.1);
     assert.equal(await page.evaluate(() => cues.length), 1, 'A missing scene pack interrupted table playback');
     await page.evaluate(() => scene('silent', false));
-    await page.unroute('**/audio/scenes/suite-v1.mp3');
+    await page.unroute(suiteURL);
     await page.evaluate(() => loadMusic());
     await context.setOffline(true);
-    await page.evaluate(() => scene('riichi', true, false));
+    await page.evaluate(() => {
+      for (const name of ['lastHand', 'riichi', 'chase']) scene(name, true, false);
+    });
     await page.waitForFunction(() => !song.paused);
-    assert.equal(await page.evaluate(() => cues.length), 1, 'Fixed music switched on riichi');
+    assert.equal(await page.evaluate(() => cues.length), 1, 'Fixed music switched during play');
     await page.evaluate(() => { scene('table'); scene('riichi'); scene('riichi'); });
     // The meter also hears the outgoing table track. Let the riichi loop's
     // audio clock advance past its 380 ms fade before opening the menu.
     await page.waitForFunction(() => song.paused && cues[1]?.end === 30 && cues[1].elapsed >= 0.4 && audible());
-    assert.equal(await page.evaluate(() => cues.length), 2, 'Successive declarations restarted the music');
+    assert.equal(await page.evaluate(() => cues.length), 2, 'Repeated updates restarted the music');
     const pausedAt = await page.evaluate(() => {
       const position = cues[1].elapsed;
       scene('riichi', false);
@@ -114,19 +139,45 @@ async function checkScenes(context, url) {
     await page.evaluate(() => scene('riichi'));
     const resumedAt = await page.evaluate(() => cues[2].offset);
     assert(Math.abs(resumedAt - pausedAt) < 0.1, `Riichi paused at ${pausedAt}s but resumed at ${resumedAt}s`);
+    const phaseError = await page.evaluate(() => {
+      const previous = cues[2].offset + cues[2].elapsed;
+      scene('chase');
+      scene('chase');
+      scene('chase');
+      return cues[3].offset - cues[3].start - previous;
+    });
+    assert(Math.abs(phaseError) < 0.1, `Chase shifted the musical beat by ${phaseError}s`);
+    assert.equal(await page.evaluate(() => cues.length), 4, 'Later declarations restarted chase music');
+    await page.waitForFunction(() => cues[2].ended && cues[3].start === 30 && cues[3].end === 60 && audible());
+    const chaseAt = await page.evaluate(() => {
+      const position = cues[3].offset + cues[3].elapsed;
+      scene('chase', false);
+      return position;
+    });
+    await page.waitForFunction(() => cues[3].ended);
+    await page.evaluate(() => scene('chase'));
+    assert(Math.abs(await page.evaluate(() => cues[4].offset) - chaseAt) < 0.1, 'Chase resumed at the wrong beat');
     await page.evaluate(() => { scene('result'); cue('draw'); });
-    await page.waitForFunction(() => cues[2].ended && cues[3].ended);
+    await page.waitForFunction(() => cues[4].ended && cues[5].ended);
     await page.evaluate(() => {
       for (const name of ['win', 'lose', 'limit', 'first', 'end']) cue(name);
-      scene('table');
-      cue('lastHand');
-      scene('table', false);
-      cue('lastHand');
+      scene('result', false);
+      cue('draw');
     });
     await page.waitForFunction(() => cues.every(item => item.ended));
     const shots = await page.evaluate(() => cues.filter(item => !item.loop).map(item => item.offset));
-    assert.equal(new Set(shots).size, 7);
-    assert.equal(shots.length, 7, 'A muted cue was played');
+    assert.deepEqual(shots, [121.40, 105.60, 108.60, 113.61, 111.60, 117.20]);
+    await page.evaluate(() => { scene('lastHand'); cue('first'); });
+    await page.waitForFunction(() => cues.at(-1).loop && cues.at(-1).elapsed > 0.4 && song.paused && audible());
+    const last = await page.evaluate(() => cues.at(-1));
+    assert.equal(last.start, 60.20);
+    assert(Math.abs(last.end - last.start - 64 * 60 / 85) < 0.001);
+    assert(Math.abs(last.offset - last.start - 20.58) < 0.001, 'Missing last-hand pickup');
+    await page.evaluate(() => scene('riichi'));
+    await page.waitForFunction(() => cues.at(-2).ended && cues.at(-1).offset === 0 && audible());
+    assert(await page.evaluate(() => cues.every(item => item.hasAudio)), 'A cue pointed to silent audio');
+    await page.evaluate(() => scene('result'));
+    await page.waitForFunction(() => cues.every(item => item.ended));
     await page.evaluate(() => scene('table'));
     await page.waitForFunction(() => !song.paused);
     await page.evaluate(() => { scene('riichi'); scene('result'); });
