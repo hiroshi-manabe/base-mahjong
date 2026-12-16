@@ -1,6 +1,6 @@
 /* The printed face and the animation anchor on the crown are positioned
    independently of the rounded body. All lengths are in the rack's plane. */
-.opponent-hand .concealed + .meld { margin-inline-start: calc(var(--first-meld-gap) - var(--group-gap)); }
+.opponent-hand:has(.meld) .concealed { margin-inline-end: calc(var(--first-meld-gap) - var(--group-gap)); }
 
 /* Composite each rack before casting its shadow. Offsets in the local
    plane point towards the viewer after rotation. This also keeps the
@@ -13,24 +13,28 @@
 .opponent-hand.seat-2 { --rack-shadow: drop-shadow(0 -2px 1.5px #01060599); }
 .opponent-hand.seat-3 { --rack-shadow: drop-shadow(2px 0 1.5px #01060599); }
 
-/* Leave the player's direct kan in source order. For all opponents the
-   single turned tile is on the far side of the three originals. */
-.meld.compact-kan {
-  position: relative;
-  isolation: isolate;
-  & > :is(.sideways, .mj-tile--sideways) {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
+/* Share the first full kan's track with the second, even if another
+   call intervened. In the rack's coordinates the centre of the table
+   is above the hand. Neither group changes its tile order or scale. */
+[data-pair-kans-across] .opponent-hand.seat-2:has([data-upper-kan]),
+[data-pair-kans-sides] .opponent-hand:is(.seat-1,.seat-3):has([data-upper-kan]) {
+  display: grid;
+  grid-template-rows: var(--tile-length);
+  & > .concealed { grid-area: 1 / 1; }
+  & > .meld {
+    grid-area: 1 / var(--meld-column);
+    justify-self: center;
+    /* Paint the inward row over the lower row's rim. On the right
+       nearer columns still have precedence over both groups. */
+    z-index: calc(2 * var(--meld-column) + var(--tier, 0));
   }
-  & > :is(.sideways, .mj-tile--sideways):nth-child(2) { left: 50%; translate: -50% 0; }
-  & > :is(.sideways, .mj-tile--sideways):last-child { left: auto; right: 0; }
-  /* In the log and scoring panels, tuck the rim behind the nearer row. */
-  & > .mj-tile--sideways { bottom: calc(100% - var(--mj-depth)); z-index: -1; }
+  &.seat-1 > .meld { z-index: calc(14 - 2 * var(--meld-column) + var(--tier, 0)); }
+  & > [data-upper-kan] {
+    --tier: 1;
+    position: relative;
+    bottom: calc(var(--tile-length) + 2px);
+  }
 }
-/* The diagonal racks expose an inward edge. Keep the called tile in
-   front of the three rims without raising the set over the next meld. */
-.opponent-hand .meld.compact-kan > .meld-piece.sideways { z-index: 15; }
 
 /* The flat review panels use the same layering as the winning hand. */
 :is(.record-melds, .win-hand) {
@@ -40,38 +44,6 @@
   & .stacked-kan > :last-child { bottom: calc(100% - var(--mj-depth)); }
 }
 
-/* Keep the two backs at the ends of a concealed kan. Turn the exposed
-   middle pair together to fit the same envelope as an added kan. */
-[data-fold-closed-across] .opponent-hand.seat-2 .closed-kan,
-[data-fold-closed-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan {
-  position: relative;
-  & > :is(:nth-child(2), :nth-child(3)) {
-    --foot-w: var(--length);
-    --foot-h: var(--tile-w);
-    --column: 3;
-    --pose: 0 100%;
-    & .mj-tile__ink {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: var(--mj-width);
-      height: var(--mj-height);
-      transform: translate(-50%, -50%) rotate(-90deg);
-    }
-  }
-  & > :nth-child(3) {
-    position: absolute;
-    left: var(--tile-w);
-    bottom: var(--tile-w);
-  }
-}
-/* The two face-up tiles share a depth along a side row. Keep the nearer
-   end tile in front of both, even when the rack is angled. */
-[data-fold-closed-sides] .opponent-hand.seat-1 .closed-kan > :nth-child(3) { z-index: 13; }
-[data-fold-closed-across] .opponent-hand.seat-2 .closed-kan > :nth-child(3) { z-index: 1; }
-[data-fold-closed-sides] .opponent-hand:is(.seat-1,.seat-3) .closed-kan > :is(:nth-child(2), :nth-child(3)) {
-  --column: 2;
-}
 .own-melds {
   --pitch: 38deg;
   --pitch-row: 3;

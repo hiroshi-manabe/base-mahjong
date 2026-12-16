@@ -39,6 +39,14 @@ async function setup() {
     const shadow = moving.parentElement.querySelector('.river-shadow');
     const settled = moving.getBoundingClientRect();
     const landingDepth = Number(getComputedStyle(moving).zIndex);
+    const scale = parseFloat(getComputedStyle(felt).getPropertyValue('--river-scale'));
+    // Continuations can start on an earlier baseline. Compare with the
+    // first face, including the turn allowance, before checking the flight.
+    const first = moving.closest('.river').querySelector('.mj-tile');
+    const relativeDepth = landingDepth - Number(getComputedStyle(first).zIndex);
+    const offset = (settled.bottom - first.getBoundingClientRect().bottom) / scale;
+    if (!Number.isFinite(relativeDepth) || Math.abs(relativeDepth - offset) > 1.1)
+      throw Error(`Incorrect landing depth in seat ${id} ${type} #${count}: ${relativeDepth} vs ${offset}`);
     if (!moving.contains(document.elementFromPoint(settled.left + settled.width / 2, settled.top + settled.height / 2)))
       throw Error('Cannot inspect the latest discard ' + id + '/' + count);
     const old = [...felt.querySelectorAll('.river .mj-tile:not(.latest-tile)')].map(tile =>
@@ -54,7 +62,6 @@ async function setup() {
     animation?.pause();
     flight?.pause();
     let checked = 0;
-    const scale = parseFloat(getComputedStyle(felt).getPropertyValue('--river-scale'));
     for (const fraction of animation ? [.1, .3, .5, .7, .85, .95, .99] : [1]) {
       if (animation) {
         // Reading currentTime can round the value. Seek both animations
@@ -115,7 +122,7 @@ try {
           for (const id of [2, 1, 0, 3]) {
             for (const type of ['discard', 'riichi', 'ron']) {
               let checked = 0;
-              for (const count of [7, 4, 8, 13, 19, 25, 27])
+              for (const count of [7, 4, 8, 13, 19, 21, 22, 24, 25, 27])
                 checked += window.checkFlight(id, count, type, count % 2 === 0);
               if ((id === 1 || (id === 2 && type !== 'riichi')) && !checked) throw Error('No rim coverage tested for seat ' + id + ' ' + type);
             }

@@ -120,7 +120,7 @@ async function checkWinProjection(page) {
             obstacles.every(o => o.left >= r.right || o.right <= r.left || o.top >= r.bottom || o.bottom <= r.top);
         });
         const [near, far] = hand.querySelectorAll('.stacked-kan .mj-tile');
-        const direct = hand.querySelector('.compact-kan');
+        const direct = hand.querySelector('.direct-kan');
         const called = direct?.querySelector('.mj-tile--sideways');
         const base = direct?.querySelectorAll('.mj-tile:not(.mj-tile--sideways)');
         const center = hand.querySelector('[data-face="s0"]');
@@ -137,14 +137,15 @@ async function checkWinProjection(page) {
           solids: tiles.filter(t => getComputedStyle(t).backgroundImage.startsWith('url(')).length,
           poses: new Set(tiles.map(t => getComputedStyle(t).backgroundPosition)).size,
           stacked: face(far).top < face(near).top && Math.abs(face(far).bottom - face(near).top) < face(near).height * .12,
-          compact: !!called && base.length === 3 &&
-            Math.abs(face(called).bottom - face(base[1]).top) < face(called).height * .12,
+          // Check the baseline in the hand's own plane, before the show tilts it.
+          direct: !!called && base.length === 3 && direct.children[1] === called &&
+            [...base].every(tile => Math.abs(called.offsetTop + called.offsetHeight - tile.offsetTop - tile.offsetHeight) <= 1),
         };
       });
       assert.equal(result.opening, opening);
       assert.equal(result.solids, largeKan ? 15 : 17);
       assert.equal(result.poses, largeKan ? 2 : 3, 'Upright, sideways and optional face-down bodies');
-      assert.equal(result.compact, !largeKan, 'Opponent direct kan keeps the called tile above the three originals');
+      assert.equal(result.direct, !largeKan, 'Opponent direct kan keeps four aligned tiles');
       assert(result.clear && result.stacked, JSON.stringify({ width, height, ...result }));
       assert(Math.abs(result.pitch - 20) < .01, 'Winning row angle ' + result.pitch);
       assert(Math.abs(result.thickness - .85) < .005, 'Winning tile thickness ' + result.thickness);

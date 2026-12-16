@@ -245,8 +245,14 @@ function checkGeometry(compact = false) {
       .every(slot => inside(slot, bounds(document.querySelector('.dora')))),
   };
   // At the SE size, matching the smaller top rack would leave all three at 14px.
-  if (innerWidth === 375 && innerHeight === 515)
-    check['opponent tile widths stay at least 20px on iPhone SE'] = shortEdges.every(w => w >= 20);
+  // The SE comparison reserves one full direct kan plus three added
+  // kans at the deal, including space for the draw and the group gaps.
+  if (innerWidth === 375 && [502, 515].includes(innerHeight)) {
+    const minimum = innerHeight === 502 ? 18 : 19;
+    check['opponent tiles retain the two-tier SE size'] = shortEdges.every(w => w >= minimum);
+    check['rivers retain the two-tier SE size'] =
+      bounds(document.querySelector('.river-anchor.seat-0 .mj-tile:not(.mj-tile--sideways)')).width >= 18;
+  }
   if (compact) {
     check['controls fit on the felt'] = controls.every(rect => inside(rect, felt));
     const ownDeclaration = collect('#rack .seat-declaration');
@@ -428,7 +434,7 @@ try {
           if (width === 1231 && height === 715 && openSeat === 1) {
             const tile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
             const opponent = await page.locator('#felt').evaluate(el => parseFloat(el.style.getPropertyValue('--opponent-width')));
-            assert(opponent >= 29 && tile.width >= 35 && opponent / tile.width >= .8,
+            assert(opponent >= 27 && tile.width >= 35 && opponent / tile.width >= .76,
               `${name} 1231×715: opponents ${opponent}px, discards ${tile.width}px`);
           }
           if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {

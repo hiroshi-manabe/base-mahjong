@@ -1,6 +1,6 @@
 # 第24章　流局時の発声と文字、和了牌の演出と局面ごとの音楽
 
-2026年12月16日（日本時間）　·　[← 前章](023-round-rules.md)　·　[会話の目次](README.md)
+2026年12月16日（日本時間）　·　[← 前章](023-round-rules.md)　·　[会話の目次](README.md)　·　[次章 →](025-kan-and-rivers.md)
 
 [第10章](010-timing-and-guide.md#turn-084)で、流局時に各家が手牌を開いてから点棒が移るまでの進行を見直した。今回は四人が順に発声する間、どの席にどの文字が残るかを調べた。和了の例に挙がった雷は、作品によっては配牌や向聴数の改善にも使われていた。
 
@@ -71,4 +71,4 @@ The research is recorded locally in the research index and design guide. I made 
 
 ---
 
-[← 前章](023-round-rules.md)　·　[会話の目次](README.md)
+[← 前章](023-round-rules.md)　·　[会話の目次](README.md)　·　[次章 →](025-kan-and-rivers.md)

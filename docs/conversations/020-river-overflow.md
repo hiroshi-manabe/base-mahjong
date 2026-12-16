@@ -208,6 +208,8 @@ All 73 unit tests and cross-browser checks passed.
 
 </details>
 
+*編集注　このときは自家と対面の4段目に9枚を並べることを確認した。上家と下家で19枚目以降が各自の左へ進む問題は[第25章](025-kan-and-rivers.md#turn-157)で取り上げた。*
+
 <a name="turn-143"></a>
 
 ## 143　打牌の途中で隠れる手前の牌

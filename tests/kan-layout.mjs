@@ -54,17 +54,21 @@ async function compare() {
   const fourDirect = ['z7777=', 'm3333-', 'p5550+', 's6666='];
   const cases = [
     ['p5550+'],
-    ['z7777=', 'p5550+', 's666-6'], // Two identical direct kan layouts beside an added kan.
+    ['z7777=', 'p5550+', 's666-6'],
+    ['m2222', 's666-6', 'p5550+', 'z777=7'], // The two rows can have different lengths.
+    ['p555+0', 'm2222', 's666-6', 'z7777='], // An intervening added kan must keep its own column.
+    ['z7777=', 'p555+0', 'm2222', 's6666-'],
+    ['z7777=', 'm333-', 'p5550+', 's666=6'],
     ['z7777=', 'm333-3', 'p555+0'], // The revealed hand covered the added red five on the SE.
     ['m2222', 'p3333', 's8888', 'z4444'],
-    fourDirect, // The compact red five reached into the left river.
+    fourDirect,
     ['z7777=', 'm333-3', 'p555+0', 's666=6'],
   ];
   const playable = row => row.querySelector('.hand-tile .mj-tile').offsetWidth;
   // Snapshot the complete solid through the draw. Even when the final
   // positions were correct the moving tile could cover the adjacent pon.
   for (const player of [0, 1, 2, 3]) {
-    const row = window.renderKans(player, ['z555='], false, 18);
+    const row = window.renderKans(player, ['m3333-', 'p5550+', 'z555='], false, 18);
     const draw = row.querySelector(player ? '.concealed .mj-tile:last-child' : '.drawn .mj-tile');
     const solid = player ? draw.querySelector('.tile-solid') : draw;
     const slot = box(solid);
@@ -95,12 +99,18 @@ async function compare() {
     for (const calls of cases) for (const reveal of [false, true]) {
       const label = 'seat ' + seat + ' / ' + calls + (reveal ? ' / revealed' : ' / drawn');
       const check = (ok, reason) => { if (!ok) failures.push(label + ' / ' + reason); };
-      const count = reveal ? 20 : 18;
+      const count = 27;
       const row = window.renderKans(seat, calls, reveal, count);
-      // Standing backs are shallower than laid faces. Their bases align.
-      check([...row.children].every(el => Math.abs(el.offsetTop + el.offsetHeight - row.offsetHeight) <= 1),
-        'wrapped hand or meld');
-      const rivers = [...document.querySelectorAll('.river .mj-tile')].map(box);
+      const felt = row.closest('#felt');
+      const pair = felt.hasAttribute(seat === 2 ? 'data-pair-kans-across' : 'data-pair-kans-sides');
+      if (innerWidth === 375) check(pair, 'reserve two rows on the SE');
+      if (innerWidth === 1440) check(pair === (seat !== 2), 'use one row across on desktop');
+      const rim = parseFloat(felt.style.getPropertyValue('--river-lift'));
+      const rivers = [...document.querySelectorAll('.river .mj-tile')].map(el => {
+        const r = box(el);
+        r.height += rim;
+        return r;
+      });
       check(rivers.length === 4 * count, 'incomplete rivers');
       // Diagonal racks have intersecting screen rectangles even when adjacent
       // faces share only an edge. Compare centres back in the rack plane.
@@ -112,32 +122,54 @@ async function compare() {
       };
       const groups = [...row.querySelectorAll('.meld')].reverse();
       check(groups.length === calls.length, 'missing meld');
+      const [first, second] = groups.filter((_, i) => /^.\d{4}[-+=]?$/.test(calls[i]));
+      const upper = pair && second;
+      const long = Math.round(short * 1.34);
+      // Only the second direct/concealed kan may leave the baseline.
+      // Even with intervening calls, it shares the first one's centre.
+      if (upper) {
+        check(Math.abs(centre(upper).x - centre(first).x) < .1, 'misaligned upper kan');
+        check(Math.abs(centre(upper).y - centre(first).y + long + 2) < .1, 'wrong depth for upper kan');
+      }
+      let right = Infinity;
       groups.forEach((group, index) => {
+        if (group !== upper) {
+          check(Math.abs(group.offsetTop + group.offsetHeight - row.offsetHeight) <= 1, 'wrapped lower meld');
+          check(centre(group).x + group.offsetWidth / 2 <= right + .1, 'melds out of order');
+          right = centre(group).x - group.offsetWidth / 2;
+        }
         if (!/[+=-]/.test(calls[index])) {
           const pieces = [...group.children];
-          check(pieces.length === 4 && pieces.map(t => Number(t.matches('.face-down'))).join('') === '1001',
+          check(pieces.length === 4 && pieces.map(t => Number(t.matches('.face-down'))).join('') === '1001'
+            && pieces.every(t => t.offsetWidth === short && t.offsetHeight === long),
             'incorrect concealed kan');
           return;
         }
         const added = /[+=-]\d$/.test(calls[index]);
+        const direct = calls[index].match(/\d/g).length === 4 && !added;
         const turns = group.querySelectorAll('.sideways');
-        check(group.querySelectorAll('.meld-piece').length === 4 && turns.length === (added ? 2 : 1),
+        check(group.querySelectorAll('.meld-piece').length === (added || direct ? 4 : 3) && turns.length === (added ? 2 : 1),
           'incorrect open kan shape');
         check(group.querySelectorAll('.stacked-kan .sideways').length === (added ? 2 : 0), 'incorrect added kan');
         if (!turns.length) return;
-        if (!added)
-          check(group.offsetWidth === 3 * short && turns[0].offsetTop + turns[0].offsetHeight === 0,
-            'opponent direct kan must have one turned tile above three upright tiles');
+        if (direct) {
+          const called = [...group.children].indexOf(turns[0]);
+          const source = calls[index].at(-1);
+          check(group.offsetWidth === 3 * short + long && called === ({ '-': 0, '=': 1, '+': 3 })[source],
+            'direct kan must keep all four tiles in source order');
+          for (const piece of group.children)
+            check(Math.abs(centre(piece).y + piece.offsetHeight / 2 - centre(group).y - long / 2) < .1,
+              'direct kan split across rows');
+        }
         if (calls[index].includes('0'))
           check(turns[Number(added)]?.querySelector('[data-face="p0"]'), 'missing or misplaced red five');
-        // Measure in the caller's rack plane, including angled seats.
-        const offset = (centre(turns[0]).x - centre(group).x) / short;
-        const source = offset < -.6 ? '-' : offset > .6 ? '+' : '=';
-        check(calls[index].includes(source), 'wrong source direction in ' + calls[index]);
+        if (!direct) {
+          const offset = (centre(turns[0]).x - centre(group).x) / short;
+          const source = offset < -.6 ? '-' : offset > .6 ? '+' : '=';
+          check(calls[index].includes(source), 'wrong source direction in ' + calls[index]);
+        }
       });
       for (const tile of row.querySelectorAll('.meld-piece')) {
-        // The two middle tiles of a folded concealed kan also turn, but
-        // they're not called tiles and never have a sideways call marker.
         const [w, h] = [tile.offsetWidth, tile.offsetHeight].sort((a, b) => a - b);
         check(w === short && h === Math.round(short * 1.34), 'changed tile dimensions');
       }
@@ -157,7 +189,8 @@ async function compare() {
         const crown = footprint(row.querySelector('.concealed .mj-tile:last-child .tile-crown'));
         check(!faces.some(face => overlaps(crown, face)), 'drawn tile covers meld');
       }
-      check(faces.length === calls.length * 4 + (reveal ? 13 - 3 * calls.length : 0), 'missing face');
+      const countTiles = calls.reduce((n, code) => n + code.match(/\d/g).length, 0);
+      check(faces.length === countTiles + (reveal ? 13 - 3 * calls.length : 0), 'missing face');
       check(!faces.some((a, i) => faces.slice(i + 1).some(b => overlaps(a, b))), 'covered face');
     }
   }
@@ -179,7 +212,12 @@ async function checkViewer() {
     panel.innerHTML = menuHTML('rivers', { players }, {}, null, null, id);
     const row = panel.querySelector('.record-melds');
     const faces = [...row.querySelectorAll('.mj-tile__face')].map(el => el.getBoundingClientRect());
-    if (faces.length !== 12 || row.querySelectorAll('.compact-kan').length !== (id ? 2 : 0) ||
+    const direct = [...row.querySelectorAll('.direct-kan')];
+    const aligned = direct.every(kan => {
+      const base = kan.getBoundingClientRect().bottom;
+      return [...kan.children].every(tile => Math.abs(tile.getBoundingClientRect().bottom - base) < .1);
+    });
+    if (faces.length !== 12 || direct.length !== 2 || !aligned ||
         row.querySelectorAll('.stacked-kan .mj-tile--sideways').length !== 2)
       throw Error('discard viewer, seat ' + id + ': inconsistent kan shape');
     for (const [i, a] of faces.entries()) {
@@ -206,7 +244,7 @@ try {
       // The first three sizes had collisions when the pitch alone changed to 24°.
       for (const [width, height] of [
         [768, 850], [840, 940], [1280, 1024], [820, 1012], [820, 1021], [375, 502], [375, 503], [375, 515],
-        [390, 844], [844, 390], [480, 320], [609, 499], [1230, 716], [1440, 900], [1920, 1080],
+        [390, 844], [844, 390], [480, 320], [720, 390], [609, 499], [1230, 716], [1440, 900], [1920, 1080],
       ]) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
@@ -214,6 +252,20 @@ try {
         await page.evaluate(checkViewer);
       }
       assert.deepEqual(failures, [], name + ' kan layout');
+      // The same opponent can change between one and two tracks while
+      // waiting for input. Resize without re-rendering or changing calls.
+      const upper = await page.evaluateHandle(() => {
+        const row = window.renderKans(2, ['p5550+', 's666-6', 'z7777='], false, 27);
+        return row.querySelector('.direct-kan');
+      });
+      for (const [width, height, paired] of [[375, 502, true], [1440, 900, false]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(active => document.querySelector('#felt')
+          .hasAttribute('data-pair-kans-across') === active, paired);
+        assert.equal(await upper.evaluate(el => el.isConnected && el.offsetTop < 0), paired, 'resized kan row');
+        assert(await upper.evaluate(el => el.isConnected), 'resize replaced a meld');
+      }
+      await upper.dispose();
       console.log(name + ' passed kan shapes, dimensions and river clearance');
     } finally { await browser.close(); }
   }

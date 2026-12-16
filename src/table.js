@@ -1,4 +1,4 @@
-import { prepareRivers } from './river-layout.js';
+import { prepareRivers, riverRows } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile, bonusCount } from './dora.js';
 import { icon } from './icons.js';
@@ -55,16 +55,12 @@ function tilePiece(code, size, sideways = false, solid = true) {
   return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i>${edges}</span>`;
 }
 
-// Use the same shape on the table, in the discard log and in results.
-export function compactDirectKan(meld, owner) {
-  return owner !== 0 && !meld.concealed && !meld.added && meld.tiles.length === 4;
-}
-
-export function meldHTML(meld, owner, size = 'mini', onTable = false) {
+export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, upper } = {}) {
   const { tiles, calledIndex, concealed, added, from } = meld;
   const piece = (code, sideways = false) => tilePiece(code, size, sideways, onTable);
+  const track = column ? ` style="--meld-column:${column}"${upper ? ' data-upper-kan' : ''}` : '';
   if (concealed)
-    return `<span class="meld closed-kan" role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
+    return `<span class="meld closed-kan"${track} role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
   const called = tiles[calledIndex];
   const upright = tiles.filter((_, index) => index !== calledIndex && (!added || index !== tiles.length - 1));
   const relative = (from - owner + 4) % 4;
@@ -79,14 +75,22 @@ export function meldHTML(meld, owner, size = 'mini', onTable = false) {
   const source = ['', '下家', '対面', '上家'][relative];
   const direct = !added && tiles.length === 4;
   const label = added ? '加槓' : direct ? '大明槓' : ({ chi: 'チー', pon: 'ポン' })[meld.kind] || '副露';
-  const shape = compactDirectKan(meld, owner) ? ' compact-kan' : '';
-  return `<span class="meld${shape}" role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
+  return `<span class="meld${direct ? ' direct-kan' : ''}"${track} role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
 }
 
 function tableMelds(player) {
-  // The first exposed set occupies the caller's outside right. Later calls
-  // extend the row towards the concealed tiles.
-  return player.melds.slice().reverse().map(meld => meldHTML(meld, player.id, 'mini', true)).join('');
+  // Keep the first call on the right. Only two complete four-tile rows
+  // can share a column. A pon may still grow into an added kan.
+  const groups = player.melds.slice().reverse();
+  const [first, second] = player.id ? player.melds.filter(m => m.tiles.length === 4 && !m.added) : [];
+  const base = second && groups.filter(m => m !== second);
+  return groups.map(meld => meldHTML(meld, player.id, 'mini', {
+    onTable: true,
+    // Column one is the concealed hand. The grid only applies when the
+    // measured rack needs a second row, including after a resize.
+    column: base && base.indexOf(meld === second ? first : meld) + 2,
+    upper: meld === second,
+  })).join('');
 }
 
 function river(player, last, showCalledDiscards) {
@@ -109,15 +113,8 @@ function river(player, last, showCalledDiscards) {
     });
     visible.push(`<span class="river-slot"><i class="river-shadow" aria-hidden="true"></i>${discard}</span>`);
   }
-  const rows = [];
-  for (let i = 0; i < visible.length; i += 6) {
-    const row = i / 6;
-    const key = player.id + '-' + row;
-    const style = `--row-depth:var(--depth-${key})` + (row < 3 ? '' :
-      `;flex-direction:var(--flow-${key});--row-sign:var(--vertical-step-${row})`);
-    const tiles = visible.slice(i, i + 6);
-    rows.push(`<div class="river-row" style="${style}">${tiles.join('')}</div>`);
-  }
+  const rows = riverRows(player.id, visible).map(({ style, tiles }) =>
+    `<div class="river-row" style="${style}">${tiles.join('')}</div>`);
   return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 

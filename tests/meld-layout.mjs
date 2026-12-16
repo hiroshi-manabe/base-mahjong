@@ -100,7 +100,7 @@ async function checkDrawSizes({ calls, tenpai }) {
       same([standard[0], standard[2], standard[1]], backs[seat], 'dimensions changed at reveal');
       // In these two reference layouts, a chi, a pon and an added kan
       // should still fit beside the revealed hand at the target scale.
-      const target = innerWidth === 375 && innerHeight === 515 ? 20
+      const target = innerWidth === 375 && innerHeight === 515 ? 19
         : innerWidth === 1230 && innerHeight === 716 ? 25 : 0;
       if (target && (standard[0] < target || [...rack.children].some(group => group.offsetTop !== 0)))
         throw Error(label + ' shrank or wrapped a regular hand');

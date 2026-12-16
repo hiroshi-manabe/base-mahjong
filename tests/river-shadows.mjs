@@ -10,7 +10,7 @@ async function mount() {
   document.querySelector('#match-screen').hidden = false;
   const players = [...'東南西北'].map((wind, id) => ({
     id, wind, name: wind, score: 25000, concealedCount: 13, melds: [],
-    discards: Array.from({ length: 12 }, (_, i) => ({ tile: 'z5', riichi: i === 8 })),
+    discards: Array.from({ length: 27 }, (_, i) => ({ tile: 'z5', riichi: i === 8 })),
   }));
   const state = {
     players, hand: Array(13).fill('m1'), drawn: 'p1', turn: 0, roundWind: '東', handNumber: 1,
@@ -54,20 +54,25 @@ async function compare([painted, control]) {
         if (change > 6) throw Error(label + ' cast shadow inside adjacent face, green decreased by ' + change);
       }
     }
-    let across = 0, down = 0;
+    const overflow = new Set(tiles.slice(18));
+    let across = 0, down = 0, overflowJoins = 0;
     for (const first of tiles) for (const next of tiles) {
       const top = Math.max(first.top, next.top), bottom = Math.min(first.bottom, next.bottom);
       const left = Math.max(first.left, next.left), right = Math.min(first.right, next.right);
       if (Math.abs(first.right - next.left) < .03 && bottom - top >= 8) {
         checkJoin(next.left, (top + bottom) / 2, true);
         across++;
+        if (overflow.has(first) && overflow.has(next)) overflowJoins++;
       }
       if (Math.abs(first.bottom - next.top) < .03 && right - left >= 8) {
         checkJoin(next.top, (left + right) / 2, false);
         down++;
+        if (overflow.has(first) && overflow.has(next)) overflowJoins++;
       }
     }
     if (across < 5 || down < 5) throw Error(label + ' missing adjacent faces');
+    // Even three rows of three have at least six joins along their rows.
+    if (overflow.size !== 9 || overflowJoins < 6) throw Error(label + ' missing continuation seams');
     // Removing the shadow entirely must also fail. Probe the exposed edge
     // of the outermost tile where the light strikes the felt.
     const edge = tiles.reduce((a, b) => a.right > b.right ? a : b);

@@ -195,8 +195,10 @@
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .nameplate.seat-2 {
-    width: min(25cqw - 12cqh, 130px);
-    right: max(11cqh, 5.8cqh + 1.75 * var(--opponent-width));
+    /* Between the right rack's inward kan and the full far hand. */
+    --inset: max(11cqh, var(--side-clearance));
+    width: min(25cqw - 12cqh, 130px, 50cqw - .5 * var(--far-length) - var(--inset) - 2px);
+    right: var(--inset);
     & .portrait { width: 23px; }
     &:has(.seat-declaration) .portrait { display: none; }
   }

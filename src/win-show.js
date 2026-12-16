@@ -2,7 +2,7 @@ import './win-show.css';
 import { duelArt } from './duel-art.js';
 import { icon } from './icons.js';
 import { sound } from './sound.js';
-import { compactDirectKan, drawLabel, escape, format, meldHTML, portrait, roundName } from './table.js';
+import { drawLabel, escape, format, meldHTML, portrait, roundName } from './table.js';
 import { tile, tileName } from './tiles.js';
 
 const inkDigits = '〇一二三四五六七八九';
@@ -44,7 +44,6 @@ function yakuValue(yaku) {
 function handRow(tiles, melds, id, win = false) {
   // Only the bottom row contributes to the length of each meld.
   const slots = melds.reduce((sum, m) => {
-    if (compactDirectKan(m, id)) return sum + 3 + .15;
     return sum + m.tiles.length - Number(!!m.added) + (m.concealed ? .15 : .49);
   }, tiles.length);
   const faces = tiles.map((v, i) => tile(v, {

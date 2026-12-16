@@ -94,7 +94,7 @@
 .river-anchor.seat-3 { --turn: 90deg; --step: 1; }
 .river .mj-tile {
   --mj-height: var(--discard-height);
-  --river-direction: calc(var(--step, 0) * var(--row-sign, 1));
+  --river-direction: var(--step, 0);
   z-index: calc(100000 + var(--row-depth)
     + var(--river-direction) * (var(--slot, 0) * var(--river-step) + var(--preceding-turn, 0))
     + var(--own-turn, 0));
@@ -133,6 +133,9 @@
 .river-row > :nth-child(4) { --slot: 3; }
 .river-row > :nth-child(5) { --slot: 4; }
 .river-row > :nth-child(6) { --slot: 5; }
+.river-row > :nth-child(7) { --slot: 6; }
+.river-row > :nth-child(8) { --slot: 7; }
+.river-row > :nth-child(9) { --slot: 8; }
 .river .mj-tile::before {
   content: '';
   position: absolute;

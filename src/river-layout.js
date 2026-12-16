@@ -1,72 +1,22 @@
 // Lay out opposite seats as a pair reflected through the centre of the felt.
-// A slot holds a whole row of six, including room for a sideways riichi.
 // Same face and side projection as a laid opponent tile. The whole
 // plane rises half a rim so the outer bounds stay symmetric.
 const ANGLE = 24 * Math.PI / 180;
 const SCALE = Math.cos(ANGLE);
 const LIFT = .72 * Math.sin(ANGLE);
-const ROWS = 5;
-const MAIN_ROWS = 3;
-// Clearance between separate banks only. Within a bank tile faces touch.
 const GAP = 1;
-const BANK_GAP = 3 * GAP;
+const BANK_GAP = 3;
 const EPS = 0.0001;
 
-function roomForBanks(halfLength, bank, pitch, hubHalf) {
-  // Include positions flush with either board edge or with the score panel.
-  // All candidate origins keep the first bank beside the panel.
-  const origins = [-hubHalf, -bank / 2, hubHalf - bank];
-  for (let i = -4; i <= 4; i++) {
-    origins.push(-halfLength + i * pitch, halfLength - bank + i * pitch);
-  }
-  return [...new Set(origins.filter(x => x < 0 && x + bank > 0 && x >= -halfLength - EPS && x + bank <= halfLength + EPS))];
-}
-
-function order(a, b) {
-  // Fill one continuation at a time, in the same direction as the main rows.
-  return Math.abs(a.col) - Math.abs(b.col) || b.col - a.col || a.row - b.row;
-}
-
-function configurations(along, depth, hubAlong, hubDepth, bank, tileHeight, edgeGap, corners) {
-  const pitch = bank + BANK_GAP;
-  const stride = tileHeight;
-  const start = hubDepth + edgeGap;
-  const origins = roomForBanks(along, bank, pitch, hubAlong);
-  const result = [];
-  for (const x of origins) {
-    const left = Math.ceil((-along - x - EPS) / pitch);
-    const right = Math.floor((along - bank - x + EPS) / pitch);
-    // Slack along the long axis can also make room for a neighbouring bank.
-    for (let rowCount = ROWS; rowCount >= MAIN_ROWS; rowCount--) {
-      const lastY = depth - rowCount * stride;
-      if (lastY < 0 || (right - left + 1) * rowCount < ROWS) continue;
-      for (const y of new Set([start, lastY, Math.max(0, start - stride), Math.max(0, start - 2 * stride)])) {
-        if (y > lastY + EPS) continue;
-        const slots = [];
-        for (let col = left; col <= right; col++) {
-          for (let row = 0; row < rowCount; row++) {
-            const x1 = x + pitch * col, y1 = y + stride * row;
-            if (y1 < start - EPS && x1 + bank > -hubAlong - edgeGap && x1 < hubAlong + edgeGap) continue;
-            const slot = { col, row, x1, y1, x2: x1 + bank, y2: y1 + tileHeight };
-            if (!corners.some(rect => overlap(slot, rect))) slots.push(slot);
-          }
-        }
-        slots.sort(order);
-        if (slots.length < ROWS) continue;
-        const first = slots[0];
-        result.push({ slots, penalty: Math.abs(first.x1 + hubAlong) * .2 + Math.abs(first.y1 - hubDepth) });
-      }
-      // With the same starting edge a configuration with more rows subsumes
-      // all shallower ones, but a flush outer edge can differ for each count.
-    }
-  }
-  return result.sort((a, b) => a.penalty - b.penalty);
-}
-
-function overlap(a, b, clearance = GAP) {
-  return a.x1 < b.x2 + clearance - EPS && a.x2 + clearance - EPS > b.x1 &&
-    a.y1 < b.y2 + clearance - EPS && a.y2 + clearance - EPS > b.y1;
-}
+// Each entry describes a bank in its owner's coordinates. After 18, either
+// continue below at the same origin, or open a new bank on the RIGHT. In
+// particular, never fill a free corner backwards from the last discard.
+const layouts = [
+  [[6, 6, 6, 6, 3]],
+  [[6, 6, 6, 9]],
+  [[6, 6, 6], [6, 3]],
+  [[6, 6, 6], [3, 3, 3]],
+];
 
 function opposite(r) {
   return { x1: -r.x2, x2: -r.x1, y1: -r.y2, y2: -r.y1 };
@@ -76,126 +26,76 @@ function rotate(r) {
   return { x1: r.y1, x2: r.y2, y1: -r.x2, y2: -r.x1 };
 }
 
-function intersectsVertical(h, v) {
-  // The right river rotates -90 degrees, and the left river mirrors it.
-  return (h.x1 < v.y2 + GAP && h.x2 + GAP > v.y1 &&
-    h.y1 < -v.x1 + GAP && h.y2 + GAP > -v.x2) ||
-    (h.x1 < -v.y1 + GAP && h.x2 + GAP > -v.y2 &&
-    h.y1 < v.x2 + GAP && h.y2 + GAP > v.x1);
+function overlap(a, b) {
+  return a.x1 < b.x2 + GAP - EPS && a.x2 + GAP - EPS > b.x1 &&
+    a.y1 < b.y2 + GAP - EPS && a.y2 + GAP - EPS > b.y1;
 }
 
-function firstFive(slots, allowed) {
-  // A perpendicular river may have removed a slot in the middle. Require
-  // three consecutive rows at the same origin *after* rejecting collisions.
-  const remaining = slots.filter(allowed);
-  if (remaining.length < ROWS) return;
-  const chosen = remaining.splice(0, MAIN_ROWS);
-  if (chosen.some((slot, i) => slot.col !== 0 || slot.row !== chosen[0].row + i)) return;
-  // Only the 19th and later visible tiles may continue to one side.
-  while (chosen.length < ROWS) {
-    const next = remaining.findIndex(slot => chosen.some(other =>
-      Math.abs(slot.row - other.row) + Math.abs(slot.col - other.col) === 1));
-    if (next < 0) return;
-    chosen.push(remaining.splice(next, 1)[0]);
-  }
-  return chosen;
-}
-
-// On nearly square tables the corners can hold the two overflow rows.
-// Keep all four main rectangles intact and stagger only the overflow.
-function cornerBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, height) {
-  const pitch = height;
-  const near = hubY + edge;
-  const side = hubX + edge;
-  const outer = Math.max(near + MAIN_ROWS * pitch, 2 * (bank + GAP) - y);
-  const start = Math.min(0, bank + GAP - y);
-  const row = (x1, y1) => ({ x1, y1, x2: x1 + bank, y2: y1 + height });
-  const main = (along, depth) => Array.from({ length: MAIN_ROWS }, (_, i) => row(along, depth + i * pitch));
-  const vertical = [...main(start, side), row(-y, x - height - pitch), row(-y, x - height)];
-  function fits(horizontal, sides = vertical) {
-    const occupied = [{ x1: -hubX, x2: hubX, y1: -hubY, y2: hubY }, ...corners];
-    for (const tileRow of [...horizontal, ...sides.map(rotate)]) {
-      for (const r of [tileRow, opposite(tileRow)]) {
-        if (r.x1 < -x - EPS || r.x2 > x + EPS || r.y1 < -y - EPS || r.y2 > y + EPS ||
-            occupied.some((other, i) => overlap(other, r, i <= corners.length ? GAP : 0))) return false;
-        occupied.push(r);
+function configurations(along, depth, hubAlong, hubDepth, width, height, edge, corners) {
+  const start = hubDepth + edge;
+  // Each row has a fixed leading edge even if the declaration is made in
+  // another row. Reserve one turned tile in every possible location.
+  const span = count => (count - 1) * width + height;
+  const bank = span(6);
+  const result = [];
+  for (const [rank, banks] of layouts.entries()) {
+    if (start + banks[0].length * height > depth + EPS) continue;
+    const rows = banks.flatMap((counts, index) => counts.map((count, i) => {
+      const x1 = index * (bank + BANK_GAP), y1 = start + i * height;
+      return { count, x1, x2: x1 + span(count), y1, y2: y1 + height };
+    }));
+    const end = Math.max(...rows.map(r => r.x2));
+    const min = -along, max = along - end;
+    if (min > max + EPS) continue;
+    // Slide the complete formation along its edge only. A feasible range
+    // ends at the frame, a badge, or the side of a perpendicular row.
+    const origins = new Set([min, max, -hubAlong, -bank / 2]);
+    const edges = new Set([0, ...rows.flatMap(r => [r.x1, r.x2])]);
+    for (const x of edges) {
+      for (let i = 0; i <= 5; i++) {
+        const wall = hubAlong + edge + height * i;
+        origins.add(wall - x - GAP);
+        origins.add(-wall - x + GAP);
+      }
+      for (const c of corners) {
+        origins.add(c.x1 - x - GAP);
+        origins.add(c.x2 - x + GAP);
       }
     }
-    return true;
+    for (const x of origins) {
+      if (x < min - EPS || x > max + EPS || x >= 0 || x + bank <= 0) continue;
+      const shifted = rows.map(r => ({ ...r, x1: r.x1 + x, x2: r.x2 + x }));
+      if (corners.some(c => shifted.some(r => overlap(c, r)))) continue;
+      result.push({ rows: shifted, penalty: rank * width + Math.abs(x + hubAlong) });
+    }
   }
-
-  // Put the full six-tile continuation outside. The inner column
-  // needs just 25–27, anchored at the end closest to the side river.
-  const origin = Math.min(-bank / 2, x - height - bank - 3 * width);
-  const horizontalRun = main(origin, near);
-  const strip = { ...row(origin, outer), x2: origin + bank + 3 * width };
-  const inner = vertical[3];
-  const short = { ...inner, x1: inner.x2 - (2 * width + height) };
-  if (fits([...horizontalRun, strip], [...vertical.slice(0, 3), vertical[4], short])) {
-    horizontalRun.push(row(origin, outer), row(origin + bank, outer));
-    return { width, height, horizontal: horizontalRun,
-      vertical: [...vertical.slice(0, 3), vertical[4], inner], run: 9 };
-  }
-  const horizontal = [...main(-bank / 2, near), row(-x + bank + GAP, outer), row(-x, outer)];
-  if (fits(horizontal)) return { width, height, horizontal, vertical };
-}
-
-function project(bounds, width) {
-  const half = width * LIFT / 2;
-  return { ...bounds, y: (bounds.y - half) / SCALE, hubY: (bounds.hubY + half) / SCALE,
-    corners: bounds.corners.map(r => ({ ...r, y1: (r.y1 - half) / SCALE, y2: (r.y2 + half) / SCALE })) };
+  return result.sort((a, b) => a.penalty - b.penalty);
 }
 
 function pack(space, width) {
-  const bounds = project(space, width);
-  const { x, y, hubX, hubY, edge, corners = [] } = bounds;
-  // A sideways riichi takes exactly one tile length in the row.
+  // Undo the vertical projection, leaving half a rim at each edge.
+  const half = width * LIFT / 2;
+  const { x, hubX, edge } = space;
+  const y = (space.y - half) / SCALE, hubY = (space.hubY + half) / SCALE;
+  const corners = space.corners.map(r => ({ ...r, y1: (r.y1 - half) / SCALE, y2: (r.y2 + half) / SCALE }));
   const height = Math.round(1.34 * width);
-  const bank = 5 * width + height;
-  const horizontal = configurations(x, y, hubX, hubY, bank, height, edge, corners);
-  const vertical = configurations(y, x, hubY, hubX, bank, height, edge, corners.map(rotate));
-  if (!horizontal.length || !vertical.length) return cornerBanks(bounds, width, bank, height);
+  const horizontal = configurations(x, y, hubX, hubY, width, height, edge, corners);
+  if (!horizontal.length) return;
+  const vertical = configurations(y, x, hubY, hubX, width, height, edge, corners.map(rotate));
   let best;
-  // Try both placements first: the scarce direction gets first use of its
-  // available slots, and the perpendicular rivers fill around those slots.
-  for (const swap of [false, true]) {
-    const first = swap ? vertical : horizontal;
-    const second = swap ? horizontal : vertical;
-    for (const a of first) {
-      if (best && a.penalty + second[0].penalty >= best.penalty) break;
-      const aRows = firstFive(a.slots, () => true);
-      if (!aRows) continue;
-      for (const b of second) {
-        const penalty = a.penalty + b.penalty;
-        if (best && penalty >= best.penalty) break;
-        const bRows = firstFive(b.slots, bSlot =>
-          aRows.every(aSlot => !(swap ? intersectsVertical(bSlot, aSlot) : intersectsVertical(aSlot, bSlot))));
-        if (bRows) best = { width, height, horizontal: swap ? bRows : aRows, vertical: swap ? aRows : bRows, penalty };
-      }
+  for (const side of vertical) {
+    if (best && side.penalty + horizontal[0].penalty >= best.penalty) break;
+    const right = side.rows.map(rotate);
+    const obstacles = right.concat(right.map(opposite));
+    for (const front of horizontal) {
+      const penalty = side.penalty + front.penalty;
+      if (best && penalty >= best.penalty) break;
+      if (front.rows.some(r => obstacles.some(o => overlap(o, r)))) continue;
+      best = { width, height, horizontal: front.rows, vertical: side.rows, penalty };
+      break;
     }
   }
-  return best || cornerBanks(bounds, width, bank, height);
-}
-
-// A continuation column can force the grid against the outer edge. Slide
-// the main column back towards the scores as a unit, stopping at the first
-// reserved obstacle. This still uses all 27 slots, even on the first turn.
-function alignInnerBank(rows, perpendicular, corners, start) {
-  if (rows[0].col !== 0 || rows[0].y1 <= start) return;
-  const bank = rows.filter(row => row.col === 0);
-  const cross = perpendicular.map(rotate);
-  let shift = bank[0].y1 - start;
-  for (const obstacle of [...cross, ...cross.map(opposite), ...corners]) {
-    if (obstacle.x1 >= bank[0].x2 + GAP || obstacle.x2 + GAP <= bank[0].x1) continue;
-    for (const row of bank) {
-      if (obstacle.y2 <= row.y1) shift = Math.min(shift, row.y1 - obstacle.y2 - GAP);
-    }
-  }
-  if (shift <= EPS) return;
-  for (const row of bank) {
-    row.y1 -= shift;
-    row.y2 -= shift;
-  }
+  return best;
 }
 
 let observed;
@@ -203,8 +103,9 @@ let observer;
 let lastWidth;
 let lastHeight;
 
-// Opponents always put the called tile of a direct kan above three tiles.
-// A pon or added kan takes more space. Only the concealed kan can be wider.
+// With a second full kan behind the first, the widest combination is
+// ONE direct kan and three pons (or added kans). Even four direct kans
+// then use only three full slots. A pon must stay free to become a kan.
 function rackPlan(width, room, angled) {
   const long = Math.round(1.34 * width);
   const draw = Math.round(.23 * width);
@@ -212,13 +113,16 @@ function rackPlan(width, room, angled) {
   // The right-hand standing tiles project towards the first open group.
   const first = angled ? Math.ceil(.55 * long) : 1;
   const hand = 2 * width + 1 + draw;
-  const fourClosed = hand + 4 * (4 * width);
-  const foldClosed = fourClosed + first + 3 > room;
-  const base = foldClosed ? hand + 4 * (2 * width + long) : fourClosed;
+  const full = 3 * width + long;
+  const pair = hand + 4 * full + first + 3 > room;
+  const base = hand + full + 3 * (pair ? 2 * width + long : full);
   const gap = Math.min(seam, Math.floor((room - base - first) / 3));
   if (gap < 1 || 14 * width + 13 + draw > room) return;
   const start = Math.min(Math.floor(room) - base - 3 * gap, Math.round(width * (angled ? .85 : .5)));
-  return { foldClosed, gap, start, length: base + start + 3 * gap };
+  // An inline rack still needs two sideways tiles for an added kan.
+  const depth = pair ? 2 * long + 2 : 2 * width;
+  const length = Math.max(base + start + 3 * gap, 14 * width + 13 + draw);
+  return { pair, gap, start, length, reach: depth - long / 2 };
 }
 
 function planRacks(cap, span, farSpan, layout) {
@@ -253,8 +157,10 @@ function measureTable(felt) {
   const plan = planRacks(Math.min(cap, farCap), span, farSpan, layout);
   if (plan) {
     felt.style.setProperty('--opponent-width', plan.tile + 'px');
-    felt.toggleAttribute('data-fold-closed-across', plan.across.foldClosed);
-    felt.toggleAttribute('data-fold-closed-sides', plan.sides.foldClosed);
+    felt.style.setProperty('--far-reach', plan.across.reach + 'px');
+    felt.style.setProperty('--far-length', plan.across.length + 'px');
+    felt.toggleAttribute('data-pair-kans-across', plan.across.pair);
+    felt.toggleAttribute('data-pair-kans-sides', plan.sides.pair);
   }
   const [side, far, near, hubW, hubH, edge] = limits(probe);
   const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
@@ -265,34 +171,41 @@ function measureTable(felt) {
   if (!plan) return;
   const { tile, sides, across: top } = plan;
   const long = Math.round(1.34 * tile);
-  // A compact direct kan reaches one short edge past a laid tile.
-  const depth = long + tile;
   let margin = side, scale = 1, origin = axis;
   if (layout === 'compact') {
-    // Retain the existing allowance for a foreshortened kan at a 24° pitch.
-    // Moving only the axis would shrink the rivers. Fit the whole rack
-    // between 1px of felt inside the frame and 0.5px before the river.
-    margin = Math.max(side, depth * .89 + 1);
+    // Limit foreshortening even when two complete banks extend inward.
     const outside = frameWidth + 1;
-    scale = Math.min(1, (margin - outside - .5) / depth);
+    scale = Math.max(.86, Math.min(1, (side - outside - .5) / (sides.reach + long / 2)));
     origin = outside + scale * long / 2;
   }
-  const reach = scale * (depth - long / 2);
-  if (layout !== 'compact' && layout !== 'diagonal') margin = Math.max(side, origin + reach + .5);
-  const length = Math.max(sides.length, 14 * tile + 13 + Math.round(.23 * tile));
-  // Reserve the called tile's reach toward the viewer from the deal.
-  const farDepth = depth - long / 2;
-  const extra = Math.max(0, Math.ceil(farAxis + farDepth * SCALE + 1 - far));
+  const reach = scale * sides.reach;
+  felt.style.setProperty('--side-clearance', Math.ceil(origin + reach + 1) + 'px');
+  const length = sides.length;
+  let shift = 0;
+  if (layout === 'diagonal') {
+    // The rack leans by .076px per pixel along the row (board.css).
+    // Use spare space between the portraits and racks before reducing
+    // the rivers. The standing crown extends beyond a laid face.
+    const lean = .076 * length / 2;
+    const { inset, width, height } = portraitSize(felt.clientWidth, felt.clientHeight);
+    // Only the middle of the row runs past the portrait. Its ends may
+    // lean farther outward above and below that panel.
+    const portraitLean = .076 * height / (2 * .88);
+    const outside = inset + width + long / 2 + .4 * tile + portraitLean + 4;
+    shift = Math.max(Math.ceil(outside - axis), Math.min(0, Math.floor(side - axis - reach - lean - 1)));
+    margin = Math.max(side, axis + shift + reach + lean + 1);
+  } else margin = Math.max(side, origin + reach + .5);
+  const extra = Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
   return { side: margin, far: far + extra, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
-    sides, across: top, scale, reach };
+    sides, across: top, scale, reach, shift };
 }
 
 function largestRivers(bounds) {
   // Pack whole CSS pixels, including both lengths of a turned tile. Rounding
   // after packing would change which rows fit and where the gaps fall.
   const depth = Math.min(bounds.x - bounds.hubX, (bounds.y - bounds.hubY) / SCALE) - bounds.edge;
-  const maxHeight = depth / MAIN_ROWS;
+  const maxHeight = depth / 3;
   let low = 1, high = Math.floor((maxHeight + .5) / 1.34), best;
   while (low <= high) {
     const mid = Math.floor((high + low) / 2);
@@ -303,12 +216,17 @@ function largestRivers(bounds) {
   return best;
 }
 
-function placeSeats(felt, bounds, best, rack) {
-  const w = felt.clientWidth, h = felt.clientHeight;
-  const { side, far, tile, length, pitch, layout, axis, center } = rack;
+function portraitSize(w, h) {
   const inset = Math.round(Math.min(16, Math.max(5, w * .01)));
   const width = Math.round(Math.max(44, Math.min(.072 * w, .14 * h, 94)));
   const height = Math.round(Math.min(width * 2.8, h * .48, 208));
+  return { inset, width, height };
+}
+
+function placeSeats(felt, bounds, best, rack) {
+  const w = felt.clientWidth, h = felt.clientHeight;
+  const { side, far, tile, length, pitch, layout, axis, center } = rack;
+  const { inset, width, height } = portraitSize(w, h);
   const field = felt.style;
   function place(mode, x, y, width, height, shift = 0, down = 0) {
     felt.dataset.sideSeats = mode;
@@ -322,7 +240,7 @@ function placeSeats(felt, bounds, best, rack) {
   felt.removeAttribute('data-far-inset');
   field.setProperty('--river-offset', '0px');
   // Keep the maximum discard size as a hard constraint. A different
-  // arrangement of the five banks at that same size is acceptable.
+  // arrangement of the banks at that same size is acceptable.
   function reserve(next) {
     const solution = pack(next, best.width);
     if (!solution) return false;
@@ -332,7 +250,7 @@ function placeSeats(felt, bounds, best, rack) {
   }
   // The wide, slanted racks already reserve a dedicated outside lane.
   if (layout === 'diagonal') {
-    place('middle', inset, center - height / 2, width, height);
+    place('middle', inset, center - height / 2, width, height, rack.shift);
     return best;
   }
 
@@ -464,51 +382,68 @@ function updateLayout(felt) {
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
   let largest = largestRivers(bounds);
   if (!largest) return;
-  // On wide tables aim for roughly 80–85% without sacrificing more
-  // than a tenth of the river width or reducing small phone faces.
-  if (rack.layout === 'diagonal' && largest.width > 30 && rack.tile < .8 * largest.width) {
-    const target = Math.max(30, Math.ceil(.9 * largest.width), Math.round(rack.tile / .83));
+  // Keep the two-tier mock's proportions on wide tables. Never sacrifice
+  // more than a tenth of the river width or reduce small phone faces.
+  if (rack.layout === 'diagonal' && largest.width > 30 && rack.tile < .77 * largest.width) {
+    const target = Math.max(30, Math.ceil(.9 * largest.width), Math.round(rack.tile / .77));
     largest = pack(bounds, target) ?? largest;
   }
   const best = placeSeats(felt, bounds, largest, rack);
-  if (best.run) felt.dataset.joinedRiver = best.run;
-  else felt.removeAttribute('data-joined-river');
-  const { corners, hubY } = project(bounds, best.width);
-  alignInnerBank(best.horizontal, best.vertical, corners, hubY + edge);
-  alignInnerBank(best.vertical, best.horizontal, corners.map(rotate), bounds.hubX + edge);
   const style = felt.style;
   style.setProperty('--river-scale', SCALE);
   style.setProperty('--river-lift', best.width * LIFT + 'px');
   style.setProperty('--river-rim', best.width * LIFT / SCALE + 'px');
   style.setProperty('--river-step', best.width);
   style.setProperty('--turn-delta', best.height - best.width);
-  for (let i = 0; i < ROWS; i++) {
-    // Populate a displaced continuation from the end closest to the
-    // previous rows. Never use the current discard count for positioning.
-    const hRow = best.horizontal[i], vRow = best.vertical[i];
-    const reverseH = i >= MAIN_ROWS && hRow.x2 <= best.horizontal[0].x2 - best.width;
-    const reverseV = i >= MAIN_ROWS && vRow.x2 <= best.vertical[0].x2 - best.width;
-    const y = hRow.y1, x = reverseV ? vRow.x2 - best.width : vRow.x1;
-    if (i >= MAIN_ROWS) {
-      const flows = ['row', 'column-reverse', 'row-reverse', 'column'];
-      if (reverseH) [flows[0], flows[2]] = [flows[2], flows[0]];
-      if (reverseV) [flows[1], flows[3]] = [flows[3], flows[1]];
-      flows.forEach((flow, seat) => style.setProperty('--flow-' + seat + '-' + i, flow));
-      style.setProperty('--vertical-step-' + i, reverseV ? -1 : 1);
-    }
-    [y + best.height, -x, -y, x + best.width].forEach((depth, seat) =>
-      style.setProperty('--depth-' + seat + '-' + i, depth));
-  }
-  felt.style.setProperty('--discard-width', best.width + 'px');
-  felt.style.setProperty('--discard-height', best.height + 'px');
-  for (const axis of ['horizontal', 'vertical']) {
-    best[axis].forEach((p, i) => {
-      felt.style.setProperty(`--${axis}-x${i}`, p.x1 + 'px');
-      felt.style.setProperty(`--${axis}-y${i}`, p.y1 + 'px');
+  style.setProperty('--discard-width', best.width + 'px');
+  style.setProperty('--discard-height', best.height + 'px');
+  for (const [direction, rows] of [best.horizontal, best.vertical].entries()) {
+    rows.forEach(({ x1, y1, y2 }, i) => {
+      style.setProperty('--river-x-' + direction + '-' + i, x1 + 'px');
+      style.setProperty('--river-y-' + direction + '-' + i, y1 + 'px');
+      // Paint in order of each face's bottom edge in the shared table plane.
+      for (const seat of [direction, direction + 2]) {
+        style.setProperty('--depth-' + seat + '-' + i, [y2, -x1, -y1, x1 + best.width][seat]);
+      }
     });
+    const counts = rows.map(r => r.count);
+    if (counts.join() === rowCounts[direction].join()) continue;
+    rowCounts[direction] = counts;
+    // A browser rotation can change the breaks without another game event.
+    // Keep the original tile nodes (including any animation in progress).
+    for (const seat of [direction, direction + 2]) {
+      const river = felt.querySelector('.river-anchor.seat-' + seat + ' .river');
+      if (!river || river.children.length <= 3) continue;
+      const slots = [...river.querySelectorAll('.river-slot')];
+      const groups = riverRows(seat, slots);
+      for (const row of [...river.children].slice(3)) row.remove();
+      for (const group of groups.slice(3)) {
+        const row = document.createElement('div');
+        row.className = 'river-row';
+        row.style.cssText = group.style;
+        row.append(...group.tiles);
+        river.append(row);
+      }
+    }
   }
   lastWidth = w;
   lastHeight = h;
+}
+
+const rowCounts = [[6, 6, 6, 6, 3], [6, 6, 6, 6, 3]];
+
+export function riverRows(seat, visible) {
+  const direction = seat % 2;
+  const rows = [];
+  let index = 0;
+  for (const [i, count] of rowCounts[direction].entries()) {
+    if (index >= visible.length) break;
+    const key = direction + '-' + i;
+    const style = '--row-depth:var(--depth-' + seat + '-' + i + ');--bank-x:var(--river-x-' + key + ');--bank-y:var(--river-y-' + key + ')';
+    rows.push({ style, tiles: visible.slice(index, index + count) });
+    index += count;
+  }
+  return rows;
 }
 
 export function prepareRivers() {

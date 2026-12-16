@@ -3,12 +3,12 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-// Minimum face widths in CSS pixels. The projected rows leave room for
-// centred side portraits at 820 × 1180, but need the upper strip at 820 × 1021.
+// Minimum face widths in CSS pixels. The shorter tablet can keep slim
+// side portraits. The taller one uses the upper lane to fit wider rivers.
 const sizes = [
-  [820, 1021, 'upper', 39],
-  [820, 1180, 'middle', 43],
-  [820, 1021, 'upper', 39],
+  [820, 1021, 'middle', 39],
+  [820, 1180, 'upper', 47],
+  [820, 1021, 'middle', 39],
   [390, 844, 'upper', 27],
   [375, 667, 'upper', 21],
   [375, 515, 'upper', 18],
@@ -109,8 +109,9 @@ function checkSeats([placement, minWidth]) {
   check('open hands', null);
   window.showSeats(null, true, true);
   check('reveal', '.seat-declaration');
-  // Synthetic stress case with all five banks full at every seat.
-  window.showSeats(null, true, true, 30);
+  // Exercise all reserved slots, including the final short row.
+  window.showSeats(null, true, true, 27);
+  if (felt.querySelectorAll('.river-slot').length !== 4 * 27) throw Error('incomplete rivers');
   check('overflow', '.seat-declaration');
   window.showSeats();
 }

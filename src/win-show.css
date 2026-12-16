@@ -130,7 +130,7 @@
   line-height: 1;
 }
 .win-hand .meld { gap: inherit; margin-left: calc(var(--tile-w) * .15); }
-.win-hand:has(.stacked-kan, .compact-kan) { padding-top: var(--tile-w); }
+.win-hand:has(.stacked-kan) { padding-top: var(--tile-w); }
 .win-hand .winning-tile {
   margin-left: calc(var(--tile-w) * .2);
   outline: max(1px, .18cqw) solid #e6ae45;

@@ -193,7 +193,7 @@ All 73 unit tests and browser checks passed. I verified all three opponent posit
 
 </details>
 
-*編集注　検証方法は[槓の配置テスト](../../tests/kan-layout.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)・[副露の影のテスト](../../tests/meld-shadows.mjs)を参照。*
+*編集注　検証方法は[槓の配置テスト](../../tests/kan-layout.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)・[副露の影のテスト](../../tests/meld-shadows.mjs)を参照。後に[第25章](025-kan-and-rivers.md#turn-156)で大明槓の4枚を一列に戻し、面子ごと二段に置く案を検討した。*
 
 ---
 

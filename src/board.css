@@ -90,8 +90,8 @@
 }
 .stick.honba::after { background: #363832; box-shadow: 4px 0 #363832, -4px 0 #363832; width: 2px; height: 2px; }
 
-/* The first three rows line up. Reserve two more groups of six for long
-   hands. Both orientations share the largest width that fits all seats. */
+/* The first three rows line up. Reserve nine more tiles below or to
+   the owner's right. Both orientations share one discard width. */
 .ground {
   --hub-width: clamp(132px, 19cqw, 230px);
   --hub-height: clamp(62px, 13cqh, 110px);
@@ -195,16 +195,6 @@
   height: var(--discard-height, 24px);
   width: max-content;
 }
-.river-row:nth-child(1) { --bank-x: var(--horizontal-x0); --bank-y: var(--horizontal-y0); }
-.river-row:nth-child(2) { --bank-x: var(--horizontal-x1); --bank-y: var(--horizontal-y1); }
-.river-row:nth-child(3) { --bank-x: var(--horizontal-x2); --bank-y: var(--horizontal-y2); }
-.river-row:nth-child(4) { --bank-x: var(--horizontal-x3); --bank-y: var(--horizontal-y3); }
-.river-row:nth-child(5) { --bank-x: var(--horizontal-x4); --bank-y: var(--horizontal-y4); }
-.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(1) { --bank-x: var(--vertical-x0); --bank-y: var(--vertical-y0); }
-.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(2) { --bank-x: var(--vertical-x1); --bank-y: var(--vertical-y1); }
-.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(3) { --bank-x: var(--vertical-x2); --bank-y: var(--vertical-y2); }
-.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(4) { --bank-x: var(--vertical-x3); --bank-y: var(--vertical-y3); }
-.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(5) { --bank-x: var(--vertical-x4); --bank-y: var(--vertical-y4); }
 .seat-2 .river-row {
   inset: auto var(--bank-x) var(--bank-y) auto;
   flex-direction: row-reverse;
@@ -222,21 +212,6 @@
   inset: var(--bank-x) var(--bank-y) auto auto;
   flex-direction: column;
   align-items: flex-start;
-}
-/* Anchor either end of a continuation even when just one tile is present. */
-.river-row:nth-child(n+4) {
-  --bank-length: calc(5 * var(--discard-width) + var(--discard-height));
-}
-:is(.seat-0,.seat-2) .river-row:nth-child(n+4) { width: var(--bank-length); }
-:is(.seat-1,.seat-3) .river-row:nth-child(n+4) { height: var(--bank-length); }
-/* Keep the fourth row contiguous even if the declaration uses the extra width. */
-[data-joined-river] :is(.seat-0,.seat-2) .river-row:nth-child(5) {
-  --run: calc(6 * var(--discard-width));
-  --bank-x: calc(var(--horizontal-x3) + var(--run));
-  width: calc(2 * var(--discard-width) + var(--discard-height));
-}
-[data-joined-river] :is(.seat-0,.seat-2) .river-row:nth-child(4):has(.mj-tile--sideways) + .river-row {
-  --run: var(--bank-length);
 }
 .river .mj-tile__face { inset: 0; }
 .river .latest-tile .mj-tile__face { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
@@ -556,6 +531,8 @@
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --rack-span: 94cqh; --tile-w: min(3.4cqw, 5.8cqh); }
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
+  /* At the upper left only the concealed end reaches the indicators.
+     The two rows of kans occupy the opposite end of this rack. */
   .dora { left: max(11cqh, 5.8cqh + 1.75 * var(--opponent-width)); }
 }
 
@@ -608,8 +585,7 @@
   /* Include the inward tile and its rim above the overflow banks. Use
      spare felt at the player's end before taking space from the rivers. */
   .ground {
-    --kan-depth: calc(.5 * round(1.34 * var(--opponent-width), 1px) + var(--opponent-width));
-    --kan-clearance: max(0px, var(--far-axis) + var(--kan-depth) * cos(24deg) + 1px - 34px - 2.7 * var(--far-tile));
+    --kan-clearance: max(0px, var(--far-axis) + var(--far-reach) * cos(24deg) + 1px - 34px - 2.7 * var(--far-tile));
     --rack-layout: compact;
     --hub-width: clamp(130px, 23cqw, 174px);
     --hub-height: clamp(51px, 12cqh, 68px);
@@ -617,7 +593,7 @@
        before taking any space from the discards. */
     --far-room: calc(34px + 2.7 * var(--far-tile) + var(--kan-clearance, 0px));
     --near-room: max(4px, 20px - .6 * var(--far-tile) - var(--kan-clearance, 0px));
-    /* A stacked fourth tile on a side meld projects furthest inwards. */
+    /* The planner expands this allowance for an inward row of kans. */
     --side-room: calc(var(--side-tile) * 1.94 + 1px);
     --edge-gap: 3px;
   }
