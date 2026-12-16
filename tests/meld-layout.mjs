@@ -251,7 +251,13 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       s.width !== seams[0].width || Math.abs(s.start - seams[0].start - pitch * i) > .1))
       throw Error(selector + ' at ' + innerWidth + 'px ×' + scale + ' uneven seams: ' + JSON.stringify(seams));
   }
-  checkRow('.opponent-hand.seat-2 .concealed .tile-solid', 10, .18);
+  const farRow = '.opponent-hand.seat-2 .concealed .tile-solid';
+  // WebKit on Linux painted one seam differently when the 327px rack
+  // started at x=209.5. Check the origin even on engines that blend it evenly.
+  const left = document.querySelector(farRow).getBoundingClientRect().left;
+  if (Math.abs(left - Math.round(left)) > .01)
+    throw Error('Opposite rack is off the pixel grid at ' + innerWidth + 'px: ' + left);
+  checkRow(farRow, 10, .18);
   checkRow('.hand-tile .mj-tile', 10);
   checkRow('.river-anchor.seat-0 .river-row:first-child .mj-tile', 6, 0, true);
   const standing = center(document.querySelector('.hand-tile [data-face="z5"]'));
@@ -388,7 +394,7 @@ try {
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
       const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522]];
-      const straightSizes = [[390, 844], [844, 390]];
+      const straightSizes = [[390, 844], [844, 390], [845, 390]];
       for (const size of [...angledSizes, ...straightSizes]) {
         const [width, height] = size;
         await page.setViewportSize({ width, height });

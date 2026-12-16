@@ -265,6 +265,12 @@
   top: calc(var(--opponent-width, var(--tile-w)) * 1.18 + 4px);
   --rotation: 180deg;
 }
+/* Snap the whole reserved row once. A half-pixel origin can give WebKit
+   uneven seams between the standing tiles after compositing the shadow. */
+.rack-anchor.seat-2:has(.meld) {
+  left: round(50% - var(--far-length) / 2, 1px);
+  --rack-x: 0px;
+}
 .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 54%; }
 .rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -90deg; }
 .rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 90deg; }
@@ -284,7 +290,7 @@
   position: absolute;
   --pitch: 24deg;
   --pitch-row: 1;
-  transform: translate(-50%, -50%) scaleX(var(--across-scale, 1)) rotateX(var(--pitch)) rotateZ(var(--rotation));
+  transform: translate(var(--rack-x, -50%), -50%) scaleX(var(--across-scale, 1)) rotateX(var(--pitch)) rotateZ(var(--rotation));
 }
 /* Center the unopened hand. From the first call, the right edge belongs
    to the oldest meld. Losing concealed slots can only move the left end. */
