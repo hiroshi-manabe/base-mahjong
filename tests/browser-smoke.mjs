@@ -104,6 +104,17 @@ async function selectLength(page, key) {
   assert(await input.isChecked(), `Could not select ${key}`);
 }
 
+async function setRoundRules(page, length, tenpai, extension) {
+  await selectLength(page, length);
+  await command(page, 'custom-rules').click();
+  for (const [name, value] of Object.entries({ tenpaiRenchan: tenpai, extension })) {
+    const input = page.locator(`input[name="${name}"][value="${value}"]`);
+    await page.locator('#rule-editor label').filter({ has: input }).click();
+    assert(await input.isChecked());
+  }
+  await command(page, 'apply-rules').click();
+}
+
 async function checkOpening(page, length) {
   const intro = page.locator('#round-intro');
   await intro.waitFor();
@@ -189,14 +200,24 @@ async function newPlayer(page, url) {
   }
   await checkLayout(page, 'select');
   await checkRoomArt(page);
+  const summary = page.locator('#rule-summary');
+  assert.match(await summary.innerText(), /アガリ連荘.*延長なし/);
   await selectLength(page, 'south');
+  assert.match(await summary.innerText(), /テンパイ連荘.*西入あり/);
   await command(page, 'title').click();
   await screen(page, 'title');
   assert.equal(await saved(page, 'checkpoint'), null, 'Browsing formats dealt a hand');
   await command(page, 'choose').click();
   await screen(page, 'select');
+  await setRoundRules(page, 'east', true, true);
+  assert.match(await summary.innerText(), /テンパイ連荘.*南入あり/);
+  await setRoundRules(page, 'south', false, true);
+  assert.match(await summary.innerText(), /アガリ連荘.*西入あり/);
+  await selectLength(page, 'east');
+  assert.match(await summary.innerText(), /テンパイ連荘.*南入あり/);
   await selectLength(page, 'single');
   await command(page, 'custom-rules').click();
+  assert.equal(await page.locator('#rule-editor input[type="radio"], #rule-editor [name="agariYame"]').count(), 0);
   const red = page.locator('dialog[open] input[name="redFives"]');
   await red.uncheck();
   await page.keyboard.press('Escape');
@@ -208,6 +229,10 @@ async function newPlayer(page, url) {
   await command(page, 'sit').click();
   await screen(page, 'table');
   await checkOpening(page, '一局戦');
+  const practice = (await saved(page, 'checkpoint')).rules;
+  assert.equal(practice.tenpaiRenchan, false);
+  assert.equal(practice.extension, false);
+  assert.equal(practice.agariYame, true);
   assert.equal(tracks.size, 0, 'Browsing tracks or joining with BGM disabled downloaded music');
   await command(page, 'table-menu').click();
   await command(page, 'settings').click();
@@ -256,7 +281,10 @@ async function replacement(page) {
   assert.equal(page.workers().length, 0, 'A match kept running behind the title');
   await command(page, 'choose').click();
   await screen(page, 'select');
+  await selectLength(page, 'east');
+  assert.match(await page.locator('#rule-summary').innerText(), /テンパイ連荘.*南入あり/);
   await selectLength(page, 'south');
+  assert.match(await page.locator('#rule-summary').innerText(), /アガリ連荘.*西入あり/);
   await command(page, 'sit').click();
   await command(page, 'replace').waitFor();
   await page.getByRole('button', { name: '卓選びに戻る', exact: true }).click();
@@ -275,7 +303,17 @@ async function replacement(page) {
   await checkOpening(page, '半荘戦');
   await page.locator('.table-type').filter({ hasText: '半荘戦' }).waitFor();
   assert.notDeepEqual((await saved(page, 'checkpoint')).round.wall, original.round.wall);
-  assert.equal((await saved(page, 'checkpoint')).rules.length, 'south');
+  const rules = (await saved(page, 'checkpoint')).rules;
+  assert.equal(rules.length, 'south');
+  assert.equal(rules.tenpaiRenchan, false);
+  assert.equal(rules.extension, true);
+  assert.equal(rules.rounds, undefined);
+  await command(page, 'rules').click();
+  const table = await page.locator('dialog[open] .rule-table').innerText();
+  assert.match(table, /アガリ連荘/);
+  assert.match(table, /西入/);
+  assert.doesNotMatch(table, /聴牌止め/);
+  await page.keyboard.press('Escape');
 }
 
 async function calledDiscards(page, url) {
@@ -439,9 +477,19 @@ async function touchPlayer(page, url) {
   await command(page, 'choose').tap();
   await screen(page, 'select');
   await selectLength(page, 'east');
+  await command(page, 'custom-rules').tap();
+  const apply = command(page, 'apply-rules');
+  const beforeScroll = await apply.boundingBox();
+  assert(beforeScroll.y + beforeScroll.height <= page.viewportSize().height);
+  await page.locator('#rule-editor input[name="agariYame"]').scrollIntoViewIfNeeded();
+  assert.deepEqual(await apply.boundingBox(), beforeScroll, 'Scrolling the rules moved the apply button');
+  await apply.tap();
   await command(page, 'sit').tap();
   await screen(page, 'table');
   await checkOpening(page, '東風戦');
+  const east = (await saved(page, 'checkpoint')).rules;
+  assert.equal(east.tenpaiRenchan, false);
+  assert.equal(east.extension, false);
   assert.equal(await page.locator('.table-score:visible').count(), 4);
   await page.getByRole('button', { name: '卓を拡大', exact: true }).tap();
   assert.equal(await page.locator('[data-cmd="expand"]').getAttribute('aria-pressed'), 'true');

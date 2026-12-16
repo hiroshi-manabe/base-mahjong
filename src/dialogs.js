@@ -2,7 +2,7 @@ import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
 import { lengths, switchRow } from './table.js';
-import { DEFAULT_RULES } from './engine/rules.js';
+import { rulesForMatch } from './engine/rules.js';
 
 const ruleFields = [
   ['redFives', '赤ドラ', '萬子・筒子・索子に各1枚'],
@@ -12,8 +12,12 @@ const ruleFields = [
   ['uraDora', '裏ドラ', '立直で和了したときに表示'],
   ['kiriage', '切り上げ満貫', '30符4翻・60符3翻を満貫にする'],
   ['bustEnd', '飛び終了', '局終了時に持ち点が0点未満なら終局。なしの場合は1,000点未満でも立直可'],
-  ['agariYame', 'アガリ止め・聴牌止め', 'オーラスの親が和了または荒牌流局の聴牌で30,000点以上の首位なら終局'],
+  ['agariYame', 'アガリ止め・聴牌止め', 'オーラスの親が連荘条件を満たし、30,000点以上の首位なら終局。聴牌止めはテンパイ連荘のときのみ'],
 ];
+
+function sharedFields(rules) {
+  return ruleFields.filter(([key]) => rules.length !== 'single' || key !== 'agariYame');
+}
 
 export const dialogTitles = {
   yaku: '役一覧',
@@ -29,33 +33,56 @@ export const dialogTitles = {
 };
 
 function rulesTable(settings) {
-  const rules = { ...DEFAULT_RULES, ...settings };
+  const rules = rulesForMatch(settings);
+  const wind = rules.length === 'east' ? '南' : '西';
   const ending = {
     bustEnd: rules.bustEnd ? 'あり（0点未満で終了）' : 'なし（マイナスでも続行・立直可）',
-    agariYame: rules.length === 'single' ? '一局戦は連荘なし' : rules.agariYame ? 'あり（3万点以上の首位親）' : 'なし',
+    agariYame: rules.agariYame ? 'あり（30,000点以上の首位親）' : 'なし',
   };
   const rows = [
     ['対局形式', lengths[rules.length]],
+    ['連荘', rules.length === 'single' ? 'なし（一局で終了）' : rules.tenpaiRenchan
+      ? 'テンパイ連荘（親の和了または荒牌流局時の聴牌）' : 'アガリ連荘（荒牌流局は親聴牌でも親流れ）'],
+    ['延長', rules.extension ? `オーラスで親が流れ、首位が30,000点未満なら${wind}入。30,000点到達で終了、最長${wind}四局まで` : 'なし'],
+    ['途中流局', rules.length === 'single' ? '終了' : '連荘'],
     ['配給原点 / 返し点', '25,000点 / 30,000点'],
     ['順位ウマ', '10・20'],
     ['食い替え', '現物・筋ともに禁止'],
-    ...ruleFields.map(([key, label]) => [label, ending[key] ?? (rules[key] ? 'あり' : 'なし')]),
+    ...sharedFields(rules).map(([key, label]) => [
+      key === 'agariYame' && !rules.tenpaiRenchan ? 'アガリ止め' : label,
+      ending[key] ?? (rules[key] ? 'あり' : 'なし'),
+    ]),
     ['二翻縛り', 'なし（五本場以降も役が1翻あれば和了可。ドラは役に含めない）'],
-    ['連荘', rules.length === 'single' ? 'なし（一局で終了）' : '親の和了・流局聴牌'],
     ['カンドラ', 'あり（明槓は後乗せ）'],
     ['立直後の暗槓', 'ツモ牌を使い、待ちが変わらないときに可'],
     ['槍槓', '加槓に対して可'],
     ['役満', '複合・ダブル役満・数え役満あり'],
     ['包（責任払い）', '大三元・大四喜に適用'],
-    ['延長', rules.length === 'single' ? 'なし' : '首位が30,000点未満のとき、次の一風まで'],
   ];
   return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 
+function roundOptions(rules) {
+  if (rules.length === 'single') return '<p class="form-note">一局戦は和了・流局で終了します。連荘・延長はありません。</p>';
+  const wind = rules.length === 'east' ? '南' : '西';
+  function choice(key, title, labels, note) {
+    return `<fieldset><legend>${lengths[rules.length]}の${title}</legend>
+      <div class="length-options">${labels.map((label, i) => `<label>
+        <input type="radio" name="${key}" value="${Boolean(i)}" ${rules[key] === Boolean(i) ? 'checked' : ''}>
+        <span>${label}</span></label>`).join('')}</div>
+      <small class="form-note">${note}</small></fieldset>`;
+  }
+  return choice('tenpaiRenchan', '連荘', ['アガリ連荘', 'テンパイ連荘'],
+    '親の和了と途中流局はどちらも連荘。荒牌流局で親が聴牌したときは、テンパイ連荘のみ親が続きます。')
+    + choice('extension', '延長', ['延長なし', wind + '入あり'],
+      `延長ありの場合、オーラスで親が流れ、首位が30,000点未満なら${wind}入。誰かが30,000点に達した局で終了し、最長${wind}四局まで続きます。`);
+}
+
 function ruleEditor(rules) {
-  return `<form id="rule-editor" class="salon-form"><fieldset><legend>採用ルール</legend>
-    ${ruleFields.map(([key, label, desc]) => `<label class="switch-row"><span>${label}<small>${desc}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}
-    </fieldset><button type="submit" data-cmd="apply-rules" class="btn gold-btn">このルールを使う</button></form>`;
+  return `<form id="rule-editor" class="salon-form"><div class="rule-groups">
+    ${roundOptions(rules)}<fieldset><legend>共通ルール</legend>
+    ${sharedFields(rules).map(([key, label, desc]) => `<label class="switch-row"><span>${label}<small>${desc}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}
+    </fieldset></div><button type="submit" data-cmd="apply-rules" class="btn gold-btn">このルールを使う</button></form>`;
 }
 
 function settings(p) {
@@ -101,6 +128,8 @@ export function dialogBody(name, { state, rules, prefs, group }) {
 export function readRules(form) {
   const data = new FormData(form);
   return {
-    ...Object.fromEntries(ruleFields.map(([key]) => [key, data.has(key)])),
+    ...Object.fromEntries(ruleFields.filter(([key]) => form.elements.namedItem(key)).map(([key]) => [key, data.has(key)])),
+    tenpaiRenchan: data.get('tenpaiRenchan') === 'true',
+    extension: data.get('extension') === 'true',
   };
 }

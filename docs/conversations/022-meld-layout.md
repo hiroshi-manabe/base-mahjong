@@ -1,6 +1,6 @@
 # 第22章　自分と他家の副露牌、他家の大明槓の統一
 
-2026年12月16日（日本時間）　·　[← 前章](021-river-shadows.md)　·　[会話の目次](README.md)
+2026年12月16日（日本時間）　·　[← 前章](021-river-shadows.md)　·　[会話の目次](README.md)　·　[次章 →](023-round-rules.md)
 
 [第14章](014-opponent-tiles.md)では他家三席の牌の寸法をそろえ、[第15章](015-mobile-kan.md)では列が短い席で大明槓の横牌を別の段に移した。自分の副露牌が手牌より小さいことをきっかけに、他作品では自分と他家で寸法の決め方が違うかを調べた。他家の大明槓を4枚一列に戻した場合の牌幅も比較した。
 
@@ -165,8 +165,36 @@ This also simplifies the layout calculations and gives us more room to maximize 
 
 > じゃあ、その方針で実装して。あと、さっきの副露牌の描画順と影の問題もあわせて対応しておいて。今回の調査結果と判断の理由も文書に残して、公開までお願い。
 
-*編集注　この章は実装と公開の依頼までを収録した。検証方法は[槓の配置テスト](../../tests/kan-layout.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)・[副露の影のテスト](../../tests/meld-shadows.mjs)を参照。*
+**Codex の回答要旨**　他家の大明槓を全画面寸法で同じ配置に統一した。自分の大明槓は4枚一列、加槓は全席で横牌2枚を重ねる。副露牌の描画順と影を修正し、公開後に他家三席の表示を確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented, documented, and [published to GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+
+- **Opponents’ 大明槓** now consistently use the compact layout across all screen sizes.
+- **Your 大明槓** retains the conventional four-tile arrangement.
+- **加槓** retains two stacked sideways tiles.
+- **Rendering** now keeps exposed faces visible and casts shadows onto the felt without darkening adjacent tiles.
+
+**Before**
+
+![Before](../design/kan-wide-before.webp)
+
+**After**
+
+![After](../design/kan-wide-after.webp)
+
+The [research findings](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/research/mobile-kan.md), [design rationale](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md), and [conversation archive](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#ch-22) have also been updated.
+
+All 73 unit tests and browser checks passed. I verified all three opponent positions on the live site using simulated device sizes.
+
+[Commit d642ff4](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/d642ff4469a5ccf9401243ba0290ca4548e4dd5b) · [Successful deployment](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/runs/49593443867)
+
+</details>
+
+*編集注　検証方法は[槓の配置テスト](../../tests/kan-layout.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)・[副露の影のテスト](../../tests/meld-shadows.mjs)を参照。*
 
 ---
 
-[← 前章](021-river-shadows.md)　·　[会話の目次](README.md)
+[← 前章](021-river-shadows.md)　·　[会話の目次](README.md)　·　[次章 →](023-round-rules.md)

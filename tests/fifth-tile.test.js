@@ -8,7 +8,7 @@ import { coreRuleOptions } from '../src/engine/rules.js'
 
 function table(hand, drawn = 'z4') {
   const players = Array.from({ length: 4 }, () => ({ action() {} }))
-  const game = new TableGame(players, () => {}, Majiang.rule(coreRuleOptions()))
+  const game = new TableGame(players, () => {}, Majiang.rule(coreRuleOptions({ tenpaiRenchan: true })))
   game.onDeal = () => {}
   game._sync = true
   game.kaiju(0)

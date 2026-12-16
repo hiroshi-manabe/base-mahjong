@@ -48,11 +48,15 @@ export function titleHTML(checkpoint, hasFinal) {
 }
 
 export function ruleSummary(rules) {
-  return [
+  const common = [
     rules.redFives ? '赤あり' : '赤なし',
     rules.openTanyao ? '喰いタンあり' : '喰いタンなし',
     rules.doubleRon ? 'ダブロンあり' : '頭ハネ',
   ].join(' ・ ');
+  if (rules.length === 'single') return common;
+  const repeat = rules.tenpaiRenchan ? 'テンパイ連荘' : 'アガリ連荘';
+  const extra = !rules.extension ? '延長なし' : rules.length === 'east' ? '南入あり' : '西入あり';
+  return `${repeat} ・ ${extra}\n${common}`;
 }
 
 export function selectionHTML(rules) {

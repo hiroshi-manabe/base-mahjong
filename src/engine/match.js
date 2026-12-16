@@ -1,6 +1,6 @@
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
-import { DEFAULT_RULES, coreRuleOptions } from './rules.js'
+import { coreRuleOptions, rulesForMatch } from './rules.js'
 import { legalActions } from './actions.js'
 import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
 
@@ -39,10 +39,10 @@ function readCheckpoint(saved) {
     || saved.firstDealer < 0 || saved.firstDealer > 3 || !Array.isArray(saved.decisions)
     || saved.decisions.length > 200 || !saved.decisions.every(n => Number.isInteger(n) && n >= 0)) return null
 
-  // Earlier v1 saves used the core's enabled defaults for both match-ending rules.
-  const rules = { bustEnd: DEFAULT_RULES.bustEnd, agariYame: DEFAULT_RULES.agariYame, ...saved.rules }
+  // Missing v1 fields mean the core defaults in force when that match began.
+  const rules = { bustEnd: true, agariYame: true, tenpaiRenchan: true, extension: true, ...saved.rules }
   if (!['east', 'south', 'single'].includes(rules.length)
-    || Object.keys(DEFAULT_RULES).some(key => key !== 'length' && typeof rules[key] !== 'boolean')) return null
+    || Object.keys(rulesForMatch()).some(key => key !== 'length' && typeof rules[key] !== 'boolean')) return null
 
   const r = saved.round
   if (!r || !Array.isArray(r.wall) || r.wall.length !== 136 || !Array.isArray(r.defen)
@@ -106,7 +106,7 @@ export class TableGame extends Majiang.Game {
 
 export function createLocalMatch(options = {}, publish = () => {}, save = () => {}) {
   const previous = readCheckpoint(options.resume)
-  const rules = { ...DEFAULT_RULES, ...(previous?.rules || options.rules) }
+  const rules = rulesForMatch(previous?.rules || options.rules)
   const names = [...(previous?.names || options.names || DEFAULT_NAMES)]
   const firstDealer = previous?.firstDealer ?? options.firstDealer ?? Math.floor(Math.random() * 4)
   const history = []

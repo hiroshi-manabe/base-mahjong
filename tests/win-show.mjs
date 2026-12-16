@@ -193,7 +193,8 @@ async function verify(browser, engine) {
       v.ended = true;
     };
     window.scoreCues = [];
-    window.present = (name = 'result', autoplay = true, result = win, winds = '東南西北', options = {}) => {
+    window.present = (name = 'result', autoplay = true, result = win, winds = '東南西北', options = {}, hand = 2) => {
+      state.handNumber = hand;
       for (const p of players) p.wind = winds[p.id];
       const dialog = document.querySelector('#dialog');
       state.result = { ...win, ...result };
@@ -386,6 +387,13 @@ async function verify(browser, engine) {
     { id: 2, hand: 'm1 m1 m3 m3 p3 p3 p0 p7 p7 s1 s1 s8 s8'.split(' '), melds: [], waits: ['p5'] },
     { id: 0, hand: 'm1 m2 m3 m4 m5 m6 p3 p3 p4 p0 s7 s8 s9'.split(' '), melds: [] },
   ], deltas: [1500, -1500, 1500, -1500] };
+  // A ready dealer still passes in an East game with win-only continuation.
+  for (const [winds, hand, label] of [['西北東南', 4, '親聴牌'], ['北東南西', 4, '親ノーテン'], ['西北東南', 2, '親流れ・2本場']]) {
+    await page.evaluate(([r, seats, n]) => {
+      window.present('result', false, { ...r, dealerRepeats: false }, seats, { onSeats() {} }, n);
+    }, [exhaustive, winds, hand]);
+    assert.equal(await page.locator('.draw-reason small').last().textContent(), label);
+  }
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const intro = await page.evaluate(r => {
     window.present('result', true, r, '西北東南');

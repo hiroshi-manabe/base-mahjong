@@ -11,7 +11,7 @@ import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent,
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
-import { createMatch, DEFAULT_RULES } from './engine/index.js';
+import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
@@ -77,7 +77,7 @@ function syncMusic() {
 }
 const speedMs = [380, 195, 55];
 const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
-let rules = { ...DEFAULT_RULES, ...store.read('rules') };
+let rules = rulesForMatch();
 let match;
 let state;
 let journal = store.read('log');
@@ -97,7 +97,8 @@ let dialogName = '';
 let dialogOpener = null;
 let group;
 let restoring = false;
-let draftRules = { ...rules };
+let draftRules;
+let draftRounds;
 let leaving = false;
 
 function completedMatch() {
@@ -124,12 +125,19 @@ function showTitle(focus = true) {
   if (focus) $('#foyer .salon-gold').focus({ preventScroll: true });
 }
 
+// Only the selected format's round rules belong in the match and its checkpoint.
+function selectedRules() {
+  return rulesForMatch({ ...draftRules, ...draftRounds[draftRules.length] });
+}
+
 function chooseTable() {
   closeDialog();
-  draftRules = { ...DEFAULT_RULES, ...store.read('rules') };
+  const { rounds = {}, ...shared } = store.read('rules') || {};
+  draftRules = { ...DEFAULT_RULES, ...shared };
+  draftRounds = rounds;
   setScreen('select');
   $('#foyer').setAttribute('aria-label', '卓を選ぶ');
-  $('#foyer').innerHTML = selectionHTML(draftRules);
+  $('#foyer').innerHTML = selectionHTML(selectedRules());
   updateMute();
   $('#foyer input:checked')?.focus({ preventScroll: true });
   sound.menu('select');
@@ -160,7 +168,7 @@ async function leaveTable(destination = 'title') {
 }
 
 function sitDown() {
-  rules = { ...draftRules };
+  rules = selectedRules();
   closeDialog();
   start(null);
 }
@@ -240,7 +248,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
     : dialogBody(name, {
         state: dialogState,
-        rules: name === 'custom-rules' ? draftRules : rules,
+        rules: name === 'custom-rules' ? selectedRules() : rules,
         prefs,
         group,
       });
@@ -520,7 +528,7 @@ async function start(resume) {
         awaitingNewDeal = false;
         journal = [];
         store.write('log', null);
-        store.write('rules', save.rules);
+        store.write('rules', { ...draftRules, rounds: draftRounds });
       }
       store.write('checkpoint', save);
     },
@@ -815,8 +823,10 @@ $('#dialog').addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'rule-editor') return;
   e.preventDefault();
-  Object.assign(draftRules, readRules(e.target));
-  $('#rule-summary').textContent = ruleSummary(draftRules);
+  const { tenpaiRenchan, extension, ...shared } = readRules(e.target);
+  Object.assign(draftRules, shared);
+  if (draftRules.length !== 'single') draftRounds[draftRules.length] = { tenpaiRenchan, extension };
+  $('#rule-summary').textContent = ruleSummary(selectedRules());
   closeDialog();
   sound.menu('select');
 });
@@ -829,6 +839,7 @@ document.addEventListener('change', (e) => {
   }
   if (!e.target.matches('#foyer input[name="length"]')) return;
   draftRules.length = e.target.value;
+  $('#rule-summary').textContent = ruleSummary(selectedRules());
   sound.menu('select');
 });
 document.addEventListener('input', (e) => {

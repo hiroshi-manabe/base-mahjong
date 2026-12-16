@@ -1,4 +1,4 @@
-export { DEFAULT_RULES } from './rules.js'
+export { DEFAULT_RULES, rulesForMatch } from './rules.js'
 
 // All rule adjudication and AI search run off the rendering thread. The view receives
 // only public table information plus the human hand. Checkpoints are local save data.

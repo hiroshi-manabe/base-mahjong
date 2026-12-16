@@ -144,7 +144,10 @@ function drawProgress(s) {
   const possibleEnd = '東南西北'.indexOf(s.roundWind) > '東南西北'.indexOf(lastWind)
     || (s.roundWind === lastWind && s.handNumber === 4)
     || (s.rules?.bustEnd && s.players.some(p => p.score + deltas[p.id] < 0));
-  if (possibleEnd) return dealerRepeats ? '親聴牌' : '親ノーテン';
+  if (possibleEnd) {
+    const dealer = s.players.find(p => p.wind === '東');
+    return s.result.revealed.some(h => h.id === dealer.id) ? '親聴牌' : '親ノーテン';
+  }
   return (dealerRepeats ? '連荘' : '親流れ') + '・' + (s.honba + 1) + '本場';
 }
 

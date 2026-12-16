@@ -10,11 +10,21 @@ export const DEFAULT_RULES = Object.freeze({
   agariYame: true,
 })
 
-export function coreRuleOptions(settings = {}) {
+export function rulesForMatch(settings = {}) {
   const rules = { ...DEFAULT_RULES, ...settings }
+  const fullMatch = rules.length === 'south'
+  rules.tenpaiRenchan = rules.length !== 'single' && (settings.tenpaiRenchan ?? fullMatch)
+  rules.extension = rules.length !== 'single' && (settings.extension ?? fullMatch)
+  return rules
+}
+
+export function coreRuleOptions(settings) {
+  const rules = rulesForMatch(settings)
   const red = rules.redFives ? 1 : 0
   return {
     '場数': { single: 0, east: 1, south: 2 }[rules.length] ?? 1,
+    '連荘方式': rules.length === 'single' ? 0 : rules.tenpaiRenchan ? 2 : 1,
+    '延長戦方式': rules.extension ? 1 : 0,
     '赤牌': { m: red, p: red, s: red },
     'クイタンあり': rules.openTanyao,
     '最大同時和了数': rules.doubleRon ? 2 : 1,

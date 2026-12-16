@@ -56,6 +56,24 @@
   letter-spacing: 0.08em;
   padding: 0 0 8px;
 }
+.dialog-body:has(#rule-editor) {
+  display: flex;
+  overflow: hidden;
+  padding-block-end: 12px;
+}
+#rule-editor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 10px;
+}
+.rule-groups {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#rule-editor button {
+  flex: none;
+}
 .length-options {
   display: flex;
   gap: 6px;
@@ -72,9 +90,15 @@
 .length-options span {
   display: block;
   text-align: center;
-  padding: 9px;
+  font-size: 14px;
+  padding: 10px 3px;
   border: 1px solid #485756;
   border-radius: 5px;
+}
+.length-options + .form-note {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.55;
 }
 .length-options input:checked + span {
   border-color: var(--gold);

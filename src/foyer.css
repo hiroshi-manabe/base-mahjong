@@ -447,6 +447,10 @@
   font-size: 13px;
   text-shadow: 0 1px 4px #000;
 }
+#rule-summary {
+  white-space: pre-line;
+  line-height: 1.5;
+}
 .seating .salon-gold {
   font-size: clamp(21px, 2.2vw, 31px);
   letter-spacing: 0.09em;
