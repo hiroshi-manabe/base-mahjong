@@ -73,11 +73,17 @@ async function compare([painted, control]) {
     if (across < 5 || down < 5) throw Error(label + ' missing adjacent faces');
     // Even three rows of three have at least six joins along their rows.
     if (overflow.size !== 9 || overflowJoins < 6) throw Error(label + ' missing continuation seams');
-    // Removing the shadow entirely must also fail. Probe the exposed edge
-    // of the outermost tile where the light strikes the felt.
-    const edge = tiles.reduce((a, b) => a.right > b.right ? a : b);
-    const shade = [0.5, 1, 1.5, 2].map(dx => darkening(edge.right + dx, edge.top + edge.height / 2));
-    if (!(Math.max(...shade) > 4)) throw Error(label + ' missing shadow on felt');
+    // The last tile tied for rightmost can sit over a dark part of the
+    // felt. Sample the middle half of every exposed edge on that line.
+    const right = Math.max(...tiles.map(t => t.right));
+    let shaded = 0;
+    for (const t of tiles) {
+      if (right - t.right > .03) continue;
+      for (let y = t.top + t.height / 4; y < t.bottom - t.height / 4; y += 1 / d) {
+        if ([.5, 1, 1.5, 2].some(dx => darkening(t.right + dx, y) > 4)) shaded++;
+      }
+    }
+    if (shaded < 3) throw Error(label + ' missing shadow on felt (' + shaded + ' scanlines)');
   }
 }
 
