@@ -410,11 +410,11 @@ body.table-expanded #game-rail .rail-name img {
 #table .felt > .inner-frame {
   border-color: var(--scene-edge, #bb965b);
 }
-#table .compass {
+#table .compass-face {
   border-color: var(--scene-edge, #efbf70);
 }
 #table:is([data-scene="lastHand"], [data-scene="riichi"], [data-scene="chase"], [data-scene="result"]) .compass-ring {
-  background: radial-gradient(ellipse at center, rgb(var(--scene-rgb) / .30), transparent 82%), #071819;
+  --compass-glass: radial-gradient(ellipse at center, rgb(var(--scene-rgb) / .30), transparent 82%), #071819;
 }
 #table .round-display b { color: var(--scene-edge, #e4cf9d); }
 @media (prefers-reduced-motion: no-preference) {

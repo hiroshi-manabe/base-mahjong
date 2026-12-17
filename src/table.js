@@ -178,9 +178,15 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpea
         return opponent(players, p, turn === p.id, declaration, revealed);
       })
       .join('')}
-    <div class="ground"><div class="compass" aria-label="持ち点・局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div></div></div></div>
-    <div class="river-plane">${rivers.join('')}</div>
-    ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet" aria-hidden="true"></i></div>`).join('')}</div>`;
+    <div class="ground">
+      <div class="compass" aria-label="持ち点・局・残り枚数">
+        <div class="compass-face">
+          <div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div></div></div>
+          ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet" aria-hidden="true"></i></div>`).join('')}
+        </div>
+      </div>
+      <div class="river-plane">${rivers.join('')}</div>
+    </div>`;
 }
 
 // Keep all legal alternatives reachable on narrow screens. Most decisions take

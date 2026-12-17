@@ -1,4 +1,4 @@
-import { desktopLayout, projectDiscard } from './desktop-layout.js';
+import { desktopLayout, projectDiscard, projectFarRack } from './desktop-layout.js';
 
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // Same face and side projection as a laid opponent tile. The whole
@@ -108,6 +108,7 @@ export function discardPose(seat, index, declaration) {
 
 let observed;
 let observer;
+let rackObserver;
 let lastWidth;
 let lastHeight;
 
@@ -406,6 +407,11 @@ function updateLayout(felt) {
   const lift = camera?.lift ?? best.width * LIFT;
   if (camera) {
     style.setProperty('--camera-y', camera.cy + 'px');
+    // The hub is centred half a rim below the camera origin. Its sides
+    // converge with the rivers, but the digits keep 96% of their height.
+    const taper = .96 / (2 * camera.distance + lift);
+    style.setProperty('--compass-lean', taper * hubW);
+    style.setProperty('--compass-spread', taper * hubH);
     style.setProperty('--rack-lean', camera.lean);
     style.setProperty('--river-seam', camera.seam * best.width + 'px');
   }
@@ -447,6 +453,7 @@ function updateLayout(felt) {
   }
   if (camera || activeCamera) {
     activeCamera = camera;
+    projectFarRack(felt, camera);
     for (let seat = 0; seat < 4; seat++) {
       const slots = [...felt.querySelectorAll('.river-anchor.seat-' + seat + ' .river-slot')];
       const declaration = slots.findIndex(s => s.querySelector('.mj-tile--sideways'));
@@ -478,10 +485,15 @@ export function prepareRivers() {
   if (!felt?.isConnected) return;
   if (observed !== felt) {
     observer?.disconnect();
+    rackObserver?.disconnect();
     observed = felt;
     lastWidth = lastHeight = undefined;
     observer = new ResizeObserver(() => updateLayout(felt));
     observer.observe(felt);
+    // A new round or call replaces the felt contents without necessarily
+    // changing its size. Ignore all mutations inside a rack or river.
+    rackObserver = new MutationObserver(() => projectFarRack(felt, activeCamera));
+    rackObserver.observe(felt, { childList: true });
   }
   updateLayout(felt);
 }

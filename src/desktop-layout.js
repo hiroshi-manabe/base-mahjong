@@ -65,10 +65,34 @@ export function desktopLayout(w, h, rack, portrait) {
         }
       }
       if (axis < outside) continue;
-      return { width: t, height: long, horizontal, vertical, scale, convergence, lift,
+      return { width: t, height: long, horizontal, vertical, scale, convergence, lift, distance,
         cy, shift: Math.floor(axis) - rack.axis, seam, lean };
     }
   }
+}
+
+// Each column in the desktop atlas adds .04 of a short edge to the
+// horizontal distance between shoulder and foot. Mirror the body only,
+// never the engraved face. Positive displacement points to screen right.
+function wallPose(displacement) {
+  const view = Math.min(6, Math.round(Math.abs(displacement) / .04));
+  return `--wall-view:${view};--wall-sign:${displacement < 0 ? -1 : 1}`;
+}
+
+// The far rack is laid out by flex/grid, including two-tier kans. Sample
+// the final centres together before updating the art, never the spacing.
+export function projectFarRack(felt, camera) {
+  if (!camera) return;
+  const bounds = felt.getBoundingClientRect();
+  const cx = bounds.left + bounds.width / 2;
+  const pieces = felt.querySelectorAll('.opponent-hand.seat-2 :is(.mj-tile--back, .meld-piece)');
+  const views = Array.from(pieces, piece => {
+    const rect = piece.getBoundingClientRect();
+    const x = rect.left + rect.width / 2 - cx;
+    if (piece.matches('.mj-tile--back')) return `--crown-lean:${x * -camera.convergence}`;
+    return wallPose(x * camera.convergence) + ';--wall-order:' + (-1 - Math.round(Math.abs(x)));
+  });
+  pieces.forEach((piece, i) => { piece.style.cssText = views[i]; });
 }
 
 // The WebKit screenshot renderer paints a flattened matrix3d even though
@@ -106,7 +130,13 @@ export function projectDiscard(camera, seat, index, declaration) {
     const a = angle * Math.PI / 180;
     const [w, h] = side ? [depth, length] : [length, depth];
     const bottom = y * k + k * k * (w * Math.abs(Math.sin(a)) + h * Math.cos(a)) / 2;
-    return `--tilt:${angle.toFixed(3)}deg;--nudge:${offset.toFixed(3)}px;`
+    // The foot leans toward the centre. Undo the shear that the common
+    // transform would otherwise apply to a vertical rim, and account for
+    // the small yaw of this tile. Riichi changes the face, not the camera.
+    const rim = camera.lift / scale / width;
+    const wall = convergence * x * k * (1 + rim) + Math.sin(a) * rim;
+    return `${wallPose(wall)};--wall-row:${Number(w > h)};`
+      + `--tilt:${angle.toFixed(3)}deg;--nudge:${offset.toFixed(3)}px;`
       + `--projection:matrix(${matrix.map(n => n.toFixed(6))});--projected-depth:${Math.round(bottom)}`;
   }
   return '';

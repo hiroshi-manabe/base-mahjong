@@ -11,7 +11,7 @@ async function setup() {
   // Include the real painted ::before rims in hit testing. Production ignores
   // pointer events on the rims, which would otherwise hide this regression.
   const style = document.createElement('style');
-  style.textContent = '.river .mj-tile::before { pointer-events: auto !important }';
+  style.textContent = '.river .mj-tile::before, #felt[data-perspective] .river-shadow::before { pointer-events: auto !important }';
   document.head.append(style);
   const felt = document.querySelector('#felt');
   const players = [...'東南西北'].map((wind, id) => ({
@@ -24,13 +24,14 @@ async function setup() {
   document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
   felt.innerHTML = feltHTML(state);
 
-  // Project the four body corners using the actual CSS transforms. The rim
-  // extends below the face, while the shadow already includes this height.
+  // The foot of a projected body extends down and towards the centre.
+  // The shadow already includes the height of the rim.
   function corners(node, rim) {
     const bottom = rim ? 'calc(100% + var(--river-rim))' : '100%';
     const probes = [['0', '0'], ['100%', '0'], ['100%', bottom], ['0', bottom]].map(([x, y]) => {
       const p = document.createElement('i');
-      p.style.cssText = `position:absolute;width:0;height:0;pointer-events:none;left:${x};top:${y}`;
+      const left = y === bottom ? `calc(${x} + var(--wall-width) * var(--wall-sign))` : x;
+      p.style.cssText = `position:absolute;width:0;height:0;pointer-events:none;left:${left};top:${y}`;
       node.append(p);
       return p;
     });
@@ -127,7 +128,10 @@ async function setup() {
         const top = behind ? other.top : current.top;
         const h = (behind ? current.bottom : other.bottom) - top;
         if (right - l < 6 || h < 3) continue;
-        const back = behind ? moving : tile;
+        const rear = behind ? moving : tile;
+        // On desktop the actual side walls are painted with the moving
+        // shadow. Probe that layer, not the transparent part of the face.
+        const back = perspective ? rear.parentElement.querySelector('.river-shadow') : rear;
         const face = (behind ? tile : moving).querySelector('.mj-tile__face');
         const stack = document.elementsFromPoint((l + right) / 2, top + h / 2);
         const label = `Seat ${id} ${type} #${count} at ${fraction} (${innerWidth}px)`;

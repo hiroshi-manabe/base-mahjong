@@ -282,6 +282,15 @@ async function inspectTileBodies({ png, angled, meldCount }) {
   for (const piece of document.querySelectorAll('.own-melds .meld-piece, .opponent-hand.seat-2 .meld-piece')) {
     const face = center(piece.querySelector('.mj-tile'));
     const body = center(piece.querySelector('.tile-solid'));
+    if (piece.closest('#felt[data-perspective] .opponent-hand.seat-2')) {
+      const style = getComputedStyle(piece);
+      const wall = Number(style.getPropertyValue('--wall-view'));
+      const sign = Number(style.getPropertyValue('--wall-sign'));
+      const paint = getComputedStyle(piece.querySelector('.tile-solid'), '::before');
+      if (!(wall > 0 && sign === Math.sign(innerWidth / 2 - face.x)) || paint.backgroundImage === 'none'
+          || Number(paint.getPropertyValue('--wall-row')) !== (piece.matches('.sideways') ? 3 : 2))
+        throw Error('Missing inward-facing wall on far meld at ' + face.x);
+    }
     // Stop in the ivory sidewall, above the amber layer even on a short
     // sideways tile. Its projected height varies with the camera pitch.
     const edge = face.y + face.height / 2;

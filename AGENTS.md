@@ -18,6 +18,8 @@ On layouts with parallel rivers, keep [adjacent discard faces touching](docs/mah
 
 On the [perspective desktop layout](docs/mahjong-game-design.md#デスクトップの遠近感と河の間隔), keep the side racks and rivers converging toward the same end of the table. Leave visible felt between neighboring players' rivers at all four corners of the score display. Allow only slight, deterministic variation in the positions and angles of ordinary discards. Keep the row origins aligned in the table plane and riichi tiles exactly sideways. Check the projected tile bodies including rims through 27 discards with `node tests/desktop-layout.mjs` and compare each placed tile across turns with `node tests/river-stability.mjs`.
 
+On the perspective table, [show the side walls facing the centre](docs/mahjong-game-design.md#卓上の位置による牌の側面と点数表示の傾き) continuously along the left and right rivers. Check painted edges at both pixel densities. Keep the score panel and riichi sticks aligned with the table and verify that all four scores can still open the corresponding rivers.
+
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
 
 Use [one tile size for the three opponents](docs/mahjong-game-design.md#他家三席の寸法の比較) before projection. Compare width, length and thickness across seats. Keep the player’s larger touch targets independent.

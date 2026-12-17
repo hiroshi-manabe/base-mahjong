@@ -1,6 +1,6 @@
 # 第26章　デスクトップの卓の遠近感、河の間隔と捨て牌の向き
 
-2026年12月17日（日本時間）　·　[← 前章](025-kan-and-rivers.md)　·　[会話の目次](README.md)
+2026年12月17日（日本時間）　·　[← 前章](025-kan-and-rivers.md)　·　[会話の目次](README.md)　·　[次章 →](027-tile-sides.md)
 
 [第19章](019-river-depth.md#turn-134)で河の牌に厚みを付け、隣り合う牌の隙間を詰めた。その後、デスクトップでは左右の手牌が斜めに立っているのに河の列が平行で、同じ卓の上に見えにくいという指摘があった。視点を変えた試作を見た後、別の人の河との間にどれだけ余白を取るか、同じ河の中で捨て牌の位置や向きをどこまでそろえるかを検討した。
 
@@ -174,6 +174,8 @@ These remain mockups. The live game is unchanged.
 
 *編集注　この章は実装と公開の依頼までを収録した。各家の河を離す条件と、同じ河の中で許容するずれの扱いは[設計ガイド](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)を参照。*
 
+*追記　[この変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/d31d154e5307481df4fd3f3934ed6e253597825f)の後、斜めに見た牌に側面がないことが気になり、[次章で牌の形と点数表示を見直した](027-tile-sides.md#turn-171)。*
+
 ---
 
-[← 前章](025-kan-and-rivers.md)　·　[会話の目次](README.md)
+[← 前章](025-kan-and-rivers.md)　·　[会話の目次](README.md)　·　[次章 →](027-tile-sides.md)

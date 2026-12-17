@@ -63,6 +63,36 @@ async function compare([painted, control]) {
         const { x, y } = p.getBoundingClientRect();
         if (darkening(x, y) > 6) throw Error(label + ' cast shadow inside projected face');
       }
+      // On the left and right the top of the printed tile faces the
+      // centre. At a grazing angle a broken wall can look fine at the
+      // corners yet reveal felt all along the middle of that edge.
+      if (seat === 1 || seat === 3) {
+        const probes = [];
+        const sign = seat === 1 ? -1 : 1;
+        for (const face of faces.slice(0, 6)) {
+          const slot = face.parentElement.style;
+          const shift = Number(slot.getPropertyValue('--wall-view')) * .04;
+          if (shift < .06 || Number(slot.getPropertyValue('--wall-sign')) !== sign)
+            throw Error(label + ' side wall does not face the centre');
+          for (let i = 2; i <= 8; i++) {
+            const sample = document.createElement('i');
+            sample.style.cssText = `position:absolute;width:0;height:0;
+              left:calc(${seat === 1 ? 0 : 100}% + var(--wall-width) * ${sign * .5});
+              top:calc(${i * 10}% + var(--river-rim) * .5)`;
+            face.append(sample);
+            probes.push(sample);
+          }
+        }
+        for (const probe of probes) {
+          const { x, y } = probe.getBoundingClientRect();
+          const k = 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
+          // At 1x the outer pixel can blend into the felt. The next
+          // pixel must then be the shaded side, not the white top.
+          const wall = i => b[i] >= 100 && b[i] < 222 && b[i] >= b[i + 2];
+          if (!wall(k) && !(d === 1 && wall(k - sign * 4)))
+            throw Error(label + ' missing side wall at ' + [x, y] + ' red channel ' + b[k]);
+        }
+      }
       // Look just beyond the silhouette of the whole bank, tilt included.
       const bodies = faces.map(t => t.parentElement.querySelector('.river-shadow').getBoundingClientRect());
       let shaded = 0;
@@ -123,14 +153,18 @@ try {
   for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
     const browser = await ({ chromium, firefox, webkit })[name].launch();
     try {
-      for (const [width, height, deviceScaleFactor] of [[820, 1021, 2], [375, 502, 2], [1231, 715, 1]]) {
+      for (const [width, height, deviceScaleFactor] of [[820, 1021, 2], [375, 502, 2], [1231, 715, 1], [1440, 900, 2]]) {
         const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
         await page.goto(server.resolvedUrls.local[0]);
         await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
         await page.evaluate(mount);
         const capture = async () => (await page.screenshot()).toString('base64');
         const painted = await capture();
-        await page.addStyleTag({ content: '.river-shadow, .river .mj-tile, .river .mj-tile::before { box-shadow:none !important }' });
+        await page.addStyleTag({ content: `
+          /* Keep the same compositing and subpixel positions in both captures. */
+          .river-shadow { --river-shadow-color: transparent }
+          .river-shadow, .river .mj-tile, .river .mj-tile::before { box-shadow:none !important }
+        ` });
         await page.evaluate(compare, [painted, await capture()]);
         await page.close();
       }

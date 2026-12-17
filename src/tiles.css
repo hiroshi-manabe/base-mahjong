@@ -145,3 +145,81 @@
   height: calc(100% + var(--river-rim));
   border-radius: var(--mj-radius);
 }
+
+/* Seven lateral views, five orientations, with a 2% gutter all around.
+   Keep the marks and their hit targets on the original face. */
+#felt[data-perspective] {
+  & .river-slot {
+    --wall-width: calc(var(--tile-w) * var(--wall-view, 0) * .04);
+  }
+  & .river .mj-tile::before, & .river-shadow::before, & .opponent-hand.seat-2 .meld-piece .tile-solid::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: 0 auto auto 0;
+    height: 100%;
+    width: calc(100% + var(--wall-width));
+    border-radius: 0;
+    background: url('./art/desktop-tiles.png?inline') no-repeat;
+    background-size: 728% 520%;
+    background-position: calc((2% + 104% * var(--wall-view, 0)) / 6.28)
+                         calc((2% + 104% * var(--wall-row)) / 4.2);
+    transform: translateX(calc((var(--wall-sign, 1) - 1) * var(--wall-width) / 2)) scaleX(var(--wall-sign, 1));
+  }
+  /* The full body moves with its contact shadow on the lower plane.
+     Repeat only the top on the face plane, so no protruding rim can
+     cover the face next to it, even during a discard or highlight. */
+  & .river-shadow {
+    z-index: calc(-100000 + var(--projected-depth));
+    box-shadow: none;
+    filter: drop-shadow(1px 2px 1.6px var(--river-shadow-color, #071d1799));
+  }
+  & .river .mj-tile::before {
+    height: calc(100% + var(--river-rim));
+    clip-path: inset(0 var(--wall-width) var(--river-rim) 0 round var(--mj-radius));
+  }
+  &.shade-discards .river-shadow:has(+ .tsumogiri)::before { filter: brightness(.83); }
+  & .opponent-hand.seat-2 {
+    /* On the far rack the visible wall points inward. Paint the
+       outer bodies first, then the inner row and all the engravings. */
+    & :is(.meld, .concealed, .stacked-kan, .meld-piece) {
+      isolation: auto;
+      z-index: auto;
+    }
+    & .meld-piece .tile-solid { z-index: var(--wall-order); }
+    & .stacked-kan > .meld-piece:last-child .tile-solid,
+    & [data-upper-kan] .tile-solid { z-index: 0; }
+    & .tile-solid {
+      --wall-row: 2;
+      background: none;
+    }
+    & .sideways .tile-solid { --wall-row: 3; }
+    & .face-down .tile-solid { --wall-row: 4; }
+    & .meld-piece .tile-solid::before {
+      width: 200%;
+      transform: translateX(-25%) scaleX(var(--wall-sign, 1));
+    }
+    & .meld-piece .mj-tile__ink {
+      transform: skewX(atan(-.04 * var(--wall-view, 0) * var(--wall-sign, 1) / 1.34));
+    }
+    & .meld-piece.sideways .mj-tile__ink {
+      transform: translate(-50%, -50%) skewX(atan(-.04 * var(--wall-view, 0) * var(--wall-sign, 1))) rotate(-90deg);
+    }
+    /* Keep all the backs on one pixel grid. The crown and the back
+       meet at the rounded shoulder of the same standing tile. */
+    & .mj-tile--back .tile-solid {
+      &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('./art/table-tiles.png?inline') calc(2% / 4.2) calc(106% / 4.2) / 520% 520% no-repeat;
+        transform-origin: 50% 55%;
+      }
+      &::before {
+        clip-path: inset(0 0 44% 0);
+        transform: skewX(atan(var(--crown-lean, 0)));
+      }
+      &::after { clip-path: inset(54% 0 0 0); }
+    }
+  }
+}

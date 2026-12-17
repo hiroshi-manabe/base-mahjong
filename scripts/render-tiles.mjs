@@ -78,7 +78,60 @@ function shade([width, depth, height, pose, dx, dy], u, v) {
   }
 }
 
-function render(pixels, start, stride, pose, size) {
+// Tangent views for the desktop camera. In screen coordinates the front
+// wall goes down and towards the table centre. At the far rack the face
+// itself also opens towards the viewer. The river already has this shear
+// in its CSS projection, so bake only the displacement due to height.
+const views = Array.from({ length: 7 }, (_, i) => .04 * i);
+const desktop = [
+  [1, 1.34, .72, 'river'], [1.34, 1, .72, 'river'],
+  [1, 1.34, .72, 'up'], [1.34, 1, .72, 'up'],
+  [1, 1.34, .72, 'down'],
+].flatMap(pose => views.map(dx => [...pose, dx]));
+
+function shadeDesktop([w, d, h, pose, shift], u, v) {
+  const river = pose === 'river';
+  const rim = river ? .29 / .806 : h * Math.tan(24 * Math.PI / 180);
+  const sy = v * (d + rim);
+  // The river silhouette runs from 0 to w+shift. The back of a far
+  // face and its foot both lean inwards relative to the front shoulder.
+  // Keep a constant sampling grid across the far rack. Its tiles can
+  // have different slopes but the centre spacing must not vary by a
+  // pixel when a browser rounds their individual background sizes.
+  const sx = river ? u * (w + shift) : w * (2 * u - .5) + shift * .5;
+  const dx = river ? shift / h : shift * (1 - rim / d) / h;
+  const dy = rim / h;
+  let z = h;
+  for (let step = 0; step < 24 && z >= 0; step++) {
+    const y = sy - dy * (h - z);
+    const x = sx - shift * (1 - z / h + (river ? 0 : 1 - y / d));
+    let nx = offset(x, w), ny = offset(y, d), nz = offset(z, h);
+    const length = Math.hypot(nx, ny, nz);
+    if (length > radius + 1e-6) {
+      // Intersect the supporting plane. A fixed number of equal steps
+      // can skip the upper corners when the ray grazes the side wall.
+      const approach = nx * dx + ny * dy + nz;
+      if (approach <= 0) return;
+      z -= (length - radius) * length / approach;
+      continue;
+    }
+    nx /= length;
+    ny /= length;
+    nz /= length;
+    const back = (pose === 'down' ? h - z : z) < .205;
+    const material = back ? amber : ivory;
+    const elevation = z / h;
+    const light = .662 + .065 * ny + .25 * nz - .051 * nx ** 2 + .089 * elevation;
+    const bevel = Math.min(x, w - x, y, d - y);
+    const edge = 1 - .145 * Math.exp(-Math.max(0, bevel) / .037) * Math.min(1, Math.max(0, (elevation - .77) * 5));
+    const tone = (light * (1 - .106 * Math.exp(-12 * elevation)) + (back ? .065 : 0)) * edge;
+    const gloss = .23 * Math.max(0, -.225 * nx - .125 * ny + .966 * nz) ** 30
+      + .123 * Math.max(0, .75 * nz + .6614 * Math.hypot(nx, ny)) ** 50;
+    return material.map(c => Math.round(c * tone * (1 - gloss) + 255 * gloss));
+  }
+}
+
+function render(pixels, start, stride, pose, size, sample) {
   const samples = 2;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -88,7 +141,7 @@ function render(pixels, start, stride, pose, size) {
         for (let i = 0; i < samples; i++) {
           const u = (x + (i + .5) / samples) / size;
           const v = (y + (j + .5) / samples) / size;
-          const color = shade(pose, u, v);
+          const color = sample(pose, u, v);
           if (!color) continue;
           for (let c = 0; c < 3; c++) sum[c] += color[c];
           hits++;
@@ -112,7 +165,7 @@ function chunk(type, data = Buffer.alloc(0)) {
   return Buffer.concat([uint32(data.length), block, uint32(crc32(block))]);
 }
 
-function atlas(file, poses, columns, size, gutter = 0) {
+function atlas(file, poses, columns, size, gutter = 0, sample = shade) {
   const cell = size + 2 * gutter;
   const width = cell * columns;
   const height = cell * Math.ceil(poses.length / columns);
@@ -121,7 +174,7 @@ function atlas(file, poses, columns, size, gutter = 0) {
   const pixels = Buffer.alloc(height * stride);
   poses.forEach((pose, index) => {
     const start = 1 + gutter * (stride + 4) + cell * (Math.floor(index / columns) * stride + index % columns * 4);
-    if (pose) render(pixels, start, stride, pose, size);
+    if (pose) render(pixels, start, stride, pose, size, sample);
   });
   const header = Buffer.concat([uint32(width), uint32(height), Buffer.from([8, 6, 0, 0, 0])]);
   writeFileSync(new URL('../src/art/' + file, import.meta.url), Buffer.concat([
@@ -136,3 +189,4 @@ atlas('side-tiles.png', angled, 2, 224);
 // Leave a 2% transparent margin so resizing cannot blend adjacent poses.
 atlas('table-tiles.png', straight, 5, 200, 4);
 atlas('winning-tiles.png', winning, 3, 200, 4);
+atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);

@@ -10,7 +10,7 @@ async function checkDesktop(expected) {
   document.querySelector('#match-screen').hidden = false;
   const felt = document.querySelector('#felt');
   const players = [...'東南西北'].map((wind, id) => ({
-    id, wind, name: wind, score: 25000, concealedCount: 13, melds: [],
+    id, wind, name: wind, score: [25400, -11800, -22200, 108600][id], concealedCount: 13, melds: [],
     discards: Array.from({ length: 27 }, () => ({ tile: 's3' })),
   }));
   const state = {
@@ -22,10 +22,18 @@ async function checkDesktop(expected) {
   // Probe clockwise corners in CSS so the browser performs the full camera
   // transform. Axis-aligned bounding boxes overlap even for separate tiles.
   function corners(tile) {
-    return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => {
+    const slot = tile.parentElement.style;
+    const dx = Number(slot.getPropertyValue('--wall-view')) * .04 * Number(slot.getPropertyValue('--wall-sign'));
+    const points = [[0, 0], [1, 0]];
+    if (dx) points.push(dx > 0 ? [1, 0, true] : [1, 1]);
+    points.push([1, 1, true], [0, 1, true]);
+    if (dx) points.push(dx > 0 ? [0, 1] : [0, 0, true]);
+    return points.map(([x, y, foot]) => {
       const point = document.createElement('i');
-      point.style.cssText = 'position:absolute;width:0;height:0;left:' + x * 100 + '%;top:'
-        + (y ? 'calc(100% + var(--river-rim))' : '0');
+      const left = x * 100 + '%', top = y * 100 + '%';
+      point.style.cssText = 'position:absolute;width:0;height:0;left:'
+        + (foot ? `calc(${left} + var(--wall-width) * var(--wall-sign))` : left)
+        + ';top:' + (foot ? `calc(${top} + var(--river-rim))` : top);
       tile.append(point);
       return point;
     });
@@ -33,14 +41,48 @@ async function checkDesktop(expected) {
   // Signed separation along the outward normal of each polygon edge.
   function margin(a, b) {
     return Math.max(...a.map((p, i) => {
-      const q = a[(i + 1) % 4], dx = q.x - p.x, dy = q.y - p.y;
+      const q = a[(i + 1) % a.length], dx = q.x - p.x, dy = q.y - p.y;
       return Math.min(...b.map(r => (r.x - p.x) * dy - (r.y - p.y) * dx)) / Math.hypot(dx, dy);
     }));
   }
   const separation = (a, b) => Math.max(margin(a, b), margin(b, a));
 
+  function compassBounds(declared) {
+    const face = felt.querySelector('.compass-face');
+    const ring = face.querySelector('.compass-ring');
+    const { left, right, top, bottom, height } = face.getBoundingClientRect();
+    const lean = pseudo => {
+      const transform = getComputedStyle(ring, pseudo).transform;
+      return transform === 'none' ? 0 : new DOMMatrix(transform).c;
+    };
+    const l = lean('::before'), r = lean('::after');
+    // The convergence weakens when the panel reaches its width cap.
+    const slope = r * felt.clientWidth / (right - left);
+    if (expected ? !(slope > .31 && slope < .35 && Math.abs(l + r) < .001) : l || r)
+      throw Error('Unexpected score panel convergence ' + l + ', ' + r);
+    if (expected) {
+      const stakes = [...felt.querySelectorAll('.bet-anchor .stick')].map(el => el.getBoundingClientRect());
+      if (declared && !(stakes.length === 4 && stakes[0].width > stakes[2].width))
+        throw Error('Riichi sticks do not follow the score panel');
+      for (const seat of ring.querySelectorAll('.center-seat')) {
+        const score = seat.querySelector('.table-score').getBoundingClientRect();
+        const el = document.elementFromPoint(score.x + score.width / 2, score.y + score.height / 2);
+        if (!seat.contains(el)) throw Error('Projected score cannot open its river: ' + seat.className);
+        if (stakes.some(s => s.left < score.right && s.right > score.left && s.top < score.bottom && s.bottom > score.top))
+          throw Error('Riichi stick covers a projected score: ' + seat.className);
+      }
+    }
+    // Include the new corners, the raised rim and the riichi sticks.
+    const side = Math.abs(r) * height / 2 + 6;
+    return [{ x: left - side, y: top - 3 }, { x: right + side, y: top - 3 },
+      { x: right + side, y: bottom + 5 }, { x: left - side, y: bottom + 5 }];
+  }
+
   for (const declaration of [-1, 0, 5, 11, 17, 18, 20, 23, 26]) {
-    for (const p of players) p.discards.forEach((d, i) => { d.riichi = i === declaration; });
+    for (const p of players) {
+      p.riichi = declaration >= 0;
+      p.discards.forEach((d, i) => { d.riichi = i === declaration; });
+    }
     felt.innerHTML = feltHTML(state);
     expected ??= felt.clientWidth >= 1000 && felt.clientHeight >= 410 && felt.clientWidth >= 1.7 * felt.clientHeight;
     if (felt.hasAttribute('data-perspective') !== expected)
@@ -48,8 +90,7 @@ async function checkDesktop(expected) {
 
     const rivers = players.map(p => [...felt.querySelectorAll('.river-anchor.seat-' + p.id + ' .mj-tile')]
       .map(tile => ({ tile, points: expected && corners(tile) })));
-    const { left, right, top, bottom } = felt.querySelector('.compass').getBoundingClientRect();
-    const hub = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+    const hub = compassBounds(declaration >= 0);
     const width = parseFloat(getComputedStyle(felt).getPropertyValue('--discard-width'));
     for (const [seat, tiles] of rivers.entries()) {
       if (tiles.length !== 27) throw Error('Missing continuation at seat ' + seat);
@@ -88,7 +129,10 @@ async function checkDesktop(expected) {
     if (declaration !== -1) continue;
     // The nearer row is wider. Both side rivers converge toward the far
     // player. Measure the pitch, averaging over five steps to absorb tilt.
-    const x = (seat, i) => rivers[seat][i].body.reduce((sum, p) => sum + p.x, 0) / 4;
+    const x = (seat, i) => {
+      const r = rivers[seat][i].tile.getBoundingClientRect();
+      return r.x + r.width / 2;
+    };
     const ratio = (x(0, 5) - x(0, 0)) / (x(2, 0) - x(2, 5));
     if (!(ratio > 1.03 && ratio < 1.25)) throw Error('Near/far pitch ratio ' + ratio);
     for (const seat of [1, 3]) {
@@ -118,7 +162,7 @@ try {
         try { await page.evaluate(checkDesktop, expected); }
         catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
       }
-      console.log(name + ' checked desktop perspective, tile variation and river clearance through 27 discards');
+      console.log(name + ' checked desktop perspective, score panel, tile variation and river clearance through 27 discards');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }
