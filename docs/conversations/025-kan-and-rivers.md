@@ -2,7 +2,7 @@
 
 2026年12月16〜17日（日本時間）　·　[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)
 
-[第22章](022-meld-layout.md#turn-149)では他家の大明槓を縦3枚の奥に横1枚を置く形に統一した。その後、最初の1組を4枚一列に戻し、次の1組を丸ごとその奥に置く案が出た。河を27枚まで埋めてみると、上家と下家で古い捨て牌の左側に新しい牌が並んでいた。
+[第22章](022-meld-layout.md#turn-149)では他家の大明槓を縦3枚の奥に横1枚を置く形に統一した。その後、最初の1組を4枚一列に戻し、次の1組を丸ごとその奥に置く案が出た。河を27枚まで埋めてみると、上家と下家で古い捨て牌の左側に新しい牌が並んでいた。公開後は、先に置いた副露牌が動く問題と、二段に置いた面子から鳴いた順番を読み取れるかを検討した。
 
 関連資料　[従来の槓の配置](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/d642ff4469a5ccf9401243ba0290ca4548e4dd5b)・[3案の寸法比較](../research/mobile-kan.md#槓を一組ずつ二段に置く場合)・[大明槓と加槓](../mahjong-game-design.md#大明槓と加槓が混在する場合)・[河の段と置く方向](../mahjong-game-design.md#牌の寸法と各段の開始位置)
 
@@ -201,7 +201,77 @@ The investigation is complete. The published game remains unchanged.
 
 > じゃあ、その方針で実装して。自分も含めて、一度置いた副露牌は動かさないというのを不変条件に加えておいて。公開までお願い。
 
-*編集注　この章は実装と公開の依頼までを収録した。[設計ガイド](../mahjong-game-design.md#副露牌の位置)と[四席の配置テスト](../../tests/kan-layout.mjs)に、先に置いた牌の位置を比較する条件を記した。*
+**Codex の回答要旨**　四席とも最初の副露から本人の右端を基準に置き、表示領域が変わらない間は各牌の位置を固定した。公開版で自分が4回槓をする局と、下家が2回槓をする局を再生し、先に置いた牌の座標が変わらないことを確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and [published to GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+
+**Once placed, meld tiles remain stationary at all four seats**, including your own, as long as the viewport remains unchanged. This covers subsequent calls, added kans, draws, discards and hand reveals.
+
+#### After the first kan
+
+![First kan](images/kan-fixed-player-1.webp)
+
+#### After the fourth kan
+
+![Fourth kan](images/kan-fixed-player-4.webp)
+
+The rightmost kan remains in exactly the same position. The layout reserves space in advance without reducing tile sizes.
+
+All 83 unit tests and the cross-browser regression tests passed. Both saved-hand scenarios on the live site recorded **zero pixels of movement**, with animations enabled and disabled.
+
+The invariant is documented in [AGENTS.md](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/AGENTS.md) and the [design guide](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md#副露牌の位置).
+
+</details>
+
+*編集注　返信中の画像は自分の手牌欄を切り出したもの。右端の一萬の暗槓に続いて東、一索、一筒の順に暗槓した。画像の参照先を収録用の画像に差し替えた。*
+
+関連する変更　[四席の副露牌の位置を固定](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/4cf34e0a842212806bc8fac4648f947fa5b9d100)・[対面の列の左端を整数に丸める修正](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/8b29e097c5077c05e012d2de9d49cdeb14198919)・[四席の配置テスト](../../tests/kan-layout.mjs)
+
+<a name="turn-163"></a>
+
+## 163　他家の1回目と2回目の槓を縦画面で見比べる
+
+**開発者**
+
+> ありがとう。他家のほうも、SE縦で、1回目のカンの後と2回目のカンの後がどうなってるか見せてくれるかな。副露は順番がわかるようになっていないといけないというわけじゃないとは思うけど、あんまり不自然だと気になりそうだし。
+
+**Codex の回答要旨**　中を大明槓した後に白を暗槓する局面を他家三席で比較した。中の位置は変わらず、白は中の河側に並んだ。2組の槓の間にポンした場合と、両方の槓の後にポンした場合は、卓上の配置が同じになる。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+These are screenshots from the published game, using WebKit at the iPhone SE 3 portrait size (375 × 502 CSS pixels).
+
+The first kan is a **大明槓 of 中**, followed by an **暗槓 of 白**. Select any seat to see the full table.
+
+I find the arrangement fairly natural. The second kan extends toward the river, and the first kan remains completely stationary at all three seats.
+
+The main ambiguity arises when a pon occurs between the two kans. **Kan → pon → kan** and **kan → kan → pon** produce the same final arrangement. The discard viewer preserves the original meld order, though.
+
+I would keep the current layout for now. No changes have been made.
+
+</details>
+
+*編集注　返信中の席を切り替える比較図に代えて、公開版で撮影した各席の画面を載せた。各行は槓をする人の席を変えて再生した別々の局面で、ポンを挟んだ例は含まない。*
+
+| 席 | 1回目の直後（中の大明槓） | 2回目の直後（白の暗槓） |
+| --- | --- | --- |
+| 上家 | ![上家の中の大明槓が卓の左下に並ぶ](images/kan-order-se-3-1.webp) | ![上家の中の右側に白の暗槓が並ぶ](images/kan-order-se-3-2.webp) |
+| 対面 | ![対面の中の大明槓が卓の左上に並ぶ](images/kan-order-se-2-1.webp) | ![対面の中の下側に白の暗槓が並ぶ](images/kan-order-se-2-2.webp) |
+| 下家 | ![下家の中の大明槓が卓の右上に並ぶ](images/kan-order-se-1-1.webp) | ![下家の中の左側に白の暗槓が並ぶ](images/kan-order-se-1-2.webp) |
+
+<a name="turn-164"></a>
+
+## 164　卓上の配置から副露の順序を読み取れることは不変条件にしない
+
+**開発者**
+
+> まあ、それはあきらめようかな。実際のところ、カンが2回入る局は相当まれだし、副露の順番がわかるようになっていなければならないというのは、ぼく個人の考えでは、不変条件ではないと思う。とりあえず、この決定を意図的なものとして記録して、公開までお願い。
+
+*編集注　この章は方針の記録と公開の依頼までを収録した。槓が2回入る局の頻度は開発者の実感による。卓上での配置と「捨て牌」画面で確認できる順序の違いを[設計ガイド](../mahjong-game-design.md#二段配置と副露の順序)に記した。*
 
 ---
 

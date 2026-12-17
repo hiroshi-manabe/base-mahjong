@@ -32,6 +32,8 @@ Keep [tile bodies inside their visible frames](docs/mahjong-game-design.md#卓�
 
 Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明槓と加槓が混在する場合) after the call animation, in the discard viewer and in results. At all four seats a direct kan has four tiles in one row with the called tile sideways, a concealed kan has four in one row with the ends face down, and an added kan has two stacked sideways tiles. Where an opponent's rack cannot fit four full direct kans, place the second direct or concealed kan as a whole group toward the river behind the first. Keep the remaining groups in the main row. Leave space for any pon to become an added kan. Reserve the projected depth before placing the rivers. Check with `node tests/kan-layout.mjs`, `node tests/seat-positions.mjs` and `node tests/win-show.mjs`.
 
+The [two-tier layout](docs/mahjong-game-design.md#二段配置と副露の順序) may show the same arrangement for different call orders. Inferring the full sequence from tile positions is optional. The discard viewer shows the order in which the groups were formed.
+
 ## Maintaining the mahjong design guide
 
 When development, playtesting, or research reveals a lesson that other mahjong game developers could use, update [the Japanese design guide](docs/mahjong-game-design.md) in the same change. Keep the link near the top of [README.md](README.md) working.
