@@ -43,9 +43,13 @@
   height: var(--mj-height);
   transform: translate(-50%, -50%) rotate(-90deg);
 }
+:root {
+  --tile-bamboo: #c48a42;
+  --tile-bamboo-shade: #966832;
+}
 .mj-tile--hidden .mj-tile__face {
-  background: linear-gradient(125deg, #f1bb65, #dd9a39 59%, #c98029);
-  box-shadow: inset 1px 1px 1px #ffe7a3, inset -1px -1px 1px #a36523;
+  background: linear-gradient(125deg, var(--tile-bamboo), #b57d39 59%, var(--tile-bamboo-shade));
+  box-shadow: inset 1px 1px 1px #d39f5e, inset -1px -1px 1px #805624;
 }
 
 /* The table uses rounded solids. The engraved SVG remains a separate layer
@@ -159,7 +163,26 @@
                          calc((2% + 104% * var(--own-view, 0)) / 1.08);
   }
 }
-.table-surface:has(> #felt[data-perspective]) + #rack { --own-view: 1; }
+.table-surface:has(> #felt[data-perspective]) + #rack {
+  --own-view: 1;
+  /* Keep the same hit boxes and draw gap. Only the rounded edges
+     extend into the space between buttons. */
+  & .hand:not(.laid-hand) { filter: drop-shadow(0 3px 2px #010c1399); }
+  & .hand-tile > .mj-tile {
+    --mj-radius: calc(var(--mj-width) * .077);
+    background: none;
+    box-shadow: none;
+  }
+  & .hand-tile > .mj-tile::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-.5 * var(--hand-gap));
+    background: url('./art/desktop-hand.png?inline') center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  & .hand-tile .mj-tile__face { inset: 16.5% 0 0; }
+  & .hand-tile.hand-dora::after { inset: 9% 19% auto; }
+}
 
 /* Seven lateral views, five orientations, with a 2% gutter all around.
    Keep the marks and their hit targets on the original face. */

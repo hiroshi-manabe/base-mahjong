@@ -2,7 +2,7 @@
 // dimensions change. The game only needs the pre-rendered bodies.
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
-import { riverLift, scale } from '../src/desktop-layout.js';
+import { farLift, riverLift, scale, sideLift } from '../src/desktop-layout.js';
 
 // Dimensions in tile widths, material orientation and projection of a unit
 // of height onto the table. Angled hands use the rack's local coordinates.
@@ -31,7 +31,9 @@ const winning = [
 ].map(pose => [...pose, 0, Math.tan(20 * Math.PI / 180)]);
 const radius = .095;
 const ivory = [252, 249, 236];
-const amber = [239, 171, 76];
+// Shared by standing, face down and exposed backs, including win views.
+// Match --tile-bamboo in tiles.css for the intermediate turning frames.
+const amber = [196, 138, 66];
 
 // Each point on the rounded surface is one radius from an inner box.
 const offset = (p, length) => p - Math.max(radius, Math.min(p, length - radius));
@@ -74,7 +76,7 @@ function shade([width, depth, height, pose, dx, dy], u, v) {
     return color.map((c, channel) => {
       const warmth = dx || back ? 0 : (1 - nz) * channel * 6;
       const lit = (c - warmth) * light * ambient;
-      return Math.round(lit + (255 - lit) * glint);
+      return Math.round(lit + (255 - lit) * glint * (back ? .35 : 1));
     });
   }
 }
@@ -91,7 +93,7 @@ const desktop = [
 ].flatMap(pose => views.map(dx => [...pose, dx]));
 
 // Profile of a laid tile in the local tangent plane. A single exposed
-// shoulder runs into a shaded ivory wall and then a dark blue backing.
+// shoulder runs into a shaded ivory wall and then the bamboo backing.
 // No felt or cast shadow belongs in the sprite.
 const clamp = x => Math.min(1, Math.max(0, x));
 const bell = x => Math.exp(-x * x);
@@ -113,13 +115,17 @@ function shadeLaid(w, d, rim, shift, x, y, down = false) {
   const top = (.5 - .5 * Math.tanh(front / .038)) * (1 - (1 - bevel) ** 1.14);
   const shine = 41 * bell((front + .054) / .031) + 13 * bell((y - .034) / .016);
   const gloss = shine * clamp((edge - .015) / .095);
-  // A face-down tile retains the amber surface of a standing back.
+  // Use the same bamboo as the standing backs. Only its illumination
+  // changes at the lower edge and the rounded corners.
   const back = down ? 0 : clamp(.5 + (drop / rim - .70 + .09 * bell(edge / .043)) * 65);
   const shade = 1 - .11 * bell(edge / .024);
-  const color = (a, b, c) => Math.round((1 - back) * shade *
-    Math.min(255, a + (b - a) * top + gloss) + back * c);
-  if (down) return amber.map((c, i) => color(i === 2 ? 130 : 138, c, 0));
-  return [color(138, 224, 1), color(138, 225, 1), color(130, 211, 15)];
+  const light = .86 - .11 * bell(foot / .048);
+  return amber.map((c, i) => {
+    const side = i === 2 ? 130 : 138;
+    const face = down ? c : [224, 225, 211][i];
+    return Math.round(shade * ((1 - back) * Math.min(255, side + (face - side) * top + gloss * (down ? .35 : 1))
+      + back * c * light));
+  });
 }
 
 function shadeDesktop([w, d, h, pose, shift], u, v) {
@@ -127,7 +133,7 @@ function shadeDesktop([w, d, h, pose, shift], u, v) {
     const rim = riverLift / scale;
     return shadeLaid(w, d, rim, shift, u * (w + shift), v * (d + rim));
   }
-  const rim = h * Math.tan(24 * Math.PI / 180);
+  const rim = farLift;
   const sy = v * (d + rim);
   // The back of a far face and its foot both lean inwards relative to the front shoulder.
   // Keep a constant sampling grid across the far rack. Its tiles can
@@ -140,8 +146,8 @@ function shadeDesktop([w, d, h, pose, shift], u, v) {
 // The side racks run along local X. Rotate their samples into the same
 // screen-facing profile before mirroring the right rack in CSS.
 function shadeMeld([w, d, h, pose, dx, dy], u, v) {
-  if (dx) return shadeLaid(d, w, dx * h, dy * h,
-    (1 - v) * (d + dy * h), u * (w + dx * h), pose === 'down');
+  if (dx) return shadeLaid(d, w, sideLift, dy * h,
+    (1 - v) * (d + dy * h), u * (w + sideLift), pose === 'down');
   return shadeLaid(w, d, dy * h, 0, u * w, v * (d + dy * h), pose === 'down');
 }
 
@@ -209,3 +215,25 @@ atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);
 const laid = angled.slice(1);
 const own = laid.map(([w, d, h, pose]) => [w, d, h, pose, 0, Math.tan(38 * Math.PI / 180)]);
 atlas('desktop-melds.png', [...laid, ...own], 3, 200, 4, shadeMeld);
+
+// The near player sees the top of a standing tile and its engraved front.
+// The rounded shoulder is 16.5% down the image, at the top of the ink box.
+function shadeStandingHand([height], u, v) {
+  const edge = Math.min(u, 1 - u);
+  const end = Math.min(v, 1 - v) * height;
+  const corner = .077;
+  if (Math.hypot(Math.max(0, corner - edge), Math.max(0, corner - end)) > corner) return;
+  const shoulder = (v - .165) * height;
+  const crown = .5 - .5 * Math.tanh(shoulder / .026);
+  const reflection = 22 * bell((shoulder + .01) / .02);
+  const shade = 1 - .23 * bell(edge / .042) - .08 * bell(end / .05);
+  const bamboo = clamp(.5 + (.039 - v) * 150);
+  return amber.map((color, i) => {
+    const face = [210, 209, 201][i] - 6 * v - 2 * (u - .5);
+    const top = [243, 242, 231][i];
+    const ivory = Math.min(255, face + (top - face) * crown + reflection);
+    return Math.round(shade * (ivory + (color - ivory) * bamboo));
+  });
+}
+
+atlas('desktop-hand.png', [[1.53]], 1, 256, 0, shadeStandingHand);

@@ -693,8 +693,6 @@
     /* Above the short layout, clear the full-height dora panel. */
     --rack-span: min(96.2cqh, 128cqh - 148px);
     --tile-w: min(5.9cqh, 50px);
-    /* tan(24deg), shared with the pre-rendered side bodies. */
-    --rise: calc(-.445 * var(--direction));
     --outward: .30;
     --along: calc(.88 * var(--direction));
     --across: calc(-1 * var(--direction));
@@ -707,13 +705,18 @@
     & .meld-piece { --pose: 100% 0; }
     & .meld-piece.sideways { --pose: 0 100%; }
     & .meld-piece.face-down { --pose: 100% 100%; }
+    & :is(.mj-tile--back, .meld-piece) {
+      /* tan(24deg) for standing backs and non-perspective melds. */
+      --along-lift: calc(.445 * var(--elevation));
+      --rise: calc(-1 * var(--along-lift) * var(--direction));
+    }
     & :is(.tile-crown, .meld-piece > .mj-tile) {
-      transform: translate(calc(var(--rise) * var(--elevation)), calc(var(--outward) * var(--elevation)));
+      transform: translate(var(--rise), calc(var(--outward) * var(--elevation)));
     }
     & .opponent-hand :is(.mj-tile--back, .meld-piece) > .tile-solid {
       top: 0;
-      left: calc(min(0, var(--rise)) * var(--elevation));
-      width: calc(100% + .445 * var(--elevation));
+      left: min(0px, var(--rise));
+      width: calc(100% + var(--along-lift));
       height: calc(100% + var(--outward) * var(--elevation));
       transform: scaleX(var(--direction));
       background: url('./art/side-tiles.png?inline') var(--pose) / 200% 200% no-repeat;
@@ -785,6 +788,8 @@
 /* Keep depth ordering on the tiles themselves, never on the slots. */
 #felt[data-perspective] {
   & .ground { top: var(--camera-y); }
+  & .opponent-hand.seat-2 .meld-piece { --lift: var(--far-lift); }
+  & .opponent-hand:is(.seat-1, .seat-3) .meld-piece { --along-lift: var(--side-lift); }
   & .compass-face {
     transform: translateY(-1.3px) scaleY(.96);
     border-color: transparent;

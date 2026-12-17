@@ -1,4 +1,4 @@
-import { desktopLayout, projectDiscard, projectFarRack } from './desktop-layout.js';
+import { desktopLayout, farLift, projectDiscard, projectFarRack, sideLift } from './desktop-layout.js';
 
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // Same face and side projection as a laid opponent tile. The whole
@@ -413,6 +413,8 @@ function updateLayout(felt) {
     style.setProperty('--compass-lean', taper * hubW);
     style.setProperty('--compass-spread', taper * hubH);
     style.setProperty('--rack-lean', camera.lean);
+    style.setProperty('--side-lift', sideLift * rack.tile + 'px');
+    style.setProperty('--far-lift', farLift * rack.tile + 'px');
   }
   style.setProperty('--river-scale', scale);
   style.setProperty('--river-lift', lift + 'px');

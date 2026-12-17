@@ -70,10 +70,13 @@ export function layDownHand(standing, laid) {
       laid.children[i].append(front);
     });
   }
-  // The upright hand shows 15° of edge. Compensate for its foreshortening.
+  // The perspective rack shows the top edge. A -20° pitch puts 16.5%
+  // of the tile above its face. Other layouts show the bottom edge.
+  const crown = document.querySelector('#felt[data-perspective]');
+  const pitch = (down ? 180 : 0) + (crown ? -20 : 15);
   laid.classList.add('turning');
   const turn = laid.animate([
-    { '--hand-pitch': down ? '195deg' : '15deg', '--standing-fraction': 1, transform: 'scaleY(1.035)' },
+    { '--hand-pitch': pitch + 'deg', '--standing-fraction': 1, transform: crown ? 'scaleY(1.017)' : 'scaleY(1.035)' },
     { '--hand-pitch': '38deg', '--standing-fraction': 0, transform: 'scaleY(1)' },
   ], { duration: 250, easing: 'cubic-bezier(.32,.05,.38,1)' });
   turn.onfinish = turn.oncancel = () => {

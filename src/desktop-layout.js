@@ -1,9 +1,11 @@
 // Camera 3. The felt narrows towards the far seat. A point (x, y) in
 // table coordinates projects to (x, scale*y) / (1 + convergence*y).
 export const scale = .806;
-// Height of the exposed edge at table centre, in short tile widths.
-// The atlas uses the same projection when shading the ivory and backing.
+// Apparent height of a laid tile's rim in short tile widths at centre.
+// Undo each rack's vertical compression when preparing the local image.
 export const riverLift = .49;
+export const sideLift = riverLift / .88;
+export const farLift = riverLift / Math.cos(24 * Math.PI / 180);
 const lean = .214;
 
 export function desktopLayout(w, h, rack, portrait) {

@@ -56,9 +56,10 @@ async function compare([natural, painted, control]) {
         const k = index(x, y);
         const r = original[k], g = original[k + 1], b = original[k + 2];
         if (r > 105 && r < 175 && Math.abs(r - g) < 14 && Math.abs(g - b) < 23) ivory = true;
-        const navy = r < 35 && g < 35 && b > Math.max(r, g) + 4;
+        // The bamboo backing can be darker than the upright backs.
+        // Require the same warm hue even along the shaded bottom edge.
         const amber = r > 120 && r > g + 23 && g > b + 22;
-        if (desktop ? ivory && navy : amber) {
+        if (amber && (!desktop || ivory)) {
           matches++;
           break;
         }
@@ -99,7 +100,7 @@ async function compare([natural, painted, control]) {
         }
       }
     }
-    if (!finish) throw Error(label + ' missing ' + (desktop ? 'ivory wall and navy backing' : 'amber backing'));
+    if (!finish) throw Error(label + ' missing ' + (desktop ? 'ivory wall and bamboo backing' : 'bamboo backing'));
     if (feltShadow < 10) throw Error(label + ' missing shadows on felt');
   }
 }

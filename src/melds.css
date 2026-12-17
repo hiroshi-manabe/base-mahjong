@@ -190,7 +190,7 @@
   background: linear-gradient(135deg, #fffef8, #f6f1e2);
 }
 .hand.turning .face-down > .mj-tile .mj-tile__face {
-  background: linear-gradient(#f0b45b, #d59237);
+  background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade));
 }
 .hand.turning .meld-edge {
   position: absolute;
@@ -198,11 +198,11 @@
   width: 100%;
   height: var(--thickness);
   border-radius: calc(var(--tile-w) * .06);
-  background: linear-gradient(#f4edda, #ded4bb 67%, #daa055 72%, #a26f33);
+  background: linear-gradient(#f4edda, #ded4bb 67%, var(--tile-bamboo) 72%, var(--tile-bamboo-shade));
   transform: translateY(calc(-50% + var(--edge-offset))) scaleY(max(0, var(--edge-scale)));
 }
 .hand.turning .face-down .meld-edge {
-  background: linear-gradient(#e8aa4d, #d79c43 28%, #ede5cf 33%, #bdb497);
+  background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade) 28%, #ede5cf 33%, #bdb497);
 }
 .hand.turning .meld-edge.far {
   transform: translateY(calc(-50% - var(--edge-offset))) scaleY(min(0, var(--edge-scale)));

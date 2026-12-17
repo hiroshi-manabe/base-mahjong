@@ -90,7 +90,9 @@ async function checkDrawSizes({ calls, tenpai }) {
         const face = piece.querySelector('.mj-tile__face').getBoundingClientRect();
         const lift = foot.y + foot.height / 2 - face.y - face.height / 2;
         const vertical = seat === 2 ? piece.offsetHeight : piece.offsetWidth;
-        const expected = standard[0] * .72 * Math.tan(24 * Math.PI / 180) * face.height / vertical;
+        const expected = document.querySelector('#felt[data-perspective]')
+          ? standard[0] * .49
+          : standard[0] * .72 * Math.tan(24 * Math.PI / 180) * face.height / vertical;
         if (Math.abs(lift - expected) > .25)
           throw Error(label + ' projected thickness ' + lift + ' expected ' + expected);
       }
@@ -136,6 +138,13 @@ async function checkDrawSizes({ calls, tenpai }) {
   };
   checkTurn(0);
   if (Math.abs(width() - playingWidth) > .1) throw Error('Player hand jumped at start of turn');
+  if (document.querySelector('#felt[data-perspective]')) {
+    const tile = laid.firstElementChild;
+    const face = tile.querySelector(tenpai.includes(0) ? '.mj-tile' : ':scope > .mj-tile__face').getBoundingClientRect();
+    const rim = tile.querySelector(tenpai.includes(0) ? '.meld-edge.far' : '.meld-edge.near').getBoundingClientRect();
+    if (Math.abs(rim.bottom - face.top) > .2 || Math.abs(rim.height / (face.height + rim.height) - .165) > .01)
+      throw Error('Player hand lost its top edge at start of turn');
+  }
   checkTurn(.5);
   if (!(settledWidth < width() && width() < playingWidth)) throw Error('Player hand skipped intermediate size');
   checkTurn(1);
@@ -222,7 +231,8 @@ async function inspectTileBodies({ png, angled, meldCount }) {
   // The desktop wall is cooler and darker than the standing ivory.
   const laidIvory = (r, g, b) => r > 120 && g > 120 && b > 110 && Math.abs(r - g) < 16;
   const perspective = document.querySelector('#felt[data-perspective]');
-  const amber = (r, g, b) => r > 155 && r - g > 30 && g - b > 27;
+  // Check both the hue and the brightness of unhighlighted bamboo.
+  const amber = (r, g, b) => r >= 125 && r <= 207 && r - g > 26 && g - b > 27;
   // A uniform flex gap still painted a double-width seam after tile five.
   // Scan between the first and last centres, so no outside shadows count.
   function checkRow(selector, count, offset = 0, touching = false) {
@@ -269,7 +279,22 @@ async function inspectTileBodies({ png, angled, meldCount }) {
   if (Math.abs(left - Math.round(left)) > .01)
     throw Error('Opposite rack is off the pixel grid at ' + innerWidth + 'px: ' + left);
   checkRow(farRow, 10, .18);
-  checkRow('.hand-tile .mj-tile', 10);
+  if (perspective) {
+    // The upright bodies fill the button gaps. Check the painted join
+    // between each pair, including the fifth and sixth white dragons.
+    const row = [...document.querySelectorAll('.hand-tile .mj-tile')].map(center);
+    if (row.length !== 10) throw Error('Incomplete standing hand');
+    const pitch = row[1].x - row[0].x;
+    for (const [i, tile] of row.entries()) {
+      const { x, y, height } = tile;
+      checkPaint({ x, y: y - .48 * height }, 'standing bamboo', amber);
+      checkPaint({ x, y: y - .4 * height }, 'standing crown', (r, g, b) => r > 226 && g > 226 && b > 215);
+      checkBend({ x, y: y - .4 * height }, { x, y }, 'standing shoulder', ivory);
+      if (!i) continue;
+      if (Math.abs(x - row[0].x - i * pitch) > .03) throw Error('Uneven standing hand');
+      checkPaint({ x: x - pitch / 2, y }, 'standing bevel', (r, g, b) => r > 115 && r < 199 && g > 110 && b > 100);
+    }
+  } else checkRow('.hand-tile .mj-tile', 10);
   checkRow('.river-anchor.seat-0 .river-row:first-child .mj-tile', 6, 0, true);
   const standing = center(document.querySelector('.hand-tile [data-face="z5"]'));
   const front = center(document.querySelector('.hand-tile [data-face="z5"] .mj-tile__face'));
@@ -330,7 +355,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
         throw Error(label + ' back should face the table center');
       checkPaint(crown, label + ' crown ' + i, (r, g, b) => r > 185 && g > 156 && b > 118);
       checkPaint(bamboo, label + ' back ' + i, amber);
-      checkBend(crown, bamboo, label + ' shoulder ' + i, (r, g) => r > 155 && g > 93);
+      checkBend(crown, bamboo, label + ' shoulder ' + i, (r, g) => r > 125 && g > 85);
       return crown;
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
@@ -344,7 +369,9 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     const lift = (foot.y - face.y) / (center(backs[0]).y - crowns[0].y);
     // Exclude the horizontal displacement from the leaning edge when
     // measuring aspect ratio from the axis-aligned screen rectangle.
-    if (face.width / face.height - slope > 1.60 || !(lift > .4 && lift < .6))
+    const validLift = perspective ? Math.abs(foot.y - face.y - .49 * backs[0].offsetWidth) < .25
+      : lift > .4 && lift < .6;
+    if (face.width / face.height - slope > 1.60 || !validLift)
       throw Error(label + ' distorted meld or incorrect tile thickness');
     const end = { x: (face.x + foot.x) / 2, y: (face.y + foot.y + foot.height) / 2 };
     checkBend(face, end, label + ' meld end', perspective ? laidIvory : (r, g, b) => r > 165 && g > 145 && b > 110);

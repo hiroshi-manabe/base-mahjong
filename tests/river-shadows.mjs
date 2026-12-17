@@ -41,8 +41,20 @@ async function compare([painted, control, stepped]) {
   }
   const a = await pixels(painted), b = await pixels(control);
   const d = devicePixelRatio;
-  const green = (image, x, y) => image[4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d)) + 1];
+  const index = (x, y) => 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
+  const green = (image, x, y) => image[index(x, y) + 1];
   const darkening = (x, y) => green(b, x, y) - green(a, x, y);
+  // The solid backing must have the same warm hue as the standing
+  // bamboo backs, even after the cast shadow is switched off.
+  function checkFinish(label, x, y, lift) {
+    const w = index(x, y + .35 * lift);
+    const ivory = b[w + 1] > 110 && b[w + 1] < 165 &&
+      Math.abs(b[w] - b[w + 1]) < 14 && Math.abs(b[w + 1] - b[w + 2]) < 23;
+    const k = index(x, y + .84 * lift);
+    const r = b[k], g = b[k + 1], blue = b[k + 2];
+    if (!(ivory && r > 120 && r > g + 23 && g > blue + 22))
+      throw Error(label + ' missing ivory wall or bamboo backing: ' + [b[w], b[w + 1], b[w + 2], r, g, blue]);
+  }
   if (stepped) {
     const single = await pixels(stepped);
     for (const seat of [3, 1]) {
@@ -72,11 +84,8 @@ async function compare([painted, control, stepped]) {
           if (darkening(u, v) > 6) throw Error(label + ' cast shadow on exposed ivory');
         }
       }
-      // The solid backing survives disabling the shadow. The felt
-      // immediately below it must still respond to the shadow switch.
-      const wall = green(b, middle, y + .35 * lift), base = green(b, middle, y + .84 * lift);
-      if (!(wall > 110 && wall < 165 && base < 28 && darkening(middle, y + lift + 2) > 6))
-        throw Error(label + ' missing ivory, backing or felt shadow: ' + [wall, base, darkening(middle, y + lift + 2)]);
+      checkFinish(label, middle, y, lift);
+      if (!(darkening(middle, y + lift + 2) > 6)) throw Error(label + ' missing felt shadow below 二筒');
     }
     return;
   }
@@ -125,16 +134,23 @@ async function compare([painted, control, stepped]) {
         }
         for (const probe of probes) {
           const { x, y } = probe.getBoundingClientRect();
-          const k = 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
+          const k = index(x, y);
           // At 1x the outer pixel can blend into the felt. The next
           // pixel must then be the shaded side, not the white top.
-          const wall = i => b[i] >= 100 && b[i] < 222 && b[i] >= b[i + 2];
+          // Firefox blends a few cool pixels into the grey wall at the
+          // bamboo boundary (131,137,135 at 2x). Felt is much greener.
+          const wall = i => b[i] >= 100 && b[i] < 222 && Math.max(b[i + 1], b[i + 2]) <= b[i] + 8;
           if (!wall(k) && !(d === 1 && wall(k - sign * 4)))
             throw Error(label + ' missing side wall at ' + [x, y] + ' red channel ' + b[k]);
         }
       }
       // Look just beyond the silhouette of the whole bank, tilt included.
       const bodies = faces.map(t => t.parentElement.querySelector('.river-shadow').getBoundingClientRect());
+      // The tile nearest the viewer has an unobstructed lower rim at
+      // every seat, regardless of the shape of the continuation block.
+      const front = bodies.reduce((best, t, i) => t.bottom > bodies[best].bottom ? i : best, 0);
+      const tile = tiles[front];
+      checkFinish(label, tile.left + tile.width / 2, tile.bottom, bodies[front].bottom - tile.bottom);
       let shaded = 0;
       for (const t of bodies) {
         for (let y = t.top; y < t.bottom; y += 1 / d) {
