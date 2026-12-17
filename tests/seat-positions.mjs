@@ -87,7 +87,11 @@ function checkSeats([placement, minWidth]) {
       }
       const rack = bounds(felt.querySelector(`.opponent-hand.seat-${id}`));
       if (placement === 'middle') {
-        const outside = id === 1 ? plate.left >= rack.right - 1 : plate.right <= rack.left + 1;
+        // A leaning rack's lower end can extend past the portrait below
+        // it. Compare only tiles level with that portrait, including rims.
+        const beside = boxes(`.opponent-hand.seat-${id} .tile-solid`)
+          .filter(r => r.bottom > plate.top && r.top < plate.bottom);
+        const outside = beside.every(r => id === 1 ? plate.left >= r.right - 1 : plate.right <= r.left + 1);
         if (Math.abs(plate.y + plate.height / 2 - rack.y - rack.height / 2) > rack.height * .12
           || (!outside && table.height > 375))
           fail('expected a portrait beside the middle of the hand');

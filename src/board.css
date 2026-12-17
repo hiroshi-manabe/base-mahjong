@@ -775,3 +775,23 @@
     top: calc(var(--outward-hub) / 2 - 3px);
   }
 }
+
+/* The camera affects the felt, leaving the scoreboard and UI legible.
+   Keep depth ordering on the tiles themselves, never on the slots. */
+#felt[data-perspective] {
+  & .ground { top: var(--camera-y); }
+  & .rack-anchor:is(.seat-1,.seat-3) .opponent-hand {
+    transform: translate(-50%, -50%) matrix(calc(-.88 * var(--rack-lean)), var(--along), var(--across), 0, 0, 0);
+  }
+  & .river-row { gap: var(--river-seam); }
+  & .river-slot { top: var(--nudge); }
+  & :is(.seat-1,.seat-3) .river-slot {
+    top: 0;
+    left: var(--nudge);
+  }
+  & .river-slot > :is(.mj-tile, .river-shadow) {
+    transform: var(--projection) rotate(var(--tilt));
+  }
+  & .river-slot > .mj-tile { z-index: calc(100000 + var(--projected-depth)); }
+  & .river-shadow { transform-origin: 50% calc(50% - var(--river-rim) / 2); }
+}

@@ -237,6 +237,14 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     }
     // Rasterization can darken a shared bevel. Check physical contact
     // independently of whether that bevel crosses the colour threshold.
+    if (touching && document.querySelector('#felt[data-perspective]')) {
+      // The perspective layout has a small allowance for individual yaw.
+      // Check the projected pitch and reject wide strips of exposed felt.
+      if (tiles.slice(1).some((t, i) => Math.abs((t.x - tiles[i].x) * scale - pitch) > .04 * pitch)
+          || seams.some(s => s.width > .08 * pitch + scale))
+        throw Error(selector + ' uneven projected spacing: ' + JSON.stringify(seams));
+      return;
+    }
     if (touching) {
       if (tiles.some(({ x: cx, width }, i) => Math.abs(cx - x - i * width) > .03))
         throw Error(selector + " contains a gap");
@@ -315,13 +323,17 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
     const slope = inward * (far.x - near.x) / (near.y - far.y);
-    if (!(slope > .05 && slope < .15)) throw Error(label + ' unexpected convergence ' + slope);
+    const perspective = document.querySelector('#felt[data-perspective]');
+    const expected = perspective ? .214 : .076 / .88;
+    if (Math.abs(slope - expected) > .005) throw Error(label + ' unexpected convergence ' + slope);
 
     const piece = rack.querySelector(seat === 3 ? '.meld-piece:last-child' : '.meld-piece:first-child');
     const foot = center(piece);
     const face = center(piece.querySelector('.mj-tile'));
     const lift = (foot.y - face.y) / (center(backs[0]).y - crowns[0].y);
-    if (face.width / face.height > 1.68 || !(lift > .4 && lift < .6))
+    // Exclude the horizontal displacement from the leaning edge when
+    // measuring aspect ratio from the axis-aligned screen rectangle.
+    if (face.width / face.height - slope > 1.60 || !(lift > .4 && lift < .6))
       throw Error(label + ' distorted meld or incorrect tile thickness');
     const end = { x: (face.x + foot.x) / 2, y: (face.y + foot.y + foot.height) / 2 };
     checkBend(face, end, label + ' meld end', (r, g, b) => r > 165 && g > 145 && b > 110);

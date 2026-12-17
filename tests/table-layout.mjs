@@ -163,12 +163,10 @@ function checkGeometry(compact = false) {
   const players = racks.flat();
   // Include the rim when checking the table boundary and other objects.
   // Within the rivers a nearer tile must conceal the rim behind it.
-  const scale = Math.cos(24 * Math.PI / 180);
+  const perspective = document.querySelector('#felt').hasAttribute('data-perspective');
   const rivers = nodes('.river .mj-tile').map(tile => {
-    const { left, top, right, height } = bounds(tile);
-    const body = getComputedStyle(tile, '::before');
-    return { left, top, right, bottom: top + parseFloat(body.height) * scale,
-      faceBottom: top + height, depth: Number(getComputedStyle(tile).zIndex) };
+    const { left, top, right, bottom } = bounds(tile.parentElement.querySelector('.river-shadow'));
+    return { left, top, right, bottom, faceBottom: bounds(tile).bottom, depth: Number(getComputedStyle(tile).zIndex) };
   });
   const controls = collect(compact ? '#felt .nameplate,#felt .riichi-pin,#felt .seat-declaration,.dora,.compass' : '#felt .nameplate,.dora,.compass');
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
@@ -204,13 +202,10 @@ function checkGeometry(compact = false) {
     if (!(border > 0 && radius >= 0)) return [area + ' has no measurable frame'];
     const clear = border + .5;
     for (const tile of document.querySelector(area).querySelectorAll(selector)) {
-      const r = bounds(tile);
+      const r = bounds(tile.closest('.river') ? tile.parentElement.querySelector('.river-shadow') : tile);
       if (!r.width || !r.height) continue;
-      // Discard bodies are counter-rotated and extend below the face
-      // in screen coordinates, even on a sideways declaration tile.
-      const height = tile.closest('.river') ? parseFloat(getComputedStyle(tile, '::before').height) * scale : r.height;
       const x = Math.min(r.left - rect.left, rect.right - r.right);
-      const y = Math.min(r.top - rect.top, rect.bottom - r.top - height);
+      const y = Math.min(r.top - rect.top, rect.bottom - r.bottom);
       const corner = Math.hypot(Math.max(0, radius - x), Math.max(0, radius - y));
       if (Math.min(x, y) < clear || corner > Math.max(0, radius - clear))
         return [area + ' frame at ' + tile.parentElement.className + ' / ' + tile.className +
@@ -272,6 +267,11 @@ function checkGeometry(compact = false) {
     && seats.every(river => river.querySelector('.mj-tile:not(.mj-tile--sideways)'));
   // CSS widths alone miss projected or inset faces. Compare both rendered
   // rectangles after a quarter-turn, including sideways riichi tiles.
+  // Measure the rendered rectangles on the table plane. The desktop camera
+  // deliberately changes their screen bounds with distance and yaw.
+  const planar = document.createElement('style');
+  planar.textContent = '.river-plane { transform:none !important } .river-slot > .mj-tile { transform:none !important }';
+  document.head.append(planar);
   const reference = new Map();
   for (const river of seats) {
     const seat = Number(river.dataset.inspectSeat);
@@ -280,10 +280,10 @@ function checkGeometry(compact = false) {
       const face = bounds(tile.querySelector('.mj-tile__face'));
       const horizontal = (seat % 2 === 1) !== tile.classList.contains('mj-tile--sideways');
       for (const [kind, rect] of [['body', body], ['face', face]]) {
-        const planeHeight = rect.height / scale;
+        const planeHeight = rect.height;
         const size = horizontal ? [planeHeight, rect.width] : [rect.width, planeHeight];
         const rim = parseFloat(getComputedStyle(tile, '::before').height) - planeHeight;
-        if (kind === 'face' && Math.abs(rim - size[0] * .72 * Math.tan(24 * Math.PI / 180)) > .15)
+        if (kind === 'face' && Math.abs(rim - size[0] * (perspective ? .29 / .806 : .72 * Math.tan(24 * Math.PI / 180))) > .15)
           return ['Incorrect projected river thickness at seat ' + seat];
         if (size[0] >= size[1]) return [`Seat ${seat} discard ${kind} has the wrong orientation`];
         if (!reference.has(kind)) reference.set(kind, size);
@@ -295,6 +295,7 @@ function checkGeometry(compact = false) {
       }
     }
   }
+  planar.remove();
   for (let a = 0; a < seats.length; a++) {
     const first = [...seats[a].querySelectorAll('.mj-tile')].map(bounds);
     for (let b = a + 1; b < seats.length; b++) {
@@ -440,10 +441,10 @@ try {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
           assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
           if (width === 1231 && height === 715 && openSeat === 1) {
-            const tile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
+            const widthInPlane = await page.locator('.river-anchor.seat-0 .mj-tile').first().evaluate(tile => tile.offsetWidth);
             const opponent = await page.locator('#felt').evaluate(el => parseFloat(el.style.getPropertyValue('--opponent-width')));
-            assert(opponent >= 27 && tile.width >= 35 && opponent / tile.width >= .76,
-              `${name} 1231×715: opponents ${opponent}px, discards ${tile.width}px`);
+            assert(opponent >= 27 && widthInPlane >= 35 && opponent / widthInPlane >= .76,
+              `${name} 1231×715: opponents ${opponent}px, discards ${widthInPlane}px`);
           }
           if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {
             const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();

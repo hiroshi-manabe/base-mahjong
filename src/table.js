@@ -1,4 +1,4 @@
-import { prepareRivers, riverRows } from './river-layout.js';
+import { discardPose, prepareRivers, riverRows } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile, bonusCount } from './dora.js';
 import { icon } from './icons.js';
@@ -94,7 +94,7 @@ function tableMelds(player) {
 }
 
 function river(player, last, showCalledDiscards) {
-  let carryRiichi = false;
+  let carryRiichi = false, declaration = -1;
   const visible = [];
   for (const [index, d] of player.discards.entries()) {
     // Only transfer the riichi marker if its original slot is omitted.
@@ -103,6 +103,7 @@ function river(player, last, showCalledDiscards) {
       continue;
     }
     const sideways = d.riichi || carryRiichi;
+    if (sideways) declaration = visible.length;
     carryRiichi = false;
     const active = !d.called && last?.player === player.id && index === player.discards.length - 1;
     const discard = tile(d.tile, {
@@ -111,7 +112,7 @@ function river(player, last, showCalledDiscards) {
       called: d.called,
       classes: [active ? 'latest-tile' : '', d.tsumogiri ? 'tsumogiri' : ''].join(' '),
     });
-    visible.push(`<span class="river-slot"><i class="river-shadow" aria-hidden="true"></i>${discard}</span>`);
+    visible.push(`<span class="river-slot" style="${discardPose(player.id, visible.length, declaration)}"><i class="river-shadow" aria-hidden="true"></i>${discard}</span>`);
   }
   const rows = riverRows(player.id, visible).map(({ style, tiles }) =>
     `<div class="river-row" style="${style}">${tiles.join('')}</div>`);

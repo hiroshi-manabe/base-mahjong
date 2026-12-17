@@ -41,9 +41,39 @@ async function compare([painted, control]) {
     return b[green] - a[green];
   };
   for (const seat of [2, 3, 0, 1]) {
-    const tiles = [...document.querySelectorAll('.river-anchor.seat-' + seat + ' .mj-tile')]
-      .map(t => t.getBoundingClientRect());
+    const faces = [...document.querySelectorAll('.river-anchor.seat-' + seat + ' .mj-tile')];
+    const tiles = faces.map(t => t.getBoundingClientRect());
     const label = innerWidth + 'px seat ' + seat;
+    if (document.querySelector('#felt[data-perspective]')) {
+      // The bounding rectangle includes felt at a rotated tile's corners.
+      // Probe inside all four actual edges, including the continuation.
+      if (faces.length !== 27) throw Error(label + ' incomplete river');
+      const points = [];
+      for (const face of faces) {
+        for (const at of ['3px', 'calc(100% - 3px)']) {
+          for (const [x, y] of [[at, '50%'], ['50%', at]]) {
+            const p = document.createElement('i');
+            p.style.cssText = 'position:absolute;width:0;height:0;left:' + x + ';top:' + y;
+            face.append(p);
+            points.push(p);
+          }
+        }
+      }
+      for (const p of points) {
+        const { x, y } = p.getBoundingClientRect();
+        if (darkening(x, y) > 6) throw Error(label + ' cast shadow inside projected face');
+      }
+      // Look just beyond the silhouette of the whole bank, tilt included.
+      const bodies = faces.map(t => t.parentElement.querySelector('.river-shadow').getBoundingClientRect());
+      let shaded = 0;
+      for (const t of bodies) {
+        for (let y = t.top; y < t.bottom; y += 1 / d) {
+          if ([.5, 1, 1.5, 2].some(dx => darkening(t.right + dx, y) > 4)) shaded++;
+        }
+      }
+      if (shaded < 3) throw Error(label + ' missing projected shadow');
+      continue;
+    }
     function checkJoin(edge, middle, across) {
       // At fractional CSS positions the first pixel on either side of
       // the rasterized edge can include felt. Sample the next two inward.

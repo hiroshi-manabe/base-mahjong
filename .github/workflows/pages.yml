@@ -86,6 +86,7 @@ jobs:
           node tests/river-shadows.mjs
           node tests/river-motion.mjs
           node tests/river-stability.mjs
+          node tests/desktop-layout.mjs
           node tests/table-layout.mjs
           node tests/seat-positions.mjs
       - uses: actions/configure-pages@v5

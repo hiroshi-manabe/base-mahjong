@@ -23,6 +23,25 @@ async function setup() {
   };
   document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
   felt.innerHTML = feltHTML(state);
+
+  // Project the four body corners using the actual CSS transforms. The rim
+  // extends below the face, while the shadow already includes this height.
+  function corners(node, rim) {
+    const bottom = rim ? 'calc(100% + var(--river-rim))' : '100%';
+    const probes = [['0', '0'], ['100%', '0'], ['100%', bottom], ['0', bottom]].map(([x, y]) => {
+      const p = document.createElement('i');
+      p.style.cssText = `position:absolute;width:0;height:0;pointer-events:none;left:${x};top:${y}`;
+      node.append(p);
+      return p;
+    });
+    return () => probes.map(p => p.getBoundingClientRect());
+  }
+  // The bounding box of a tilted tile also contains felt. Use only the
+  // interval common to the upper and lower edges when probing the stack.
+  function interior([a, b, c, d]) {
+    return { left: Math.max(a.x, d.x), right: Math.min(b.x, c.x),
+      top: Math.max(a.y, b.y), bottom: Math.min(c.y, d.y) };
+  }
   window.checkFlight = (id, count, type, drawn) => {
     clearEffects();
     const abort = new AbortController();
@@ -40,18 +59,30 @@ async function setup() {
     const settled = moving.getBoundingClientRect();
     const landingDepth = Number(getComputedStyle(moving).zIndex);
     const scale = parseFloat(getComputedStyle(felt).getPropertyValue('--river-scale'));
+    const perspective = felt.hasAttribute('data-perspective');
+    // Each desktop face is already projected in its own transform.
+    // Only the vertical scale remains common to all four rivers.
+    const depth = rect => rect.bottom / scale;
     // Continuations can start on an earlier baseline. Compare with the
     // first face, including the turn allowance, before checking the flight.
     const first = moving.closest('.river').querySelector('.mj-tile');
     const relativeDepth = landingDepth - Number(getComputedStyle(first).zIndex);
-    const offset = (settled.bottom - first.getBoundingClientRect().bottom) / scale;
-    if (!Number.isFinite(relativeDepth) || Math.abs(relativeDepth - offset) > 1.1)
+    const offset = depth(settled) - depth(first.getBoundingClientRect());
+    if (!(Math.abs(relativeDepth - offset) <= 1.1))
       throw Error(`Incorrect landing depth in seat ${id} ${type} #${count}: ${relativeDepth} vs ${offset}`);
     if (!moving.contains(document.elementFromPoint(settled.left + settled.width / 2, settled.top + settled.height / 2)))
       throw Error('Cannot inspect the latest discard ' + id + '/' + count);
+    const body = perspective && corners(moving, true);
+    const cast = perspective && corners(shadow, false);
     const old = [...felt.querySelectorAll('.river .mj-tile:not(.latest-tile)')].map(tile =>
-      ({ tile, rect: tile.getBoundingClientRect() }));
+      ({ tile, body: perspective && corners(tile, true) }));
     const rim = parseFloat(getComputedStyle(felt).getPropertyValue('--river-lift'));
+    const bounds = (rect, points) => points ? interior(points) :
+      { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom + rim };
+    for (const item of old) {
+      item.rect = item.tile.getBoundingClientRect();
+      item.bounds = bounds(item.rect, item.body && item.body());
+    }
     if (type === 'ron') showWinSource({ result: { loser: id, yaku: [] } }, state.event, false);
     else playTableEvent(state, origin, 165, false, null, abort.signal);
     const animation = moving.getAnimations({ subtree: true })[0];
@@ -62,7 +93,7 @@ async function setup() {
     animation?.pause();
     flight?.pause();
     let checked = 0;
-    for (const fraction of animation ? [.1, .3, .5, .7, .85, .95, .99] : [1]) {
+    for (const fraction of animation ? [0, .1, .3, .5, .7, .85, .95, .99] : [1]) {
       if (animation) {
         // Reading currentTime can round the value. Seek both animations
         // to the same unrounded timestamp, even at high speeds.
@@ -72,22 +103,29 @@ async function setup() {
       }
       const r = moving.getBoundingClientRect();
       const s = shadow.getBoundingClientRect();
-      if (Math.abs(r.left - s.left) > .1 || Math.abs(r.top - s.top) > .1 ||
-          Math.abs(r.width - s.width) > .1 || Math.abs(r.bottom + rim - s.bottom) > .1 ||
-          Number(getComputedStyle(shadow).zIndex) >= 0)
+      if (fraction === 0 && flight && (Math.abs(r.left + r.width / 2 - origin.x) > 1 ||
+          Math.abs(r.top + r.height / 2 - origin.y) > 1))
+        throw Error(`Flight misses rack in seat ${id} ${type} #${count}: ${r.left + r.width / 2 - origin.x}, ${r.top + r.height / 2 - origin.y}`);
+      const points = body && body();
+      const detached = perspective
+        ? cast().some((p, i) => Math.abs(p.x - points[i].x) > .1 || Math.abs(p.y - points[i].y) > .1)
+        : Math.abs(r.left - s.left) > .1 || Math.abs(r.top - s.top) > .1 ||
+          Math.abs(r.width - s.width) > .1 || Math.abs(r.bottom + rim - s.bottom) > .1;
+      if (detached || Number(getComputedStyle(shadow).zIndex) >= 0)
         throw Error(`Detached or raised shadow in seat ${id} ${type} #${count} at ${fraction}`);
       // Every seat, even ones that have no rim contact in this frame,
       // must use the flying face's current lower edge for depth sorting.
       const depthChange = Number(getComputedStyle(moving).zIndex) - landingDepth;
-      const travel = (r.bottom - settled.bottom) / scale;
-      if (!Number.isFinite(depthChange) || Math.abs(depthChange - travel) > 1.1)
+      const travel = depth(r) - depth(settled);
+      if (!(Math.abs(depthChange - travel) <= 1.1))
         throw Error(`Incorrect moving depth in seat ${id} ${type} #${count} at ${fraction}: ${depthChange} vs ${travel}`);
-      for (const { tile, rect } of old) {
+      const current = bounds(r, points);
+      for (const { tile, rect, bounds: other } of old) {
         const behind = r.bottom <= rect.top + .1;
         if (!behind && rect.bottom > r.top + .1) continue;
-        const l = Math.max(r.left, rect.left), right = Math.min(r.right, rect.right);
-        const top = behind ? rect.top : r.top;
-        const h = (behind ? r.bottom : rect.bottom) + rim - top;
+        const l = Math.max(current.left, other.left), right = Math.min(current.right, other.right);
+        const top = behind ? other.top : current.top;
+        const h = (behind ? current.bottom : other.bottom) - top;
         if (right - l < 6 || h < 3) continue;
         const back = behind ? moving : tile;
         const face = (behind ? tile : moving).querySelector('.mj-tile__face');

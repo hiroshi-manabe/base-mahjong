@@ -30,14 +30,21 @@ async function checkRivers(resize = false) {
   let showCalledDiscards = false;
 
   const aligned = (a, b) => Math.abs(a - b) <= .03;
-  function checkRows(seat, faces) {
+  function checkRows(seat, faces, perspective) {
     // Work in the discarding player's coordinates, independently of the
     // number and order of row elements used by the layout.
     const se = innerWidth === 375 && [495, 502, 515].includes(innerHeight);
     const ipad = innerWidth === 820 && innerHeight === 1021;
     const desktop = (innerWidth === 1231 && innerHeight === 715) || (innerWidth === 1440 && innerHeight === 900);
     const side = seat % 2 === 1;
-    let rowStart;
+    // Desktop side seats can fit nine, six or zero more discards below
+    // the first three rows. Any remainder goes to a bank on the right.
+    let bank = 18;
+    if (perspective && side && faces[18] && aligned(faces[18].start, faces[0].start))
+      bank = faces[24] && aligned(faces[24].start, faces[0].start) ? 27 : 24;
+    let columns = side && (se || ipad) ? 3 : !side && desktop ? 6 : 0;
+    if (perspective) columns = (27 - bank) / 3;
+    let rowStart, gap;
     for (const [i, face] of faces.entries()) {
       const { start, outer, inner, end } = face;
       const prev = faces[i - 1];
@@ -52,20 +59,25 @@ async function checkRivers(resize = false) {
           if (!aligned(outer, faces[18].outer) || !aligned(faces[18].start, faces[0].start))
             throw Error(label + ' left the aligned nine-tile fourth row');
         }
-        const columns = side && (se || ipad) ? 3 : !side && desktop ? 6 : 0;
-        if (columns) {
-          const row = Math.floor((i - 18) / columns);
+        if (i >= bank && columns) {
+          const row = Math.floor((i - bank) / columns);
           if (!aligned(outer, faces[6 * row].outer) ||
-              ((i - 18) % columns === 0 && !aligned(start, faces[18].start)))
+              ((i - bank) % columns === 0 && !aligned(start, faces[bank].start)))
             throw Error(label + ' misplaced in the right-hand block of ' + columns + ' tiles per row');
         }
       }
-      if (i < 18 ? i % 6 === 0 : i === 18 || !aligned(outer, prev.outer)) {
-        if (i > 0 && i < 18) {
+      if (i < bank ? i % 6 === 0 : i === bank || !aligned(outer, prev.outer)) {
+        if (i > 0 && i < bank) {
           const step = Math.max(end - start, outer - inner);
-          if (!aligned(start, rowStart) || !aligned(outer - prev.outer, step))
+          const pitch = outer - prev.outer;
+          // Desktop rows reserve the same small margin for each tilted face.
+          const validPitch = perspective
+            ? pitch >= step - .03 && pitch <= step + .08 * Math.min(end - start, outer - inner) + .03
+              && (i === 6 || aligned(pitch, faces[6].outer - faces[0].outer))
+            : aligned(pitch, step);
+          if (!aligned(start, rowStart) || !validPitch)
             throw Error(label + ' must start the next aligned row');
-        } else if (i >= 18) {
+        } else if (i >= bank) {
           if (start < rowStart - .03) throw Error(label + ' starts a block on the left');
           // A new row must align with the row above it, or start an
           // independent block to the right of the preceding rows.
@@ -80,8 +92,11 @@ async function checkRivers(resize = false) {
             throw Error(label + ' detached from earlier tiles by ' + distance + 'px');
         }
         rowStart = start;
-      } else if (!aligned(outer, prev.outer) || !aligned(start, prev.end)) {
-        throw Error(label + ' must touch the right edge of the previous tile');
+      } else {
+        gap ??= perspective ? start - prev.end : 0;
+        if (!aligned(outer, prev.outer) || !aligned(start, prev.end + gap)
+            || gap < -.03 || gap > .04 * Math.min(end - start, outer - inner) + .03)
+          throw Error(label + ' has an unexpected gap after the previous tile');
       }
     }
   }
@@ -89,6 +104,18 @@ async function checkRivers(resize = false) {
   function checkPositions() {
     const current = new Map();
     const board = felt.getBoundingClientRect();
+    // Check slot order, seams and dimensions in the table plane. Compare
+    // stability using the real projected, individually rotated discards.
+    // desktop-layout.mjs also checks the projected corners for collisions.
+    const perspective = felt.hasAttribute('data-perspective');
+    const slots = new Map();
+    if (perspective) {
+      const flat = document.createElement('style');
+      flat.textContent = '.river-plane { transform: none !important } .river-slot { inset: auto !important }';
+      document.head.append(flat);
+      for (const node of felt.querySelectorAll('.river-slot')) slots.set(node, node.getBoundingClientRect());
+      flat.remove();
+    }
     const occupied = players.every(p => p.discards.length === 27) ? [felt.querySelector('.compass').getBoundingClientRect()] : null;
     for (const player of players) {
       const discards = player.discards.map((discard, i) => ({ ...discard, i })).filter(d => showCalledDiscards || !d.called);
@@ -110,14 +137,15 @@ async function checkRivers(resize = false) {
           if (tile.classList.contains('latest-tile') !== latest)
             throw Error('Seat/discard ' + key + ' has incorrect latest-discard highlight');
         }
-        const rect = tile.getBoundingClientRect();
-        if (!rect.width || rect.left < board.left - 1 || rect.top < board.top - 1
-          || rect.right > board.right + 1 || rect.bottom > board.bottom + 1)
+        const screen = tile.getBoundingClientRect();
+        if (!screen.width || screen.left < board.left - 1 || screen.top < board.top - 1
+          || screen.right > board.right + 1 || screen.bottom > board.bottom + 1)
           throw Error('Seat/discard ' + key + ' lies outside the table');
         // Measure the outer edge in the seat's own frame. A sideways riichi
         // tile is wider and shorter but shares the other tiles' baseline.
         // Undo the shared 24° projection to check integer slots and gaps.
-        const scale = Math.cos(24 * Math.PI / 180);
+        const rect = perspective ? slots.get(tile.parentElement) : screen;
+        const scale = perspective ? 1 : Math.cos(24 * Math.PI / 180);
         const start = [rect.left, -rect.bottom / scale, -rect.right, rect.top / scale][player.id];
         const outer = [rect.bottom / scale, rect.right, -rect.top / scale, -rect.left][player.id];
         if ([rect.width, rect.height / scale].some(n => Math.abs(n - Math.round(n)) > .03))
@@ -136,7 +164,11 @@ async function checkRivers(resize = false) {
             throw Error('Seat/discard ' + key + ' has a different tile size in its continuation bank');
           uprightSize = rect;
         }
-        const coordinates = [rect.left, rect.top, rect.width, rect.height];
+        const coordinates = [screen.left, screen.top, screen.width, screen.height];
+        if (perspective) {
+          const matrix = new DOMMatrix(getComputedStyle(tile).transform);
+          coordinates.push(Math.atan2(matrix.b, matrix.d) * 180 / Math.PI);
+        }
         if (previous.has(key)) {
           const before = previous.get(key);
           if (coordinates.some((v, n) => Math.abs(v - before[n]) > 0.03))
@@ -145,7 +177,7 @@ async function checkRivers(resize = false) {
         }
         current.set(key, coordinates);
       });
-      checkRows(player.id, faces);
+      checkRows(player.id, faces, perspective);
     }
     previous = current;
   }
@@ -298,7 +330,7 @@ try {
         catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
       }
       await page.evaluate(checkRivers, true);
-      for (const [width, height] of [[375, 502], [1231, 715], [820, 1021], [375, 515]]) {
+      for (const [width, height] of [[375, 502], [1231, 715], [1000, 680], [1024, 768], [1000, 800], [820, 1021], [375, 515]]) {
         await page.setViewportSize({ width, height });
         try { await page.evaluate(() => window.checkAfterResize()); }
         catch (cause) { throw Error(name + ' after resize to ' + width + '×' + height, { cause }); }

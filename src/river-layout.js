@@ -1,3 +1,5 @@
+import { desktopLayout, projectDiscard } from './desktop-layout.js';
+
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // Same face and side projection as a laid opponent tile. The whole
 // plane rises half a rim so the outer bounds stay symmetric.
@@ -96,6 +98,12 @@ function pack(space, width) {
     }
   }
   return best;
+}
+
+let activeCamera;
+
+export function discardPose(seat, index, declaration) {
+  return projectDiscard(activeCamera, seat, index, declaration);
 }
 
 let observed;
@@ -381,19 +389,29 @@ function updateLayout(felt) {
   felt.style.setProperty('--rack-axis', rack.axis + 'px');
   const { side, far, near, hubW, hubH, edge } = rack;
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
-  let largest = largestRivers(bounds);
+  const camera = desktopLayout(w, h, rack, portraitSize(w, h));
+  felt.toggleAttribute('data-perspective', !!camera);
+  if (camera) rack.shift = camera.shift;
+  let largest = camera ?? largestRivers(bounds);
   if (!largest) return;
   // Keep the two-tier mock's proportions on wide tables. Never sacrifice
   // more than a tenth of the river width or reduce small phone faces.
-  if (rack.layout === 'diagonal' && largest.width > 30 && rack.tile < .77 * largest.width) {
+  if (!camera && rack.layout === 'diagonal' && largest.width > 30 && rack.tile < .77 * largest.width) {
     const target = Math.max(30, Math.ceil(.9 * largest.width), Math.round(rack.tile / .77));
     largest = pack(bounds, target) ?? largest;
   }
   const best = placeSeats(felt, bounds, largest, rack);
   const style = felt.style;
-  style.setProperty('--river-scale', SCALE);
-  style.setProperty('--river-lift', best.width * LIFT + 'px');
-  style.setProperty('--river-rim', best.width * LIFT / SCALE + 'px');
+  const scale = camera?.scale ?? SCALE;
+  const lift = camera?.lift ?? best.width * LIFT;
+  if (camera) {
+    style.setProperty('--camera-y', camera.cy + 'px');
+    style.setProperty('--rack-lean', camera.lean);
+    style.setProperty('--river-seam', camera.seam * best.width + 'px');
+  }
+  style.setProperty('--river-scale', scale);
+  style.setProperty('--river-lift', lift + 'px');
+  style.setProperty('--river-rim', lift / scale + 'px');
   style.setProperty('--river-step', best.width);
   style.setProperty('--turn-delta', best.height - best.width);
   style.setProperty('--discard-width', best.width + 'px');
@@ -425,6 +443,14 @@ function updateLayout(felt) {
         row.append(...group.tiles);
         river.append(row);
       }
+    }
+  }
+  if (camera || activeCamera) {
+    activeCamera = camera;
+    for (let seat = 0; seat < 4; seat++) {
+      const slots = [...felt.querySelectorAll('.river-anchor.seat-' + seat + ' .river-slot')];
+      const declaration = slots.findIndex(s => s.querySelector('.mj-tile--sideways'));
+      slots.forEach((slot, i) => { slot.style.cssText = discardPose(seat, i, declaration); });
     }
   }
   lastWidth = w;

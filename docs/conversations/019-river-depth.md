@@ -117,6 +117,8 @@ The changes are ready locally and have not yet been published.
 
 </details>
 
+*編集注　[第26章](026-desktop-perspective.md#turn-169)では、デスクトップで各家の河を離した上で、同じ河の捨て牌をそろえる案とわずかにずらす案を比べた。[開発者は後者を選んだ](026-desktop-perspective.md#turn-170)。*
+
 <a name="turn-135"></a>
 
 ## 135　河の立体表示と寸法の変更を公開

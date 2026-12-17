@@ -1,6 +1,6 @@
 # 第25章　槓を一組ごと二段に置く案と、河の19枚目からの方向
 
-2026年12月16〜17日（日本時間）　·　[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)
+2026年12月16〜17日（日本時間）　·　[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)　·　[次章 →](026-desktop-perspective.md)
 
 [第22章](022-meld-layout.md#turn-149)では他家の大明槓を縦3枚の奥に横1枚を置く形に統一した。その後、最初の1組を4枚一列に戻し、次の1組を丸ごとその奥に置く案が出た。河を27枚まで埋めてみると、上家と下家で古い捨て牌の左側に新しい牌が並んでいた。公開後は、先に置いた副露牌が動く問題と、二段に置いた面子から鳴いた順番を読み取れるかを検討した。
 
@@ -275,4 +275,4 @@ I would keep the current layout for now. No changes have been made.
 
 ---
 
-[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)
+[← 前章](024-presentation-effects.md)　·　[会話の目次](README.md)　·　[次章 →](026-desktop-perspective.md)

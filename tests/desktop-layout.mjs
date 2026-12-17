@@ -1,0 +1,124 @@
+// Measure the rendered perspective, including each tile's individual tilt.
+// river-stability.mjs separately checks the slots before projection.
+import { chromium, firefox, webkit } from 'playwright';
+import { createServer } from 'vite';
+
+async function checkDesktop(expected) {
+  const { feltHTML, rackHTML } = await import('/src/table.js');
+  document.body.dataset.screen = 'table';
+  document.querySelector('#foyer').hidden = true;
+  document.querySelector('#match-screen').hidden = false;
+  const felt = document.querySelector('#felt');
+  const players = [...'東南西北'].map((wind, id) => ({
+    id, wind, name: wind, score: 25000, concealedCount: 13, melds: [],
+    discards: Array.from({ length: 27 }, () => ({ tile: 's3' })),
+  }));
+  const state = {
+    players, hand: Array(13).fill('m1'), drawn: 'p1', turn: 0, roundWind: '東', handNumber: 1,
+    dora: ['z1'], honba: 0, riichiSticks: 0, phase: 'playing', actions: [], remaining: 7,
+  };
+  document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
+
+  // Probe clockwise corners in CSS so the browser performs the full camera
+  // transform. Axis-aligned bounding boxes overlap even for separate tiles.
+  function corners(tile) {
+    return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => {
+      const point = document.createElement('i');
+      point.style.cssText = 'position:absolute;width:0;height:0;left:' + x * 100 + '%;top:'
+        + (y ? 'calc(100% + var(--river-rim))' : '0');
+      tile.append(point);
+      return point;
+    });
+  }
+  // Signed separation along the outward normal of each polygon edge.
+  function margin(a, b) {
+    return Math.max(...a.map((p, i) => {
+      const q = a[(i + 1) % 4], dx = q.x - p.x, dy = q.y - p.y;
+      return Math.min(...b.map(r => (r.x - p.x) * dy - (r.y - p.y) * dx)) / Math.hypot(dx, dy);
+    }));
+  }
+  const separation = (a, b) => Math.max(margin(a, b), margin(b, a));
+
+  for (const declaration of [-1, 0, 5, 11, 17, 18, 20, 23, 26]) {
+    for (const p of players) p.discards.forEach((d, i) => { d.riichi = i === declaration; });
+    felt.innerHTML = feltHTML(state);
+    expected ??= felt.clientWidth >= 1000 && felt.clientHeight >= 410 && felt.clientWidth >= 1.7 * felt.clientHeight;
+    if (felt.hasAttribute('data-perspective') !== expected)
+      throw Error('Unexpected camera for felt ' + felt.clientWidth + '×' + felt.clientHeight);
+
+    const rivers = players.map(p => [...felt.querySelectorAll('.river-anchor.seat-' + p.id + ' .mj-tile')]
+      .map(tile => ({ tile, points: expected && corners(tile) })));
+    const { left, right, top, bottom } = felt.querySelector('.compass').getBoundingClientRect();
+    const hub = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+    const width = parseFloat(getComputedStyle(felt).getPropertyValue('--discard-width'));
+    for (const [seat, tiles] of rivers.entries()) {
+      if (tiles.length !== 27) throw Error('Missing continuation at seat ' + seat);
+      const turns = [], offsets = [];
+      for (const [index, item] of tiles.entries()) {
+        // Both entries in the lower row contain the same camera scale.
+        // Taking their ratio recovers the local tilt despite the shear.
+        const transform = getComputedStyle(item.tile).transform;
+        const matrix = transform === 'none' ? new DOMMatrix() : new DOMMatrix(transform);
+        const angle = Math.atan2(matrix.b, matrix.d) * 180 / Math.PI;
+        const slot = getComputedStyle(item.tile.parentElement);
+        const offset = Math.hypot(parseFloat(slot.left) || 0, parseFloat(slot.top) || 0);
+        if (Math.abs(angle) > 2 || offset > .02 * width + .03 ||
+            ((!expected || index === declaration) && (angle || offset)))
+          throw Error('Excessive or unexpected variation at ' + seat + '/' + index + ': ' + angle + '°, ' + offset + 'px');
+        turns.push(angle);
+        offsets.push(offset);
+        if (!expected) continue;
+        item.body = item.points.map(point => point.getBoundingClientRect());
+        if (!(separation(item.body, hub) > 0)) throw Error('Discard covers compass at ' + seat + '/' + index);
+        for (let other = 0; other < seat; other++) {
+          for (const [j, earlier] of rivers[other].entries()) {
+            // Keep open felt between the four main rivers. Even when all
+            // continuation banks are full, their outer rims must clear.
+            const distance = separation(item.body, earlier.body);
+            const minimum = index < 18 && j < 18 ? .15 * width : 0;
+            if (!(distance > minimum)) throw Error('Riichi ' + declaration + ', ' + seat + '/' + index
+              + ' too close to ' + other + '/' + j + ': ' + distance + 'px, expected >' + minimum);
+          }
+        }
+      }
+      if (expected && (Math.min(...turns) > -.25 || Math.max(...turns) < .25 || Math.max(...offsets) < .005 * width))
+        throw Error('Missing slight variation at seat ' + seat);
+    }
+    if (!expected) break;
+    if (declaration !== -1) continue;
+    // The nearer row is wider. Both side rivers converge toward the far
+    // player. Measure the pitch, averaging over five steps to absorb tilt.
+    const x = (seat, i) => rivers[seat][i].body.reduce((sum, p) => sum + p.x, 0) / 4;
+    const ratio = (x(0, 5) - x(0, 0)) / (x(2, 0) - x(2, 5));
+    if (!(ratio > 1.03 && ratio < 1.25)) throw Error('Near/far pitch ratio ' + ratio);
+    for (const seat of [1, 3]) {
+      if (x(seat, 0) - x(seat, 5) < .12 * width)
+        throw Error('Side river does not converge at seat ' + seat);
+      const rack = felt.querySelector('.opponent-hand.seat-' + seat + ' .concealed');
+      const first = rack.firstElementChild.getBoundingClientRect(), last = rack.lastElementChild.getBoundingClientRect();
+      const lean = (first.left - last.left) / (first.top - last.top) * (seat === 1 ? 1 : -1);
+      if (!(lean > .17 && lean < .25)) throw Error('Side rack does not converge at seat ' + seat + ': ' + lean);
+    }
+  }
+}
+
+const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+try {
+  await server.listen();
+  for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
+    const browser = await ({ chromium, firefox, webkit })[name.trim()].launch();
+    try {
+      const page = await browser.newPage();
+      await page.goto(server.resolvedUrls.local[0]);
+      await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+      for (const [width, height, expected] of [[1231, 715, true], [1440, 900, true], [1920, 1080, true],
+        [1024, 768], [1000, 800], [1000, 680, true], [999, 680, false], [1253, 523, false],
+        [820, 1021, false], [375, 502, false], [844, 390, false]]) {
+        await page.setViewportSize({ width, height });
+        try { await page.evaluate(checkDesktop, expected); }
+        catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
+      }
+      console.log(name + ' checked desktop perspective, tile variation and river clearance through 27 discards');
+    } finally { await browser.close(); }
+  }
+} finally { await server.close(); }

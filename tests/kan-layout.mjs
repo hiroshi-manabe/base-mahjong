@@ -156,12 +156,8 @@ async function compare() {
       const pair = felt.hasAttribute(seat === 2 ? 'data-pair-kans-across' : 'data-pair-kans-sides');
       if (innerWidth === 375) check(pair, 'reserve two rows on the SE');
       if (innerWidth === 1440) check(pair === (seat !== 2), 'use one row across on desktop');
-      const rim = parseFloat(felt.style.getPropertyValue('--river-lift'));
-      const rivers = [...document.querySelectorAll('.river .mj-tile')].map(el => {
-        const r = box(el);
-        r.height += rim;
-        return r;
-      });
+      // Shadow boxes share the complete body including its projected rim.
+      const rivers = [...document.querySelectorAll('.river .river-shadow')].map(box);
       check(rivers.length === 4 * count, 'incomplete rivers');
       // Diagonal racks have intersecting screen rectangles even when adjacent
       // faces share only an edge. Compare centres back in the rack plane.
