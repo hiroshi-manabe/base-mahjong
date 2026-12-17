@@ -110,7 +110,7 @@ async function checkDesktop(expected) {
         const angle = Math.atan2(matrix.b, matrix.d) * 180 / Math.PI;
         const slot = getComputedStyle(item.tile.parentElement);
         const offset = Math.hypot(parseFloat(slot.left) || 0, parseFloat(slot.top) || 0);
-        if (Math.abs(angle) > 2 || offset > .02 * width + .03 ||
+        if (Math.abs(angle) > .8 || offset > .008 * width + .03 ||
             ((!expected || index === declaration) && (angle || offset)))
           throw Error('Excessive or unexpected variation at ' + seat + '/' + index + ': ' + angle + '°, ' + offset + 'px');
         turns.push(angle);

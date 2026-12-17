@@ -2,6 +2,7 @@
 // dimensions change. The game only needs the pre-rendered bodies.
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
+import { riverLift, scale } from '../src/desktop-layout.js';
 
 // Dimensions in tile widths, material orientation and projection of a unit
 // of height onto the table. Angled hands use the rack's local coordinates.
@@ -89,46 +90,59 @@ const desktop = [
   [1, 1.34, .72, 'down'],
 ].flatMap(pose => views.map(dx => [...pose, dx]));
 
+// Profile of a laid tile in the local tangent plane. A single exposed
+// shoulder runs into a shaded ivory wall and then a dark blue backing.
+// No felt or cast shadow belongs in the sprite.
+const clamp = x => Math.min(1, Math.max(0, x));
+const bell = x => Math.exp(-x * x);
+function shadeLaid(w, d, rim, shift, x, y, down = false) {
+  if (x < 0 || x > w + shift) return;
+  const front = y - d;
+  const foot = rim - front;
+  // Follow the ray to the first visible surface. At the right of the
+  // face it can meet the flank before reaching the front wall.
+  const drop = Math.max(0, front, x > w ? rim * (x - w) / shift : 0);
+  if (drop > y) return;
+  const edge = Math.min(x - shift * Math.max(0, front) / rim,
+    w + shift * Math.min(1, y / rim) - x);
+  const corner = 1 - clamp(Math.min(y, foot) / radius);
+  if (edge < radius * (1 - Math.sqrt(1 - corner * corner))) return;
+
+  const across = Math.min(x, w - x);
+  const bevel = clamp((across + .009) / (.041 + .018 * bell(front / .06)));
+  const top = (.5 - .5 * Math.tanh(front / .038)) * (1 - (1 - bevel) ** 1.14);
+  const shine = 41 * bell((front + .054) / .031) + 13 * bell((y - .034) / .016);
+  const gloss = shine * clamp((edge - .015) / .095);
+  // A face-down tile retains the amber surface of a standing back.
+  const back = down ? 0 : clamp(.5 + (drop / rim - .70 + .09 * bell(edge / .043)) * 65);
+  const shade = 1 - .11 * bell(edge / .024);
+  const color = (a, b, c) => Math.round((1 - back) * shade *
+    Math.min(255, a + (b - a) * top + gloss) + back * c);
+  if (down) return amber.map((c, i) => color(i === 2 ? 130 : 138, c, 0));
+  return [color(138, 224, 1), color(138, 225, 1), color(130, 211, 15)];
+}
+
 function shadeDesktop([w, d, h, pose, shift], u, v) {
-  const river = pose === 'river';
-  const rim = river ? .29 / .806 : h * Math.tan(24 * Math.PI / 180);
+  if (pose === 'river') {
+    const rim = riverLift / scale;
+    return shadeLaid(w, d, rim, shift, u * (w + shift), v * (d + rim));
+  }
+  const rim = h * Math.tan(24 * Math.PI / 180);
   const sy = v * (d + rim);
-  // The river silhouette runs from 0 to w+shift. The back of a far
-  // face and its foot both lean inwards relative to the front shoulder.
+  // The back of a far face and its foot both lean inwards relative to the front shoulder.
   // Keep a constant sampling grid across the far rack. Its tiles can
   // have different slopes but the centre spacing must not vary by a
   // pixel when a browser rounds their individual background sizes.
-  const sx = river ? u * (w + shift) : w * (2 * u - .5) + shift * .5;
-  const dx = river ? shift / h : shift * (1 - rim / d) / h;
-  const dy = rim / h;
-  let z = h;
-  for (let step = 0; step < 24 && z >= 0; step++) {
-    const y = sy - dy * (h - z);
-    const x = sx - shift * (1 - z / h + (river ? 0 : 1 - y / d));
-    let nx = offset(x, w), ny = offset(y, d), nz = offset(z, h);
-    const length = Math.hypot(nx, ny, nz);
-    if (length > radius + 1e-6) {
-      // Intersect the supporting plane. A fixed number of equal steps
-      // can skip the upper corners when the ray grazes the side wall.
-      const approach = nx * dx + ny * dy + nz;
-      if (approach <= 0) return;
-      z -= (length - radius) * length / approach;
-      continue;
-    }
-    nx /= length;
-    ny /= length;
-    nz /= length;
-    const back = (pose === 'down' ? h - z : z) < .205;
-    const material = back ? amber : ivory;
-    const elevation = z / h;
-    const light = .662 + .065 * ny + .25 * nz - .051 * nx ** 2 + .089 * elevation;
-    const bevel = Math.min(x, w - x, y, d - y);
-    const edge = 1 - .145 * Math.exp(-Math.max(0, bevel) / .037) * Math.min(1, Math.max(0, (elevation - .77) * 5));
-    const tone = (light * (1 - .106 * Math.exp(-12 * elevation)) + (back ? .065 : 0)) * edge;
-    const gloss = .23 * Math.max(0, -.225 * nx - .125 * ny + .966 * nz) ** 30
-      + .123 * Math.max(0, .75 * nz + .6614 * Math.hypot(nx, ny)) ** 50;
-    return material.map(c => Math.round(c * tone * (1 - gloss) + 255 * gloss));
-  }
+  const sx = w * (2 * u - .5) + shift * .5;
+  return shadeLaid(w, d, rim, shift * (1 - rim / d), sx - shift * (1 - sy / d), sy, pose === 'down');
+}
+
+// The side racks run along local X. Rotate their samples into the same
+// screen-facing profile before mirroring the right rack in CSS.
+function shadeMeld([w, d, h, pose, dx, dy], u, v) {
+  if (dx) return shadeLaid(d, w, dx * h, dy * h,
+    (1 - v) * (d + dy * h), u * (w + dx * h), pose === 'down');
+  return shadeLaid(w, d, dy * h, 0, u * w, v * (d + dy * h), pose === 'down');
 }
 
 function render(pixels, start, stride, pose, size, sample) {
@@ -190,3 +204,8 @@ atlas('side-tiles.png', angled, 2, 224);
 atlas('table-tiles.png', straight, 5, 200, 4);
 atlas('winning-tiles.png', winning, 3, 200, 4);
 atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);
+
+// Same three orientations for the angled racks and the player's 38° rack.
+const laid = angled.slice(1);
+const own = laid.map(([w, d, h, pose]) => [w, d, h, pose, 0, Math.tan(38 * Math.PI / 180)]);
+atlas('desktop-melds.png', [...laid, ...own], 3, 200, 4, shadeMeld);

@@ -6,12 +6,12 @@
    plane point towards the viewer after rotation. This also keeps the
    seams of the opposite rack rasterized together in Firefox. */
 .opponent-hand, .own-melds {
-  --rack-shadow: drop-shadow(0 1.5px 1.5px #01060599);
+  --rack-shadow: drop-shadow(0 1.5px 1.5px var(--rack-shadow-color, #01060599));
   filter: var(--rack-shadow);
 }
-.opponent-hand.seat-1 { --rack-shadow: drop-shadow(-2px 0 1.5px #01060599); }
-.opponent-hand.seat-2 { --rack-shadow: drop-shadow(0 -2px 1.5px #01060599); }
-.opponent-hand.seat-3 { --rack-shadow: drop-shadow(2px 0 1.5px #01060599); }
+.opponent-hand.seat-1 { --rack-shadow: drop-shadow(-2px 0 1.5px var(--rack-shadow-color, #01060599)); }
+.opponent-hand.seat-2 { --rack-shadow: drop-shadow(0 -2px 1.5px var(--rack-shadow-color, #01060599)); }
+.opponent-hand.seat-3 { --rack-shadow: drop-shadow(2px 0 1.5px var(--rack-shadow-color, #01060599)); }
 
 /* In a paired rack the first concealed kan must already have space for
    a wider, sideways call above it. Melds are in reverse call order. */

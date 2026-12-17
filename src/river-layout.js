@@ -413,7 +413,6 @@ function updateLayout(felt) {
     style.setProperty('--compass-lean', taper * hubW);
     style.setProperty('--compass-spread', taper * hubH);
     style.setProperty('--rack-lean', camera.lean);
-    style.setProperty('--river-seam', camera.seam * best.width + 'px');
   }
   style.setProperty('--river-scale', scale);
   style.setProperty('--river-lift', lift + 'px');

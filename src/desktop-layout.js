@@ -1,8 +1,10 @@
 // Camera 3. The felt narrows towards the far seat. A point (x, y) in
 // table coordinates projects to (x, scale*y) / (1 + convergence*y).
-const scale = .806;
+export const scale = .806;
+// Height of the exposed edge at table centre, in short tile widths.
+// The atlas uses the same projection when shading the ivory and backing.
+export const riverLift = .49;
 const lean = .214;
-const seam = .027;
 
 export function desktopLayout(w, h, rack, portrait) {
   if (rack.layout !== 'diagonal' || w < 1000 || h < 410) return;
@@ -20,10 +22,9 @@ export function desktopLayout(w, h, rack, portrait) {
   // felt determine this choice, never the number of discards on screen.
   for (let t = Math.min(Math.round(tile / .77), Math.floor(h / 10)); t > 0; t--) {
     const long = Math.round(1.34 * t);
-    const lift = .29 * t;
+    const lift = riverLift * t;
     const rim = lift / scale;
-    const pitch = long + .055 * t;
-    const span = n => (n - 1) * (1 + seam) * t + long;
+    const span = n => (n - 1) * t + long;
     const padding = .045 * t;
     const edge = hubH / 2 + .24 * t + lift / 2;
     const start = Math.ceil(edge / (scale * (1 - edge / distance)));
@@ -31,7 +32,7 @@ export function desktopLayout(w, h, rack, portrait) {
     const first = -Math.floor(start - rim - .32 * t);
     const block = Math.ceil(span(6) + .16 * t);
     const row = (count, x1, y1) => ({ count, x1, y1, y2: y1 + long });
-    const bank = (x, y, counts) => counts.map((n, i) => row(n, x, y + i * pitch));
+    const bank = (x, y, counts) => counts.map((n, i) => row(n, x, y + i * long));
     const horizontal = [...bank(x, start, [6, 6, 6]), ...bank(x + block, start, [3, 3, 3])];
     const end = horizontal[2].y2 + padding;
     const side = Math.ceil(Math.max(3.83 * t, (hubW / 2 + .25 * t) * (1 - convergence * end)));
@@ -41,8 +42,8 @@ export function desktopLayout(w, h, rack, portrait) {
     // rack. Try the narrowest formation first at the same tile size.
     for (const extra of [
       bank(first + block, side, [3, 3, 3]),
-      [row(6, first, side + 3 * pitch), ...bank(first + block, side, [1, 1, 1])],
-      bank(first, side + 3 * pitch, [6, 3]),
+      [row(6, first, side + 3 * long), ...bank(first + block, side, [1, 1, 1])],
+      bank(first, side + 3 * long, [6, 3]),
     ]) {
       const vertical = main.concat(extra);
       const radius = r => Math.max(-r.x1, r.x1 + span(r.count)) + padding;
@@ -61,12 +62,14 @@ export function desktopLayout(w, h, rack, portrait) {
         for (const y of [-extent, extent]) {
           const screenY = cy - lift / 2 + project(y);
           const screenX = (r.y2 + padding) / (1 + convergence * y);
-          axis = Math.min(axis, w / 2 - screenX - reach + lean * (screenY - center) - .39 * tile - 4);
+          // A full-depth rack can run alongside the entire exposed rim.
+          // Use its inward end over that height, including the near bank.
+          axis = Math.min(axis, w / 2 - screenX - reach + lean * (screenY - lift - center) - .39 * tile - 4);
         }
       }
       if (axis < outside) continue;
       return { width: t, height: long, horizontal, vertical, scale, convergence, lift, distance,
-        cy, shift: Math.floor(axis) - rack.axis, seam, lean };
+        cy, shift: Math.floor(axis) - rack.axis, lean };
     }
   }
 }
@@ -115,12 +118,12 @@ export function projectDiscard(camera, seat, index, declaration) {
     // The pose belongs to the visible slot. Only an earlier sideways
     // declaration in this row contributes an extra length.
     const extra = declaration >= start && declaration < index ? height - width : 0;
-    const along = row.x1 + (index - start) * (1 + seam) * width + extra + length / 2;
+    const along = row.x1 + (index - start) * width + extra + length / 2;
     const across = row.y2 - depth / 2;
     const seed = (seat * 27 + index + 1) * 0x9e3779b1 | 0;
     const bits = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
-    const angle = sideways ? 0 : ((bits & 255) - 128) * .014;
-    const offset = sideways ? 0 : ((bits >>> 8 & 255) - 128) * .00014 * width;
+    const angle = sideways ? 0 : ((bits & 255) - 128) * .006;
+    const offset = sideways ? 0 : ((bits >>> 8 & 255) - 128) * .00006 * width;
     const x = [along, across, -along, -across][seat] + (side ? offset : 0);
     const y = [across, -along, -across, along][seat] + (side ? 0 : offset);
     const k = 1 / (1 + convergence * y);
@@ -135,7 +138,12 @@ export function projectDiscard(camera, seat, index, declaration) {
     // the small yaw of this tile. Riichi changes the face, not the camera.
     const rim = camera.lift / scale / width;
     const wall = convergence * x * k * (1 + rim) + Math.sin(a) * rim;
+    // A wall extends down AND inwards. Across a common baseline the
+    // inner tile hides the outer one's flank, independent of tilt or
+    // insertion order. The top surfaces still use their actual depth.
+    const bodyDepth = Math.round(y + h / 2 - Math.abs(x) / 2);
     return `${wallPose(wall)};--wall-row:${Number(w > h)};`
+      + `--body-depth:${bodyDepth};`
       + `--tilt:${angle.toFixed(3)}deg;--nudge:${offset.toFixed(3)}px;`
       + `--projection:matrix(${matrix.map(n => n.toFixed(6))});--projected-depth:${Math.round(bottom)}`;
   }

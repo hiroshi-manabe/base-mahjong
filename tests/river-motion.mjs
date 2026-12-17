@@ -122,11 +122,13 @@ async function setup() {
         throw Error(`Incorrect moving depth in seat ${id} ${type} #${count} at ${fraction}: ${depthChange} vs ${travel}`);
       const current = bounds(r, points);
       for (const { tile, rect, bounds: other } of old) {
-        const behind = r.bottom <= rect.top + .1;
-        if (!behind && rect.bottom > r.top + .1) continue;
+        const behind = r.bottom < rect.bottom;
         const l = Math.max(current.left, other.left), right = Math.min(current.right, other.right);
-        const top = behind ? other.top : current.top;
-        const h = (behind ? current.bottom : other.bottom) - top;
+        // Tilted faces can touch at one corner. Probe the common strip
+        // below the rear face and strictly inside the nearer one, even
+        // when their bounding rectangles overlap during the flight.
+        const top = Math.max(behind ? other.top : current.top, behind ? r.bottom : rect.bottom);
+        const h = Math.min(behind ? current.bottom : other.bottom, behind ? rect.bottom : r.bottom) - top;
         if (right - l < 6 || h < 3) continue;
         const rear = behind ? moving : tile;
         // On desktop the actual side walls are painted with the moving

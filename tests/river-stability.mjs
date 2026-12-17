@@ -44,7 +44,7 @@ async function checkRivers(resize = false) {
       bank = faces[24] && aligned(faces[24].start, faces[0].start) ? 27 : 24;
     let columns = side && (se || ipad) ? 3 : !side && desktop ? 6 : 0;
     if (perspective) columns = (27 - bank) / 3;
-    let rowStart, gap;
+    let rowStart;
     for (const [i, face] of faces.entries()) {
       const { start, outer, inner, end } = face;
       const prev = faces[i - 1];
@@ -70,12 +70,7 @@ async function checkRivers(resize = false) {
         if (i > 0 && i < bank) {
           const step = Math.max(end - start, outer - inner);
           const pitch = outer - prev.outer;
-          // Desktop rows reserve the same small margin for each tilted face.
-          const validPitch = perspective
-            ? pitch >= step - .03 && pitch <= step + .08 * Math.min(end - start, outer - inner) + .03
-              && (i === 6 || aligned(pitch, faces[6].outer - faces[0].outer))
-            : aligned(pitch, step);
-          if (!aligned(start, rowStart) || !validPitch)
+          if (!aligned(start, rowStart) || !aligned(pitch, step))
             throw Error(label + ' must start the next aligned row');
         } else if (i >= bank) {
           if (start < rowStart - .03) throw Error(label + ' starts a block on the left');
@@ -93,9 +88,7 @@ async function checkRivers(resize = false) {
         }
         rowStart = start;
       } else {
-        gap ??= perspective ? start - prev.end : 0;
-        if (!aligned(outer, prev.outer) || !aligned(start, prev.end + gap)
-            || gap < -.03 || gap > .04 * Math.min(end - start, outer - inner) + .03)
+        if (!aligned(outer, prev.outer) || !aligned(start, prev.end))
           throw Error(label + ' has an unexpected gap after the previous tile');
       }
     }

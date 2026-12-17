@@ -146,9 +146,30 @@
   border-radius: var(--mj-radius);
 }
 
+/* The laid tiles share one finish. The far rack needs the seven views
+   below, while the side racks and player each have a fixed angle. */
+#felt[data-perspective] .opponent-hand:is(.seat-1, .seat-3),
+.table-surface:has(> #felt[data-perspective]) + #rack {
+  & .meld-piece.sideways { --meld-view: 1; }
+  & .meld-piece.face-down { --meld-view: 2; }
+  & .meld-piece > .tile-solid {
+    background: url('./art/desktop-melds.png?inline') no-repeat;
+    background-size: 312% 208%;
+    background-position: calc((2% + 104% * var(--meld-view, 0)) / 2.12)
+                         calc((2% + 104% * var(--own-view, 0)) / 1.08);
+  }
+}
+.table-surface:has(> #felt[data-perspective]) + #rack { --own-view: 1; }
+
 /* Seven lateral views, five orientations, with a 2% gutter all around.
    Keep the marks and their hit targets on the original face. */
 #felt[data-perspective] {
+  /* A single silhouette casts onto the felt. Individual drop shadows
+     would also darken the walls and corners where two tiles meet. */
+  & .river-plane {
+    filter: drop-shadow(0 calc(var(--river-rim) * .32) calc(var(--river-rim) * .24)
+      var(--river-shadow-color, #010a137d));
+  }
   & .river-slot {
     --wall-width: calc(var(--tile-w) * var(--wall-view, 0) * .04);
   }
@@ -170,9 +191,13 @@
      Repeat only the top on the face plane, so no protruding rim can
      cover the face next to it, even during a discard or highlight. */
   & .river-shadow {
-    z-index: calc(-100000 + var(--projected-depth));
+    z-index: calc(-100000 + var(--body-depth));
     box-shadow: none;
-    filter: drop-shadow(1px 2px 1.6px var(--river-shadow-color, #071d1799));
+  }
+  & .river .mj-tile { --mj-radius: calc(var(--mj-width) * .085); }
+  & .river .mj-tile__ink {
+    top: 46%;
+    transform: translate(-50%, -50%) scale(1, .92) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
   }
   & .river .mj-tile::before {
     height: calc(100% + var(--river-rim));

@@ -1,0 +1,125 @@
+# 第28章　上家の二筒の欠けと、隣り合う捨て牌の陰影
+
+2026年12月17〜18日（日本時間）　·　[← 前章](027-tile-sides.md)　·　[会話の目次](README.md)
+
+[前章](027-tile-sides.md#turn-175)で牌の側面を付けた卓を実際に使うと、参考にした天鳳とはまだ印象が違った。牌の丸みや光の当たり方を変えた試作では、上家の二筒の左下が欠けて見えた。そこで、隣の牌に隠れない四家の第一打を先に比較し、次に複数の牌が接する部分を調べた。
+
+関連資料　[卓の位置に応じて側面を描いた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/209016fe045cd3efa7797a08ec281ed6025a63e6)・[天鳳の河の牌の重なりと影](../research/desktop-perspective.md#天鳳の河の牌の重なりと影)・[河の牌面と卓上の影](../mahjong-game-design.md#河の牌面と卓上の影)・[対面の捨て牌に影が落ちた例](021-river-shadows.md#turn-144)
+
+<a name="turn-176"></a>
+
+## 176　まず画素単位で違いを調べたい
+
+**開発者**
+
+> やってみた感じ、やっぱり天鳳とは全然違うな。まずは、天鳳とほぼドット単位で同じ結果になるようなやり方を試して、そこから独自にずらすのはどうかな。今回は作業しないでいい。
+
+*編集注　176〜178の返信原文は確認できなかった。この章の試作画像は12月18日に保存された。*
+
+<a name="turn-177"></a>
+
+## 177　牌画はそのままで、丸みや質感を比べる
+
+**開発者**
+
+> ジオメトリもあるかもしれないけど、牌の感じも大きい。丸みとかの微妙な質感。もちろん、牌の模様は今のやつを使うし、そこは問題ないんだけど、それ以外について、まずは天鳳を再現したい。今回は作業しないでいい。
+
+<a name="turn-178"></a>
+
+## 178　同じ東三局で牌の質感を変えてみる
+
+**開発者**
+
+> じゃあ、その方針でお願い。
+
+*編集注　月影麻雀の比較画面から自家の河を抜き出した。中央の白では、手前の縁に沿う光の幅や、胴から背にかけての色の違いが分かる。*
+
+| 当時の公開版 | 試作 |
+| --- | --- |
+| ![八筒、八索、白、七萬、三索。白の手前に薄い茶色の背が見える](images/river-material-before.webp) | ![同じ5枚。白の手前の縁に細い光が入り、灰色の胴の下に濃紺の背が見える](images/river-material-trial.webp) |
+
+<a name="turn-179"></a>
+
+## 179　二筒の左下が欠けて見える。四家の第一打で牌の輪郭を調べる
+
+**開発者**
+
+> なんか、上家の河の2ピンとか、明らかにおかしい気がするな。とりあえず、隠れてない4方向の河の牌の画像を天鳳から持ってきて、その模様以外のところをドット単位で再現できないかやってみて、再現結果と元画像を並べて見せて。
+
+**Codex の回答要旨**　四家が第一打に南を切った四風連打の場面を使った。各席の牌に合わせて試作した結果、左右の輪郭位置の差は平均約0.14画素だった。別に、上家の二筒の欠けが描画順によって生じることを確認した。
+
+<details>
+<summary>Codex の返信（英語、記録に残る引用）</summary>
+
+I found a particularly useful [Tenhou screenshot](https://hagurin-tenhou.up.seesaa.net/image/60630.jpg) in a [four-wind draw report](https://hagurin-tenhou.seesaa.net/article/483139011.html). All four players discarded 南, leaving every tile completely unobstructed.
+
+The left images are the originals. The right images are independently rendered using our engraved markings.
+
+The average measured outline deviation is **0.14 pixels** across these four fitted examples. The highlights align on the same pixel rows. Some differences remain in corner shading and JPEG compression.
+
+I also confirmed that the 二筒 problem was a drawing-order defect. The second tab shows the corrected result. The published game remains unchanged.
+
+</details>
+
+*編集注　原画像は1,024 × 768。輪郭の差は、水平に走査して左右の外縁の位置を明るさから推定し、元画像と試作の差の絶対値を平均したもの。この4枚の形に合わせたときの値である。比較画面のもう一方のタブにあった、月影麻雀の二筒と三萬を以下に載せた。牌の位置と厚みを保ち、描画順だけを変えた。*
+
+| 最初の試作 | 描画順を変更 |
+| --- | --- |
+| ![右下の二筒の左端で、牌面のすぐ下に三萬の側面が入り込む](images/river-pin2-before.png) | ![二筒の左下まで灰色の胴が続く](images/river-pin2-after.png) |
+
+<a name="turn-180"></a>
+
+## 180　上家と下家で、段差のある列と端がそろう列を比べる
+
+**開発者**
+
+> いい感じだね。じゃあ、今度はそのやり方で、実際に河に牌が何枚も並んでいる状態を天鳳と比較してみて。特に上家と下家の牌の重なり方とか、影のでき方とか。
+
+**Codex の回答要旨**　天鳳 Windows 版の牌譜画面にある43枚を月影麻雀の牌画で並べた。上家では八索が五萬の側面の一部を隠し、下家では九索と九萬の胴が連続して見えた。牌の背の色と卓面に落ちた影を区別するため、試作では影を切り替えられるようにした。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I matched all 43 discards in [Tenhou’s official Windows replay screenshot](https://cdn.tenhou.net/img/shot2f.jpg), using the same rendering approach as our previous experiment and our own engraved tile markings.
+
+Select **境目を拡大** to inspect the overlaps. **試作の落ち影** toggles the prototype’s cast shadows.
+
+Three observations stand out.
+
+- **上家** — The 八索 naturally conceals part of the 五萬’s side wall. Both faces remain fully visible.
+- **下家** — The 九索 and 九萬 form an almost continuous front wall, with a small indentation where their rounded corners meet.
+- **Shadows** — The dark strip beneath the tiles consists of approximately five pixels of navy backing, followed by a soft shadow extending another ten pixels across the felt. Between adjacent faces, the shading is only one or two pixels wide.
+
+The prototype matches all six horizontal highlight positions on both side rivers to the nearest pixel in this frame. Reversing the drawing order also produces identical results.
+
+I think this approach is promising enough to pursue for the desktop renderer. The remaining visible differences are mainly the markings, felt texture, and subtle corner shading.
+
+The published game remains unchanged.
+
+</details>
+
+*編集注　当時の比較画面では、席ごとに原画像と試作を左右に並べ、境目を拡大できた。ここには月影麻雀の牌画と試作用の青い卓面で描いた四家の河を載せた。原画像は[天鳳の公式資料](https://cdn.tenhou.net/img/shot2f.jpg)を参照。画素数の測定と描画順の比較は、この1場面で行った。*
+
+![月影麻雀の試作。左の河は五萬の隣に八索が手前へ1枚分出ている。右の河は九索と九萬の手前の縁がそろう](images/river-contact-trial.png)
+
+<a name="turn-181"></a>
+
+## 181　デスクトップ版の河への実装を依頼する
+
+**開発者**
+
+> いい感じだね。じゃあ、このやり方でデスクトップ版の河の牌を実装してみて。公開までお願い。
+
+<a name="turn-182"></a>
+
+## 182　副露牌にも同じ描き方を適用する
+
+**開発者**
+
+> 副露も同じようにお願い。
+
+*編集注　河の実装中に副露牌も対象に加わった。[実装後の卓と検証方法](../mahjong-game-design.md#デスクトップの河と副露牌の縁)を設計ガイドに記載した。この章は依頼までを収録した。*
+
+---
+
+[← 前章](027-tile-sides.md)　·　[会話の目次](README.md)

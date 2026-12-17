@@ -27,7 +27,7 @@ async function mount() {
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 }
 
-async function compare([painted, control]) {
+async function compare([natural, painted, control]) {
   async function pixels(png) {
     const img = new Image();
     img.src = 'data:image/png;base64,' + png;
@@ -39,16 +39,40 @@ async function compare([painted, control]) {
     ctx.drawImage(img, 0, 0);
     return ctx.getImageData(0, 0, img.width, img.height).data;
   }
-  const a = await pixels(painted), b = await pixels(control);
+  const original = await pixels(natural), a = await pixels(painted), b = await pixels(control);
   const d = devicePixelRatio;
   const index = (x, y) => 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
+  const desktop = document.querySelector('#felt').hasAttribute('data-perspective');
+  if (desktop !== (innerWidth === 1231)) throw Error(innerWidth + 'px unexpected camera');
+  // Only the lower edges facing open felt show the entire rim. Check
+  // several columns on one such tile without relying on subpixel rounding
+  // or which kan ends up in the front row.
+  function hasFinish(face, body) {
+    let matches = 0;
+    for (const u of [.3, .4, .5, .6, .7]) {
+      const x = face.left + face.width * u;
+      let ivory = false;
+      for (let y = face.bottom; y < body.bottom; y += 1 / d) {
+        const k = index(x, y);
+        const r = original[k], g = original[k + 1], b = original[k + 2];
+        if (r > 105 && r < 175 && Math.abs(r - g) < 14 && Math.abs(g - b) < 23) ivory = true;
+        const navy = r < 35 && g < 35 && b > Math.max(r, g) + 4;
+        const amber = r > 120 && r > g + 23 && g > b + 22;
+        if (desktop ? ivory && navy : amber) {
+          matches++;
+          break;
+        }
+      }
+    }
+    return matches >= 3;
+  }
   for (const seat of [0, 1, 2, 3]) {
     const rack = document.querySelector(seat ? '.opponent-hand.seat-' + seat : '.own-melds');
-    const label = innerWidth + 'px seat ' + seat;
+    const label = innerWidth + 'px @' + d + 'x seat ' + seat;
     const tiles = rack.querySelectorAll('.meld-piece');
     if (tiles.length !== (seat ? 16 : 12)) throw Error(label + ' missing tiles');
     const matrix = new DOMMatrix(getComputedStyle(rack).transform);
-    let feltShadow = 0;
+    let feltShadow = 0, finish = false;
     for (const tile of tiles) {
       const face = tile.querySelector('.mj-tile__face').getBoundingClientRect();
       const cx = face.x + face.width / 2, cy = face.y + face.height / 2;
@@ -63,10 +87,11 @@ async function compare([painted, control]) {
         if (b[k] - a[k] > 6)
           throw Error(label + ' shadow on face at ' + [x, y] + ', red decreased by ' + (b[k] - a[k]));
       }
-      // Removing every shadow is not a fix. Look for darkening on the
-      // exposed felt beside a meld, excluding its ivory and amber edges.
       if (!tile.closest('.meld')) continue;
       const body = tile.querySelector('.tile-solid').getBoundingClientRect();
+      finish ||= hasFinish(face, body);
+      // Removing every shadow is not a fix. Look for darkening on the
+      // exposed felt beside a meld, excluding the tile edges.
       for (let y = Math.max(0, body.top - 3); y < Math.min(innerHeight, body.bottom + 3); y += 1 / d) {
         for (let x = Math.max(0, body.left - 3); x < Math.min(innerWidth, body.right + 3); x += 1 / d) {
           const k = index(x, y);
@@ -74,6 +99,7 @@ async function compare([painted, control]) {
         }
       }
     }
+    if (!finish) throw Error(label + ' missing ' + (desktop ? 'ivory wall and navy backing' : 'amber backing'));
     if (feltShadow < 10) throw Error(label + ' missing shadows on felt');
   }
 }
@@ -84,27 +110,28 @@ try {
   for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
     const browser = await ({ chromium, firefox, webkit })[name].launch();
     try {
-      for (const [width, height] of [[375, 502], [820, 1021], [1231, 715]]) {
-        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+      for (const [width, height, deviceScaleFactor] of [[375, 502, 2], [820, 1021, 2], [1231, 715, 1], [1231, 715, 2]]) {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
         await page.goto(server.resolvedUrls.local[0]);
         await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
         await page.evaluate(mount);
+        const capture = async () => (await page.screenshot()).toString('base64');
+        const natural = await capture();
         // The rims ignore pointer events. A bright marker makes painted
         // occlusion observable independently of the printed glyphs.
         await page.addStyleTag({ content: `
           .meld-piece .mj-tile__face { background: #f0f !important; }
           .meld-piece .mj-tile__ink { visibility: hidden; }
         ` });
-        const capture = async () => (await page.screenshot()).toString('base64');
         const painted = await capture();
         await page.addStyleTag({ content: `
-          #felt .opponent-hand, #rack .own-melds { --rack-shadow: none !important; }
+          #felt .opponent-hand, #rack .own-melds { --rack-shadow-color: transparent; }
           .meld-piece { box-shadow: none !important; }
         ` });
-        await page.evaluate(compare, [painted, await capture()]);
+        await page.evaluate(compare, [natural, painted, await capture()]);
         await page.close();
       }
-      console.log(name, 'meld rims and cast shadows clear all four racks’ faces');
+      console.log(name, 'meld finishes, face visibility and felt shadows checked on all four racks');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }

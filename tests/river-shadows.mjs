@@ -3,14 +3,19 @@
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
-async function mount() {
+async function mount(contacts = false) {
   const { feltHTML, rackHTML } = await import('/src/table.js');
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;
+  // The 二筒 at the bottom of the inner column lost its corner when
+  // 三萬 was added next to it. Mirror the pair for the opposite direction.
+  const left = 'z4 m1 p9 s9 z1 p2 s2 m8 p6 m6 p7 m3'.split(' ');
+  const right = [...left.slice(0, 6).reverse(), ...left.slice(6).reverse()];
   const players = [...'東南西北'].map((wind, id) => ({
     id, wind, name: wind, score: 25000, concealedCount: 13, melds: [],
-    discards: Array.from({ length: 27 }, (_, i) => ({ tile: 'z5', riichi: i === 8 })),
+    discards: contacts ? (id === 3 ? left : id === 1 ? right : []).map(tile => ({ tile }))
+      : Array.from({ length: 27 }, (_, i) => ({ tile: 'z5', riichi: i === 8 })),
   }));
   const state = {
     players, hand: Array(13).fill('m1'), drawn: 'p1', turn: 0, roundWind: '東', handNumber: 1,
@@ -22,7 +27,7 @@ async function mount() {
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 }
 
-async function compare([painted, control]) {
+async function compare([painted, control, stepped]) {
   async function pixels(png) {
     const img = new Image();
     img.src = 'data:image/png;base64,' + png;
@@ -36,10 +41,45 @@ async function compare([painted, control]) {
   }
   const a = await pixels(painted), b = await pixels(control);
   const d = devicePixelRatio;
-  const darkening = (x, y) => {
-    const green = 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d)) + 1;
-    return b[green] - a[green];
-  };
+  const green = (image, x, y) => image[4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d)) + 1];
+  const darkening = (x, y) => green(b, x, y) - green(a, x, y);
+  if (stepped) {
+    const single = await pixels(stepped);
+    for (const seat of [3, 1]) {
+      const face = document.querySelector('.river-anchor.seat-' + seat + ' [data-face="p2"]');
+      const label = innerWidth + 'px seat ' + seat;
+      const corner = document.createElement('i');
+      const edge = seat === 3 ? '0%' : '100%';
+      corner.style.cssText = 'position:absolute;top:100%;left:' + edge;
+      const foot = document.createElement('i');
+      foot.style.cssText = `position:absolute;top:calc(100% + var(--river-rim));
+        left:calc(${edge} + var(--wall-width) * var(--wall-sign))`;
+      face.append(corner, foot);
+      const { x, y } = corner.getBoundingClientRect(), bottom = foot.getBoundingClientRect();
+      const inward = seat === 3 ? 1 : -1;
+      const middle = x + inward * face.getBoundingClientRect().width / 2;
+      const lift = bottom.y - y;
+      // Compare the ivory lip with and without its neighbour. Stay clear
+      // of the antialiased outermost pixel and the rounded base.
+      for (let dx = Math.max(1.75, 2.25 / d); dx <= 3.5; dx += 1 / d) {
+        for (let dy = 1.5; dy < lift * .48; dy += 1 / d) {
+          const u = x + (bottom.x - x) * dy / lift + inward * dx, v = y + dy;
+          const before = green(single, u, v), after = green(b, u, v);
+          // Coverage at the antialiased edge can increase as the
+          // neighbour replaces felt. A dark intrusion decreases it.
+          if (before < 95 || before - after > 12)
+            throw Error(label + ' adjacent wall cuts into 二筒 at ' + [u, v] + ': ' + [before, after]);
+          if (darkening(u, v) > 6) throw Error(label + ' cast shadow on exposed ivory');
+        }
+      }
+      // The solid backing survives disabling the shadow. The felt
+      // immediately below it must still respond to the shadow switch.
+      const wall = green(b, middle, y + .35 * lift), base = green(b, middle, y + .84 * lift);
+      if (!(wall > 110 && wall < 165 && base < 28 && darkening(middle, y + lift + 2) > 6))
+        throw Error(label + ' missing ivory, backing or felt shadow: ' + [wall, base, darkening(middle, y + lift + 2)]);
+    }
+    return;
+  }
   for (const seat of [2, 3, 0, 1]) {
     const faces = [...document.querySelectorAll('.river-anchor.seat-' + seat + ' .mj-tile')];
     const tiles = faces.map(t => t.getBoundingClientRect());
@@ -160,12 +200,21 @@ try {
         await page.evaluate(mount);
         const capture = async () => (await page.screenshot()).toString('base64');
         const painted = await capture();
-        await page.addStyleTag({ content: `
+        const lightsOff = await page.addStyleTag({ content: `
           /* Keep the same compositing and subpixel positions in both captures. */
-          .river-shadow { --river-shadow-color: transparent }
+          .river-plane { --river-shadow-color: transparent }
           .river-shadow, .river .mj-tile, .river .mj-tile::before { box-shadow:none !important }
         ` });
         await page.evaluate(compare, [painted, await capture()]);
+        if (width >= 1000) {
+          await lightsOff.evaluate(style => style.remove());
+          await page.evaluate(mount, true);
+          const pair = await capture();
+          await page.addStyleTag({ content: '.river-plane { --river-shadow-color: transparent }' });
+          const noShadow = await capture();
+          await page.addStyleTag({ content: '.river-slot:has([data-face="m3"]) {visibility:hidden}' });
+          await page.evaluate(compare, [pair, noShadow, await capture()]);
+        }
         await page.close();
       }
       console.log(name, 'river shadows stay on the felt at all four seats');

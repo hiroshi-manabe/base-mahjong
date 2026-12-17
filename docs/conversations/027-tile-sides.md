@@ -1,6 +1,6 @@
 # 第27章　斜めから見た牌の側面と中央の点数表示
 
-2026年12月17日（日本時間）　·　[← 前章](026-desktop-perspective.md)　·　[会話の目次](README.md)
+2026年12月17日（日本時間）　·　[← 前章](026-desktop-perspective.md)　·　[会話の目次](README.md)　·　[次章 →](028-river-contacts.md)
 
 [前章](026-desktop-perspective.md#turn-170)でデスクトップの河に遠近感を付けると、今度は牌の側面が見えないことに気付いた。三家が副露している局面で牌に丸みと厚みを付けたところ、上家と下家の捨て牌に欠けが見つかった。左右の河を拡大して修正を確認した後、中央の点数表示にも卓と同じ遠近感を付けてみた。
 
@@ -82,4 +82,4 @@ I think this makes the display feel more integrated into the table. You can swit
 
 ---
 
-[← 前章](026-desktop-perspective.md)　·　[会話の目次](README.md)
+[← 前章](026-desktop-perspective.md)　·　[会話の目次](README.md)　·　[次章 →](028-river-contacts.md)

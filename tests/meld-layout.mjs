@@ -219,6 +219,9 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     }
   }
   const ivory = (r, g, b) => r > 150 && g > 135 && b > 103;
+  // The desktop wall is cooler and darker than the standing ivory.
+  const laidIvory = (r, g, b) => r > 120 && g > 120 && b > 110 && Math.abs(r - g) < 16;
+  const perspective = document.querySelector('#felt[data-perspective]');
   const amber = (r, g, b) => r > 155 && r - g > 30 && g - b > 27;
   // A uniform flex gap still painted a double-width seam after tile five.
   // Scan between the first and last centres, so no outside shadows count.
@@ -291,12 +294,12 @@ async function inspectTileBodies({ png, angled, meldCount }) {
           || Number(paint.getPropertyValue('--wall-row')) !== (piece.matches('.sideways') ? 3 : 2))
         throw Error('Missing inward-facing wall on far meld at ' + face.x);
     }
-    // Stop in the ivory sidewall, above the amber layer even on a short
+    // Stop in the ivory sidewall, above the backing even on a short
     // sideways tile. Its projected height varies with the camera pitch.
     const edge = face.y + face.height / 2;
     const rim = body.y + body.height / 2 - edge;
     if (rim < 1) throw Error('Missing exposed tile thickness');
-    checkBend(face, { x: body.x, y: edge + .4 * rim }, 'exposed face to edge', ivory);
+    checkBend(face, { x: body.x, y: edge + .4 * rim }, 'exposed face to edge', perspective ? laidIvory : ivory);
   }
   const discards = document.querySelectorAll('.river .mj-tile');
   if (discards.length !== 28) throw Error('Missing white discards');
@@ -332,7 +335,6 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
     const slope = inward * (far.x - near.x) / (near.y - far.y);
-    const perspective = document.querySelector('#felt[data-perspective]');
     const expected = perspective ? .214 : .076 / .88;
     if (Math.abs(slope - expected) > .005) throw Error(label + ' unexpected convergence ' + slope);
 
@@ -345,7 +347,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     if (face.width / face.height - slope > 1.60 || !(lift > .4 && lift < .6))
       throw Error(label + ' distorted meld or incorrect tile thickness');
     const end = { x: (face.x + foot.x) / 2, y: (face.y + foot.y + foot.height) / 2 };
-    checkBend(face, end, label + ' meld end', (r, g, b) => r > 165 && g > 145 && b > 110);
+    checkBend(face, end, label + ' meld end', perspective ? laidIvory : (r, g, b) => r > 165 && g > 145 && b > 110);
   }
 }
 

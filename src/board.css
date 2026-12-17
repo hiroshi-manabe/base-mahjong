@@ -831,7 +831,6 @@
   & .rack-anchor:is(.seat-1,.seat-3) .opponent-hand {
     transform: translate(-50%, -50%) matrix(calc(-.88 * var(--rack-lean)), var(--along), var(--across), 0, 0, 0);
   }
-  & .river-row { gap: var(--river-seam); }
   & .river-slot { top: var(--nudge); }
   & :is(.seat-1,.seat-3) .river-slot {
     top: 0;
