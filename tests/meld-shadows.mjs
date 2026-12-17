@@ -2,7 +2,7 @@
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
-async function mount() {
+async function mount(dragon = false) {
   const { feltHTML, rackHTML } = await import('/src/table.js');
   const { meldInfo } = await import('/src/engine/presentation.js');
   document.body.dataset.screen = 'table';
@@ -10,10 +10,11 @@ async function mount() {
   document.querySelector('#match-screen').hidden = false;
   // Reuse the same rack at every seat for a direct comparison. The two
   // direct kans and the added kan cover all three source directions.
-  const hand = ['m2', 'm3', 'm4', 'z5'];
+  const hand = dragon ? ['m2', 'm3', 'm4', 'p2', 'p3', 'p4', 's2', 's3', 's4', 'z5'] : ['m2', 'm3', 'm4', 'z5'];
+  const calls = dragon ? ['z6666='] : ['z7777=', 'p5550+', 's666-6'];
   const players = [...'東南西北'].map((wind, id) => ({
     id, wind, name: wind, score: 25000, concealedCount: hand.length, discards: [],
-    melds: ['z7777=', 'p5550+', 's666-6'].map(call => meldInfo(call, id)),
+    melds: calls.map(call => meldInfo(call, id)),
   }));
   const state = {
     players, hand, turn: null, roundWind: '東', handNumber: 1, dora: ['m1', 'z1', 'p3', 's2'],
@@ -39,10 +40,38 @@ async function compare([natural, painted, control]) {
     ctx.drawImage(img, 0, 0);
     return ctx.getImageData(0, 0, img.width, img.height).data;
   }
-  const original = await pixels(natural), a = await pixels(painted), b = await pixels(control);
+  const original = await pixels(natural);
   const d = devicePixelRatio;
   const index = (x, y) => 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
   const desktop = document.querySelector('#felt').hasAttribute('data-perspective');
+  if (!painted) {
+    // The near 發 of each kan exposes its whole shoulder. Scan just
+    // inside the face and halfway across the inward wall, following
+    // the rake of the rack. A face highlight used to cross both strips.
+    if (!desktop) throw Error('Missing perspective for the 發 highlight check');
+    for (const seat of [1, 3]) {
+      const rack = document.querySelector('.opponent-hand.seat-' + seat);
+      const pieces = rack.querySelectorAll('.meld .meld-piece');
+      const tile = seat === 1 ? pieces[0] : pieces[pieces.length - 1];
+      const face = tile.querySelector('[data-face="z6"]').getBoundingClientRect();
+      const body = tile.querySelector('.tile-solid').getBoundingClientRect();
+      const sign = seat === 1 ? -1 : 1;
+      const lean = Math.abs(new DOMMatrix(getComputedStyle(rack).transform).a) * tile.offsetWidth;
+      const wall = seat === 1 ? face.left - body.left : body.right - face.right;
+      const edge = seat === 1 ? face.left : face.right;
+      const shoulder = [], flank = [];
+      for (let y = face.bottom - .16 * face.height; y < face.bottom; y += 1 / d) {
+        const x = edge - sign * lean * (y - face.top) / face.height;
+        shoulder.push(original[index(x - sign * wall / 2, y) + 1]);
+        flank.push(original[index(x + sign * wall / 2, y) + 1]);
+      }
+      if (wall < 4 || Math.max(...shoulder) < 240 || Math.min(...flank) < 80 ||
+          Math.max(...flank) - Math.min(...flank) > 15)
+        throw Error('seat ' + seat + ' 發 shoulder or side highlight: ' + JSON.stringify({ shoulder, flank }));
+    }
+    return;
+  }
+  const a = await pixels(painted), b = await pixels(control);
   if (desktop !== (innerWidth === 1231)) throw Error(innerWidth + 'px unexpected camera');
   // Only the lower edges facing open felt show the entire rim. Check
   // several columns on one such tile without relying on subpixel rounding
@@ -111,13 +140,18 @@ try {
   for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
     const browser = await ({ chromium, firefox, webkit })[name].launch();
     try {
-      for (const [width, height, deviceScaleFactor] of [[375, 502, 2], [820, 1021, 2], [1231, 715, 1], [1231, 715, 2]]) {
+      for (const [width, height, deviceScaleFactor] of [[375, 502, 2], [820, 1021, 2], [1231, 715, 1], [1231, 715, 2], [1440, 900, 2]]) {
         const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
         await page.goto(server.resolvedUrls.local[0]);
         await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
-        await page.evaluate(mount);
+        await page.evaluate(mount, width === 1440);
         const capture = async () => (await page.screenshot()).toString('base64');
         const natural = await capture();
+        if (width === 1440) {
+          await page.evaluate(compare, [natural]);
+          await page.close();
+          continue;
+        }
         // The rims ignore pointer events. A bright marker makes painted
         // occlusion observable independently of the printed glyphs.
         await page.addStyleTag({ content: `

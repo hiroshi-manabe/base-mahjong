@@ -97,7 +97,10 @@ const desktop = [
 // No felt or cast shadow belongs in the sprite.
 const clamp = x => Math.min(1, Math.max(0, x));
 const bell = x => Math.exp(-x * x);
-function shadeLaid(w, d, rim, shift, x, y, down = false) {
+
+// On the river the face and body are composited separately. Keep the
+// full aligned silhouette to avoid showing felt under a shared bevel.
+function shadeRiver(w, d, rim, shift, x, y) {
   if (x < 0 || x > w + shift) return;
   const front = y - d;
   const foot = rim - front;
@@ -114,24 +117,62 @@ function shadeLaid(w, d, rim, shift, x, y, down = false) {
   const bevel = clamp((across + .009) / (.041 + .018 * bell(front / .06)));
   const top = (.5 - .5 * Math.tanh(front / .038)) * (1 - (1 - bevel) ** 1.14);
   const shine = 41 * bell((front + .054) / .031) + 13 * bell((y - .034) / .016);
-  const gloss = shine * clamp((edge - .015) / .095);
+  const gloss = shine * clamp((edge - .015) / .095) * clamp(across / .06);
   // Use the same bamboo as the standing backs. Only its illumination
   // changes at the lower edge and the rounded corners.
-  const back = down ? 0 : clamp(.5 + (drop / rim - .70 + .09 * bell(edge / .043)) * 65);
+  const back = clamp(.5 + (drop / rim - .70 + .09 * bell(edge / .043)) * 65);
   const shade = 1 - .11 * bell(edge / .024);
   const light = .86 - .11 * bell(foot / .048);
   return amber.map((c, i) => {
     const side = i === 2 ? 130 : 138;
-    const face = down ? c : [224, 225, 211][i];
-    return Math.round(shade * ((1 - back) * Math.min(255, side + (face - side) * top + gloss * (down ? .35 : 1))
+    const face = [224, 225, 211][i];
+    return Math.round(shade * ((1 - back) * Math.min(255, side + (face - side) * top + gloss)
       + back * c * light));
   });
+}
+
+// Project a rounded solid into the local plane. At the shoulder of a
+// sideways call the surface turns towards both the front and the side.
+// The specular band must follow that normal, not the entire screen row.
+function shadeRack(w, d, h, rim, shift, sx, sy, down) {
+  if (sx < 0 || sx > w + shift) return;
+  let t = 0;
+  for (let n = 0; n < 24 && t <= 1; n++) {
+    const x = sx - t * shift, y = sy - t * rim, z = h * (1 - t);
+    let nx = offset(x, w), ny = offset(y, d), nz = offset(z, h);
+    const distance = Math.hypot(nx, ny, nz);
+    nx /= distance;
+    ny /= distance;
+    nz /= distance;
+    if (distance > radius + 1e-6) {
+      // Intersect the supporting plane so grazing rays reach the flank.
+      const approach = nx * shift + ny * rim + nz * h;
+      if (approach <= 0) return;
+      t += (distance - radius) / approach;
+      continue;
+    }
+    const bamboo = (down ? h - z : z) < .215;
+    const top = clamp(nz);
+    const across = Math.min(x, w - x);
+    const side = 1 - .12 * Math.abs(nx) - .24 * Math.max(0, -nz);
+    const shade = side * (1 - .08 * bell(across / .047) - .07 * t ** 3);
+    const shine = 51 * clamp(.44 * ny + .898 * nz) ** 32
+      + 22 * clamp(-.49 * ny + .872 * nz) ** 36
+      + 14 * clamp(.54 * Math.abs(nx) + .842 * nz) ** 32;
+    return amber.map((c, i) => {
+      const wall = i === 2 ? 130 : 138;
+      const face = [224, 225, 211][i];
+      const light = bamboo ? c * (.90 + .10 * top) + .18 * shine
+        : wall + (face - wall) * top ** 1.45 + shine;
+      return Math.round(shade * Math.min(255, light));
+    });
+  }
 }
 
 function shadeDesktop([w, d, h, pose, shift], u, v) {
   if (pose === 'river') {
     const rim = riverLift / scale;
-    return shadeLaid(w, d, rim, shift, u * (w + shift), v * (d + rim));
+    return shadeRiver(w, d, rim, shift, u * (w + shift), v * (d + rim));
   }
   const rim = farLift;
   const sy = v * (d + rim);
@@ -140,15 +181,15 @@ function shadeDesktop([w, d, h, pose, shift], u, v) {
   // have different slopes but the centre spacing must not vary by a
   // pixel when a browser rounds their individual background sizes.
   const sx = w * (2 * u - .5) + shift * .5;
-  return shadeLaid(w, d, rim, shift * (1 - rim / d), sx - shift * (1 - sy / d), sy, pose === 'down');
+  return shadeRack(w, d, h, rim, shift * (1 - rim / d), sx - shift * (1 - sy / d), sy, pose === 'down');
 }
 
 // The side racks run along local X. Rotate their samples into the same
 // screen-facing profile before mirroring the right rack in CSS.
 function shadeMeld([w, d, h, pose, dx, dy], u, v) {
-  if (dx) return shadeLaid(d, w, sideLift, dy * h,
+  if (dx) return shadeRack(d, w, h, sideLift, dy * h,
     (1 - v) * (d + dy * h), u * (w + sideLift), pose === 'down');
-  return shadeLaid(w, d, dy * h, 0, u * w, v * (d + dy * h), pose === 'down');
+  return shadeRack(w, d, h, dy * h, 0, u * w, v * (d + dy * h), pose === 'down');
 }
 
 function render(pixels, start, stride, pose, size, sample) {
