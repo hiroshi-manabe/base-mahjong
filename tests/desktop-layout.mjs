@@ -66,6 +66,9 @@ async function checkDesktop(expected) {
         throw Error('Riichi sticks do not follow the score panel');
       for (const seat of ring.querySelectorAll('.center-seat')) {
         const score = seat.querySelector('.table-score').getBoundingClientRect();
+        const round = ring.querySelector('.round-display').getBoundingClientRect();
+        if (score.right > round.left && score.left < round.right && score.bottom > round.top && score.top < round.bottom)
+          throw Error('Projected score covers the round: ' + seat.className);
         const el = document.elementFromPoint(score.x + score.width / 2, score.y + score.height / 2);
         if (!seat.contains(el)) throw Error('Projected score cannot open its river: ' + seat.className);
         if (stakes.some(s => s.left < score.right && s.right > score.left && s.top < score.bottom && s.bottom > score.top))
@@ -84,6 +87,10 @@ async function checkDesktop(expected) {
       p.discards.forEach((d, i) => { d.riichi = i === declaration; });
     }
     felt.innerHTML = feltHTML(state);
+    // Exercise wide tabular digits on hosts where the system font is
+    // narrower than Linux chromium's. Keep other cases in the native font.
+    if (declaration === 5)
+      for (const score of felt.querySelectorAll('.long-score')) score.style.fontFamily = 'Verdana, monospace';
     expected ??= felt.clientWidth >= 1000 && felt.clientHeight >= 410 && felt.clientWidth >= 1.7 * felt.clientHeight;
     if (felt.hasAttribute('data-perspective') !== expected)
       throw Error('Unexpected camera for felt ' + felt.clientWidth + '×' + felt.clientHeight);

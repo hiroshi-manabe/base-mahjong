@@ -160,11 +160,11 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpea
   const turn = s.result?.title === '流局' ? null : s.turn;
   const players = drawSettled && s.result?.title === '流局'
     ? s.players.map(p => ({ ...p, score: p.score + s.result.deltas[p.id] })) : s.players;
-  const compass = players.map((p) =>
-    `<button type="button" class="center-seat seat-${p.id}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
-      <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score">${format(p.score)}</strong></button>`
-  )
-    .join('');
+  const compass = players.map((p) => {
+    const score = format(p.score);
+    return `<button type="button" class="center-seat seat-${p.id}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${score}点、捨て牌を見る">
+      <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score${score.length > 6 ? ' long-score' : ''}">${score}</strong></button>`;
+  }).join('');
   const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');
   const closedSlots = '<span class="dora-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 5 - s.dora.length));
   const rivers = players.map((p) => river(p, last, showCalledDiscards));

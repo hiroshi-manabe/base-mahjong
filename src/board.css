@@ -793,7 +793,12 @@
   }
   /* WebKit can flatten a single matrix3d into a parallelogram. Paint
      the two edges independently and keep the scores as live buttons. */
-  & .compass-ring { background: none; box-shadow: none; }
+  & .compass-ring { padding-inline: 4px; background: none; box-shadow: none; }
+  /* Reserve the stick inset even before riichi. Wider system fonts
+     otherwise run into the angled stick at the smallest desktop width. */
+  & .center-seat:is(.seat-1, .seat-3) .long-score {
+    font-size: min(1.4cqw, 3.35cqh, 18px);
+  }
   & .compass-ring::before, & .compass-ring::after {
     content: '';
     position: absolute;
