@@ -677,7 +677,7 @@
 @container (min-aspect-ratio: 17/10) and (min-width: 680px) and (min-height: 325px) {
   .ground, .rack-anchor { --side-axis: 13.2cqw; }
   .ground {
-    --rack-layout: diagonal;
+    --rack-layout: side-lanes;
     --side-room: calc(var(--side-axis) + 10.5cqh);
     --hub-height: clamp(62px, 19cqh, 116px);
     --hub-width: clamp(165px, 21cqw, 270px);
@@ -698,8 +698,8 @@
     --across: calc(-1 * var(--direction));
 
     & .opponent-hand {
-      /* Both rows open towards the viewer. The short seams stay level. */
-      transform: translate(-50%, -50%) matrix(-.076, var(--along), var(--across), 0, 0, 0);
+      /* Keep both racks parallel until the whole table has a camera. */
+      transform: translate(-50%, -50%) matrix(0, var(--along), var(--across), 0, 0, 0);
     }
     & .mj-tile--back { --pose: 0 0; }
     & .meld-piece { --pose: 100% 0; }

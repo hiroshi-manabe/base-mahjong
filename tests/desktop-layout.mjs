@@ -93,7 +93,7 @@ async function checkDesktop(expected) {
     // narrower than Linux chromium's. Keep other cases in the native font.
     if (declaration === 5)
       for (const score of felt.querySelectorAll('.long-score')) score.style.fontFamily = 'Verdana, monospace';
-    expected ??= felt.clientWidth >= 1000 && felt.clientHeight >= 410 && felt.clientWidth >= 1.7 * felt.clientHeight;
+    expected ??= felt.clientWidth >= 800 && felt.clientHeight >= 410 && felt.clientWidth >= 1.7 * felt.clientHeight;
     if (felt.hasAttribute('data-perspective') !== expected)
       throw Error('Unexpected camera for felt ' + felt.clientWidth + '×' + felt.clientHeight);
 
@@ -168,6 +168,30 @@ async function checkDesktop(expected) {
   }
 }
 
+// Check an existing hand across both thresholds, including the former
+// 999px discontinuity. A camera flag alone cannot detect an independent
+// CSS tilt on the side racks.
+async function checkProjection(projected) {
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const felt = document.querySelector('#felt');
+  const wood = getComputedStyle(felt, '::after').backgroundImage.includes('rail-left');
+  const panel = felt.querySelector('.compass-ring');
+  const tilt = getComputedStyle(panel, '::before').transform;
+  const skew = tilt === 'none' ? 0 : new DOMMatrix(tilt).c;
+  if (wood !== projected || (Math.abs(skew) > .001) !== projected)
+    throw Error('Frame or panel projection at ' + innerWidth + '×' + innerHeight);
+  for (const seat of [1, 3]) {
+    for (const selector of ['.opponent-hand.seat-' + seat + ' .concealed > *',
+      '.river-anchor.seat-' + seat + ' .river-row:first-child .mj-tile']) {
+      const tiles = felt.querySelectorAll(selector);
+      const a = tiles[0].getBoundingClientRect(), b = tiles[5].getBoundingClientRect();
+      const dx = (a.left + a.right - b.left - b.right) / 2;
+      if (projected ? !(dx > 1) : !(Math.abs(dx) < .1))
+        throw Error(selector + ' at ' + innerWidth + '×' + innerHeight + ' has drift ' + dx);
+    }
+  }
+}
+
 // Resize the live table. Compare the visible gaps on both sides, not
 // just the nominal rack offsets, and include the full frame and HUD.
 async function tableAtFixedHeight() {
@@ -198,7 +222,8 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       for (const [width, height, expected] of [[1231, 715, true], [1440, 900, true], [1920, 1080, true],
-        [1024, 768], [1000, 800], [1000, 680, true], [999, 680, false], [1253, 523, false],
+        [1024, 768], [1000, 800], [1000, 680, true], [999, 680, true], [900, 620, true],
+        [800, 620, true], [799, 620, false], [1180, 580, false], [1253, 523, false],
         [820, 1021, false], [375, 502, false], [844, 390, false]]) {
         await page.setViewportSize({ width, height });
         try { await page.evaluate(checkDesktop, expected); }
@@ -212,6 +237,12 @@ try {
               throw Error(name + ' changed hand gaps or HUD positions at ' + wider + ': ' + current + ' vs ' + reference);
           }
         }
+      }
+      for (const [width, height, projected] of [[1000, 680, true], [999, 680, true],
+        [799, 620, false], [800, 620, true], [800, 600, false], [900, 620, true],
+        [1253, 523, false], [1440, 900, true], [820, 1021, false]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(checkProjection, projected);
       }
       console.log(name + ' checked desktop perspective, score panel, tile variation and river clearance through 27 discards');
     } finally { await browser.close(); }

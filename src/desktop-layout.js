@@ -16,7 +16,7 @@ export const farPitch = 34;
 export const farLift = riverLift / Math.cos(farPitch * Math.PI / 180);
 
 export function desktopLayout(w, h, rack, portrait) {
-  if (rack.layout !== 'diagonal' || w < 1000 || h < 410) return;
+  if (rack.layout !== 'side-lanes' || w < 800 || h < 410) return;
   const { inset, width: badge, height } = portrait;
   const { tile, reach, center, hubW, hubH, near, farAxis, across } = rack;
   // Keep the lens tied to the playing area after tile sizes reach

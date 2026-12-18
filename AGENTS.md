@@ -16,6 +16,8 @@ Read [each river](docs/mahjong-game-design.md#牌の寸法と各段の開始位�
 
 On layouts with parallel rivers, keep [adjacent discard faces touching](docs/mahjong-game-design.md#河の牌の間隔) within each row and between regular rows. Check all seats, including sideways riichi tiles, with `node tests/river-stability.mjs`. Treat the opponent-to-discard width ratio as a visual target and preserve readability on small screens.
 
+Keep the [table projection consistent](docs/mahjong-game-design.md#卓全体の投影の切り替え) during resizing. Switch the side hands and melds, rivers, score panel, riichi sticks and wooden rails together. Parallel rivers require parallel side racks. Verify the rendered rows on both sides while resizing the same hand with `node tests/desktop-layout.mjs`.
+
 On the [perspective desktop layout](docs/mahjong-game-design.md#デスクトップの遠近感と河の間隔), keep the side racks and rivers converging toward the same end of the table. Leave visible felt between neighboring players' rivers at all four corners of the score display. Allow only slight, deterministic variation in the positions and angles of ordinary discards. Keep the row origins aligned in the table plane and riichi tiles exactly sideways. Check the projected tile bodies including rims through 27 discards with `node tests/desktop-layout.mjs` and compare each placed tile across turns with `node tests/river-stability.mjs`.
 
 On the perspective table, [show the side walls facing the centre](docs/mahjong-game-design.md#卓上の位置による牌の側面と点数表示の傾き) continuously along the left and right rivers. Check painted edges at both pixel densities. Keep the score panel and riichi sticks aligned with the table and verify that all four scores can still open the corresponding rivers.

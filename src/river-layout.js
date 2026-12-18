@@ -115,19 +115,19 @@ let lastHeight;
 // With a second full kan behind the first, the widest combination is
 // ONE direct kan and three pons (or added kans). Even four direct kans
 // then use only three full slots. A pon must stay free to become a kan.
-function rackPlan(width, room, angled) {
+function rackPlan(width, room, sideLane) {
   const long = Math.round(1.34 * width);
   const draw = Math.round(.23 * width);
   const seam = Math.max(1, Math.round(.12 * width));
   // The right-hand standing tiles project towards the first open group.
-  const first = angled ? Math.ceil(.55 * long) : 1;
+  const first = sideLane ? Math.ceil(.55 * long) : 1;
   const hand = 2 * width + 1 + draw;
   const full = 3 * width + long;
   const pair = hand + 4 * full + first + 3 > room;
   const base = hand + full + 3 * (pair ? 2 * width + long : full);
   const gap = Math.min(seam, Math.floor((room - base - first) / 3));
   if (gap < 1 || 14 * width + 13 + draw > room) return;
-  const start = Math.min(Math.floor(room) - base - 3 * gap, Math.round(width * (angled ? .85 : .5)));
+  const start = Math.min(Math.floor(room) - base - 3 * gap, Math.round(width * (sideLane ? .85 : .5)));
   // An inline rack still needs two sideways tiles for an added kan.
   const depth = pair ? 2 * long + 2 : 2 * width;
   const length = Math.max(base + start + 3 * gap, 14 * width + 13 + draw);
@@ -135,9 +135,9 @@ function rackPlan(width, room, angled) {
 }
 
 function planRacks(cap, span, farSpan, layout) {
-  const angled = layout === 'diagonal';
+  const sideLane = layout === 'side-lanes';
   for (let w = Math.floor(cap); w > 0; w--) {
-    const sides = rackPlan(w, span, angled);
+    const sides = rackPlan(w, span, sideLane);
     const across = rackPlan(w, farSpan, false);
     if (sides && across) return { tile: w, sides, across };
   }
@@ -192,18 +192,13 @@ function measureTable(felt) {
   felt.style.setProperty('--side-clearance', Math.ceil(origin + reach + 1) + 'px');
   const length = sides.length;
   let shift = 0;
-  if (layout === 'diagonal') {
-    // The rack leans by .076px per pixel along the row (board.css).
-    // Use spare space between the portraits and racks before reducing
-    // the rivers. The standing crown extends beyond a laid face.
-    const lean = .076 * length / 2;
-    const { inset, width, height } = portraitSize(felt.clientWidth, felt.clientHeight);
-    // Only the middle of the row runs past the portrait. Its ends may
-    // lean farther outward above and below that panel.
-    const portraitLean = .076 * height / (2 * .88);
-    const outside = inset + width + long / 2 + .4 * tile + portraitLean + 4;
-    shift = Math.max(Math.ceil(outside - axis), Math.min(0, Math.floor(side - axis - reach - lean - 1)));
-    margin = Math.max(side, axis + shift + reach + lean + 1);
+  if (layout === 'side-lanes') {
+    // Parallel fallback. desktopLayout handles the projected rack
+    // and the space needed beside the portrait when a camera fits.
+    const { inset, width } = portraitSize(felt.clientWidth, felt.clientHeight);
+    const outside = inset + width + long / 2 + .4 * tile + 4;
+    shift = Math.max(Math.ceil(outside - axis), Math.min(0, Math.floor(side - axis - reach - 1)));
+    margin = Math.max(side, axis + shift + reach + 1);
   } else margin = Math.max(side, origin + reach + .5);
   const extra = Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
@@ -258,8 +253,8 @@ function placeSeats(felt, bounds, best, rack) {
     best = solution;
     return true;
   }
-  // The wide, slanted racks already reserve a dedicated outside lane.
-  if (layout === 'diagonal') {
+  // The wide racks already reserve a dedicated outside lane.
+  if (layout === 'side-lanes') {
     place('middle', inset, center - height / 2, width, height, rack.shift);
     return best;
   }
@@ -397,7 +392,7 @@ function updateLayout(felt) {
   if (!largest) return;
   // Keep the two-tier mock's proportions on wide tables. Never sacrifice
   // more than a tenth of the river width or reduce small phone faces.
-  if (!camera && rack.layout === 'diagonal' && largest.width > 30 && rack.tile < .77 * largest.width) {
+  if (!camera && rack.layout === 'side-lanes' && largest.width > 30 && rack.tile < .77 * largest.width) {
     const target = Math.max(30, Math.ceil(.9 * largest.width), Math.round(rack.tile / .77));
     largest = pack(bounds, target) ?? largest;
   }

@@ -170,9 +170,73 @@ These are visual prototypes. The live game remains unchanged.
 
 > ぼくの好みはAだな。あまり主張しない感じで。それで公開までお願い。
 
-*編集注　この章は依頼までを収録した。下はA案を本体に組み込んだ画面。手牌の位置を先に決め、狭い場合は木枠の幅を抑える。*
+*編集注　208は依頼までを収録した。下はA案を本体に組み込んだ画面。手牌の位置を先に決め、狭い場合は木枠の幅を抑える。*
 
 ![左右に暗い木枠を置いた東三局](../design/desktop-rails.webp)
+
+<a name="turn-209"></a>
+
+## 209　河が平行でも左右の手牌が傾く
+
+**開発者**
+
+> ありがとう。ところで、ブラウザの枠をいろいろ動かしてると、上家と下家の牌が斜めになりつつ、河は完全に平面、という組み合わせになることがあるんだよね。これは排除したほうがいいと思う。ちょっと条件を見てみて。
+
+**Codex の回答要旨**　[木枠を追加した版](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/1be405d45daded4f0bbb6a68b010461c317120f7)で再現した。手牌と河の遠近を別々の寸法で切り替えていた。投影を卓全体で統一し、小さい卓にも遠近感を付けられる範囲を調べることを提案した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I reproduced it on the live site. **There is a mismatch between the conditions for angled hands and perspective rivers.**
+
+The two features use different thresholds, measured against the playing area excluding the header and your hand.
+
+| Condition | Angled opponent hands | Perspective rivers |
+|---|---:|---:|
+| Minimum width | 680 px | 1,000 px |
+| Minimum height | 325 px | 410 px |
+| Minimum aspect ratio | 1.7 | 1.7 |
+
+### Actual browser measurements
+
+| Window size | Side hand angle | Rivers |
+|---|---:|---|
+| 1440 × 900 | 6.2° | Perspective |
+| 1000 × 680 | 6.2° | Perspective |
+| 999 × 680 | 4.9° | **Flat** |
+| 900 × 620 | 4.9° | **Flat** |
+| 1253 × 523 | 4.9° | **Flat** |
+| 820 × 1021 | 0° | Flat |
+
+Even reducing the window width by a single pixel from 1,000 to 999 can trigger this inconsistency.
+
+### My recommendation
+
+Establish a new layout invariant.
+
+**The opponent hands, rivers, score panel and physical table frame must share the same projection.**
+
+I would also investigate extending the perspective layout to smaller windows. Whenever there is insufficient space for perspective, everything should switch together to the parallel layout.
+
+The existing automated tests check whether perspective is enabled at certain sizes, but they currently allow this inconsistent combination. We should explicitly prohibit it in the tests.
+
+No changes have been made yet.
+
+</details>
+
+<a name="turn-210"></a>
+
+## 210　卓全体で投影を切り替える
+
+**開発者**
+
+> じゃあ、その方針で。不変条件を追加して、公開までお願い。
+
+*編集注　210は依頼までを収録した。[投影の切り替え条件](../mahjong-game-design.md#卓全体の投影の切り替え)と[同じ局面でのリサイズ試験](../../tests/desktop-layout.mjs)を追加した。*
+
+![800 × 620の透視投影](../design/projection-800.webp)
+
+![799 × 620の平行表示](../design/projection-799.webp)
 
 ---
 

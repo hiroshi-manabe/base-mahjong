@@ -377,7 +377,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
     const slope = inward * (far.x - near.x) / (near.y - far.y);
-    const expected = perspective ? .108 : .076 / .88;
+    const expected = perspective ? .108 : 0;
     if (Math.abs(slope - expected) > .005) throw Error(label + ' unexpected convergence ' + slope);
 
     const piece = rack.querySelector(seat === 3 ? '.meld-piece:last-child' : '.meld-piece:first-child');

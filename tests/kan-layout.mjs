@@ -291,7 +291,7 @@ try {
       // The first three sizes had collisions when the pitch alone changed to 24°.
       for (const [width, height] of [
         [768, 850], [840, 940], [1280, 1024], [820, 1012], [820, 1021], [375, 502], [375, 503], [375, 515],
-        [390, 844], [844, 390], [480, 320], [510, 320], [720, 390], [609, 499], [1230, 716], [1440, 900], [1920, 1080],
+        [390, 844], [844, 390], [480, 320], [510, 320], [720, 390], [609, 499], [800, 620], [1253, 523], [1230, 716], [1440, 900], [1920, 1080],
       ]) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
