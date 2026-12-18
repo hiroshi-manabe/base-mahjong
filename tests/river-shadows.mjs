@@ -50,12 +50,24 @@ async function compare([painted, control, stepped]) {
     const w = index(x, y + .35 * lift);
     const ivory = b[w + 1] > 110 && b[w + 1] < 165 &&
       Math.abs(b[w] - b[w + 1]) < 14 && Math.abs(b[w + 1] - b[w + 2]) < 23;
-    // Aim at the middle of the 0.216-wide backing. At C's gentler
-    // angle it is only about three physical pixels high on a 1× screen.
-    const k = index(x, y + (1 - .216 / (2 * (16.5 / 21))) * lift);
-    const r = b[k], g = b[k + 1], blue = b[k + 2];
-    if (!(ivory && r > 120 && r > g + 23 && g > blue + 22))
-      throw Error(label + ' missing ivory wall or bamboo backing: ' + [b[w], b[w + 1], b[w + 2], r, g, blue]);
+    // Bamboo covers the last 0.216 / (16.5 / 21) of the rim. At 1×
+    // that is about three pixels. WebKit can blend the centre sample
+    // with ivory. Look for the continuous strip, allowing one physical
+    // pixel at the foot for rounding of the transformed bounding box.
+    const start = Math.floor((y + lift * (1 - .216 / (16.5 / 21))) * d);
+    const end = Math.ceil((y + lift) * d);
+    let longest = 0;
+    for (let row = start; row <= end; row++) {
+      const k = 4 * (row * innerWidth * d + Math.floor(x * d));
+      let run = 0;
+      for (let i = k - 8; i <= k + 8; i += 4) {
+        const r = b[i], g = b[i + 1], blue = b[i + 2];
+        run = r > 120 && r > g + 23 && g > blue + 22 ? run + 1 : 0;
+        longest = Math.max(longest, run);
+      }
+    }
+    if (!ivory || longest < 4)
+      throw Error(label + ' ivory RGB ' + [b[w], b[w + 1], b[w + 2]] + ', bamboo run ' + longest + '/5');
   }
   if (stepped) {
     const single = await pixels(stepped);
