@@ -12,6 +12,7 @@ const sizes = [
   ...compactSizes,
   [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
   [1440, 900], [1280, 720], [1231, 715], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
+  [1000, 680], [1180, 820], [1550, 1160], [3440, 1080],
   [390, 844], [320, 568], [844, 390], [568, 320], [568, 430], [667, 500],
   [1253, 523], [609, 499], [661, 525], [768, 850], [840, 940],
 ];
@@ -201,11 +202,26 @@ function checkGeometry(compact = false) {
     const radius = parseFloat(style.borderTopLeftRadius);
     if (!(border > 0 && radius >= 0)) return [area + ' has no measurable frame'];
     const clear = border + .5;
+    const surface = frame.parentElement;
+    const rails = getComputedStyle(surface, '::after');
+    const wood = surface.matches('#felt[data-perspective]');
+    const railWidth = parseFloat(rails.backgroundSize);
+    if (wood && (!(railWidth > 0) || !rails.backgroundImage.includes('rail-left') ||
+        !rails.backgroundImage.includes('rail-right') || rails.pointerEvents !== 'none'))
+      return ['Missing desktop hardwood rails'];
+    if (!wood && rails.backgroundImage.includes('rail-left')) return ['Unexpected desktop rails'];
     for (const tile of document.querySelector(area).querySelectorAll(selector)) {
       const r = bounds(tile.closest('.river') ? tile.parentElement.querySelector('.river-shadow') : tile);
       if (!r.width || !r.height) continue;
       const x = Math.min(r.left - rect.left, rect.right - r.right);
       const y = Math.min(r.top - rect.top, rect.bottom - r.bottom);
+      if (wood && !tile.closest('.dora')) {
+        const table = bounds(surface);
+        // Sample the upper corners, where the opening is narrowest.
+        const edge = railWidth * (186 - 92 * (r.top - table.top) / table.height) / 256;
+        if (Math.min(r.left - table.left, table.right - r.right) < edge + 2)
+          return ['Tile crosses the hardwood rail at ' + tile.parentElement.className];
+      }
       const corner = Math.hypot(Math.max(0, radius - x), Math.max(0, radius - y));
       if (Math.min(x, y) < clear || corner > Math.max(0, radius - clear))
         return [area + ' frame at ' + tile.parentElement.className + ' / ' + tile.className +

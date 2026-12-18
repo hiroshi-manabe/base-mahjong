@@ -1,0 +1,179 @@
+# 第31章　卓枠の素材と横長の画面
+
+2026年12月19日（日本時間）　·　[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)
+
+[前章](030-rack-perspective.md#turn-205)で画面の幅と卓の幅を分けて考えた。今回は左右に木枠を描いたときの印象を、同じ東三局の画面で比べた。
+
+関連資料　[変更前](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/a8997a4d351a36ce5b4dd7db84d09091f102b3e9)・[卓枠の見せ方と表示領域](../research/table-rails.md)・[デスクトップの木枠](../mahjong-game-design.md#デスクトップの木枠)
+
+<a name="turn-206"></a>
+
+## 206　ブラウザの幅を変えると卓枠はどうなるか
+
+**開発者**
+
+> ところで、けっこうリアル路線が完成してきたから、デスクトップ版でテーブルの枠を描画することを考えてもいいかもしれない。他の3D・疑似3Dのゲームでどういうふうに扱ってるか調べて。画面サイズ可変のブラウザのやつがあればなおいい。
+
+**Codex の回答要旨**　左右の枠だけが見える例が複数あった。紫煙の卓でブラウザの幅を広げると、卓の幅はほぼ変わらず床が広がった。暗い木、金線入りの漆、奥の枠まで見せる案を提案した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I think **adding a physical table frame would be a worthwhile next step** for the desktop version. The current tiles have enough depth and material detail that the flat gold border now feels slightly disconnected from them.
+
+I examined five games, including two browser implementations that I tested at different window sizes.
+
+### 1. How other games handle the frame
+
+| Game | Treatment of the table edge |
+|---|---|
+| [Mahjong Soul](https://www.4gamer.net/games/517/G051738/SS/005.jpg) | Dark, substantial side rails following the table perspective. Player portraits and controls overlap them. |
+| [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | Bright, beveled side rails with highlights and shadows. Recessed lines on the felt suggest an automatic mahjong table. |
+| [Tenhou — Windows](https://cdn.tenhou.net/img/shot2f.jpg) | No visible physical frame. The felt extends to the image boundaries. |
+| [Mahjong Raijin](https://www.gaming-city.com/images/cms/0029/2968/005.jpg?t=1599982184) | Broad wooden side rails, with the dora indicators and controls positioned over them. |
+| [Shien no Taku](https://amix-design.com/tl/tool-g-mahjong/) | A fully modeled 3D table with dark wooden rails, rounded inner edges, reflections and a surrounding room. |
+
+An interesting common feature is that **the entire rectangular frame rarely needs to be visible**. Mahjong Soul, Riichi City and Raijin primarily establish the physical table through the two side rails.
+
+Tenhou demonstrates that a convincing table can also work without a frame.
+
+### 2. Browser resizing
+
+#### Shien no Taku
+
+This was particularly useful because it is a [browser-based 3D mahjong game](https://amix-design.com/news-ja/2026/213-tool-g-mahjong) with offline CPU opponents.
+
+I started a CPU match and resized the same game window in Chromium.
+
+| Viewport | Observed behavior |
+|---|---|
+| 1024 × 768 | The camera crops the sides of the table, including portions of the opponents' hands. |
+| 1366 × 768 | Both wooden rails are visible. The table occupies most of the screen. |
+| 2200 × 768 | More of the surrounding floor becomes visible. The table retains essentially the same dimensions. |
+| 800 × 900 | The layout changes substantially. Opponent information moves to the top, and the side hands disappear from view. |
+
+I also measured the visible felt width at three screen heights.
+
+| Horizontal scanline | 1366 × 768 | 2200 × 768 |
+|---|---:|---:|
+| y = 115 | 856 px | 849 px |
+| y = 355 | 1,111 px | 1,105 px |
+| y = 525 | 1,291 px | 1,287 px |
+
+These are approximate measurements from screenshots. The window became 834 pixels wider, while the measured table width changed by less than 1%.
+
+**This is very close to the distinction you made earlier between the width of the monitor and the width of the physical table.**
+
+The narrow-screen cropping is something I would avoid adopting.
+
+#### Tenhou HTML5
+
+I also tested the [official browser replay viewer](https://tenhou.net/5/) using the [official kan example](https://tenhou.net/mjlog.html).
+
+At 1366 × 768 and 2200 × 768, the playing area retained essentially the same size. Additional width became black margins. At 800 × 900, the replay controls moved underneath the table.
+
+Tenhou uses a much flatter projection, but its responsive behavior is relevant to us.
+
+#### Mahjong Soul
+
+A [technical article examining Mahjong Soul's browser screenshots](https://qiita.com/xenepic/items/4aa94bece50364002497) also documents black margins appearing above and below or on either side of the game to accommodate different browser aspect ratios. This is secondary evidence from an earlier version.
+
+### 3. What I would recommend for 月影麻雀
+
+I would use Raijin's wooden frame as the starting point, incorporating some of the material qualities of Shien no Taku.
+
+| Element | Proposed treatment |
+|---|---|
+| Material | Dark brown or nearly black lacquered wood |
+| Inner edge | Rounded bevel with a subdued reflected highlight |
+| Felt transition | A narrow recessed edge with soft contact shading |
+| Side rails | Follow the perspective of the existing desktop table |
+| Far rail | Partially visible, depending on available space |
+| Near rail | Mostly concealed behind the player's hand area |
+| Gold ornament | A thin inlaid line, retaining the existing visual identity |
+| Ultrawide margins | Dark, understated surroundings beyond the physical table |
+
+The distinction between the existing **decorative screen border** and a new **physical table frame** is important. A physical frame should follow the same camera projection as the tiles.
+
+I would also establish several constraints.
+
+- The frame must never cover tiles, including melds and late discards.
+- Adding the frame should preserve the current tile sizes wherever possible.
+- The frame may extend beyond the viewport when space is limited.
+- Additional screen width should reveal more surroundings once the table reaches its intended size.
+- The frame should remain independent of the number of tiles currently on the table.
+
+### 4. Suggested mockups
+
+I'd compare three alternatives using our existing 3D reference renderer and the same East 3 position.
+
+| | Design |
+|---|---|
+| **A** | Subtle dark wooden side rails, similar in prominence to Mahjong Soul |
+| **B** | Substantial lacquered rails with rounded edges and gold inlay, inspired by Raijin |
+| **C** | A more complete physical table, including the far rail and visible surroundings on wide displays |
+
+I would initially favor **B**, with C's handling of ultrawide displays.
+
+The existing 3D comparison tools make this particularly suitable for another round of reference rendering followed by pseudo-3D approximation.
+
+No game changes have been made yet.
+
+</details>
+
+<a name="turn-207"></a>
+
+## 207　東三局の同じ局面で3案を比較
+
+**開発者**
+
+> じゃあ、それでやってみて。
+
+**Codex の回答要旨**　3Dと疑似3Dで比較し、卓布と金線に合う漆のB案を勧めた。
+
+<details>
+<summary>Codex の返信原文（英語）　·　比較画面は静止画を収録</summary>
+
+I’ve prepared all three mockups using the same East 3 position and camera angle.
+
+**Open the interactive comparison**
+
+You can switch between 3D and pseudo-3D, compare them side by side, zoom into individual edges, and simulate an ultrawide display.
+
+### A — Dark hardwood
+![Option A](images/rail-a.webp)
+
+### B — Red lacquer with gold inlay
+![Option B](images/rail-b.webp)
+
+### C — Walnut frame with a visible far edge
+![Option C](images/rail-c.webp)
+
+### Ultrawide example
+![Ultrawide](images/rail-wide.webp)
+
+My preference is **B**. The reddish wood complements the green felt, and the gold inlay fits Tsukikage’s existing visual identity. I also like C’s sense of being a physical table.
+
+The frames were rendered as rounded three-dimensional solids and converted into transparent layers for the browser mockups. Neither rendering showed tile obstruction in this test position.
+
+These are visual prototypes. The live game remains unchanged.
+
+</details>
+
+*編集注　比較用のローカルページへのリンクは省き、試作画面を縮小して収録した。*
+
+<a name="turn-208"></a>
+
+## 208　目立たない木枠を選ぶ
+
+**開発者**
+
+> ぼくの好みはAだな。あまり主張しない感じで。それで公開までお願い。
+
+*編集注　この章は依頼までを収録した。下はA案を本体に組み込んだ画面。手牌の位置を先に決め、狭い場合は木枠の幅を抑える。*
+
+![左右に暗い木枠を置いた東三局](../design/desktop-rails.webp)
+
+---
+
+[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)

@@ -423,6 +423,22 @@ body.table-expanded #game-rail .rail-name img {
 #table .felt > .inner-frame {
   border-color: var(--scene-edge, #bb965b);
 }
+/* The two rails sit below the scene lighting, tiles and seat markers.
+   Keep the rectangular trim for the parallel table and the player's tray. */
+#table #felt[data-perspective] > .inner-frame {
+  border-color: transparent;
+  box-shadow: none;
+}
+#felt[data-perspective]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('./art/rail-left.webp') left center no-repeat,
+              url('./art/rail-right.webp') right center no-repeat;
+  background-size: var(--rail-width) 100%;
+}
 #table .compass-face {
   border-color: var(--scene-edge, #efbf70);
 }

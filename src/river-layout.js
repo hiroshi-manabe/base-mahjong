@@ -406,6 +406,14 @@ function updateLayout(felt) {
   const scale = camera?.scale ?? SCALE;
   const lift = camera?.lift ?? best.width * LIFT;
   if (camera) {
+    // Option A's hardwood strips are 256 × 659 in CSS pixels at the
+    // reference size. The inner edge runs from x=186 to x=94. Both
+    // rack and rail edges are straight, so check the two endpoints.
+    // Reserve the standing crown and the widest laid tile before play.
+    const clearance = rack.axis + camera.shift - 1.2 * rack.tile - 8;
+    const railScale = Math.min(w / 1440, (clearance + camera.lean * rack.center) / 186,
+      (clearance - camera.lean * (h - rack.center)) / 94);
+    style.setProperty('--rail-width', Math.max(0, Math.floor(256 * railScale)) + 'px');
     style.setProperty('--camera-y', camera.cy + 'px');
     style.setProperty('--far-down', camera.farDown + 'px');
     style.setProperty('--camera-thickness', thickness);
