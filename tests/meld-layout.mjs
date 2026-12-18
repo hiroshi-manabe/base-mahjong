@@ -318,6 +318,19 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       if (!(wall > 0 && sign === Math.sign(innerWidth / 2 - face.x)) || paint.backgroundImage === 'none'
           || Number(paint.getPropertyValue('--wall-row')) !== (piece.matches('.sideways') ? 3 : 2))
         throw Error('Missing inward-facing wall on far meld at ' + face.x);
+      // On the ray-traced far pon, the wall including the bamboo band took
+      // 39 of 109 pixels (36%), or 38 of 90 (42%) sideways. The old 24°
+      // projection showed only 27% despite passing the centre-lift check.
+      // Scan the blank face down its centre to avoid the slanted seams.
+      const top = Math.round((body.y - body.height / 2) * scale);
+      const height = Math.round((body.y + body.height / 2) * scale) - top;
+      const line = ctx.getImageData(Math.floor(body.x * scale), top, 1, height).data;
+      let boundary = height;
+      while (boundary && line[4 * (boundary - 1) + 1] < 185) boundary--;
+      const share = (height - boundary) / height;
+      const expected = piece.matches('.sideways') ? .42 : .36;
+      if (Math.abs(share - expected) > .04)
+        throw Error('Far meld at ' + innerWidth + 'px ×' + scale + ' painted wall share ' + share + ' expected ' + expected);
     }
     // Stop in the ivory sidewall, above the backing even on a short
     // sideways tile. Its projected height varies with the camera pitch.

@@ -377,21 +377,57 @@
   /* Clear the minimum 36px skip button even on short landscape screens. */
   bottom: max(16%, var(--skip-bottom) + 42px);
   transform: translateX(-50%) perspective(65cqw) rotateX(var(--win-pitch)) rotateZ(-3deg);
-  filter: drop-shadow(0 .7cqw .55cqw #0009);
+  /* Keep the projected engravings on their own paint pass. Flattening
+     the row to cast a shadow softens small symbols on mobile. */
+  filter: none;
+  &::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    z-index: -100;
+    inset: auto .1cqw .15cqw;
+    height: calc(round(down, var(--tile-w), 1px) * 1.25);
+    border-radius: 1cqw;
+    background: #0009;
+    filter: blur(.57cqw);
+    transform: translateY(.7cqw);
+  }
 
   & .mj-tile {
-    /* Three bodies in a single row, each with a 2% gutter on all sides. */
-    --column: 0;
-    background: url('./art/winning-tiles.png?inline') calc((2% + 104% * var(--column)) / 2.12) 50% / 312% 104% no-repeat;
+    /* Columns hold a face and seven views of the wall. The wall is
+       always behind the faces in the same row, even during score-up. */
+    --win-row: 0;
+    background: url('./art/winning-tiles.png?inline') calc(2% / 7.32)
+      calc((2% + 104% * var(--win-row)) / 2.12) / 832% 312% no-repeat;
+    &::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      inset: 0 -20%;
+      z-index: var(--wall-order, -1);
+      transform: scaleX(var(--wall-sign, 1));
+      background: inherit;
+      background-position-x: calc((106% + 104% * var(--wall-view, 0)) / 7.32);
+    }
   }
-  & .mj-tile--sideways { --column: 1; }
-  & .mj-tile--hidden { --column: 2; }
+  & .mj-tile--sideways { --win-row: 1; }
+  & .mj-tile--hidden { --win-row: 2; }
   & .mj-tile__face { background: none; box-shadow: none; }
-  & .mj-tile__ink { scale: .96; }
+  & .mj-tile__ink { scale: .965; translate: 0 calc(-.013 * var(--mj-width)); }
+  & .mj-tile--sideways .mj-tile__ink {
+    scale: none;
+    transform: translate(-50%, -50%) rotate(-90deg) scale(.965);
+  }
   & .winning-tile {
     translate: 0 calc(-.2 * var(--mj-width));
     outline: none;
-    box-shadow: 0 0 .45cqw #ffe285, 0 0 1.6cqw #ffb633a6, 0 .5cqw .65cqw #12090399;
+    /* The wall sprite includes the whole projected silhouette. Cast the
+       glow from its alpha so it follows the inward lean at either end
+       of the row, without filtering the separately painted engraving. */
+    box-shadow: none;
+    &::before {
+      filter: drop-shadow(0 0 .225cqw #ffe285) drop-shadow(0 0 .71cqw #ffb633a6);
+    }
   }
 }
 .score-win[data-show="reading"] .score-award {

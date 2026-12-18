@@ -43,6 +43,10 @@ async function compare([natural, painted, control]) {
   const original = await pixels(natural);
   const d = devicePixelRatio;
   const index = (x, y) => 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
+  // Choose the first pixel centre at least 1.5 CSS px inside each edge.
+  // Flooring both sides sampled the antialiased felt boundary of the
+  // left player's direct kan in Firefox at 1231 × 715 and 1×.
+  const inside = (point, round) => (round(point * d - .5) + .5) / d;
   const desktop = document.querySelector('#felt').hasAttribute('data-perspective');
   if (!painted) {
     // The near 發 of each kan exposes its whole shoulder. Scan just
@@ -109,8 +113,13 @@ async function compare([natural, painted, control]) {
       // Sample just inside all four edges as well as the centre. On the
       // diagonal racks each vertical edge leans inwards along the row.
       const lean = seat % 2 ? Math.abs(matrix.a) * tile.offsetWidth : 0;
-      const dx = (face.width - lean) / 2 - 1.5, dy = face.height / 2 - 1.5;
-      for (const [x, y] of [[cx, cy], [cx - dx, cy], [cx + dx, cy], [cx, cy - dy], [cx, cy + dy]]) {
+      const dx = (face.width - lean) / 2 - 1.5;
+      const row = (Math.floor(cy * d) + .5) / d;
+      const mid = cx + (seat % 2 ? (row - cy) * matrix.a / matrix.b : 0);
+      for (const [x, y] of [
+        [cx, cy], [inside(mid - dx, Math.ceil), row], [inside(mid + dx, Math.floor), row],
+        [cx, inside(face.top + 1.5, Math.ceil)], [cx, inside(face.bottom - 1.5, Math.floor)],
+      ]) {
         const k = index(x, y);
         if ([a, b].some(img => img[k] < 180 || img[k + 1] > 80 || img[k + 2] < 180))
           throw Error(label + ' clipped or covered face at ' + [x, y]);

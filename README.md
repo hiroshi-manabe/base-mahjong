@@ -120,7 +120,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 
 ## 牌画
 
-手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の彫りあり版を使っています。リンク先で赤五を含む全37種の原画を見られます。
+手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の彫りあり版を使っています。リンク先で赤五を含む全37種の原画を見られます。牌の丸みや側面は立体で描いた画像と比較して調整しました。[対面の副露](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁)と[和了牌の光](docs/mahjong-game-design.md#和了演出の視点)に比較画像があります。
 
 [牌画の自動更新](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/workflows/sync-tiles.yml)は6時間ごとに変更を確認します。更新時には手牌と河のサイズで新旧を並べた比較画像を保存し、描画と対局のテストに合格した版を公開します。画像の形式が変わった場合や、牌の欠落などが見つかった場合は公開を止めます。[採用中の版と手動更新の手順](third_party/tiles.md)
 

@@ -52,6 +52,36 @@ function handRow(tiles, melds, id, win = false) {
   return `<div class="win-hand" style="--slots:${slots}">${faces.join('')}${melds.map((m) => meldHTML(m, id, win ? 'hand' : 'mini')).join('')}</div>`;
 }
 
+// The panel projects an entire plane. A wall, however, descends from
+// its face towards the centre of the composition. Counter the plane's
+// lateral drift without measuring the animated or partially hidden row.
+function projectWinningRow(hand) {
+  let x = 0;
+  const slots = [];
+  for (const tile of hand.querySelectorAll('.mj-tile')) {
+    const stacked = tile.closest('.stacked-kan');
+    if (stacked && tile === stacked.lastElementChild) {
+      slots.push([tile, slots.at(-1)[1]]);
+      continue;
+    }
+    const group = tile.closest('.meld');
+    if (group && group.firstElementChild === (stacked || tile)) x += .15;
+    if (tile.classList.contains('winning-tile')) x += .2;
+    const width = tile.classList.contains('mj-tile--sideways') ? 1.34 : 1;
+    slots.push([tile, x + width / 2]);
+    x += width;
+  }
+  for (const [tile, centre] of slots) {
+    // Perspective is 65cqw over an 83–89cqw row. Compensate the
+    // 3 degree bank and reserve a little inward lean at the foot.
+    const offset = centre / x - .5;
+    const shift = -.016 - .30 * offset;
+    tile.style.setProperty('--wall-view', Math.round(Math.abs(shift) / .03));
+    tile.style.setProperty('--wall-sign', shift < 0 ? -1 : 1);
+    tile.style.setProperty('--wall-order', -1 - Math.round(Math.abs(offset) * 100));
+  }
+}
+
 function indicators(label, tiles) {
   if (!tiles?.length) return '';
   return `<span class="score-indicators"><span>${label}</span>${tiles.map((v) => tile(v, { size: 'mini' })).join('')}</span>`;
@@ -263,6 +293,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats, onCu
   if (dialog.dataset.scoreView !== 'win' && !exhaustive) return;
 
   const scene = dialog.querySelector('.score-scene');
+  if (dialog.dataset.scoreView === 'win') projectWinningRow(scene.querySelector('.win-hand'));
   const stage = scene.querySelector('.score-performance');
   const ink = stage?.querySelector('[data-ink]');
   const value = stage?.querySelector('[data-ink-value]');

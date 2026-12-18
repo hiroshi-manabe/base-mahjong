@@ -69,6 +69,53 @@ async function checkColdPortraits(page) {
   });
 }
 
+// With four melds the winner is near the left edge. In a closed hand
+// it is at the right. A glow on the rectangular box leaves a dark wedge
+// where the bottom of the projected tile leans towards the centre.
+async function checkWinningGlow(page, side) {
+  const winner = page.locator('.win-hand .winning-tile');
+  await winner.evaluate((tile, side) => {
+    const box = getComputedStyle(tile);
+    const wall = getComputedStyle(tile, '::before');
+    if (box.boxShadow !== 'none' || !wall.filter.includes('drop-shadow(') ||
+        wall.backgroundImage === 'none' || wall.backgroundPositionX === box.backgroundPositionX)
+      throw Error('Winning glow must follow the projected wall silhouette');
+    if (new DOMMatrix(wall.transform).a * side >= 0)
+      throw Error('Winning tile wall must lean towards the centre');
+  }, side);
+  const capture = async () => (await winner.screenshot()).toString('base64');
+  const lit = await capture();
+  const override = await page.addStyleTag({ content: '.winning-tile::before { filter: none !important; }' });
+  const dark = await capture();
+  await override.evaluate(el => el.remove());
+  await page.evaluate(async ([lit, dark, side]) => {
+    const ctx = document.createElement('canvas').getContext('2d');
+    async function pixels(png) {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + png;
+      await img.decode();
+      ctx.canvas.width = img.width;
+      ctx.canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, img.width, img.height).data;
+    }
+    const on = await pixels(lit), off = await pixels(dark);
+    // Scan outwards across the ivory wall to the first dark pixel.
+    // The light must reach that edge, before the corner of the box.
+    const { width, height } = ctx.canvas;
+    let hits = 0;
+    for (const v of [.85, .87, .89, .91, .93]) {
+      for (let x = Math.floor(width / 2); x >= 0 && x < width; x += side) {
+        const i = 4 * (Math.floor(v * height) * width + x);
+        if (off[i] >= 75) continue;
+        if (on[i] - off[i] > 35 && on[i] > on[i + 2] + 15) hits++;
+        break;
+      }
+    }
+    if (hits < 3) throw Error('Detached glow on winning tile, side ' + side + ', samples lit ' + hits);
+  }, [lit, dark, side]);
+}
+
 // The first meld places a stacked kan just under the progress marks.
 // The opening and the first spoken yaku must use exactly the same pose.
 async function checkWinProjection(page) {
@@ -219,6 +266,7 @@ async function verify(browser, engine) {
   });
   await checkColdPortraits(page);
   await checkWinProjection(page);
+  await checkWinningGlow(page, -1);
   await page.evaluate(() => window.present());
   const expected = (selector, value) => page.waitForFunction(([s, v]) =>
     document.querySelector(s)?.textContent === v, [selector, value]);
@@ -233,6 +281,7 @@ async function verify(browser, engine) {
   await expected('[data-ink]', 'ロン');
   assert(await page.locator('[data-ink]').isVisible());
   await expected('[data-ink]', '立直');
+  await checkWinningGlow(page, 1);
   await snapshot('reading');
   assert((await page.locator('#dialog').boundingBox()).width >= 940);
   await page.waitForTimeout(1040);

@@ -1,4 +1,4 @@
-import { desktopLayout, farLift, projectDiscard, projectFarRack, sideLift } from './desktop-layout.js';
+import { desktopLayout, farLift, farPitch, projectDiscard, projectFarRack, sideLift } from './desktop-layout.js';
 
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // Same face and side projection as a laid opponent tile. The whole
@@ -208,7 +208,7 @@ function measureTable(felt) {
   const extra = Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
   return { side: margin, far: far + extra, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
-    sides, across: top, scale, reach, shift };
+    sides, across: top, farSpan, scale, reach, shift };
 }
 
 function largestRivers(bounds) {
@@ -415,6 +415,21 @@ function updateLayout(felt) {
     style.setProperty('--rack-lean', camera.lean);
     style.setProperty('--side-lift', sideLift * rack.tile + 'px');
     style.setProperty('--far-lift', farLift * rack.tile + 'px');
+    style.setProperty('--far-pitch', farPitch + 'deg');
+    // Reserve the full row including four kans before enlarging it.
+    // Never use current meld widths to calculate the projection.
+    const spare = (rack.farSpan - .5 * rack.tile) / rack.across.length;
+    // The one-pixel seams of the upright backs must project onto a
+    // whole-pixel pitch, including at 1× device scale.
+    const step = rack.tile + 1;
+    const stretch = Math.max(0, Math.min(Math.round(.077 * step), Math.floor((spare - 1) * step))) / step;
+    style.setProperty('--far-scale', 1 + stretch);
+    // Widening the row also widens its central opening. Take the
+    // excess out of the fixed separator, retaining draw clearance.
+    const trim = Math.max(0, Math.min(rack.across.start - Math.ceil(.1 * rack.tile),
+      Math.round(5.5 * stretch * rack.tile)));
+    style.setProperty('--far-length', (rack.across.length - trim) + 'px');
+    style.setProperty('--across-start', (rack.across.start - trim) + 'px');
   }
   style.setProperty('--river-scale', scale);
   style.setProperty('--river-lift', lift + 'px');

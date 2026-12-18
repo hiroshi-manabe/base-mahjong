@@ -187,7 +187,7 @@
 }
 .hand.turning .tile-solid { display: none; }
 .hand.turning .meld-piece > .mj-tile .mj-tile__face {
-  background: linear-gradient(135deg, #fffef8, #f6f1e2);
+  background: linear-gradient(#efefe6, #e1e2d6 5%, #dfe0d3 90%, #f7f8ea 96%, #9b9c91);
 }
 .hand.turning .face-down > .mj-tile .mj-tile__face {
   background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade));
@@ -198,11 +198,11 @@
   width: 100%;
   height: var(--thickness);
   border-radius: calc(var(--tile-w) * .06);
-  background: linear-gradient(#f4edda, #ded4bb 67%, var(--tile-bamboo) 72%, var(--tile-bamboo-shade));
+  background: linear-gradient(#a4a49b, #8b8b83 72%, #ac7737 73%, var(--tile-bamboo-shade));
   transform: translateY(calc(-50% + var(--edge-offset))) scaleY(max(0, var(--edge-scale)));
 }
 .hand.turning .face-down .meld-edge {
-  background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade) 28%, #ede5cf 33%, #bdb497);
+  background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade) 27%, #909088 28%, #81817a);
 }
 .hand.turning .meld-edge.far {
   transform: translateY(calc(-50% - var(--edge-offset))) scaleY(min(0, var(--edge-scale)));

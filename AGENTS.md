@@ -20,7 +20,9 @@ On the [perspective desktop layout](docs/mahjong-game-design.md#デスクトッ�
 
 On the perspective table, [show the side walls facing the centre](docs/mahjong-game-design.md#卓上の位置による牌の側面と点数表示の傾き) continuously along the left and right rivers. Check painted edges at both pixel densities. Keep the score panel and riichi sticks aligned with the table and verify that all four scores can still open the corresponding rivers.
 
-Use [one bamboo backing color](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁) throughout a set, including the exposed band of face-up tiles. Check the standing hand's top edge at the start of tenpai and noten reveals. On the perspective table, compare the three opponents' projected meld thickness with a discard at table centre using the same nominal short edge. Run `node tests/meld-layout.mjs`, `node tests/meld-shadows.mjs` and `node tests/river-shadows.mjs`.
+Use [one bamboo backing color](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁) throughout a set, including the exposed band of face-up tiles. Check the standing hand's top edge at the start of tenpai and noten reveals. On the perspective table, compare the three opponents' projected meld thickness with a discard at table centre using the same nominal short edge. Check the visible wall as a fraction of the painted tile height on the far rack, both upright and sideways. Run `node tests/meld-layout.mjs`, `node tests/meld-shadows.mjs` and `node tests/river-shadows.mjs`.
+
+Regenerate the seven tile sheets with `node scripts/render-tiles.mjs` when changing the material or projection. Keep the [winning tile glow](docs/mahjong-game-design.md#和了演出の視点) attached to the projected outline including the bamboo band. Run `node tests/win-show.mjs` to check both ends of the row.
 
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
 

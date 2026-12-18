@@ -545,7 +545,7 @@
 .dora-inspect::after { content: ''; position: absolute; inset: 0; }
 .dora:has(.dora-inspect:focus-visible) { outline: 2px solid #ffe297; outline-offset: 2px; }
 .dora:hover .dora-inspect { color: #fff4ce; }
-.hand-tile.hand-dora::after {
+.hand-tile.hand-dora > .mj-tile::after {
   content: '';
   position: absolute;
   inset: auto 19% 1.8%;
@@ -788,7 +788,20 @@
 /* Keep depth ordering on the tiles themselves, never on the slots. */
 #felt[data-perspective] {
   & .ground { top: var(--camera-y); }
-  & .opponent-hand.seat-2 .meld-piece { --lift: var(--far-lift); }
+  & .rack-anchor.seat-2:not(.rack-measure) { translate: 0 calc(.11 * var(--opponent-width)); }
+  & .opponent-hand.seat-2 {
+    --pitch: var(--far-pitch);
+    --across-scale: var(--far-scale);
+    & .meld-piece { --lift: var(--far-lift); }
+    /* Upright backs keep their existing crown height and draw origin.
+       Revealed tiles follow the same projection as exposed groups. */
+    & .concealed:not(.laid-hand) {
+      --pitch: 24deg;
+      translate: var(--snap-rack, 0px) 0;
+      transform-origin: 50% calc(100% - .5 * var(--tile-length));
+      transform: scaleY(calc(cos(var(--pitch)) / cos(var(--far-pitch))));
+    }
+  }
   & .opponent-hand:is(.seat-1, .seat-3) .meld-piece { --along-lift: var(--side-lift); }
   & .compass-face {
     transform: translateY(-1.3px) scaleY(.96);

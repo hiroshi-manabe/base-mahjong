@@ -7,191 +7,244 @@ import { farLift, riverLift, scale, sideLift } from '../src/desktop-layout.js';
 // Dimensions in tile widths, material orientation and projection of a unit
 // of height onto the table. Angled hands use the rack's local coordinates.
 const angled = [
-  [1, .72, 1.32, 'standing'], [1, 1.34, .72, 'up'],
-  [1.34, 1, .72, 'up'], [1, 1.34, .72, 'down'],
-].map(pose => [...pose, .445, .30]);
+  [1, 0.72, 1.32, 'standing'],
+  [1, 1.34, 0.72, 'up'],
+  [1.34, 1, 0.72, 'up'],
+  [1, 1.34, 0.72, 'down'],
+].map(pose => [...pose, 0.445, 0.3]);
 
 // Straight views face the camera. Each row uses the pitch from board.css.
 // Columns are standing back, end-on back, exposed, called, and face down.
 const straight = [
-  [1, 1.34, .72, 'up', 0, .19 / .72],         // player's hand
-  [1, 1.34, .72, 'ivory', 0, .075 / .72],     // upright discard
-  [1.34, 1, .72, 'ivory', 0, .075 / .72],     // landscape discard
-  [1, 1.34, .72, 'ivory', 0, .14 / .72],      // dora indicator
+  [1, 1.34, 0.72, 'up', 0, 0.19 / 0.72], // player's hand
+  [1, 1.34, 0.72, 'ivory', 0, 0.075 / 0.72], // upright discard
+  [1.34, 1, 0.72, 'ivory', 0, 0.075 / 0.72], // landscape discard
+  [1, 1.34, 0.72, 'ivory', 0, 0.14 / 0.72], // dora indicator
   null,
-  ...[24, 28, 38, 45].flatMap(degrees => [
-    [1, .72, 1.32, 'standing'], [.72, 1, 1.32, 'end'],
-    [1, 1.34, .72, 'up'], [1.34, 1, .72, 'up'], [1, 1.34, .72, 'down'],
-  ].map(pose => [...pose, 0, Math.tan(degrees * Math.PI / 180)])),
+  ...[24, 28, 38, 45].flatMap(degrees =>
+    [
+      [1, 0.72, 1.32, 'standing'],
+      [0.72, 1, 1.32, 'end'],
+      [1, 1.34, 0.72, 'up'],
+      [1.34, 1, 0.72, 'up'],
+      [1, 1.34, 0.72, 'down'],
+    ].map(pose => [...pose, 0, Math.tan((degrees * Math.PI) / 180)]),
+  ),
 ];
-// The winning row holds one pose throughout the call and yaku reading.
-// Keep the face, corner radius and amber backing at their table dimensions.
-const winning = [
-  [1, 1.34, .85, 'up'], [1.34, 1, .85, 'up'], [1, 1.34, .85, 'down'],
-].map(pose => [...pose, 0, Math.tan(20 * Math.PI / 180)]);
-const radius = .095;
-const ivory = [252, 249, 236];
-// Shared by standing, face down and exposed backs, including win views.
-// Match --tile-bamboo in tiles.css for the intermediate turning frames.
-const amber = [196, 138, 66];
 
-// Each point on the rounded surface is one radius from an inner box.
-const offset = (p, length) => p - Math.max(radius, Math.min(p, length - radius));
-
-function shade([width, depth, height, pose, dx, dy], u, v) {
-  // Invert (x - dx*z, y + dy*z). Straight views put the visible rim
-  // below the ink. Trim the empty rows outside the rounded silhouette.
-  const trim = dx ? 0 : radius * (1 + dy - Math.hypot(1, dy));
-  const sx = u * (width + dx * height) - dx * height;
-  const sy = trim + (dx ? v : 1 - v) * (depth + dy * height - 2 * trim);
-  const rayLength = Math.hypot(dx, dy, 1);
-  let z = height;
-  for (let step = 0; step < 48 && z >= 0; step++) {
-    const x = sx + dx * z;
-    const y = sy - dy * z;
-    let nx = offset(x, width), ny = offset(y, depth), nz = offset(z, height);
-    const d = Math.hypot(nx, ny, nz);
-    if (d > radius + .0001) {
-      // Advance by the distance to the surface along the slanted ray.
-      z -= (d - radius) / rayLength;
-      continue;
-    }
-    nx /= d;
-    ny /= d;
-    nz /= d;
-
-    // The material boundary crosses the rounded ends. Light varies smoothly
-    // with the surface normal even where three sides of the tile meet.
-    const backingDistance = { standing: y, end: x, up: z, down: height - z, ivory: Infinity }[pose];
-    const color = backingDistance < .215 ? amber : ivory;
-    const back = color === amber;
-    const light = dx ? .815 + .18 * nz - .055 * ny - .015 * nx
-      : back ? .87 + .13 * nz - .074 * ny
-      : .83 + .17 * nz + .04 * ny - .046 * nx;
-    const glint = dx ? .25 * Math.max(0, .093 * nx - .308 * ny + .947 * nz) ** 22
-      : .38 * Math.max(0, -.18 * nx - .29 * ny + .94 * nz) ** 18;
-    const base = dx ? .76 : back ? .84 : .81;
-    const falloff = dx ? .95 - y / depth - x / width : y / depth - .65;
-    const ambient = base + (1 - base) * z / height - .10 * Math.exp(-z * 15) + .012 * falloff;
-    return color.map((c, channel) => {
-      const warmth = dx || back ? 0 : (1 - nz) * channel * 6;
-      const lit = (c - warmth) * light * ambient;
-      return Math.round(lit + (255 - lit) * glint * (back ? .35 : 1));
-    });
-  }
-}
-
-// Tangent views for the desktop camera. In screen coordinates the front
-// wall goes down and towards the table centre. At the far rack the face
-// itself also opens towards the viewer. The river already has this shear
-// in its CSS projection, so bake only the displacement due to height.
-const views = Array.from({ length: 7 }, (_, i) => .04 * i);
+// The body has two separate radii. The first rounds the four corners
+// of its footprint. The smaller one rolls the flat face into the wall.
+// These lengths use the short edge of the tile as the unit.
+const THICK = 16.5 / 21,
+  R = 0.083,
+  shoulder = 0.066,
+  band = 0.216;
+const { min, max, abs, sqrt, exp, round, pow } = Math;
+const clamp = v => min(1, max(0, v));
+const bell = x => exp(-x * x);
+const ramp = (lo, hi, t) => {
+  const a = clamp((t - lo) / (hi - lo));
+  return a * a * (3 - 2 * a);
+};
+const views = Array.from({ length: 7 }, (_, i) => 0.04 * i);
 const desktop = [
-  [1, 1.34, .72, 'river'], [1.34, 1, .72, 'river'],
-  [1, 1.34, .72, 'up'], [1.34, 1, .72, 'up'],
-  [1, 1.34, .72, 'down'],
+  [1, 1.34, 0.72, 'river'],
+  [1.34, 1, 0.72, 'river'],
+  [1, 1.34, 0.72, 'up'],
+  [1.34, 1, 0.72, 'up'],
+  [1, 1.34, 0.72, 'down'],
+  [1, 1.34, 0.72, 'distant'],
+  [1.34, 1, 0.72, 'distant'],
+  [1, 1.34, 0.72, 'near'],
+  [1.34, 1, 0.72, 'near'],
 ].flatMap(pose => views.map(dx => [...pose, dx]));
+const offset = (v, h) => v - max(-h, min(h, v));
+const liner = [224, 225, 212],
+  lip = [139, 139, 131],
+  gold = [196, 138, 66];
 
-// Profile of a laid tile in the local tangent plane. A single exposed
-// shoulder runs into a shaded ivory wall and then the bamboo backing.
-// No felt or cast shadow belongs in the sprite.
-const clamp = x => Math.min(1, Math.max(0, x));
-const bell = x => Math.exp(-x * x);
-
-// On the river the face and body are composited separately. Keep the
-// full aligned silhouette to avoid showing felt under a shared bevel.
-function shadeRiver(w, d, rim, shift, x, y) {
-  if (x < 0 || x > w + shift) return;
-  const front = y - d;
-  const foot = rim - front;
-  // Follow the ray to the first visible surface. At the right of the
-  // face it can meet the flank before reaching the front wall.
-  const drop = Math.max(0, front, x > w ? rim * (x - w) / shift : 0);
-  if (drop > y) return;
-  const edge = Math.min(x - shift * Math.max(0, front) / rim,
-    w + shift * Math.min(1, y / rim) - x);
-  const corner = 1 - clamp(Math.min(y, foot) / radius);
-  if (edge < radius * (1 - Math.sqrt(1 - corner * corner))) return;
-
-  const across = Math.min(x, w - x);
-  const bevel = clamp((across + .009) / (.041 + .018 * bell(front / .06)));
-  const top = (.5 - .5 * Math.tanh(front / .038)) * (1 - (1 - bevel) ** 1.14);
-  const shine = 41 * bell((front + .054) / .031) + 13 * bell((y - .034) / .016);
-  const gloss = shine * clamp((edge - .015) / .095) * clamp(across / .06);
-  // Use the same bamboo as the standing backs. Only its illumination
-  // changes at the lower edge and the rounded corners.
-  const back = clamp(.5 + (drop / rim - .70 + .09 * bell(edge / .043)) * 65);
-  const shade = 1 - .11 * bell(edge / .024);
-  const light = .86 - .11 * bell(foot / .048);
-  return amber.map((c, i) => {
-    const side = i === 2 ? 130 : 138;
-    const face = [224, 225, 211][i];
-    return Math.round(shade * ((1 - back) * Math.min(255, side + (face - side) * top + gloss)
-      + back * c * light));
-  });
+// Sample the same fixed overhead strip light as the reference. A wall
+// beyond the rounded shoulder gets diffuse fill only. Keep the material
+// in linear light until the last step, including the thin bamboo layer.
+function laidFinish(x, y, W, D, nx, ny, nz, t, back, view, fill) {
+  const { vx, vy, vz } = view;
+  const rise = 1 - t,
+    z = clamp(nz),
+    edge = abs(nx),
+    front = clamp(ny);
+  const bottom = ramp(0, 0.16, rise);
+  const corner = pow(abs((x * y) / (W * D)), 8);
+  const flat = (1.016 - 0.007 * (x / W) ** 2 - 0.003 * (y / D) ** 2) * (1 - 0.13 * corner * (1 - z));
+  const ambient = 0.253 + 0.042 * front - 0.003 * edge;
+  const diffuse = (ambient + 0.575 * pow(z, 1.85)) * (0.93 + 0.07 * bottom) * (1 + 0.013 * front * (1 - z));
+  const backing = (0.695 + 0.076 * rise + 0.09 * z) * (1 - 0.112 * (1 - bottom));
+  const bevel =
+    Math.sign(y) * (0.695 * abs(ny) + 0.086 * bell((((D - abs(y)) * 0.083) / shoulder - 0.079) / 0.031));
+  const len = sqrt(nx * nx + bevel * bevel + z * z) || 1;
+  const by = bevel / len;
+  const twice = (2 * (nx * vx + bevel * vy + z * vz)) / (len * len);
+  const rx = nx * twice - vx,
+    ry = bevel * twice - vy,
+    rz = z * twice - vz;
+  const strip =
+    bell((ry - 0.082) / 0.444) * bell(rx / 0.97) * ramp(0.4, 0.84, rz) * ramp(0, 0.185, by) * ramp(0.48, 0.86, z);
+  const rear = bell((by + 0.315) / 0.23) * bell(nx / 0.32) * ramp(0.62, 0.84, z) * ramp(0, 0.24, -by);
+  const rim = bell((edge - 0.53) / 0.24) * bell(ny / 0.34) * ramp(0.56, 0.84, z);
+  const reflection = (0.331 * strip + 0.168 * rear + 0.066 * rim) * (back ? 0.125 : 1);
+  const base = back ? [0.561, 0.259, 0.051] : [0.9, 0.908, 0.789];
+  const value = (back ? backing : diffuse) * flat;
+  return base.map(c =>
+    min(255, round(255 * pow(clamp(c * value + reflection), 1 / 2.2) + (back ? 0 : fill * (1 - z)))),
+  );
+}
+function sight(x, y) {
+  return { vx: x, vy: y, vz: sqrt(1 - x * x - y * y) };
 }
 
-// Project a rounded solid into the local plane. At the shoulder of a
-// sideways call the surface turns towards both the front and the side.
-// The specular band must follow that normal, not the entire screen row.
-function shadeRack(w, d, h, rim, shift, sx, sy, down) {
-  if (sx < 0 || sx > w + shift) return;
+// This is an offline sampler. The runtime only paints an RGBA body,
+// a separate engraving and the shadow of the assembled group.
+function profile(w, d, kind, height, dx, dy, sx, sy, fill = 0, view = null) {
+  const rack = kind === 'far' || kind === 'own' || kind === 'end';
+  const held = kind === 'own',
+    standing = rack && kind !== 'end';
+  const W = w / 2,
+    D = d / 2,
+    H = height / 2;
+  const x0 = sx - W,
+    y0 = sy - D;
   let t = 0;
-  for (let n = 0; n < 24 && t <= 1; n++) {
-    const x = sx - t * shift, y = sy - t * rim, z = h * (1 - t);
-    let nx = offset(x, w), ny = offset(y, d), nz = offset(z, h);
-    const distance = Math.hypot(nx, ny, nz);
-    nx /= distance;
-    ny /= distance;
-    nz /= distance;
-    if (distance > radius + 1e-6) {
-      // Intersect the supporting plane so grazing rays reach the flank.
-      const approach = nx * shift + ny * rim + nz * h;
-      if (approach <= 0) return;
-      t += (distance - radius) / approach;
+  // Follow the local viewing direction from the face to the first
+  // rounded contour. The crown on an upright tile is its short side.
+  for (let i = 0; i < 18 && t <= 1.00001; i++) {
+    const x = x0 - t * dx,
+      y = y0 - t * dy,
+      z = H - t * height;
+    let a = offset(x, W - R),
+      b = offset(y, D - R),
+      c = offset(z, H - shoulder);
+    const f = max(0, 1 - (R - shoulder) / max(1e-12, sqrt(a * a + b * b)));
+    a *= f;
+    b *= f;
+    const dist = sqrt(a * a + b * b + c * c);
+    if (dist > shoulder + 0.000001) {
+      const toward = a * dx + b * dy + c * height;
+      if (toward <= 0) return;
+      t += (dist * (dist - shoulder)) / toward;
       continue;
     }
-    const bamboo = (down ? h - z : z) < .215;
-    const top = clamp(nz);
-    const across = Math.min(x, w - x);
-    const side = 1 - .12 * Math.abs(nx) - .24 * Math.max(0, -nz);
-    const shade = side * (1 - .08 * bell(across / .047) - .07 * t ** 3);
-    const shine = 51 * clamp(.44 * ny + .898 * nz) ** 32
-      + 22 * clamp(-.49 * ny + .872 * nz) ** 36
-      + 14 * clamp(.54 * Math.abs(nx) + .842 * nz) ** 32;
-    return amber.map((c, i) => {
-      const wall = i === 2 ? 130 : 138;
-      const face = [224, 225, 211][i];
-      const light = bamboo ? c * (.90 + .10 * top) + .18 * shine
-        : wall + (face - wall) * top ** 1.45 + shine;
-      return Math.round(shade * Math.min(255, light));
-    });
+    const nx = a / dist,
+      ny = b / dist,
+      nz = c / dist;
+    const top = clamp(nz),
+      front = clamp(ny),
+      side = abs(nx);
+    const reverse = kind === 'down';
+    const back =
+      kind === 'end'
+        ? x + W < band
+        : standing
+          ? D - (held ? -y : y) < band
+          : (reverse ? t : 1 - t) * height < band;
+    if (view) return laidFinish(x, y, W, D, nx, ny, nz, t, back, view, fill);
+    const foot = ramp(0.15, 0, 1 - t);
+    const vertical = pow(top, kind === 'river' ? 1.53 : 1.72);
+    const faceShade = 1 - 0.004 * (x / W) ** 2 - 0.004 * (y / D) ** 2;
+    const edgeTone = 1 - 0.067 * pow(abs((x / W) * (y / D)), 8) * (1 - top);
+    // An extended strip above the face leaves a narrow reflection
+    // which attenuates at the corners and does not continue on the wall.
+    const gap = D - abs(y);
+    const gloss = bell((gap - 0.059) / 0.023) * ramp(0.3, 0.9, top) * ramp(0.92, 0.18, side);
+    const light = kind === 'far' || kind === 'own' || kind === 'end' ? 0 : 1;
+    const highlight = (y > 0 ? 34 : 11) * gloss + 10 * bell((side - 0.51) / 0.23) * top * bell(ny / 0.39);
+    const ambient = (1 - (kind === 'river' ? 0.042 : 0.065) * side) * edgeTone * faceShade;
+    const sideFade = 1 - 0.13 * foot - 0.1 * max(0, -nz);
+    const blend = vertical;
+    const brightness = rack ? 1.075 : 1;
+    let rgb;
+    if (back) {
+      const longitudinal = rack ? 1.0 - 0.19 * t : 0.88 - 0.045 * t;
+      const joint = kind === 'far' ? W - abs(x) : kind === 'end' ? D - abs(y) : 1;
+      const strength = longitudinal * (1 - 0.07 * side - 0.09 * foot - 0.165 * bell(joint / 0.061)) * edgeTone;
+      const glint = 9 * bell((ny - 0.395) / 0.24) * top;
+      rgb = gold.map((c, i) => c * strength + glint + 0.18 * highlight);
+    } else if (held) {
+      const transition = ramp(0.3, 0.92, front);
+      const gleam = 10 * bell((ny - 0.53) / 0.28) + 6 * bell((gap - 0.033) / 0.033);
+      const end = 1 - 0.41 * bell((W - abs(x)) / 0.043) - 0.05 * foot;
+      rgb = [241, 241, 227].map(
+        (c, i) => (([209, 209, 197][i] - 3 * t) * transition + c * (1 - transition) + gleam) * end * faceShade,
+      );
+    } else {
+      rgb = liner.map((c, i) => {
+        const shade = (lip[i] + fill) * sideFade * (1 - 0.018 * side);
+        const l = shade + (c * brightness - shade) * blend;
+        return l * ambient + highlight * (0.35 + 0.65 * light);
+      });
+    }
+    return rgb.map(c => round(min(255, c)));
   }
 }
 
+// Fit the same solid to each pre-reserved tile box. Preserve the game
+// plane and touch area when a smaller viewport needs a steeper view.
+function fit(w, d, kind, shift, rim, u, v, fill = 0, view = null) {
+  const depth = kind === 'end' ? THICK : w;
+  const h = kind === 'end' || kind === 'far' || kind === 'own' ? 1.345 : THICK;
+  const length = kind === 'far' || kind === 'own' ? THICK : d;
+  const trim = shoulder * (1 + rim / h - sqrt(1 + (rim / h) ** 2));
+  return profile(
+    depth,
+    length,
+    kind,
+    h,
+    shift,
+    rim,
+    u * (depth + abs(shift)) + min(0, shift),
+    trim + v * (length + rim - 2 * trim),
+    fill,
+    view,
+  );
+}
+function shade([w, d, h, pose, dx, dy], u, v) {
+  if (dx) {
+    const end = pose === 'standing';
+    return fit(d, w, end ? 'end' : pose, (end ? -1 : 1) * dy * h, dx * h, end ? v : 1 - v, u, end ? 0 : 36);
+  }
+  // Keep the transition into short, almost edge-on strips legible after downsampling.
+  if (h === 0.72 && dy > 0.44 && dy < 0.45 && (pose === 'up' || pose === 'down'))
+    return fit(w, d, pose, 0, dy * h, u, v, 14, sight(0, 0.405));
+  const fill = h === 0.72 && dy > 0.4 && (pose === 'up' || pose === 'down') ? 23 : 0;
+  return fit(w, d, pose === 'standing' ? 'far' : pose, 0, dy * h, u, v, fill);
+}
 function shadeDesktop([w, d, h, pose, shift], u, v) {
-  if (pose === 'river') {
-    const rim = riverLift / scale;
-    return shadeRiver(w, d, rim, shift, u * (w + shift), v * (d + rim));
-  }
-  const rim = farLift;
-  const sy = v * (d + rim);
-  // The back of a far face and its foot both lean inwards relative to the front shoulder.
-  // Keep a constant sampling grid across the far rack. Its tiles can
-  // have different slopes but the centre spacing must not vary by a
-  // pixel when a browser rounds their individual background sizes.
-  const sx = w * (2 * u - .5) + shift * .5;
-  return shadeRack(w, d, h, rim, shift * (1 - rim / d), sx - shift * (1 - sy / d), sy, pose === 'down');
+  if (pose === 'distant') return fit(w, d, 'river', shift, (riverLift / scale) * 1.114, u, v);
+  if (pose === 'near') return fit(w, d, 'river', shift, (riverLift / scale) * 0.944, u, v);
+  if (pose === 'river') return fit(w, d, 'river', shift, riverLift / scale, u, v);
+  // The far rack turns away from the viewer. Tilt the face and the
+  // wall separately. The foot always converges towards the centre.
+  // The rack bounds already include the rolled shoulders. Fit the
+  // rounded contour inside them, using the short edge in screen space.
+  const rim = farLift * 1.2;
+  const trim = shoulder * (1 + rim / THICK - sqrt(1 + (rim / THICK) ** 2));
+  const sy = trim + v * (d + rim - 2 * trim);
+  const sx = w * (2 * u - 0.5) + shift * 0.5;
+  return profile(
+    w,
+    d,
+    pose,
+    THICK,
+    shift * (0.62 + rim / d),
+    rim,
+    sx - shift * (1 - sy / d),
+    sy,
+    0,
+    sight(shift, 0.746),
+  );
 }
-
-// The side racks run along local X. Rotate their samples into the same
-// screen-facing profile before mirroring the right rack in CSS.
 function shadeMeld([w, d, h, pose, dx, dy], u, v) {
-  if (dx) return shadeRack(d, w, h, sideLift, dy * h,
-    (1 - v) * (d + dy * h), u * (w + sideLift), pose === 'down');
-  return shadeRack(w, d, h, dy * h, 0, u * w, v * (d + dy * h), pose === 'down');
+  if (dx) return fit(d, w, pose, 0.38 * h, sideLift, 1 - v, u, 0, sight(0.32, 0.575));
+  return fit(w, d, pose, 0, dy * h, u, v);
 }
-
 function render(pixels, start, stride, pose, size, sample) {
   const samples = 2;
   for (let y = 0; y < size; y++) {
@@ -200,8 +253,8 @@ function render(pixels, start, stride, pose, size, sample) {
       let hits = 0;
       for (let j = 0; j < samples; j++) {
         for (let i = 0; i < samples; i++) {
-          const u = (x + (i + .5) / samples) / size;
-          const v = (y + (j + .5) / samples) / size;
+          const u = (x + (i + 0.5) / samples) / size;
+          const v = (y + (j + 0.5) / samples) / size;
           const color = sample(pose, u, v);
           if (!color) continue;
           for (let c = 0; c < 3; c++) sum[c] += color[c];
@@ -209,7 +262,7 @@ function render(pixels, start, stride, pose, size, sample) {
         }
       }
       if (!hits) continue;
-      const alpha = Math.round(255 * hits / samples ** 2);
+      const alpha = Math.round((255 * hits) / samples ** 2);
       pixels.set([...sum.map(c => Math.round(c / hits)), alpha], start + y * stride + x * 4);
     }
   }
@@ -234,47 +287,61 @@ function atlas(file, poses, columns, size, gutter = 0, sample = shade) {
   const stride = 1 + width * 4;
   const pixels = Buffer.alloc(height * stride);
   poses.forEach((pose, index) => {
-    const start = 1 + gutter * (stride + 4) + cell * (Math.floor(index / columns) * stride + index % columns * 4);
+    const start =
+      1 + gutter * (stride + 4) + cell * (Math.floor(index / columns) * stride + (index % columns) * 4);
     if (pose) render(pixels, start, stride, pose, size, sample);
   });
   const header = Buffer.concat([uint32(width), uint32(height), Buffer.from([8, 6, 0, 0, 0])]);
-  writeFileSync(new URL('../src/art/' + file, import.meta.url), Buffer.concat([
-    Buffer.from('89504e470d0a1a0a', 'hex'),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(pixels, { level: 9 })),
-    chunk('IEND'),
-  ]));
+  writeFileSync(
+    new URL('../src/art/' + file, import.meta.url),
+    Buffer.concat([
+      Buffer.from('89504e470d0a1a0a', 'hex'),
+      chunk('IHDR', header),
+      chunk('IDAT', deflateSync(pixels, { level: 9 })),
+      chunk('IEND'),
+    ]),
+  );
 }
 
 atlas('side-tiles.png', angled, 2, 224);
 // Leave a 2% transparent margin so resizing cannot blend adjacent poses.
 atlas('table-tiles.png', straight, 5, 200, 4);
-atlas('winning-tiles.png', winning, 3, 200, 4);
 atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);
 
 // Same three orientations for the angled racks and the player's 38° rack.
 const laid = angled.slice(1);
-const own = laid.map(([w, d, h, pose]) => [w, d, h, pose, 0, Math.tan(38 * Math.PI / 180)]);
+const own = laid.map(([w, d, h, pose]) => [w, d, h, pose, 0, Math.tan((38 * Math.PI) / 180)]);
 atlas('desktop-melds.png', [...laid, ...own], 3, 200, 4, shadeMeld);
 
-// The near player sees the top of a standing tile and its engraved front.
-// The rounded shoulder is 16.5% down the image, at the top of the ink box.
-function shadeStandingHand([height], u, v) {
-  const edge = Math.min(u, 1 - u);
-  const end = Math.min(v, 1 - v) * height;
-  const corner = .077;
-  if (Math.hypot(Math.max(0, corner - edge), Math.max(0, corner - end)) > corner) return;
-  const shoulder = (v - .165) * height;
-  const crown = .5 - .5 * Math.tanh(shoulder / .026);
-  const reflection = 22 * bell((shoulder + .01) / .02);
-  const shade = 1 - .23 * bell(edge / .042) - .08 * bell(end / .05);
-  const bamboo = clamp(.5 + (.039 - v) * 150);
-  return amber.map((color, i) => {
-    const face = [210, 209, 201][i] - 6 * v - 2 * (u - .5);
-    const top = [243, 242, 231][i];
-    const ivory = Math.min(255, face + (top - face) * crown + reflection);
-    return Math.round(shade * (ivory + (color - ivory) * bamboo));
-  });
-}
+atlas('desktop-hand.png', [[1]], 1, 320, 0, (_, u, v) =>
+  fit(1, THICK, 'own', 0, 1.345 / Math.tan((20 * Math.PI) / 180), u, v),
+);
+const miniatures = [
+  [1, 1.34, 'up'],
+  [1.34, 1, 'up'],
+  [1, 1.34, 'down'],
+  [1.34, 1, 'down'],
+];
+atlas('reading-tiles.png', miniatures, 4, 150, 3, ([w, d, kind], u, v) => fit(w, d, kind, 0, 0.14, u, v));
 
-atlas('desktop-hand.png', [[1.53]], 1, 256, 0, shadeStandingHand);
+// The tilted winning hand shares a single face with seven wall directions.
+// The complete lower silhouette also supplies the mask for the gold glow.
+const winRim = 0.85 * Math.tan((20 * Math.PI) / 180);
+const poses = [
+  [1, 1.34, 'up'],
+  [1.34, 1, 'up'],
+  [1, 1.34, 'down'],
+];
+const winViews = poses.flatMap(pose => Array.from({ length: 8 }, (_, i) => [...pose, i - 1]));
+atlas('winning-tiles.png', winViews, 8, 250, 5, ([w, d, kind, view], u, v) => {
+  // Column zero carries the opaque top. Dye the recess between adjacent
+  // pieces with the contour of the actual solid on the lower layer.
+  const cap = view < 0;
+  const x = w * (cap ? u : 1.4 * u - 0.2);
+  const y = v * (d + winRim);
+  if (cap && (y > d - 0.016 || x < 0.018 || x > w - 0.018)) return;
+  const vx = cap ? 0 : view * 0.014;
+  const vy = 0.365;
+  const light = { vx, vy, vz: Math.sqrt(1 - vx * vx - vy * vy) };
+  return profile(w, d, kind, THICK, cap ? 0 : view * 0.019, winRim, x, y, -3, light);
+});

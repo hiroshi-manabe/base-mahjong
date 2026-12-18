@@ -3,7 +3,7 @@
 .mj-tile, .dora-slot, .river-shadow {
   --mj-width: round(down, var(--tile-w, var(--mj-default-w, 48px)), 1px);
   --mj-height: round(var(--mj-width) * 1.34, 1px);
-  --mj-radius: max(1.8px, calc(var(--mj-width) * .09));
+  --mj-radius: max(1px, calc(var(--mj-width) * .083));
 }
 .mj-tile {
   --mj-depth: max(1.6px, calc(var(--mj-width) * var(--mj-depth-ratio, .14)));
@@ -15,8 +15,9 @@
   box-sizing: border-box;
   vertical-align: bottom;
   border-radius: var(--mj-radius);
-  background: linear-gradient(90deg, #a79b7b, #ddd5bf 8%, #d3c9ac 66%, #b8aa89 92%, #9f9171);
-  box-shadow: inset 0 -1px 1px #796749ad, 1px 2px 2px #09151270;
+  --reading-column: 0;
+  background: url('./art/reading-tiles.png?inline') calc((2% + 104% * var(--reading-column)) / 3.16) 50% / 416% 104% no-repeat;
+  box-shadow: 1px 2px 2px #09151270;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -30,8 +31,7 @@
   position: absolute;
   inset: 0 0 var(--mj-depth);
   border-radius: var(--mj-radius);
-  background: linear-gradient(134deg, #fffefa 12%, #fdfbf4 48%, #f3eee0);
-  box-shadow: inset 0 1px 1px #fff, inset 1px 0 1px #fffdf5, inset -1px -1px 1px #b6ab94;
+  background: none;
 }
 .mj-tile__ink { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
 .mj-tile--sideways { width: var(--mj-height); height: calc(var(--mj-width) + var(--mj-depth)); }
@@ -47,10 +47,11 @@
   --tile-bamboo: #c48a42;
   --tile-bamboo-shade: #966832;
 }
-.mj-tile--hidden .mj-tile__face {
-  background: linear-gradient(125deg, var(--tile-bamboo), #b57d39 59%, var(--tile-bamboo-shade));
-  box-shadow: inset 1px 1px 1px #d39f5e, inset -1px -1px 1px #805624;
-}
+.mj-tile--sideways { --reading-column: 1; }
+.mj-tile--hidden { --reading-column: 2; }
+.mj-tile--sideways.mj-tile--hidden { --reading-column: 3; }
+.mj-tile__ink { scale: .965; }
+.hand-tile .mj-tile__ink { scale: .998 .98; }
 
 /* The table uses rounded solids. The engraved SVG remains a separate layer
    so the marks keep their size and can still be inspected and highlighted.
@@ -116,12 +117,13 @@
   --column: 3;
 }
 .river .mj-tile__ink {
+  scale: none;
   position: absolute;
   top: 50%;
   left: 50%;
   width: var(--mj-width);
   height: var(--mj-height);
-  transform: translate(-50%, -50%) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
+  transform: translate(-50%, -50%) scale(.965) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
 }
 .river .mj-tile--sideways { --called-turn: -90deg; }
 /* A declaration occupies one extra length-width difference. In a side
@@ -163,13 +165,13 @@
                          calc((2% + 104% * var(--own-view, 0)) / 1.08);
   }
 }
-.table-surface:has(> #felt[data-perspective]) + #rack {
-  --own-view: 1;
+.table-surface:has(> #felt[data-perspective]) + #rack { --own-view: 1; }
+#rack {
   /* Keep the same hit boxes and draw gap. Only the rounded edges
      extend into the space between buttons. */
   & .hand:not(.laid-hand) { filter: drop-shadow(0 3px 2px #010c1399); }
   & .hand-tile > .mj-tile {
-    --mj-radius: calc(var(--mj-width) * .077);
+    --mj-radius: calc(var(--mj-width) * .083);
     background: none;
     box-shadow: none;
   }
@@ -180,8 +182,8 @@
     background: url('./art/desktop-hand.png?inline') center / 100% 100% no-repeat;
     pointer-events: none;
   }
-  & .hand-tile .mj-tile__face { inset: 16.5% 0 0; }
-  & .hand-tile.hand-dora::after { inset: 9% 19% auto; }
+  & .hand-tile .mj-tile__face { inset: 17% 0 0; }
+  & .hand-tile.hand-dora > .mj-tile::after { inset: 7.8% 19% auto; height: max(1.6px, calc(var(--mj-width) * .059)); border-radius: 26% / 65%; box-shadow: 0 0 0 .8px #654215; }
 }
 
 /* Seven lateral views, five orientations, with a 2% gutter all around.
@@ -189,6 +191,12 @@
 #felt[data-perspective] {
   /* A single silhouette casts onto the felt. Individual drop shadows
      would also darken the walls and corners where two tiles meet. */
+  & .rack-anchor:is(.seat-1,.seat-3) {
+    --outward: .41;
+  }
+  & .rack-anchor:is(.seat-1,.seat-3) .meld-piece {
+    --outward: .38;
+  }
   & .river-plane {
     filter: drop-shadow(0 calc(var(--river-rim) * .32) calc(var(--river-rim) * .24)
       var(--river-shadow-color, #010a137d));
@@ -205,9 +213,9 @@
     width: calc(100% + var(--wall-width));
     border-radius: 0;
     background: url('./art/desktop-tiles.png?inline') no-repeat;
-    background-size: 728% 520%;
+    background-size: 728% 936%;
     background-position: calc((2% + 104% * var(--wall-view, 0)) / 6.28)
-                         calc((2% + 104% * var(--wall-row)) / 4.2);
+                         calc((2% + 104% * var(--wall-row)) / 8.36);
     transform: translateX(calc((var(--wall-sign, 1) - 1) * var(--wall-width) / 2)) scaleX(var(--wall-sign, 1));
   }
   /* The full body moves with its contact shadow on the lower plane.
@@ -217,11 +225,13 @@
     z-index: calc(-100000 + var(--body-depth));
     box-shadow: none;
   }
-  & .river .mj-tile { --mj-radius: calc(var(--mj-width) * .085); }
+  & .river .mj-tile { --mj-radius: calc(var(--mj-width) * .083); }
   & .river .mj-tile__ink {
-    top: 46%;
-    transform: translate(-50%, -50%) scale(1, .92) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
+    scale: none;
+    top: 48.8%;
+    transform: translate(-50%, -50%) scale(.965) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
   }
+  & .river-anchor.seat-2 .mj-tile__ink { top: 47.25%; }
   & .river .mj-tile::before {
     height: calc(100% + var(--river-rim));
     clip-path: inset(0 var(--wall-width) var(--river-rim) 0 round var(--mj-radius));
@@ -270,4 +280,20 @@
       &::after { clip-path: inset(54% 0 0 0); }
     }
   }
+}
+
+/* On the direct view, keep each engraving above the reflection.
+   The 1px gutters, meld anchors and physical tap targets stay put. */
+#felt:not([data-perspective]) {
+  & .river .mj-tile__ink { translate: 0 -2.45%; }
+  & .opponent-hand .meld-piece .mj-tile__ink { scale: .98; }
+  & .opponent-hand.seat-1 .meld-piece .mj-tile__ink { translate: 2.8% 0; }
+  & .opponent-hand.seat-2 .meld-piece .mj-tile__ink { translate: 0 2.8%; }
+  & .opponent-hand.seat-3 .meld-piece .mj-tile__ink { translate: -2.8% 0; }
+  & .dora-line .mj-tile__ink { translate: 0 -1.8%; }
+}
+.table-surface:has(> #felt:not([data-perspective])) + #rack {
+  & .hand-tile > .mj-tile::before { inset-inline: 0; }
+  & .hand-tile .mj-tile__ink { translate: 0 -2.1%; scale: 1.01 .96; }
+  & .meld-piece .mj-tile__ink { translate: 0 -2.6%; }
 }

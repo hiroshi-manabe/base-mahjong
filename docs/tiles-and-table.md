@@ -10,7 +10,7 @@
 | セガNET麻雀 MJ | リプレイでは牌山の表示を切り替えて、局を検討できる。対局アシストには、手牌・副露・河のうち実際のドラを黄色で示す機能がある。[リプレイの説明](https://sega-mj.com/players/gameguide/manual/system/replay/)・[ドラ表示の説明](https://sega-mj.com/players/gameguide/manual/operation/assist/) |
 | 麻雀格闘倶楽部Sp | 対局アシストに「ドラ表示」がある。待ち牌ごとの残り枚数を示す機能も別に用意されている。[公式の対局ガイド](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html) |
 
-月影麻雀では山を描くスペースを河に使い、中央には四家の持ち点・局・残りのツモ牌数を表示する。左上にはめくれた表示牌を並べ、押すと表ドラと各槓ドラの「表示牌 → ドラ」を一組ずつ確認できる。槓ドラが同じ牌を指したときはその枚数分を表示する。手牌には赤ドラも含めて下端に金色の印を付けた。白がドラでも牌の表は無地のまま読める。[四回の暗槓が成立した実際の表示](kan-dora.webp)
+月影麻雀では山を描くスペースを河に使い、中央には四家の持ち点・局・残りのツモ牌数を表示する。左上にはめくれた表示牌を並べ、押すと表ドラと各槓ドラの「表示牌 → ドラ」を一組ずつ確認できる。槓ドラが同じ牌を指したときはその枚数分を表示する。手牌には赤ドラも含めて立てた牌の上面に金色の印を付けた。白がドラでも牌の表は無地のまま読める。[四回の暗槓が成立した実際の表示](kan-dora.webp)
 
 ## 牌と副露
 
@@ -20,11 +20,11 @@
 
 [麻雀 雷神](https://res.www.a-tm.co.jp/wp-content/uploads/2017/03/24100309/PR_raijin_02_graphics.jpg) と [セガNET麻雀 MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/5/02.jpg) では、左右の手牌は手前ほど広がり、卓の中央に向いた牌の背と、ほぼ水平な牌の継ぎ目が見える。[雀魂](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) ではさらに奥行きが強い。
 
-月影麻雀で上家・下家を斜めに描くときは、左右の列をそれぞれ約5度開き、手牌と副露を同じ視点から描く。立てた牌は背と上面が見え、寝かせた牌は厚みの分だけ絵柄が卓から浮く。列の手前には端面を描き、奥側の牌が手前の牌を覆わないようにする。縦画面などで列がまっすぐなときは従来の表示を使う。
+月影麻雀で上家・下家を斜めに描くときは、左右の列をそれぞれ約5度開き、手牌と副露を同じ視点から描く。立てた牌は背と上面が見え、寝かせた牌は厚みの分だけ絵柄が卓から浮く。列の手前には端面を描き、奥側の牌が手前の牌を覆わないようにする。[デスクトップの遠近表示](mahjong-game-design.md#デスクトップの遠近感と河の間隔)では約12度開く。縦画面などで列がまっすぐなときも、角の丸みと材質は共通にする。
 
-[MJの副露](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg) や [雀魂の手牌](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) を参考に、隣の牌との隙間には影を残し、一枚の牌の角は光の変化で表す。四家の手牌と副露、河、ドラ表示牌には、角を丸めた立体を各視点から描き出した画像を使う。対面の牌は背と上面、自分の牌は絵柄と足元のわずかな厚みが見える。河では立直の横向きの牌を含め、どの向きでも厚みが画面の下側に見えるようにする。
+[MJの副露](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg) や [雀魂の手牌](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) を参考に、隣の牌との隙間には影を残し、一枚の牌の角は光の変化で表す。四家の手牌と副露、河、ドラ表示牌には、角を丸めた立体を各視点から描き出した画像を使う。対面の牌は背と上面、自分の牌は絵柄と上面が見える。河では立直の横向きの牌を含め、どの向きでも厚みが画面の下側に見えるようにする。
 
-牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で[正面と卓上の牌](../src/art/table-tiles.png)、[斜めの牌](../src/art/side-tiles.png)、[和了演出用の牌](../src/art/winning-tiles.png)を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。[和了演出](mahjong-game-design.md#和了演出の視点)では牌幅の0.85倍の厚みで、正面から20度傾けた牌を使う。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
+牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で[正面と卓上の牌](../src/art/table-tiles.png)、[斜めの牌](../src/art/side-tiles.png)、[遠近表示の河と対面](../src/art/desktop-tiles.png)、[副露牌](../src/art/desktop-melds.png)、[自分の手牌](../src/art/desktop-hand.png)、[縮小表示](../src/art/reading-tiles.png)、[和了演出用の牌](../src/art/winning-tiles.png)を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。[和了演出](mahjong-game-design.md#和了演出の視点)では牌幅の0.85倍の厚みで、正面から20度傾けた牌を使う。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
 
 手牌は傾きを付ける前に牌の幅と間隔を CSS ピクセル単位の整数に揃える。余白は列の両端に分け、ツモ牌と副露の区切りだけを広く取る。他家の手牌にはツモ牌の位置を常に確保し、[ツモや打牌で手牌と副露の大きさが変わらないようにする](mahjong-game-design.md#対局中の牌の大きさ)。河も縦横の寸法と間隔を先に決め、横向きの立直宣言牌は同じ寸法の縦横を入れ替える。
 

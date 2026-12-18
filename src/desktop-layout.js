@@ -5,7 +5,10 @@ export const scale = .806;
 // Undo each rack's vertical compression when preparing the local image.
 export const riverLift = .49;
 export const sideLift = riverLift / .88;
-export const farLift = riverLift / Math.cos(24 * Math.PI / 180);
+// The top of a laid tile foreshortens towards the far edge. The height
+// above the felt still projects to the same lift as the centre river.
+export const farPitch = 41;
+export const farLift = riverLift / Math.cos(farPitch * Math.PI / 180);
 const lean = .214;
 
 export function desktopLayout(w, h, rack, portrait) {
@@ -91,11 +94,23 @@ export function projectFarRack(felt, camera) {
   const bounds = felt.getBoundingClientRect();
   const cx = bounds.left + bounds.width / 2;
   const pieces = felt.querySelectorAll('.opponent-hand.seat-2 :is(.mj-tile--back, .meld-piece)');
+  const upright = felt.querySelector('.opponent-hand.seat-2 .concealed:not(.laid-hand)');
+  upright?.style.removeProperty('--snap-rack');
+  const first = upright?.querySelector('.mj-tile--back');
+  if (first) {
+    const rect = first.getBoundingClientRect();
+    // The rack faces the other way. Snap only the upright backs.
+    const dx = (rect.left - Math.round(rect.left)) * first.offsetWidth / rect.width;
+    upright.style.setProperty('--snap-rack', dx + 'px');
+  }
   const views = Array.from(pieces, piece => {
     const rect = piece.getBoundingClientRect();
     const x = rect.left + rect.width / 2 - cx;
     if (piece.matches('.mj-tile--back')) return `--crown-lean:${x * -camera.convergence}`;
-    return wallPose(x * camera.convergence) + ';--wall-order:' + (-1 - Math.round(Math.abs(x)));
+    // At the far edge the face runs along the long axis of a tile.
+    // Convert local shear per unit depth to displacement across the face.
+    const depth = piece.classList.contains('sideways') ? 1 : 1.34;
+    return wallPose(x * camera.convergence * depth / camera.scale) + ';--wall-order:' + (-1 - Math.round(Math.abs(x)));
   });
   pieces.forEach((piece, i) => { piece.style.cssText = views[i]; });
 }
@@ -122,10 +137,14 @@ export function projectDiscard(camera, seat, index, declaration) {
     const extra = declaration >= start && declaration < index ? height - width : 0;
     const along = row.x1 + (index - start) * width + extra + length / 2;
     const across = row.y2 - depth / 2;
+    // Hold the small cross-row shift for the whole lane and keep the
+    // rotation just above a quarter degree at its most pronounced.
+    const lane = index - start;
     const seed = (seat * 27 + index + 1) * 0x9e3779b1 | 0;
     const bits = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
-    const angle = sideways ? 0 : ((bits & 255) - 128) * .006;
-    const offset = sideways ? 0 : ((bits >>> 8 & 255) - 128) * .00006 * width;
+    const angle = sideways ? 0 : .335 * Math.tanh(((bits & 255) - 128) / 49);
+    const offset = !sideways && ((lane + 2*seat) % 6 === 3 || (lane + 2*seat) % 6 === 4)
+      ? (seat < 2 ? -1 : 1) * .0075 * width : 0;
     const x = [along, across, -along, -across][seat] + (side ? offset : 0);
     const y = [across, -along, -across, along][seat] + (side ? 0 : offset);
     const k = 1 / (1 + convergence * y);
@@ -144,7 +163,7 @@ export function projectDiscard(camera, seat, index, declaration) {
     // inner tile hides the outer one's flank, independent of tilt or
     // insertion order. The top surfaces still use their actual depth.
     const bodyDepth = Math.round(y + h / 2 - Math.abs(x) / 2);
-    return `${wallPose(wall)};--wall-row:${Number(w > h)};`
+    return `${wallPose(wall)};--wall-row:${(seat === 2 ? 5 : seat === 0 ? 7 : 0) + Number(w > h)};`
       + `--body-depth:${bodyDepth};`
       + `--tilt:${angle.toFixed(3)}deg;--nudge:${offset.toFixed(3)}px;`
       + `--projection:matrix(${matrix.map(n => n.toFixed(6))});--projected-depth:${Math.round(bottom)}`;
