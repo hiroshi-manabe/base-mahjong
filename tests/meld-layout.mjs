@@ -326,10 +326,15 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       const line = ctx.getImageData(Math.floor(body.x * scale), top, 1, height).data;
       let boundary = height;
       while (boundary && line[4 * (boundary - 1) + 1] < 185) boundary--;
-      const share = (height - boundary) / height;
+      const painted = height - boundary;
       const expected = piece.matches('.sideways') ? 33 / 98 : 33 / 120;
-      if (Math.abs(share - expected) > .04)
-        throw Error('Far meld at ' + innerWidth + 'px ×' + scale + ' painted wall share ' + share + ' expected ' + expected);
+      // The scan only returns whole pixels. At 1×, a 31px sideways
+      // tile has a lower bound of 9.20px. WebKit paints 9 or 10.
+      const low = Math.round(height * (expected - .04));
+      const high = Math.round(height * (expected + .04));
+      if (painted < low || painted > high)
+        throw Error('Far meld at ' + innerWidth + 'px ×' + scale + ' painted wall ' + painted + '/' + height
+          + 'px, expected ' + low + '–' + high + 'px');
     }
     // Stop in the ivory sidewall, above the backing even on a short
     // sideways tile. Its projected height varies with the camera pitch.
@@ -497,9 +502,14 @@ try {
       await retina.goto(server.resolvedUrls.local[0]);
       await retina.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await retina.evaluate(mount);
-      await retina.evaluate(() => window.renderMelds('z555='));
-      const capture = await retina.screenshot();
-      await retina.evaluate(inspectTileBodies, { png: capture.toString('base64'), angled: true });
+      // Include the exact reference viewport and density for camera C.
+      for (const [width, height] of [[1231, 715], [1440, 900]]) {
+        await retina.setViewportSize({ width, height });
+        await retina.evaluate(() => window.renderMelds('z555='));
+        await retina.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const capture = await retina.screenshot();
+        await retina.evaluate(inspectTileBodies, { png: capture.toString('base64'), angled: true });
+      }
       // Resolve the CSS depth expression in pixels without changing any boxes.
       await retina.addStyleTag({ content: `
         @property --test-elevation { syntax: '<length>'; inherits: false; initial-value: 0px; }
