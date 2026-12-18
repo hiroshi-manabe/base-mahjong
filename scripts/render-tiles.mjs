@@ -2,7 +2,7 @@
 // dimensions change. The game only needs the pre-rendered bodies.
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
-import { farLift, riverLift, scale, sideLift } from '../src/desktop-layout.js';
+import { farLift, riverLift, scale, sideLift, sideWall, thickness as THICK } from '../src/desktop-layout.js';
 
 // Dimensions in tile widths, material orientation and projection of a unit
 // of height onto the table. Angled hands use the rack's local coordinates.
@@ -35,8 +35,7 @@ const straight = [
 // The body has two separate radii. The first rounds the four corners
 // of its footprint. The smaller one rolls the flat face into the wall.
 // These lengths use the short edge of the tile as the unit.
-const THICK = 16.5 / 21,
-  R = 0.083,
+const R = 0.083,
   shoulder = 0.066,
   band = 0.216;
 const { min, max, abs, sqrt, exp, round, pow } = Math;
@@ -238,11 +237,15 @@ function shadeDesktop([w, d, h, pose, shift], u, v) {
     sx - shift * (1 - sy / d),
     sy,
     0,
-    sight(shift, 0.746),
+    sight(shift, 0.56),
   );
 }
 function shadeMeld([w, d, h, pose, dx, dy], u, v) {
-  if (dx) return fit(d, w, pose, 0.38 * h, sideLift, 1 - v, u, 0, sight(0.32, 0.575));
+  if (pose === 'side-back') return fit(d, w, 'end', -sideWall * h, dx * h, v, u);
+  // The standing row already has a 1px joint. Trim one texel of
+  // bevel per side so resampling it cannot add a second dark line.
+  if (pose === 'far-back') return fit(w, d, 'far', 0, dy * h, .5 + (u - .5) * .99, v);
+  if (dx) return fit(d, w, pose, sideWall * THICK, sideLift, 1 - v, u, 0, sight(0.22, 0.44));
   return fit(w, d, pose, 0, dy * h, u, v);
 }
 function render(pixels, start, stride, pose, size, sample) {
@@ -311,7 +314,13 @@ atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);
 // Same three orientations for the angled racks and the player's 38° rack.
 const laid = angled.slice(1);
 const own = laid.map(([w, d, h, pose]) => [w, d, h, pose, 0, Math.tan((38 * Math.PI) / 180)]);
-atlas('desktop-melds.png', [...laid, ...own], 3, 200, 4, shadeMeld);
+// Standing hands use the same camera and physical dimensions as the
+// exposed tiles. The last row keeps mobile artwork independent.
+const backs = [
+  [1, THICK, 1.34, 'side-back', sideLift / THICK, 0],
+  [1, THICK, 1.34, 'far-back', 0, farLift / THICK * 1.2],
+];
+atlas('desktop-melds.png', [...laid, ...own, ...backs], 3, 200, 4, shadeMeld);
 
 atlas('desktop-hand.png', [[1]], 1, 320, 0, (_, u, v) =>
   fit(1, THICK, 'own', 0, 1.345 / Math.tan((20 * Math.PI) / 180), u, v),

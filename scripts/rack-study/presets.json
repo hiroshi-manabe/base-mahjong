@@ -1,0 +1,6 @@
+[
+  { "key": "A", "label": "変更前に近い配置",  "pitch": 36.29, "focal": 1878, "side": 541, "farGap": 59, "scoreShift": 0 },
+  { "key": "B", "label": "手牌を内側へ",     "pitch": 36.29, "focal": 1878, "side": 449, "farGap": 20, "scoreShift": 0 },
+  { "key": "C", "label": "緩い遠近感", "pitch": 26, "focal": 2050, "side": 449, "farGap": 20, "scoreShift": 14 },
+  { "key": "D", "label": "真上に近い視点",    "pitch": 15, "focal": 2900, "side": 408, "farGap": 12, "scoreShift": 26 }
+]

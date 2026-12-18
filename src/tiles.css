@@ -160,9 +160,9 @@
   & .meld-piece.face-down { --meld-view: 2; }
   & .meld-piece > .tile-solid {
     background: url('./art/desktop-melds.png?inline') no-repeat;
-    background-size: 312% 208%;
+    background-size: 312% 312%;
     background-position: calc((2% + 104% * var(--meld-view, 0)) / 2.12)
-                         calc((2% + 104% * var(--own-view, 0)) / 1.08);
+                         calc((2% + 104% * var(--own-view, 0)) / 2.12);
   }
 }
 .table-surface:has(> #felt[data-perspective]) + #rack { --own-view: 1; }
@@ -192,10 +192,10 @@
   /* A single silhouette casts onto the felt. Individual drop shadows
      would also darken the walls and corners where two tiles meet. */
   & .rack-anchor:is(.seat-1,.seat-3) {
-    --outward: .41;
-  }
-  & .rack-anchor:is(.seat-1,.seat-3) .meld-piece {
-    --outward: .38;
+    --outward: var(--camera-wall);
+    & .opponent-hand .mj-tile--back > .tile-solid {
+      background: url('./art/desktop-melds.png?inline') calc(2% / 2.12) calc(210% / 2.12) / 312% 312% no-repeat;
+    }
   }
   & .river-plane {
     filter: drop-shadow(0 calc(var(--river-rim) * .32) calc(var(--river-rim) * .24)
@@ -270,7 +270,7 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: url('./art/table-tiles.png?inline') calc(2% / 4.2) calc(106% / 4.2) / 520% 520% no-repeat;
+        background: url('./art/desktop-melds.png?inline') 50% calc(210% / 2.12) / 312% 312% no-repeat;
         transform-origin: 50% 55%;
       }
       &::before {

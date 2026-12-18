@@ -219,6 +219,22 @@ async function checkRivers(resize = false) {
     }
   }
 
+  // A late sideways tile shares the same extra space as an early one.
+  // Placing it must not shift the existing continuation back or forth.
+  if (felt.hasAttribute('data-perspective')) {
+    previous.clear();
+    for (const p of players) {
+      p.riichi = false;
+      p.discards.length = 25;
+      for (const d of p.discards) d.riichi = false;
+    }
+    render('discard', 2);
+    for (const seat of [0, 1, 2, 3]) {
+      discard(seat, 's4');
+      discard(seat, 's5', true);
+    }
+  }
+
   // Cover the first and last slot in each three-tile continuation
   // with all 27 slots visible, including the called declaration.
   showCalledDiscards = true;

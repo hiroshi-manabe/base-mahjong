@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>月影麻雀 ｜ 卓の遠近感と手牌の位置</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --bg: #091415;
+      --line: #354543;
+      --dim: #a6b8b3;
+      --gold: #efd398;
+      --face: #eff1e9;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--face);
+      font:
+        14px/1.5 system-ui,
+        sans-serif;
+      font-feature-settings: 'palt';
+      letter-spacing: 0.03em;
+    }
+    main {
+      padding: 20px clamp(12px, 2.2vw, 46px) 36px;
+      max-width: 3100px;
+      margin: 0 auto;
+    }
+    header,
+    .controls,
+    .row,
+    .title,
+    .caption,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    h1,
+    h2,
+    p,
+    figure,
+    figcaption {
+      margin: 0;
+    }
+    h1 {
+      font:
+        600 clamp(19px, 2vw, 28px) / 1.35 'Yu Mincho',
+        'Hiragino Mincho ProN',
+        serif;
+      letter-spacing: 0.07em;
+    }
+    h1 span {
+      color: var(--gold);
+      margin-right: 1.3em;
+    }
+    header p,
+    .meta,
+    footer,
+    small {
+      font-size: 13px;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+    }
+    .controls {
+      border-block: 1px solid var(--line);
+      padding: 12px 0;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    nav,
+    .row {
+      gap: 6px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #132628;
+      border: 1px solid #3d5453;
+      min-height: 36px;
+      border-radius: 5px;
+      cursor: pointer;
+      padding: 5px 12px;
+    }
+    select {
+      padding-right: 6px;
+    }
+    button[aria-pressed='true'] {
+      color: #122322;
+      background: var(--gold);
+      border-color: var(--gold);
+      font-weight: 600;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--gold);
+    }
+    input,
+    output {
+      accent-color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    input {
+      max-width: 110px;
+    }
+    output {
+      min-width: 39px;
+    }
+    h2 {
+      color: var(--gold);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .title {
+      justify-content: space-between;
+      gap: 5px;
+      margin: 16px 0 7px;
+    }
+    .meta {
+      font-size: 12px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .pair.single {
+      grid-template-columns: 1fr;
+    }
+    .caption {
+      justify-content: space-between;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+    .caption .label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--face);
+    }
+    .caption small {
+      font-size: 12px;
+    }
+    figure {
+      min-width: 0;
+    }
+    .frame {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #022524;
+      aspect-ratio: 8/5;
+      border-radius: 5px;
+    }
+    .frame img {
+      position: absolute;
+      display: block;
+      max-width: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+    .frame.movable {
+      cursor: grab;
+      touch-action: none;
+    }
+    .frame:active {
+      cursor: grabbing;
+    }
+    .frames + .frames {
+      border-top: 1px solid var(--line);
+      margin-top: 24px;
+    }
+    footer {
+      margin-top: 16px;
+    }
+    details {
+      margin-top: 8px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    details p {
+      margin: 5px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      h1 span {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      button,
+      select {
+        min-height: 42px;
+      }
+      input {
+        height: 36px;
+      }
+      .title {
+        margin-top: 14px;
+      }
+      .meta {
+        font-size: 11px;
+      }
+      .caption small {
+        font-size: 11px;
+      }
+    }
+    @media (max-width: 560px) {
+      .controls {
+        gap: 7px;
+      }
+      button,
+      select {
+        font-size: 13px;
+        padding-inline: 9px;
+      }
+      header {
+        margin-bottom: 10px;
+      }
+      .pair.tall {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pair.single {
+        grid-template-columns: 1fr;
+      }
+      .caption small {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1><span>月影麻雀</span>卓の遠近感と手牌の位置</h1>
+      <p>東三局　残り16枚　｜　1,440 × 900　2倍撮影</p>
+    </header>
+    <div class="controls">
+      <nav id="variants" aria-label="配置案"><button type="button" data-key="all">全案</button></nav>
+      <div class="row">
+        <select id="compare" aria-label="表示の組み合わせ">
+          <option value="3d,pseudo">3D と 疑似3D</option>
+          <option value="live,3d">本体と 3D</option>
+          <option value="live,pseudo">本体と 疑似3D</option>
+          <option value="3d">3D のみ</option>
+          <option value="pseudo">疑似3D のみ</option>
+          <option value="live">本体のみ</option>
+        </select>
+        <select id="area" aria-label="注目する場所">
+          <option value="whole">全体</option>
+          <option value="table">卓上</option>
+          <option value="far">対面</option>
+          <option value="left">上家</option>
+          <option value="right">下家</option>
+          <option value="center">河と点数</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="scale">拡大</label>
+        <input type="range" id="scale" min="1" max="6" step=".1" value="1" />
+        <output id="value" for="scale">1.0×</output>
+        <button id="reset" type="button">全体に戻す</button>
+      </div>
+    </div>
+    <div id="views" aria-live="polite"></div>
+    <footer>
+      <p>
+        拡大した画面をドラッグすると、両方の表示位置が連動します。ダブルクリックで拡大と縮小を切り替えます。
+      </p>
+      <details>
+        <summary>比較条件と測り方</summary>
+        <p>
+          3Dと疑似3Dは上家・対面・下家の手牌と副露、四家の河を同じ配置データから描いています。自分の手牌と副露、名札、ドラ表示、点数表示の絵は共通です。「本体」は撮影時の作業ツリーの画面です。AはC案の採用前の配置を近似したもので、点数位置の基準は変更前の画面です。
+        </p>
+        <p>
+          カメラの傾きは真上を0度とします。左右の傾きは画面の鉛直線と立てた牌の列の上端が作る角度です。対面の余白は河の3段目と牌の手前側との間隔です。CとDでは手牌や河の牌幅を保つため点数表示も下げました。
+        </p>
+        <p>
+          輪郭の一致率は3Dと疑似3Dの間で、他家の立てた手牌と副露を合わせた画素領域の共通部分を和集合で割った値です。本体との一致度、影や絵柄の鮮明さはこの値では評価していません。開発用の固定局面です。
+        </p>
+      </details>
+    </footer>
+  </main>
+  <script id="study" type="application/json">
+    @@STUDY@@
+  </script>
+  <script>
+    const { cases, metrics, assets } = JSON.parse(document.getElementById('study').textContent);
+    const byId = id => document.getElementById(id);
+    const mode = byId('compare'),
+      area = byId('area'),
+      scale = byId('scale'),
+      views = byId('views');
+    let current = cases.find(c => c.key === 'C')?.key || cases[0].key;
+    const zone = {
+      whole: [0, 0, 1440, 900],
+      table: [0, 50, 1440, 663],
+      far: [262, 45, 760, 160],
+      left: [40, 50, 420, 660],
+      right: [980, 50, 420, 660],
+      center: [302, 114, 836, 587],
+    };
+    const names = { '3d': '3D', pseudo: '疑似3D', live: '本体' };
+    const percentages = k => Object.values(metrics[k]).map(m => m.iou * 100);
+    const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+    let x = 0.5,
+      y = 0.5,
+      drag;
+    const images = {};
+    for (const [k, src] of Object.entries(assets)) {
+      const b = atob(src),
+        bytes = new Uint8Array(b.length);
+      for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
+      images[k] = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+      delete assets[k];
+    }
+    byId('study').remove();
+    function changeZoom() {
+      const [l, t, w, h] = zone[area.value],
+        mag = +scale.value;
+      const cw = w / mag,
+        ch = h / mag;
+      x = clamp(x, cw / 2880, 1 - cw / 2880);
+      y = clamp(y, ch / 1800, 1 - ch / 1800);
+      byId('value').textContent = mag.toFixed(1) + '×';
+      for (const box of document.querySelectorAll('.frame')) {
+        const img = box.querySelector('img');
+        box.style.aspectRatio = w + '/' + h;
+        box.classList.toggle('movable', cw < 1440 || ch < 900);
+        Object.assign(img.style, {
+          width: (1440 / cw) * 100 + '%',
+          height: (900 / ch) * 100 + '%',
+          left: (0.5 - (x * 1440) / cw) * 100 + '%',
+          top: (0.5 - (y * 900) / ch) * 100 + '%',
+        });
+      }
+    }
+    function resetCrop() {
+      const [l, t, w, h] = zone[area.value];
+      x = (l + w / 2) / 1440;
+      y = (t + h / 2) / 900;
+      scale.value = 1;
+      changeZoom();
+    }
+    function panel(k, kind) {
+      const fig = document.createElement('figure'),
+        caption = document.createElement('figcaption');
+      caption.className = 'caption';
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = names[kind];
+      caption.append(label);
+      const sm = document.createElement('small');
+      if (kind === 'pseudo') {
+        const vals = percentages(k);
+        sm.textContent =
+          '3Dとの輪郭一致率　' + Math.min(...vals).toFixed(1) + '–' + Math.max(...vals).toFixed(1) + '%';
+      } else sm.textContent = kind === '3d' ? 'レイトレーシング' : '同一局面の撮影画像';
+      caption.append(sm);
+      const img = new Image(),
+        frame = document.createElement('div');
+      img.alt = (kind === 'live' ? '' : k + ' ') + names[kind] + '　東三局';
+      img.src = images[kind === 'live' ? 'live' : k + '-' + kind];
+      frame.className = 'frame';
+      frame.append(img);
+      frame.onpointerdown = e => {
+        if (!frame.classList.contains('movable')) return;
+        frame.setPointerCapture(e.pointerId);
+        drag = { l: e.clientX, t: e.clientY, x, y };
+      };
+      frame.onpointermove = e => {
+        if (!drag || !frame.hasPointerCapture(e.pointerId)) return;
+        const r = img.getBoundingClientRect();
+        x = drag.x - (e.clientX - drag.l) / r.width;
+        y = drag.y - (e.clientY - drag.t) / r.height;
+        changeZoom();
+      };
+      frame.onlostpointercapture = () => (drag = null);
+      frame.ondblclick = e => {
+        if (+scale.value !== 1) return resetCrop();
+        const rect = img.getBoundingClientRect();
+        x = (e.clientX - rect.x) / rect.width;
+        y = (e.clientY - rect.y) / rect.height;
+        scale.value = 2.8;
+        changeZoom();
+      };
+      fig.append(caption, frame);
+      return fig;
+    }
+    function draw() {
+      const kinds = mode.value.split(',');
+      const onlyLive = mode.value === 'live';
+      for (const button of byId('variants').children)
+        button.setAttribute('aria-pressed', String(!onlyLive && button.dataset.key === current));
+      const rows = [];
+      for (const preset of cases) {
+        if (current !== 'all' && current !== preset.key) continue;
+        const row = document.createElement('section'),
+          title = document.createElement('div'),
+          pair = document.createElement('div');
+        row.className = 'frames';
+        title.className = 'title';
+        const h = document.createElement('h2'),
+          desc = document.createElement('span');
+        h.textContent = preset.key + '　' + preset.label;
+        desc.className = 'meta';
+        desc.textContent =
+          '真上から ' +
+          preset.pitch +
+          '°　左右の傾き ' +
+          preset.lean.toFixed(1) +
+          '°　対面の余白 ' +
+          preset.farGap +
+          ' px　点数位置 ' +
+          (preset.scoreShift >= 0 ? '+' : '') +
+          preset.scoreShift +
+          ' px';
+        if (!onlyLive) title.append(h, desc);
+        pair.className =
+          'pair' +
+          (kinds.length === 1 ? ' single' : '') +
+          (['left', 'right'].includes(area.value) ? ' tall' : '');
+        for (const m of kinds) pair.append(panel(preset.key, m));
+        row.append(title, pair);
+        rows.push(row);
+        if (onlyLive) break;
+      }
+      views.replaceChildren(...rows);
+      changeZoom();
+    }
+    for (const p of cases) {
+      const btn = document.createElement('button');
+      btn.textContent = p.key + '　' + p.label;
+      btn.dataset.key = p.key;
+      byId('variants').append(btn);
+    }
+    byId('variants').onclick = e => {
+      if (!e.target.dataset.key) return;
+      current = e.target.dataset.key;
+      if (mode.value === 'live') mode.value = 'live,pseudo';
+      draw();
+    };
+    area.onchange = () => {
+      draw();
+      resetCrop();
+    };
+    scale.oninput = changeZoom;
+    mode.onchange = draw;
+    byId('reset').onclick = () => {
+      area.value = 'whole';
+      draw();
+      resetCrop();
+    };
+    draw();
+  </script>
+</html>

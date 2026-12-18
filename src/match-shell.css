@@ -17,6 +17,19 @@ body[data-screen='table'] {
   box-shadow: none;
   overflow: hidden;
 }
+/* An ultrawide window adds space around a centred table. Keep the
+   rail, seat markers, effects and player's rack on the same edges. */
+@media (min-width: 1281px) and (min-height: 551px) and (min-aspect-ratio: 16/9) {
+  #match-screen {
+    background: radial-gradient(ellipse at center, #113d3a, #041417 80%);
+  }
+  #match-screen #table {
+    max-width: max(1280px, 100dvh * 16 / 9);
+    margin-inline: auto;
+    box-shadow: 0 0 42px #0009, 0 0 0 1px #aa88535e;
+  }
+  #match-screen #game-rail { padding-inline: min(2.3vw, 41px); }
+}
 #game-rail {
   display: flex;
   align-items: center;

@@ -50,7 +50,9 @@ async function compare([painted, control, stepped]) {
     const w = index(x, y + .35 * lift);
     const ivory = b[w + 1] > 110 && b[w + 1] < 165 &&
       Math.abs(b[w] - b[w + 1]) < 14 && Math.abs(b[w + 1] - b[w + 2]) < 23;
-    const k = index(x, y + .84 * lift);
+    // Aim at the middle of the 0.216-wide backing. At C's gentler
+    // angle it is only about three physical pixels high on a 1× screen.
+    const k = index(x, y + (1 - .216 / (2 * (16.5 / 21))) * lift);
     const r = b[k], g = b[k + 1], blue = b[k + 2];
     if (!(ivory && r > 120 && r > g + 23 && g > blue + 22))
       throw Error(label + ' missing ivory wall or bamboo backing: ' + [b[w], b[w + 1], b[w + 2], r, g, blue]);

@@ -1,4 +1,4 @@
-import { desktopLayout, farLift, farPitch, projectDiscard, projectFarRack, sideLift } from './desktop-layout.js';
+import { desktopLayout, farLift, farPitch, projectDiscard, projectFarRack, sideLift, sideWall, thickness } from './desktop-layout.js';
 
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // Same face and side projection as a laid opponent tile. The whole
@@ -208,7 +208,7 @@ function measureTable(felt) {
   const extra = Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
   return { side: margin, far: far + extra, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
-    sides, across: top, farSpan, scale, reach, shift };
+    sides, across: top, farSpan, farAxis, scale, reach, shift };
 }
 
 function largestRivers(bounds) {
@@ -407,6 +407,9 @@ function updateLayout(felt) {
   const lift = camera?.lift ?? best.width * LIFT;
   if (camera) {
     style.setProperty('--camera-y', camera.cy + 'px');
+    style.setProperty('--far-down', camera.farDown + 'px');
+    style.setProperty('--camera-thickness', thickness);
+    style.setProperty('--camera-wall', sideWall);
     // The hub is centred half a rim below the camera origin. Its sides
     // converge with the rivers, but the digits keep 96% of their height.
     const taper = .96 / (2 * camera.distance + lift);

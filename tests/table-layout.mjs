@@ -283,7 +283,8 @@ function checkGeometry(compact = false) {
         const planeHeight = rect.height;
         const size = horizontal ? [planeHeight, rect.width] : [rect.width, planeHeight];
         const rim = parseFloat(getComputedStyle(tile, '::before').height) - planeHeight;
-        if (kind === 'face' && Math.abs(rim - size[0] * (perspective ? .49 / .806 : .72 * Math.tan(24 * Math.PI / 180))) > .15)
+        const projection = perspective ? 16.5 / 21 * Math.tan(26 * Math.PI / 180) : .72 * Math.tan(24 * Math.PI / 180);
+        if (kind === 'face' && Math.abs(rim - size[0] * projection) > .15)
           return ['Incorrect projected river thickness at seat ' + seat];
         if (size[0] >= size[1]) return [`Seat ${seat} discard ${kind} has the wrong orientation`];
         if (!reference.has(kind)) reference.set(kind, size);

@@ -56,9 +56,11 @@ async function checkDesktop(expected) {
       return transform === 'none' ? 0 : new DOMMatrix(transform).c;
     };
     const l = lean('::before'), r = lean('::after');
-    // The convergence weakens when the panel reaches its width cap.
-    const slope = r * felt.clientWidth / (right - left);
-    if (expected ? !(slope > .31 && slope < .35 && Math.abs(l + r) < .001) : l || r)
+    // Beyond the playable area, widening the window only adds felt.
+    const tile = parseFloat(getComputedStyle(felt).getPropertyValue('--opponent-width'));
+    const viewWidth = Math.min(felt.clientWidth, 48 * tile);
+    const slope = r * viewWidth / (right - left);
+    if (expected ? !(slope > .16 && slope < .17 && Math.abs(l + r) < .001) : l || r)
       throw Error('Unexpected score panel convergence ' + l + ', ' + r);
     if (expected) {
       const stakes = [...felt.querySelectorAll('.bet-anchor .stick')].map(el => el.getBoundingClientRect());
@@ -141,16 +143,49 @@ async function checkDesktop(expected) {
       return r.x + r.width / 2;
     };
     const ratio = (x(0, 5) - x(0, 0)) / (x(2, 0) - x(2, 5));
-    if (!(ratio > 1.03 && ratio < 1.25)) throw Error('Near/far pitch ratio ' + ratio);
+    if (!(ratio > 1.03 && ratio < 1.10)) throw Error('Near/far pitch ratio ' + ratio);
+    const table = felt.getBoundingClientRect();
+    const wide = [1231, 1440, 1920].includes(Math.round(table.width));
+    if (wide) {
+      const thirdRow = rivers[2].slice(12, 18).map(r => r.tile.getBoundingClientRect().top);
+      const farHand = felt.querySelector('.opponent-hand.seat-2 .concealed .tile-solid').getBoundingClientRect();
+      const gap = (Math.min(...thirdRow) - farHand.bottom) / table.height;
+      if (!(gap > .015 && gap < .09)) throw Error('Opposite rack clearance ' + gap);
+    }
     for (const seat of [1, 3]) {
       if (x(seat, 0) - x(seat, 5) < .12 * width)
         throw Error('Side river does not converge at seat ' + seat);
       const rack = felt.querySelector('.opponent-hand.seat-' + seat + ' .concealed');
       const first = rack.firstElementChild.getBoundingClientRect(), last = rack.lastElementChild.getBoundingClientRect();
       const lean = (first.left - last.left) / (first.top - last.top) * (seat === 1 ? 1 : -1);
-      if (!(lean > .17 && lean < .25)) throw Error('Side rack does not converge at seat ' + seat + ': ' + lean);
+      if (!(lean > .105 && lean < .111)) throw Error('Side rack does not converge at seat ' + seat + ': ' + lean);
+      // C brings the hands in from the frame. Their exact centres vary
+      // with the continuation bank needed for all 27 discards.
+      const mid = (first.left + last.right) / 2;
+      const inset = Math.min(mid - table.left, table.right - mid) / table.width;
+      if (wide && !(inset > .145 && inset < .205)) throw Error('Side rack inset ' + inset);
     }
   }
+}
+
+// Resize the live table. Compare the visible gaps on both sides, not
+// just the nominal rack offsets, and include the full frame and HUD.
+async function tableAtFixedHeight() {
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const felt = document.querySelector('#felt').getBoundingClientRect();
+  if (Math.abs(felt.left + felt.right - innerWidth) > 1 || Math.abs(felt.width - 1920) > .1)
+    throw Error('Ultrawide viewport stretched or displaced the table at ' + innerWidth + ': ' + [felt.left, felt.width]);
+  const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+  const gaps = [1, 3].map(seat => {
+    const hand = bounds('.opponent-hand.seat-' + seat + ' .concealed');
+    const river = bounds('.river-anchor.seat-' + seat + ' .river-row:nth-child(3)');
+    return seat === 1 ? hand.left - river.right : river.left - hand.right;
+  });
+  const hud = ['#game-rail', '#rack', '.dora', '.nameplate.seat-1', '.nameplate.seat-3'];
+  return [...gaps, ...hud.flatMap(selector => {
+    const box = bounds(selector);
+    return [box.left - felt.left, box.width];
+  })];
 }
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
@@ -168,6 +203,15 @@ try {
         await page.setViewportSize({ width, height });
         try { await page.evaluate(checkDesktop, expected); }
         catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
+        if (width === 1920) {
+          const reference = await page.evaluate(tableAtFixedHeight);
+          for (const wider of [2560, 3440, 5120]) {
+            await page.setViewportSize({ width: wider, height });
+            const current = await page.evaluate(tableAtFixedHeight);
+            if (current.some((value, i) => Math.abs(value - reference[i]) > 1))
+              throw Error(name + ' changed hand gaps or HUD positions at ' + wider + ': ' + current + ' vs ' + reference);
+          }
+        }
       }
       console.log(name + ' checked desktop perspective, score panel, tile variation and river clearance through 27 discards');
     } finally { await browser.close(); }

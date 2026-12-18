@@ -91,7 +91,7 @@ async function checkDrawSizes({ calls, tenpai }) {
         const lift = foot.y + foot.height / 2 - face.y - face.height / 2;
         const vertical = seat === 2 ? piece.offsetHeight : piece.offsetWidth;
         const expected = document.querySelector('#felt[data-perspective]')
-          ? standard[0] * .49
+          ? standard[0] * .34444
           : standard[0] * .72 * Math.tan(24 * Math.PI / 180) * face.height / vertical;
         if (Math.abs(lift - expected) > .25)
           throw Error(label + ' projected thickness ' + lift + ' expected ' + expected);
@@ -318,9 +318,8 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       if (!(wall > 0 && sign === Math.sign(innerWidth / 2 - face.x)) || paint.backgroundImage === 'none'
           || Number(paint.getPropertyValue('--wall-row')) !== (piece.matches('.sideways') ? 3 : 2))
         throw Error('Missing inward-facing wall on far meld at ' + face.x);
-      // On the ray-traced far pon, the wall including the bamboo band took
-      // 39 of 109 pixels (36%), or 38 of 90 (42%) sideways. The old 24°
-      // projection showed only 27% despite passing the centre-lift check.
+      // Camera C at 1440 × 900, 2×. The ray-traced far pon has 33 pixels
+      // of wall and bamboo in 120 upright pixels or 98 sideways pixels.
       // Scan the blank face down its centre to avoid the slanted seams.
       const top = Math.round((body.y - body.height / 2) * scale);
       const height = Math.round((body.y + body.height / 2) * scale) - top;
@@ -328,7 +327,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       let boundary = height;
       while (boundary && line[4 * (boundary - 1) + 1] < 185) boundary--;
       const share = (height - boundary) / height;
-      const expected = piece.matches('.sideways') ? .42 : .36;
+      const expected = piece.matches('.sideways') ? 33 / 98 : 33 / 120;
       if (Math.abs(share - expected) > .04)
         throw Error('Far meld at ' + innerWidth + 'px ×' + scale + ' painted wall share ' + share + ' expected ' + expected);
     }
@@ -373,7 +372,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
     const slope = inward * (far.x - near.x) / (near.y - far.y);
-    const expected = perspective ? .214 : .076 / .88;
+    const expected = perspective ? .108 : .076 / .88;
     if (Math.abs(slope - expected) > .005) throw Error(label + ' unexpected convergence ' + slope);
 
     const piece = rack.querySelector(seat === 3 ? '.meld-piece:last-child' : '.meld-piece:first-child');
@@ -382,7 +381,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     const lift = (foot.y - face.y) / (center(backs[0]).y - crowns[0].y);
     // Exclude the horizontal displacement from the leaning edge when
     // measuring aspect ratio from the axis-aligned screen rectangle.
-    const validLift = perspective ? Math.abs(foot.y - face.y - .49 * backs[0].offsetWidth) < .25
+    const validLift = perspective ? Math.abs(foot.y - face.y - .34444 * backs[0].offsetWidth) < .25
       : lift > .4 && lift < .6;
     if (face.width / face.height - slope > 1.60 || !validLift)
       throw Error(label + ' distorted meld or incorrect tile thickness');

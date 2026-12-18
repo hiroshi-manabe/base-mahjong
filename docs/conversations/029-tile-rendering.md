@@ -1,6 +1,6 @@
 # 第29章　3Dを基準にした牌の比較、五萬の光と対面の副露
 
-2026年12月18日（日本時間）　·　[← 前章](028-river-contacts.md)　·　[会話の目次](README.md)
+2026年12月18日（日本時間）　·　[← 前章](028-river-contacts.md)　·　[会話の目次](README.md)　·　[次章 →](030-rack-perspective.md)
 
 [前章の186](028-river-contacts.md#turn-186)で出た案を試した。東三局の牌を立体として描いた画像を用意し、公開版と、牌の向きや位置に応じて事前に描いた画像を使い分ける疑似3Dの試作を並べた。最初は3Dのほうにも、牌の丸みや厚み、光の当たり方を見直す余地があった。
 
@@ -192,4 +192,4 @@ All 83 unit tests and 11 browser regression suites passed. Mobile checks used br
 
 ---
 
-[← 前章](028-river-contacts.md)　·　[会話の目次](README.md)
+[← 前章](028-river-contacts.md)　·　[会話の目次](README.md)　·　[次章 →](030-rack-perspective.md)
