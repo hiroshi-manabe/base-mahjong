@@ -43,10 +43,53 @@ async function setup() {
     return { left: Math.max(a.x, d.x), right: Math.min(b.x, c.x),
       top: Math.max(a.y, b.y), bottom: Math.min(c.y, d.y) };
   }
+  window.checkDora = async reduced => {
+    const rack = document.querySelector('#rack');
+    for (const [indicators, counts] of [[[], [1, 0, 1]], [['p4'], [1, 1, 2]], [['p4','p4'], [1, 2, 3]]]) {
+      state.dora = indicators;
+      rack.innerHTML = rackHTML({ ...state, hand: ['m0', 'p5', 'p0'] }, {});
+      const buttons = rack.querySelectorAll('.hand-tile');
+      counts.forEach((count, i) => {
+        const tile = buttons[i];
+        const face = tile.querySelector('.mj-tile__face');
+        const sweep = getComputedStyle(face, '::after').animationName;
+        if (tile.classList.contains('hand-dora') !== !!count ||
+            tile.classList.contains('multi-dora') !== (count > 1) ||
+            (count && !tile.ariaLabel.endsWith('ドラ' + count)) ||
+            (sweep === 'dora-sweep') !== (!!count && !reduced))
+          throw Error('Dora count or treatment: ' + tile.ariaLabel);
+      });
+    }
+    for (const p of players) {
+      for (const [tile, type, expected] of [['p3','discard',0], ['m0','discard',1],
+        ['p5','discard',2], ['p0','discard',3], ['p0','riichi',0]]) {
+        p.discards = [{ tile, riichi: type === 'riichi', tsumogiri: p.id % 2 === 0 }];
+        state.event = { type, player: p.id, tile };
+        felt.innerHTML = feltHTML(state, { player: p.id });
+        const face = felt.querySelector('.latest-tile .mj-tile__face');
+        const sounds = [];
+        const done = playTableEvent(state, null, 165, false, kind => sounds.push(kind));
+        if (sounds.join() !== (expected ? 'doraDiscard' : 'discard'))
+          throw Error('Wrong impact at seat ' + p.id);
+        const light = face.getAnimations().find(a => a.id === 'dora-contact');
+        if (!!light !== (!!expected && !reduced)) throw Error('Wrong contact light');
+        if (light) {
+          if (light.effect.getTiming().duration !== 150) throw Error('Dora light duration');
+          const win = showWinSource({ result: { loser: p.id, yaku: [] } }, state.event, true);
+          if (light.playState !== 'idle') throw Error('Dora light survived ron');
+          clearEffects();
+          await win;
+        }
+        clearEffects();
+        await done;
+      }
+    }
+  };
   window.checkFlight = (id, count, type, drawn) => {
     clearEffects();
     const abort = new AbortController();
-    state.event = { type, player: id };
+    state.event = { type, player: id, tile: 's3' };
+    state.dora = [drawn ? 's2' : 'z1'];
     for (const p of players) {
       p.discards = Array.from({ length: p.id === id ? count : Math.min(count, 18) }, (_, i) => ({
         tile: i === count - 1 ? 's3' : 'p9', riichi: i === (type === 'riichi' ? count - 1 : 2),
@@ -173,7 +216,9 @@ try {
           }
         });
       }
+      await page.evaluate(() => window.checkDora(false));
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(() => window.checkDora(true));
       await page.evaluate(() => {
         for (const id of [1, 2]) {
           window.checkFlight(id, 7, 'discard', true);

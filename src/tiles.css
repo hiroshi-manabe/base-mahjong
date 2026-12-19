@@ -183,7 +183,6 @@
     pointer-events: none;
   }
   & .hand-tile .mj-tile__face { inset: 17% 0 0; }
-  & .hand-tile.hand-dora > .mj-tile::after { inset: 7.8% 19% auto; height: max(1.6px, calc(var(--mj-width) * .059)); border-radius: 26% / 65%; box-shadow: 0 0 0 .8px #654215; }
 }
 
 /* Seven lateral views, five orientations, with a 2% gutter all around.

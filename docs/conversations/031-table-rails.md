@@ -1,6 +1,6 @@
 # 第31章　卓枠の素材と横長の画面
 
-2026年12月19日（日本時間）　·　[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)
+2026年12月19日（日本時間）　·　[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)　·　[次章 →](032-dora.md)
 
 [前章](030-rack-perspective.md#turn-205)で画面の幅と卓の幅を分けて考えた。今回は左右に木枠を描いたときの印象を、同じ東三局の画面で比べた。
 
@@ -240,4 +240,4 @@ No changes have been made yet.
 
 ---
 
-[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)
+[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)　·　[次章 →](032-dora.md)

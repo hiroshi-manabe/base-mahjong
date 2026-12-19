@@ -28,7 +28,7 @@ export const escape = (value) =>
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
   );
 export const portrait = (players, id) =>
-  `<img class="portrait" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
+  `<img class="portrait" draggable="false" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 
@@ -244,7 +244,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
       const count = bonusCount(code, bonuses);
       const bonus = count ? `、ドラ${count}` : '';
       const hint = showHints && action && s.previews?.[code];
-      return `<button ${hint ? `data-preview="${code}" aria-description="打牌後の待ちを表示"` : ''} class="hand-tile ${count ? 'hand-dora' : ''} ${drawn ? 'drawn' : ''} ${selected === index ? 'selected' : ''}" ${action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled'} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${action ? 'を打牌' : ''}${bonus}">${tile(code)}</button>`;
+      return `<button ${hint ? `data-preview="${code}" aria-description="打牌後の待ちを表示"` : ''} class="hand-tile ${count ? 'hand-dora' : ''} ${count >= 2 ? 'multi-dora' : ''} ${drawn ? 'drawn' : ''} ${selected === index ? 'selected' : ''}" ${action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled'} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${action ? 'を打牌' : ''}${bonus}">${tile(code)}</button>`;
     })
     .join('');
   let message = '他家の手番';

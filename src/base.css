@@ -36,6 +36,16 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+/* Leave reading dialogs and form fields selectable. Keep native scrolling
+   and pinch zoom, and let the game handle long presses on tiles. */
+#match-screen,
+dialog[data-score-view],
+button,
+img.portrait {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 button {
   border: 0;
   background: none;

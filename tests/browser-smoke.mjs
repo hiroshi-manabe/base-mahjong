@@ -499,6 +499,18 @@ async function touchPlayer(page, url) {
   await tile.waitFor();
   const table = page.locator('#match-screen');
   assert.equal(await table.evaluate(el => getComputedStyle(el).touchAction), 'manipulation');
+  for (const selector of ['#game-rail', '.round-display b', '#rack .portrait', '.hand-tile']) {
+    await table.locator(selector).first().evaluate(el => {
+      const css = getComputedStyle(el);
+      // WebKit reports "auto" on descendants even when selection is
+      // suppressed by their parent. Its prefixed value reflects that.
+      if ((css.webkitUserSelect || css.userSelect) !== 'none' ||
+          (CSS.supports('-webkit-touch-callout', 'none') && css.getPropertyValue('-webkit-touch-callout') !== 'none') ||
+          el.draggable) throw Error('Native selection or drag enabled on ' + el.className);
+    });
+  }
+  await table.locator('.round-display b').dblclick();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '');
   const zoom = await page.evaluate(() => visualViewport.scale);
   const before = (await saved(page, 'checkpoint')).decisions.length;
   const action = await tile.getAttribute('data-action');
@@ -509,6 +521,7 @@ async function touchPlayer(page, url) {
   await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
   assert.equal((await saved(page, 'checkpoint')).decisions.length, before + 1);
   assert.equal(await page.evaluate(() => visualViewport.scale), zoom);
+  assert.equal(await page.evaluate(() => getSelection().toString()), '');
 }
 
 function savedStorage(url, storage) {
@@ -566,6 +579,7 @@ async function run(name, url) {
     }
     await scenario(browser, name + '-kan', url, { viewport: { width: 320, height: 568 } }, fourKans);
     if (name === 'webkit') await scenario(browser, name + '-touch', url, devices['iPhone 13'], touchPlayer);
+    if (name === 'chromium') await scenario(browser, name + '-touch', url, devices['Pixel 5'], touchPlayer);
     console.log(`${name}: title, format selection, replacement, v1 resume, four kan-dora reveals, final standings and layout checks passed`);
   } finally {
     await browser.close();

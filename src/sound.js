@@ -8,6 +8,7 @@ const seatPans = [0, 0.38, 0, -0.38];
 
 const impacts = {
   discard: { gain: 0.88 },
+  doraDiscard: { gain: 0.94 },
   draw:    { gain: 0.16 },
   stick:   { modes: [850, 2370, 3860], decay: 0.030, gain: 0.33, noise: 0.16 },
   meld:    { modes: [625, 1610, 3690], decay: 0.020, gain: 0.37, noise: 0.27 },
@@ -290,14 +291,21 @@ function clear() {
   stopSources();
 }
 
-function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 }) {
+function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1, sharp = false }) {
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.playbackRate.value = rate;
   source.group = group;
   const level = context.createGain();
   level.gain.value = gain;
-  source.connect(level);
+  // Emphasize the recorded clack without adding a synthetic chime.
+  const shelf = sharp && context.createBiquadFilter();
+  if (shelf) {
+    shelf.type = 'highshelf';
+    shelf.frequency.value = 2400;
+    shelf.gain.value = 4;
+    source.connect(shelf).connect(level);
+  } else source.connect(level);
   const pan = context.createStereoPanner?.();
   if (pan) {
     pan.pan.value = seatPans[seat] || 0;
@@ -311,6 +319,7 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
     live.delete(source);
     if (group === 'voice') music.duck([...live].some(other => other.group === 'voice'));
     source.disconnect();
+    if (shelf) shelf.disconnect();
     level.disconnect();
     pan?.disconnect();
   };
@@ -421,9 +430,10 @@ function drawDeclaration(seat, tenpai, signal) {
 
 function tap(kind, seat, delay, scale = 1) {
   const profile = impacts[kind];
-  if (kind === 'discard' || kind === 'draw') {
+  const sharp = kind === 'doraDiscard';
+  if (sharp || kind === 'discard' || kind === 'draw') {
     const slot = kind === 'draw' ? 3 : (lastDiscard + 1 + Math.floor(Math.random() * 2)) % 3;
-    if (kind === 'discard') lastDiscard = slot;
+    if (kind !== 'draw') lastDiscard = slot;
     const request = generation;
     const time = context.currentTime + delay;
     loadTableTiles().then(buffer => {
@@ -432,7 +442,7 @@ function tap(kind, seat, delay, scale = 1) {
       const duration = buffer.duration / 4;
       play(buffer, { group: 'effect', seat, gain: scale * profile.gain,
         time: Math.max(time, context.currentTime), offset: slot * duration, duration,
-        rate: 0.97 + Math.random() * 0.06 });
+        sharp, rate: (sharp ? 1.06 : 0.97) + Math.random() * 0.06 });
     });
     return;
   }

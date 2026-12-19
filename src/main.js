@@ -198,6 +198,9 @@ function renderRack() {
   if (state) {
     const { manual, automatic } = callChoices(state, prefs);
     const restoreFocus = document.activeElement?.dataset.cmd === 'waits';
+    // Keep the sweep in phase when a turn or selection rebuilds the hand.
+    const clock = document.timeline.currentTime ?? performance.now();
+    $('#rack').style.setProperty('--dora-delay', -(clock % 3600) + 'ms');
     $('#rack').innerHTML = rackHTML({ ...state, actions: manual }, {
       automatic,
       picker: callPicker,
@@ -464,7 +467,7 @@ async function receive(next, signal) {
     } else if (win) {
       await showWinSource(next, previous, concise);
     } else if (next.phase === 'playing') {
-      await playTableEvent(next, origin, speedMs[prefs.speed], concise, () => sound.effect('discard', player), signal);
+      await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => sound.effect(kind, player), signal);
     }
     await waitForTable(signal);
     if (signal.aborted) return;

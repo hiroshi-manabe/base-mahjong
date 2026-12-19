@@ -8,7 +8,7 @@ function tool(cmd, glyph, label, cls = '') {
   return `<button class="rail-tool ${cls}" data-cmd="${cmd}" aria-label="${label}" title="${label}">${icon(glyph)}<span>${label}</span></button>`;
 }
 export function railHTML() {
-  return `<div class="rail-name"><img src="${import.meta.env.BASE_URL}moon.svg" alt=""><h1>月影麻雀</h1></div>
+  return `<div class="rail-name"><img draggable="false" src="${import.meta.env.BASE_URL}moon.svg" alt=""><h1>月影麻雀</h1></div>
     <div class="table-type"></div><div class="rail-prefs" role="group" aria-label="対局アシスト">
       <button role="switch" data-pref="noCalls" aria-checked="false"><i></i><span>鳴有</span></button>
       <button role="switch" data-pref="autoWin" aria-checked="false" aria-label="自動和了" title="ロン・ツモを自動で宣言"><span>自動和了</span><small aria-hidden="true">切</small></button></div>
@@ -36,7 +36,7 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
       return `<tr><th scope="row">${index ? '槓ドラ ' + index : '表ドラ'}</th><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus)}<strong>${tileName(bonus)}</strong></td></tr>`;
     }).join('');
     return `<table class="dora-guide"><thead><tr><td></td><th scope="col">表示牌</th><td></td><th scope="col">ドラ</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="dora-note">手牌の金色の印は赤ドラを含むドラです。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
+      <p class="dora-note">手牌のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
   }
   if (name === 'rivers') {
     const player = state.players[seat];

@@ -1,5 +1,6 @@
 import './table-effects.css';
 import { duelArt } from './duel-art.js';
+import { bonusCount, bonusTile } from './dora.js';
 import { escape } from './table.js';
 import { limitName } from './win-show.js';
 
@@ -97,7 +98,7 @@ export function discardOrigin({ event, players }) {
   return rect?.width ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
 }
 
-function animateDiscard(id, origin, dwell) {
+function animateDiscard(id, origin, dwell, dora) {
   if (!origin || reducedMotion() || document.hidden) return;
   const anchor = document.querySelector(`.river-anchor.seat-${id}`);
   const target = anchor?.querySelector('.latest-tile');
@@ -116,7 +117,8 @@ function animateDiscard(id, origin, dwell) {
   // Use the same easing for position and depth, including the final frame.
   // y is already in the unprojected coordinates used by the river rows.
   const depth = Number(getComputedStyle(target).zIndex);
-  const timing = { duration: Math.min(165, dwell), easing: 'cubic-bezier(.20,.65,.25,1)' };
+  const timing = { duration: Math.min(165, dwell),
+    easing: dora ? 'cubic-bezier(.25,.48,.4,.78)' : 'cubic-bezier(.20,.65,.25,1)' };
   const start = { translate: `${x}px ${y}px`, opacity: .65 };
   const end = { translate: '0px 0px', opacity: 1 };
   // The shadow follows the same path but never rises above the felt.
@@ -214,6 +216,10 @@ export function showWinSource({ result, rules }, previous, concise) {
   const target = document.querySelector(selector);
   if (!target || document.hidden) return Promise.resolve();
 
+  // Ron can interrupt a dora's contact light before its 150 ms expire.
+  for (const animation of target.getAnimations()) {
+    if (animation.id === 'dora-contact') animation.cancel();
+  }
   const special = robbed || yaku.some(y => ['一発', '海底摸月', '河底撈魚', '嶺上開花'].includes(y.name));
   const tier = result.yakuman || result.han >= 13 ? 2 : special || limitName(result, rules || {}) ? 1 : 0;
   const brief = concise || reducedMotion();
@@ -252,10 +258,22 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
     await untilFinished(duration, flip || null);
   }
   if (type === 'discard' || type === 'riichi') {
-    const movement = animateDiscard(player, origin, dwell);
+    const { tile } = state.event;
+    // Riichi has its own accent. Only indicators visible at contact count.
+    const count = type === 'discard' && tile ? bonusCount(tile, state.dora.map(bonusTile)) : 0;
+    const movement = animateDiscard(player, origin, dwell, count);
     if (movement) await untilFinished(Math.min(165, dwell), movement.tile, movement.shadow);
     if (document.hidden || signal?.aborted) return;
-    onContact?.();
+    onContact?.(count ? 'doraDiscard' : 'discard');
+    if (count && !brief) {
+      const face = document.querySelector(`.river-anchor.seat-${player} .latest-tile .mj-tile__face`);
+      // Never hold the next action or change the depth of a settled tile.
+      face?.animate([
+        { boxShadow: `inset 0 0 ${count >= 2 ? 13 : 9}px 2px #ffc231`,
+          backgroundColor: count >= 2 ? '#ffda6180' : '#ffda614d' },
+        { boxShadow: 'inset 0 0 0 0 transparent', backgroundColor: 'transparent' },
+      ], { id: 'dora-contact', duration: 150, easing: 'ease-out' });
+    }
   }
   if (!calls[type]) return;
   document.getElementById('announce').textContent = `${state.players[player].name}、${calls[type]}`;
