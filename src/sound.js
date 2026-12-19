@@ -1,4 +1,5 @@
 import { yakuClip } from './yaku-voice.js';
+import doraDiscardURL from './audio/dora-discard.wav?inline';
 import tableTilesURL from './audio/table-tiles.wav?inline';
 import { createTableMusic } from './music.js';
 
@@ -8,7 +9,8 @@ const seatPans = [0, 0.38, 0, -0.38];
 
 const impacts = {
   discard: { gain: 0.88 },
-  doraDiscard: { gain: 0.94 },
+  // Undo the comparison player's shared 0.609 scale to match normal discards.
+  doraDiscard: { gain: 1.64 },
   draw:    { gain: 0.16 },
   stick:   { modes: [850, 2370, 3860], decay: 0.030, gain: 0.33, noise: 0.16 },
   meld:    { modes: [625, 1610, 3690], decay: 0.020, gain: 0.37, noise: 0.27 },
@@ -112,14 +114,19 @@ let generation = 0;
 let voiceGeneration = 0;
 let cancelNarration;
 let riichiAccent;
-let tableTiles;
+const impactSamples = new Map();
 let lastDiscard = 0;
 
-// The bundled WAV contains three individual strikes and one softer contact, in equal slots.
-function loadTableTiles() {
-  tableTiles ??= fetch(tableTilesURL).then(response => response.arrayBuffer())
-    .then(bytes => context.decodeAudioData(bytes)).catch(() => { tableTiles = null; return null; });
-  return tableTiles;
+// Both recordings are bundled. Decode once, before the first turn.
+function loadImpact(url) {
+  if (!impactSamples.has(url)) {
+    impactSamples.set(url, fetch(url).then(response => response.arrayBuffer())
+      .then(bytes => context.decodeAudioData(bytes)).catch(() => {
+        impactSamples.delete(url);
+        return null;
+      }));
+  }
+  return impactSamples.get(url);
 }
 
 function updateMusic() {
@@ -266,7 +273,10 @@ function unlock() {
   if (context.state !== 'running' && !resuming) {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
   }
-  if (options.effects && !options.muted && options.volume) loadTableTiles();
+  if (options.effects && !options.muted && options.volume) {
+    loadImpact(tableTilesURL);
+    loadImpact(doraDiscardURL);
+  }
   if (options.voice && !options.muted && options.volume && !document.hidden) {
     seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
   }
@@ -291,21 +301,14 @@ function clear() {
   stopSources();
 }
 
-function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1, sharp = false }) {
+function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 }) {
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.playbackRate.value = rate;
   source.group = group;
   const level = context.createGain();
   level.gain.value = gain;
-  // Emphasize the recorded clack without adding a synthetic chime.
-  const shelf = sharp && context.createBiquadFilter();
-  if (shelf) {
-    shelf.type = 'highshelf';
-    shelf.frequency.value = 2400;
-    shelf.gain.value = 4;
-    source.connect(shelf).connect(level);
-  } else source.connect(level);
+  source.connect(level);
   const pan = context.createStereoPanner?.();
   if (pan) {
     pan.pan.value = seatPans[seat] || 0;
@@ -319,7 +322,6 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1,
     live.delete(source);
     if (group === 'voice') music.duck([...live].some(other => other.group === 'voice'));
     source.disconnect();
-    if (shelf) shelf.disconnect();
     level.disconnect();
     pan?.disconnect();
   };
@@ -430,19 +432,20 @@ function drawDeclaration(seat, tenpai, signal) {
 
 function tap(kind, seat, delay, scale = 1) {
   const profile = impacts[kind];
-  const sharp = kind === 'doraDiscard';
-  if (sharp || kind === 'discard' || kind === 'draw') {
-    const slot = kind === 'draw' ? 3 : (lastDiscard + 1 + Math.floor(Math.random() * 2)) % 3;
-    if (kind !== 'draw') lastDiscard = slot;
+  const dora = kind === 'doraDiscard';
+  if (dora || kind === 'discard' || kind === 'draw') {
     const request = generation;
     const time = context.currentTime + delay;
-    loadTableTiles().then(buffer => {
+    loadImpact(dora ? doraDiscardURL : tableTilesURL).then(buffer => {
       if (!buffer || request !== generation || document.hidden || !options.effects || options.muted ||
           !options.volume || context.state !== 'running' || context.currentTime - time > 0.1) return;
+      const impact = { group: 'effect', seat, gain: scale * profile.gain, time: Math.max(time, context.currentTime) };
+      if (dora) return play(buffer, impact);
+      // The ordinary recording holds three alternating strikes and one draw.
+      const slot = kind === 'draw' ? 3 : (lastDiscard + 1 + Math.floor(Math.random() * 2)) % 3;
+      if (kind !== 'draw') lastDiscard = slot;
       const duration = buffer.duration / 4;
-      play(buffer, { group: 'effect', seat, gain: scale * profile.gain,
-        time: Math.max(time, context.currentTime), offset: slot * duration, duration,
-        sharp, rate: (sharp ? 1.06 : 0.97) + Math.random() * 0.06 });
+      play(buffer, { ...impact, offset: slot * duration, duration, rate: .97 + Math.random() * .06 });
     });
     return;
   }

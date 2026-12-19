@@ -101,6 +101,52 @@ async function prepare(page, url, withScenes = false) {
   await page.getByRole('button', { name: 'Listen' }).click();
 }
 
+async function checkDiscards(context, url) {
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.evaluate(async () => {
+      const { sound } = await import('/src/sound.js');
+      sound.configure({ effects: true, voice: false, music: false, muted: false, volume: .05 });
+      const start = AudioBufferSourceNode.prototype.start;
+      window.strikes = [];
+      AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
+        strikes.push([this.buffer.duration, offset, duration, this.playbackRate.value]);
+        return start.call(this, time, offset, duration);
+      };
+      document.querySelector('button').onclick = () => sound.unlock();
+      window.hit = (kind, seat) => sound.effect(kind, seat);
+      window.disable = () => sound.configure({ effects: false });
+    });
+    await page.getByRole('button').click();
+    // A cold decode may miss the first contact deadline. Wait for both assets.
+    for (const kind of ['discard', 'doraDiscard']) {
+      await page.evaluate(() => { strikes.length = 0; });
+      await page.waitForFunction(kind => {
+        if (strikes.length) return true;
+        hit(kind, 0);
+        return false;
+      }, kind, { polling: 160, timeout: 5000 });
+    }
+    await page.evaluate(() => {
+      strikes.length = 0;
+      hit('discard', 0);
+      for (let seat = 0; seat < 4; seat++) hit('doraDiscard', seat);
+    });
+    await page.waitForFunction(() => strikes.length >= 5);
+    const hits = await page.evaluate(async () => {
+      disable();
+      hit('doraDiscard', 1);
+      await Promise.resolve();
+      return strikes;
+    });
+    assert.equal(hits.length, 5);
+    assert.equal(hits.filter(([length]) => Math.abs(length - .36) < .001).length, 1);
+    assert.equal(hits.filter(([length, offset, duration, rate]) =>
+      Math.abs(length - .2) < .001 && offset === 0 && duration === length && rate === 1).length, 4);
+  } finally { await page.close(); }
+}
+
 async function checkScenes(context, url) {
   const page = await context.newPage();
   // The preceding table test cached both selectable tracks. Its server now
@@ -285,6 +331,7 @@ try {
     const context = await engines[name].launchPersistentContext(profile);
     try {
       const url = new URL('music-test.html', server.resolvedUrls.local[0]).href;
+      await checkDiscards(context, url);
       await check(context, url);
       await checkScenes(context, url);
       console.log(name + ' verified complete local music, retry, offline looping, cached tracks, scene changes and result cues');

@@ -47,6 +47,8 @@ export async function fourKans(page, url) {
     await page.locator('.dora-inspect').click();
     const rows = page.locator('.dora-guide tbody tr');
     assert.equal(await rows.count(), count + 1);
+    assert.equal(await rows.locator('.hand-dora').count(), count + 1);
+    assert.equal(await rows.locator('.multi-dora').count(), count ? 2 : 0);
     for (let i = 0; i <= count; i++) {
       assert.equal(await rows.nth(i).locator('th').innerText(), i ? '槓ドラ ' + i : '表ドラ');
       assert.deepEqual(await faces(rows.nth(i).locator('[data-face]')), [indicators[i], bonuses[i]]);

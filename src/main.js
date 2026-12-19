@@ -663,7 +663,7 @@ function previewDiscard(button) {
   toggle?.setAttribute('aria-expanded', String(inspectingWaits));
   output.hidden = !hint;
   output.innerHTML = hint ? waitPreviewHTML(hint, {
-    code, riichi, self: state.players[0], showScores: prefs.showWaitScores,
+    code, riichi, self: state.players[0], bonuses: state.dora.map(bonusTile), showScores: prefs.showWaitScores,
   }) : '';
 }
 for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {

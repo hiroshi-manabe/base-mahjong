@@ -119,7 +119,10 @@ async function checkRivers(resize = false) {
       nodes.forEach((tile, i) => {
         const d = discards[i];
         if (tile.dataset.face !== d.tile) throw Error('Discard order changed');
-        if (tile.getAnimations({ subtree: true }).length) throw Error('Discard has a moving effect');
+        // Only the reflection inside the face can animate once a discard settles.
+        if (tile.getAnimations({ subtree: true }).some(a =>
+          a.animationName !== 'dora-sweep' || !tile.classList.contains('hand-dora')))
+          throw Error('Discard has a moving effect');
         const key = player.id + '/' + d.i;
         if (showCalledDiscards) {
           if (tile.classList.contains('called-discard') !== !!d.called || tile.classList.contains('tsumogiri') !== !!d.tsumogiri)

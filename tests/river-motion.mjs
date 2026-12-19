@@ -3,6 +3,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 async function setup() {
+  const { menuHTML } = await import('/src/match-menu.js');
   const { feltHTML, rackHTML } = await import('/src/table.js');
   const { clearEffects, discardOrigin, playTableEvent, showWinSource } = await import('/src/table-effects.js');
   document.body.dataset.screen = 'table';
@@ -60,6 +61,35 @@ async function setup() {
           throw Error('Dora count or treatment: ' + tile.ariaLabel);
       });
     }
+    // Check older tiles, including called and sideways ones, after a new kan.
+    const viewer = document.createElement('div');
+    for (const p of players) p.discards = [
+      { tile: 'p0', called: true }, { tile: 'p5', tsumogiri: true },
+      { tile: 'p5', riichi: true }, { tile: 'z2' },
+    ];
+    for (const indicators of [['z3'], ['z3', 'p4'], ['z3', 'p4', 'p4']]) {
+      state.dora = indicators;
+      felt.innerHTML = feltHTML(state, null, { showCalledDiscards: true });
+      for (const p of players) {
+        const river = felt.querySelector('.river-anchor.seat-' + p.id);
+        viewer.innerHTML = menuHTML('rivers', state, {}, null, null, p.id);
+        for (const row of [river, viewer.querySelector('.record-river')]) {
+          const tiles = [...row.querySelectorAll('.mj-tile')];
+          const counts = [indicators.length, indicators.length - 1, indicators.length - 1, 0];
+          if (tiles.length !== 4 || !tiles[2].matches('.mj-tile--sideways') ||
+              tiles.some((tile, i) => tile.matches('.hand-dora') !== !!counts[i] ||
+                tile.matches('.multi-dora') !== (counts[i] >= 2) ||
+                (counts[i] && !tile.ariaLabel.includes('ドラ' + counts[i]))))
+            throw Error('Settled river dora at seat ' + p.id);
+        }
+        const face = river.querySelector('.called-discard .mj-tile__face');
+        if (!river.querySelector('.tsumogiri') || !viewer.querySelector('.was-called') ||
+            getComputedStyle(face, '::before').backgroundImage === 'none' ||
+            (getComputedStyle(face, '::after').animationName === 'dora-sweep') === reduced)
+          throw Error('Dora styling or discard markers missing');
+      }
+    }
+    state.dora = ['p4', 'p4'];
     for (const p of players) {
       for (const [tile, type, expected] of [['p3','discard',0], ['m0','discard',1],
         ['p5','discard',2], ['p0','discard',3], ['p0','riichi',0]]) {
@@ -129,7 +159,7 @@ async function setup() {
     }
     if (type === 'ron') showWinSource({ result: { loser: id, yaku: [] } }, state.event, false);
     else playTableEvent(state, origin, 165, false, null, abort.signal);
-    const animation = moving.getAnimations({ subtree: true })[0];
+    const animation = moving.getAnimations({ subtree: true }).find(a => a.animationName !== 'dora-sweep');
     const flight = shadow.getAnimations()[0];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (Boolean(animation) === reduced) throw Error('Unexpected motion state: ' + type);

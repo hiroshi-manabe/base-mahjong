@@ -22,4 +22,6 @@ Use and redistribution of the voice clips are subject to the VOICEVOX Nemo terms
 
 The discards and draws in `src/audio/table-tiles.wav` use a recording of mahjong tiles landing on corkboard by **Detective_Lemons**. Four contacts were isolated, equalized and packed into one mono WAV. Three alternate on discards. Each combines the initial crack with a lower-pitched contact and a short table thump. A quieter fourth contact accompanies draws and the deal. [Original recording](https://freesound.org/people/Detective_Lemons/sounds/785585/) · [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/)
 
+The dedicated dora discard in `src/audio/dora-discard.wav` is mix B from the listening comparison. It combines the same [Detective_Lemons recording](https://freesound.org/people/Detective_Lemons/sounds/785585/) with a single domino strike from [Domino pieces 2 by Macif](https://freesound.org/people/Macif/sounds/329100/). Both sources are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The mix uses the domino contact around 1.505 s and mahjong contacts around 0.917 and 1.846 s, trimmed, filtered, resampled and mixed into a 200 ms mono clip at 48 kHz.
+
 The game synthesizes the meld and riichi-stick impacts, menu notes, and the brushed two-note riichi cue with Web Audio.

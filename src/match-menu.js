@@ -31,14 +31,16 @@ export function updateRail(prefs) {
 export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
   if (name === 'journal') return scoresHTML(state, log, tab);
   if (name === 'dora') {
+    const bonuses = state.dora.map(bonusTile);
     const rows = state.dora.map((indicator, index) => {
       const bonus = bonusTile(indicator);
-      return `<tr><th scope="row">${index ? '槓ドラ ' + index : '表ドラ'}</th><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus)}<strong>${tileName(bonus)}</strong></td></tr>`;
+      return `<tr><th scope="row">${index ? '槓ドラ ' + index : '表ドラ'}</th><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus, { bonuses })}<strong>${tileName(bonus)}</strong></td></tr>`;
     }).join('');
     return `<table class="dora-guide"><thead><tr><td></td><th scope="col">表示牌</th><td></td><th scope="col">ドラ</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="dora-note">手牌と各家の副露のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
+      <p class="dora-note">手牌・副露・河のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
   }
   if (name === 'rivers') {
+    const bonuses = state.dora.map(bonusTile);
     const player = state.players[seat];
     const tabs = state.players
       .map(
@@ -49,10 +51,9 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
     const discards = player.discards
       .map(
         (d, i) =>
-          `<span class="record-tile${d.called ? ' was-called' : ''}" title="${i + 1} 打目${d.riichi ? ' · 立直' : ''}${d.called ? ' · 鳴かれた牌' : ''}">${tile(d.tile, { size: 'river', sideways: d.riichi })}${d.called ? '<small>鳴</small>' : ''}</span>`,
+          `<span class="record-tile${d.called ? ' was-called' : ''}" title="${i + 1} 打目${d.riichi ? ' · 立直' : ''}${d.called ? ' · 鳴かれた牌' : ''}">${tile(d.tile, { size: 'river', bonuses, sideways: d.riichi })}${d.called ? '<small>鳴</small>' : ''}</span>`,
       )
       .join('');
-    const bonuses = state.dora.map(bonusTile);
     const melds = player.melds.map(m => meldHTML(m, seat, 'hand', { bonuses })).join('');
     const declared = state.result?.title === '流局' && '東南西北'.indexOf(player.wind) < announced;
     const hand = declared && state.result.revealed.find(h => h.id === seat);

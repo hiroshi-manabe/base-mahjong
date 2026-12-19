@@ -287,13 +287,127 @@ No changes have been made.
 
 > じゃあ、その方針で。ところで、別件だけど、デスクトップモードでの流局時に、自分の牌を倒した後に副露と同じサイズに小さくなったということがあった。これはよくないな。
 
-**編集注**　この項は依頼までを収録した。以前は[自分の副露を小さくする判断](022-meld-layout.md#turn-149)に加え、流局で手牌を倒す際にも副露の寸法に合わせていた。変更後の[自分と他家の寸法の扱い](../mahjong-game-design.md#倒した手牌と副露牌の寸法)と[回転途中の測定](../../tests/meld-layout.mjs)を参照。下図は同一の並びに三つの表示状態を適用した比較用の画面である。
+**Codex の回答要旨**　各家の副露と公開した手牌に反射を付け、自分の手牌幅を流局時にも維持した。
 
-![打牌時](../design/dora-play.webp)
+<details>
+<summary>Codex の返信原文（英語）</summary>
 
-![テンパイの表示](../design/dora-tenpai.webp)
+Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
 
-![ノーテンの表示](../design/dora-noten.webp)
+- **Dora** — exposed melds now shimmer subtly at all four seats. Revealed hands also receive highlights. Settled discards remain unlit.
+- **Draw reveals** — fixed the shrinking-hand issue. At 1230 × 716, your tiles previously shrank from 63 px to 46 px. They now remain at 63 px throughout the reveal.
+
+**During play**
+
+![During play](../design/dora-play.webp)
+
+**Tenpai**
+
+![Tenpai](../design/dora-tenpai.webp)
+
+**Noten**
+
+![Noten](../design/dora-noten.webp)
+
+Added regression tests and documented the new sizing invariant. All automated checks passed, including a four-kan test on the live site.
+
+[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/894f97170d28a22ca0d4fc1471fd4b340f4cca6e) · [Development record](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-218)
+
+</details>
+
+**編集注**　河の表示は[221](#turn-221)で変更した。以前は[自分の副露を小さくする判断](022-meld-layout.md#turn-149)に加え、流局で手牌を倒す際にも副露の寸法に合わせていた。変更後の[自分と他家の寸法の扱い](../mahjong-game-design.md#倒した手牌と副露牌の寸法)と[回転途中の測定](../../tests/meld-layout.mjs)を参照。上の返信の図は同一の並びに三つの表示状態を適用した比較用の画面である。
+
+<a name="turn-219"></a>
+
+## 219　他家のドラ切りが普通の打牌に聞こえる
+
+**開発者**
+
+> いまやってて、他家のドラ切りは音とか普通な気がするけど、そう決めたんだっけ。
+
+**Codex の回答要旨**　四席とも通常音を加工していた。処理は動作していたが、聞き分けにくいため専用音源を検討した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+No. We explicitly decided that **all four players should have a distinctive dora discard sound**, including tsumogiri. Riichi declaration tiles are the exception.
+
+I verified the audio processing in Chromium for all four seats. It is working as designed.
+
+| | Normal discard | Dora discard |
+|---|---|---|
+| Volume gain | 0.88 | 0.94 |
+| Playback speed | 97–103% | 106–112% |
+| High-frequency boost | None | +4 dB above 2.4 kHz |
+
+However, both use the same three recorded tile sounds. The difference may simply be too subtle, particularly with BGM playing.
+
+I think a dedicated recording with a distinctly sharper, weightier **バシッ** would be worth exploring.
+
+[Original decision](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-215)
+
+No changes made.
+
+</details>
+
+<a name="turn-220"></a>
+
+## 220　通常の打牌音と候補4種の聞き比べ
+
+**開発者**
+
+> じゃあ、ドラ切り用の音をいくつか探して、普通の打牌音と聞き比べられるようにしてみて。あと、他家の河のドラは強調されないんだっけ。
+
+**Codex の回答要旨**　麻雀牌の録音を基に、ドミノや碁石も使った候補を用意した。当時は河のドラの反射を着地時に限っていた。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I prepared **four alternative dora discard sounds** alongside the current one.
+
+Open the interactive sound comparison
+
+Each comparison plays **normal → dora → normal → dora**.
+
+| Candidate | Character |
+|---|---|
+| Current | Slightly sharper ordinary discard |
+| A | Heavy impact with a deeper thud |
+| **B** | **Sharp, dry crack — my recommendation** |
+| C | Hard, resonant clack |
+| D | Two closely spaced impacts |
+
+Listen to all five in sequence (WAV)
+
+I used CC0 recordings of [mahjong tiles](https://freesound.org/people/Detective_Lemons/sounds/785585/), [dominoes](https://freesound.org/people/Macif/sounds/329100/), and [Go stones](https://freesound.org/people/billhails2/sounds/588317/).
+
+### Dora in opponents’ rivers
+
+Correct. We deliberately decided on the following behavior for all four seats.
+
+- **At discard** — a brief golden reflection lasting 150 ms.
+- **After settling** — ordinary ivory, without persistent highlighting.
+- **Exposed melds** — persistent golden shimmer.
+
+The rationale was to avoid competing with tsumogiri and riichi indicators.
+
+The sound comparison is a local preview. The published game remains unchanged.
+
+</details>
+
+<a name="turn-221"></a>
+
+## 221　B案の採用と河のドラ表示の変更
+
+**開発者**
+
+> じゃあ、Bで。あと、やってみた感覚だけど、個人的には一貫性を重視して、どこでもドラはドラとしての表示があったほうがいいな。そっちでお願い。公開まで。
+
+**編集注**　この項は依頼までを収録した。[採用した音源](../../third_party/audio.md#mahjong-tiles)と[河の表示方針](../mahjong-game-design.md#手牌のドラとドラ切り)を参照。下図はツモ切り、鳴かれた牌、立直宣言牌とドラの表示が重なる例を作ったものである。
+
+![PCでの四席の河](../design/river-dora.webp)
+
+![スマートフォンでの四席の河](../design/river-dora-phone.webp)
 
 ---
 

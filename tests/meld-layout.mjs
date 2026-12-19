@@ -72,8 +72,9 @@ function checkDora() {
         rack.querySelectorAll('.meld .hand-dora').length !== 3)
       throw Error('White dragon highlight or hidden hand incorrect');
   }
-  if (document.querySelector('.river .hand-dora, .dora-line .hand-dora'))
-    throw Error('Dora highlight leaked into the river or indicators');
+  if (document.querySelectorAll('.river .hand-dora').length !== 28 ||
+      document.querySelector('.dora-line .hand-dora'))
+    throw Error('White dragon missing from rivers or indicator highlighted');
 }
 
 async function checkDrawSizes({ calls, tenpai }) {

@@ -26,7 +26,7 @@ export function tile(code, { size = 'hand', sideways = false, called = false, bo
   const value = String(code ?? '').slice(0, 2);
   const back = !validCode.test(value);
   const classNames = ['mj-tile', `mj-tile--${sizes.has(size) ? size : 'hand'}`];
-  // Only visible hand and meld faces opt in. A hidden kan end reveals nothing.
+  // Only visible bonus faces opt in. A hidden kan end reveals nothing.
   const count = bonuses && !back ? bonusCount(value, bonuses) : 0;
   if (count) classNames.push('hand-dora');
   if (count > 1) classNames.push('multi-dora');

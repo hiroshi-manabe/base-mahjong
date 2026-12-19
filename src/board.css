@@ -229,6 +229,8 @@
   background: #50bafd80;
   box-shadow: inset 0 0 0 max(1px, calc(var(--mj-width) * .04)) #2074a4;
 }
+/* Preserve the blue edge and corner without mixing blue into the gold face. */
+.river .called-discard.hand-dora .mj-tile__face { background: none; }
 .river .called-discard::after {
   content: '';
   position: absolute;
@@ -557,11 +559,11 @@
   --gold-tint: .76;
   --gold-light: .84;
 }
-.meld .hand-dora {
+:is(.meld, .river, .record-river) .hand-dora {
   --gold-tint: .35;
   --gold-light: .38;
 }
-.meld .hand-dora.multi-dora {
+:is(.meld, .river, .record-river) .hand-dora.multi-dora {
   --gold-tint: .58;
   --gold-light: .62;
 }
