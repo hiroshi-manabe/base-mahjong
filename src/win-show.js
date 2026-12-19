@@ -1,4 +1,5 @@
 import './win-show.css';
+import { bonusTile } from './dora.js';
 import { duelArt } from './duel-art.js';
 import { icon } from './icons.js';
 import { sound } from './sound.js';
@@ -41,15 +42,16 @@ function yakuValue(yaku) {
   return yaku.han + ' 翻';
 }
 
-function handRow(tiles, melds, id, win = false) {
+function handRow(tiles, melds, id, indicators, win = false) {
+  const bonuses = indicators.map(bonusTile);
   // Only the bottom row contributes to the length of each meld.
   const slots = melds.reduce((sum, m) => {
     return sum + m.tiles.length - Number(!!m.added) + (m.concealed ? .15 : .49);
   }, tiles.length);
   const faces = tiles.map((v, i) => tile(v, {
-    size: win ? 'hand' : 'mini', classes: win && i === tiles.length - 1 ? 'winning-tile' : '',
+    bonuses, size: win ? 'hand' : 'mini', classes: win && i === tiles.length - 1 ? 'winning-tile' : '',
   }));
-  return `<div class="win-hand" style="--slots:${slots}">${faces.join('')}${melds.map((m) => meldHTML(m, id, win ? 'hand' : 'mini')).join('')}</div>`;
+  return `<div class="win-hand" style="--slots:${slots}">${faces.join('')}${melds.map((m) => meldHTML(m, id, win ? 'hand' : 'mini', { bonuses })).join('')}</div>`;
 }
 
 // The panel projects an entire plane. A wall, however, descends from
@@ -126,9 +128,11 @@ function winScene(s, rules) {
   const stamp = r.kind === 'ron' ? 'ロン' : 'ツモ';
   const points = format(r.points);
   const breakdown = r.yakuman ? limit : `${r.fu ? r.fu + ' 符　' : ''}${r.han} 翻`;
+  // In a multiple ron, only the winner entitled to each ura may use it.
+  const winningRow = w => handRow(w.hand, w.melds, w.winner, s.dora.concat(w.uraDora || []), true);
   const earlier = (r.previousWins || []).map(w =>
     `<details class="earlier-win"><summary>先の和了　${escape(s.players[w.winner].name)}　${format(w.points)} 点</summary>
-       ${handRow(w.hand, w.melds, w.winner, true)}
+       ${winningRow(w)}
        <p>${w.yaku.map(y => escape(y.name) + ' ' + yakuValue(y)).join('　')}</p>
      </details>`).join('');
   return `<div class="score-hero">
@@ -144,7 +148,7 @@ function winScene(s, rules) {
         <div class="score-nameplate">${roundName(s)} ${escape(winner.wind)}家${s.honba ? ` <span>${s.honba}本場</span>` : ''}<br>${escape(winner.name)}　${stamp}</div>
         <div class="score-award" style="--figures:${limit.length + points.length * .7}">${limit} <strong>${points}</strong> <span>点</span></div>
       </div>
-      ${handRow(r.hand, r.melds, r.winner, true)}
+      ${winningRow(r)}
       <div class="score-review">
         <section class="score-yaku" aria-label="成立役">
           <dl class="yaku-lines">${r.yaku.map((y) => `<div><dt>${escape(y.name)}</dt><dd>${yakuValue(y)}</dd></div>`).join('')}</dl>
@@ -201,8 +205,8 @@ function drawLedger(s) {
 function declarationRow(s, p, announced, active = false, hints = false) {
   const open = announced && s.result.revealed.find(hand => hand.id === p.id);
   const melds = p.melds || [];
-  const rack = open ? handRow(open.hand, open.melds, p.id)
-    : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id);
+  const rack = open ? handRow(open.hand, open.melds, p.id, s.dora)
+    : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id, s.dora);
   const label = announced ? drawLabel(open) : null;
   const waits = hints && open?.waits?.length
     ? `<p class="draw-waits">待ち　${open.waits.map(tileName).join('・')}</p>` : '';
@@ -216,7 +220,7 @@ function drawScene(s) {
   const hands = exhaustive
     ? `<div class="score-declarations">${drawSeats(s).map(p => declarationRow(s, p, false)).join('')}</div>`
     : `<div class="score-reveals">${r.revealed.map(p =>
-        `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id)}</section>`
+        `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id, s.dora)}</section>`
       ).join('')}</div>`;
   return `<img class="score-art" src="${import.meta.env.BASE_URL}art/moon-lake.webp" alt="">
     <div class="score-scroll"><div class="score-draw-hero">

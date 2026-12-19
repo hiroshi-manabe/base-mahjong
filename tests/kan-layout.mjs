@@ -256,8 +256,11 @@ async function checkViewer() {
   panel.style.cssText = 'position:fixed; inset:0; visibility:hidden';
   document.body.append(panel);
   for (const { id } of players) {
-    panel.innerHTML = menuHTML('rivers', { players }, {}, null, null, id);
+    panel.innerHTML = menuHTML('rivers', { players, dora: ['p4'] }, {}, null, null, id);
     const row = panel.querySelector('.record-melds');
+    if (row.querySelectorAll('.hand-dora').length !== 4 ||
+        !row.querySelector('[data-face="p0"].multi-dora'))
+      throw Error('discard viewer, seat ' + id + ': missing kan dora');
     const faces = [...row.querySelectorAll('.mj-tile__face')].map(el => el.getBoundingClientRect());
     const direct = [...row.querySelectorAll('.direct-kan')];
     const aligned = direct.every(kan => {

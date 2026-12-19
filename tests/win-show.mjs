@@ -324,13 +324,16 @@ async function verify(browser, engine) {
   assert.deepEqual(await page.evaluate(() => window.scoreCues), []);
   await page.evaluate(() => window.present('result', false, {
     winner: 0, deltas: [1000, 0, -1000, 0], points: 1000, moreWinners: false, previousWins: [{
-      winner: 1, hand: ['m1', 'm1'], melds: [], yaku: [{ name: '立直', han: 1 }],
+      winner: 1, hand: ['s5', 's5'], melds: [], uraDora: [], yaku: [{ name: '立直', han: 1 }],
       points: 7700, deltas: [0, 9000, -8000, 0],
     }],
   }));
   assert.deepEqual(await deltas.locator('strong').allTextContents(), ['+1,000', '+9,000', '-9,000', '0']);
   assert.match(await page.locator('.score-pay-title').innerText(), /ダブロン合計.*本場 300点.*供託 1,000点/);
   assert.equal(await page.locator('.earlier-win').count(), 1);
+  assert.equal(await page.locator('.earlier-win .hand-dora:not(.multi-dora)').count(), 2);
+  assert.equal(await page.locator('.win-hand [data-face="s5"].multi-dora').count(), 1);
+  assert.equal(await page.locator('.score-indicators .hand-dora').count(), 0);
   await page.evaluate(() => window.present('result', false, { kind: 'tsumo', yaku: [{ name: '門前清自摸和', han: 1 }] }));
   await replay.click();
   await expected('[data-ink]', '門前清自摸和');

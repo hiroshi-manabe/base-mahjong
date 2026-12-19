@@ -20,7 +20,7 @@ async function mount() {
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;
-  window.renderMelds = (code, tenpai = null) => {
+  window.renderMelds = (code, tenpai = null, dora = ['z5']) => {
     const calls = Array.isArray(code) ? code : [code];
     const count = 13 - 3 * calls.length;
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
@@ -36,7 +36,7 @@ async function mount() {
     const hand = count === 4 ? ['p6','p7','p8','p9'] : ['m2','m3','m4','p2','p3','p4','s2','s3','s4','z5'];
     const state = {
       players, hand: blank ? Array(count).fill('z5') : hand.slice(0, count),
-      turn: 0, roundWind: '東', handNumber: 2, remaining: 24, dora: ['z5'],
+      turn: 0, roundWind: '東', handNumber: 2, remaining: 24, dora,
       honba: 0, riichiSticks: 0, phase: 'playing', actions: [],
     };
     if (tenpai) {
@@ -48,6 +48,32 @@ async function mount() {
     document.querySelector('#felt').innerHTML = feltHTML(state, null, options);
     document.querySelector('#rack').innerHTML = rackHTML(state, options);
   };
+}
+
+function checkDora() {
+  // Reveal a new indicator after an added kan. The red tile is on top.
+  for (const indicators of [['z1'], ['z1', 'p4'], ['z1', 'p4', 'p4']]) {
+    window.renderMelds(['p555+0', 's0555'], [0, 1, 2], indicators);
+    for (const rack of document.querySelectorAll('.rack-pieces, .opponent-hand')) {
+      for (const tile of rack.querySelectorAll('.meld .mj-tile')) {
+        const code = tile.dataset.face;
+        const count = Number(code?.endsWith('0')) + (code?.startsWith('p') ? indicators.length - 1 : 0);
+        if (tile.matches('.hand-dora') !== !!count || tile.matches('.multi-dora') !== (count > 1) ||
+            (count && !tile.ariaLabel.endsWith('ドラ' + count)))
+          throw Error('Incorrect meld dora on ' + code + ' with ' + indicators);
+      }
+    }
+  }
+  window.renderMelds('z555=', [0, 1, 2], ['z7']);
+  for (const rack of document.querySelectorAll('.rack-pieces, .opponent-hand')) {
+    const hand = rack.querySelector('.laid-hand');
+    const hidden = rack.matches('.seat-3');
+    if (hand.querySelectorAll('.hand-dora').length !== (hidden ? 0 : 10) ||
+        rack.querySelectorAll('.meld .hand-dora').length !== 3)
+      throw Error('White dragon highlight or hidden hand incorrect');
+  }
+  if (document.querySelector('.river .hand-dora, .dora-line .hand-dora'))
+    throw Error('Dora highlight leaked into the river or indicators');
 }
 
 async function checkDrawSizes({ calls, tenpai }) {
@@ -117,6 +143,7 @@ async function checkDrawSizes({ calls, tenpai }) {
       same(actual, before[seat][i], 'meld resized at draw');
       // Foreshortening follows the table, so swap the axes of a called tile
       // in the rack plane only. Upright tiles must also match after projection.
+      if (!seat) return; // The player's larger hand retains its playing size.
       if (tile.matches('.sideways')) same(actual.slice(0, 3), [standard[1], standard[0], standard[2]], 'sideways footprint');
       else same(actual, standard, 'hand and meld sizes');
     });
@@ -125,19 +152,21 @@ async function checkDrawSizes({ calls, tenpai }) {
   // Our larger tap targets must turn from their playing size without a jump.
   const laid = document.querySelector('#rack .laid-hand');
   const width = () => laid.firstElementChild.getBoundingClientRect().width;
-  const settledWidth = width();
+  if (Math.abs(width() - playingWidth) > .1)
+    throw Error(innerWidth + 'px: settled hand changed from ' + playingWidth + ' to ' + width());
   layDownHand(standing, laid);
   const [turn] = laid.getAnimations();
   turn.pause();
   const checkTurn = fraction => {
     turn.currentTime = turn.effect.getTiming().duration * fraction;
+    if (Math.abs(width() - playingWidth) > .1)
+      throw Error(innerWidth + 'px: hand resized during reveal at ' + fraction);
     const now = playerMelds();
     if (now.length !== placed.length || placed.some((tile, i) =>
       Math.abs(tile.left - now[i].left) > .1 || Math.abs(tile.top - now[i].top) > .1))
       throw Error(innerWidth + 'px: player meld moved during reveal at ' + fraction);
   };
   checkTurn(0);
-  if (Math.abs(width() - playingWidth) > .1) throw Error('Player hand jumped at start of turn');
   if (document.querySelector('#felt[data-perspective]')) {
     const tile = laid.firstElementChild;
     const face = tile.querySelector(tenpai.includes(0) ? '.mj-tile' : ':scope > .mj-tile__face').getBoundingClientRect();
@@ -146,7 +175,7 @@ async function checkDrawSizes({ calls, tenpai }) {
       throw Error('Player hand lost its top edge at start of turn');
   }
   checkTurn(.5);
-  if (!(settledWidth < width() && width() < playingWidth)) throw Error('Player hand skipped intermediate size');
+  checkTurn(.75);
   checkTurn(1);
   turn.finish();
 }
@@ -460,6 +489,7 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
+      await page.evaluate(checkDora);
       const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522]];
       const straightSizes = [[390, 844], [844, 390], [845, 390]];
       for (const size of [...angledSizes, ...straightSizes]) {

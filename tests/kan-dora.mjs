@@ -41,6 +41,9 @@ export async function fourKans(page, url) {
     await shown.nth(count).waitFor();
     assert.deepEqual(await faces(shown), indicators.slice(0, count + 1));
     assert.equal(await page.locator('.dora-line .dora-slot').count(), 4 - count);
+    // The third kan reveals 9s, making the middle two faces of the 1s kan dora.
+    assert.equal(await page.locator('.own-melds [data-face="s1"].hand-dora').count(), count >= 3 ? 2 : 0);
+    assert.equal(await page.locator('.own-melds .face-down .hand-dora').count(), 0);
     await page.locator('.dora-inspect').click();
     const rows = page.locator('.dora-guide tbody tr');
     assert.equal(await rows.count(), count + 1);

@@ -1,4 +1,5 @@
 import './tiles.css';
+import { bonusCount } from './dora.js';
 
 const numbers = '〇一二三四五六七八九';
 const suits = { m: '萬', p: '筒', s: '索' };
@@ -16,7 +17,7 @@ export function tileName(code) {
 }
 
 /** Return an inert tile. Place the tile inside a button when it is actionable. */
-export function tile(code, { size = 'hand', sideways = false, called = false, classes = '' } = {}) {
+export function tile(code, { size = 'hand', sideways = false, called = false, bonuses, classes = '' } = {}) {
   if (size === 'back') {
     // A standing tile has a narrow ivory crown and a bamboo back facing the
     // centre of the table. Its player's face is never sent to this renderer.
@@ -25,6 +26,10 @@ export function tile(code, { size = 'hand', sideways = false, called = false, cl
   const value = String(code ?? '').slice(0, 2);
   const back = !validCode.test(value);
   const classNames = ['mj-tile', `mj-tile--${sizes.has(size) ? size : 'hand'}`];
+  // Only visible hand and meld faces opt in. A hidden kan end reveals nothing.
+  const count = bonuses && !back ? bonusCount(value, bonuses) : 0;
+  if (count) classNames.push('hand-dora');
+  if (count > 1) classNames.push('multi-dora');
   if (sideways) classNames.push('mj-tile--sideways');
   if (called) classNames.push('called-discard');
   if (back) classNames.push('mj-tile--hidden');
@@ -32,6 +37,6 @@ export function tile(code, { size = 'hand', sideways = false, called = false, cl
     if (/^[a-zA-Z0-9_-]+$/.test(name)) classNames.push(name);
   }
   const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 120 160" aria-hidden="true" focusable="false"><use href="#${value}"></use></svg>`;
-  const label = tileName(value) + (called ? '、鳴かれた牌' : '');
+  const label = tileName(value) + (count ? '、ドラ' + count : '') + (called ? '、鳴かれた牌' : '');
   return `<span class="${classNames.join(' ')}" role="img" aria-label="${label}"${back ? '' : ` data-face="${value}"`}><span class="mj-tile__face">${face}</span></span>`;
 }

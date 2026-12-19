@@ -557,6 +557,14 @@
   --gold-tint: .76;
   --gold-light: .84;
 }
+.meld .hand-dora {
+  --gold-tint: .35;
+  --gold-light: .38;
+}
+.meld .hand-dora.multi-dora {
+  --gold-tint: .58;
+  --gold-light: .62;
+}
 .hand-dora .mj-tile__face::before,
 .hand-dora .mj-tile__face::after {
   content: '';

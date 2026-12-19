@@ -165,6 +165,8 @@ try {
         // occlusion observable independently of the printed glyphs.
         await page.addStyleTag({ content: `
           .meld-piece .mj-tile__face { background: #f0f !important; }
+          /* Keep the diagnostic magenta independent of the moving dora tint. */
+          .meld-piece .mj-tile__face::before, .meld-piece .mj-tile__face::after { content: none; }
           .meld-piece .mj-tile__ink { visibility: hidden; }
         ` });
         const painted = await capture();

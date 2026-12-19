@@ -48,16 +48,16 @@ export function openingHTML(s, note = openingNote(s)) {
     <button class="opening-skip" type="button">スキップ ${icon('fast-forward')}</button>`;
 }
 
-function tilePiece(code, size, sideways = false, solid = true) {
-  const face = tile(code, { size, sideways });
+function tilePiece(code, size, bonuses, sideways = false, solid = true) {
+  const face = tile(code, { size, sideways, bonuses });
   if (!solid) return face;
   const edges = size === 'hand' ? '<i class="meld-edge near"></i><i class="meld-edge far"></i>' : '';
   return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i>${edges}</span>`;
 }
 
-export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, upper } = {}) {
+export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, upper, bonuses } = {}) {
   const { tiles, calledIndex, concealed, added, from } = meld;
-  const piece = (code, sideways = false) => tilePiece(code, size, sideways, onTable);
+  const piece = (code, sideways = false) => tilePiece(code, size, bonuses, sideways, onTable);
   const track = column ? ` style="--meld-column:${column}"${upper ? ' data-upper-kan' : ''}` : '';
   if (concealed)
     return `<span class="meld closed-kan"${track} role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
@@ -78,14 +78,14 @@ export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, 
   return `<span class="meld${direct ? ' direct-kan' : ''}"${track} role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
 }
 
-function tableMelds(player) {
+function tableMelds(player, bonuses) {
   // Keep the first call on the right. Only two complete four-tile rows
   // can share a column. A pon may still grow into an added kan.
   const groups = player.melds.slice().reverse();
   const [first, second] = player.id ? player.melds.filter(m => m.tiles.length === 4 && !m.added) : [];
   const base = second && groups.filter(m => m !== second);
   return groups.map(meld => meldHTML(meld, player.id, 'mini', {
-    onTable: true,
+    onTable: true, bonuses,
     // Column one is the concealed hand. The grid only applies when the
     // measured rack needs a second row, including after a resize.
     column: base && base.indexOf(meld === second ? first : meld) + 2,
@@ -128,15 +128,15 @@ function seatBadge(players, p, current, declaration) {
       : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
-function opponent(players, p, current, declaration, revealed) {
+function opponent(players, p, current, declaration, revealed, bonuses) {
   const backs = Array.from({ length: Math.max(0, Math.min(14, p.concealedCount)) }, () =>
     tile('_', { size: 'back' }),
   ).join('');
   const lowered = Boolean(declaration);
   const laid = lowered
-    ? (revealed?.hand ?? Array(p.concealedCount).fill('_')).map(code => tilePiece(code, 'river')).join('')
+    ? (revealed?.hand ?? Array(p.concealedCount).fill('_')).map(code => tilePiece(code, 'river', bonuses)).join('')
     : backs;
-  const melding = tableMelds(p);
+  const melding = tableMelds(p, bonuses);
   // A kan also replaces three concealed slots. Keep the draw slot empty
   // between turns so centering the whole row never moves the other tiles.
   const slots = 14 - 3 * p.melds.length;
@@ -165,6 +165,7 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpea
     return `<button type="button" class="center-seat seat-${p.id}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${score}点、捨て牌を見る">
       <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score${score.length > 6 ? ' long-score' : ''}">${score}</strong></button>`;
   }).join('');
+  const bonuses = s.dora.map(bonusTile);
   const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');
   const closedSlots = '<span class="dora-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 5 - s.dora.length));
   const rivers = players.map((p) => river(p, last, showCalledDiscards));
@@ -175,7 +176,7 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpea
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);
-        return opponent(players, p, turn === p.id, declaration, revealed);
+        return opponent(players, p, turn === p.id, declaration, revealed, bonuses);
       })
       .join('')}
     <div class="ground">
@@ -239,7 +240,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   ];
   const tiles = entries
     .map(({ code, drawn }, index) => {
-      if (lowered) return tilePiece(revealed ? code : '_', 'hand');
+      if (lowered) return tilePiece(revealed ? code : '_', 'hand', bonuses);
       const action = standard.find((a) => a.tile === code && !!a.drawn === drawn);
       const count = bonusCount(code, bonuses);
       const bonus = count ? `、ドラ${count}` : '';
@@ -262,7 +263,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   return `${frame}<div class="rack-header">${seatBadge(s.players, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
-    <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
+    <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self, bonuses)}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? handStatus(s) : '手牌'}</div>
     <div class="call-actions" role="group" aria-label="鳴き・和了の選択">${callBar}</div></div>`;
 }

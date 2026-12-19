@@ -150,16 +150,7 @@
   inherits: true;
   initial-value: 38deg;
 }
-/* The player's upright tiles are larger touch targets. During the turn
-   bring them down to the existing meld scale, leaving a closed hand alone. */
-@property --standing-fraction {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
-}
-.hand.laid-hand:has(+ .own-melds:not(:empty)) {
-  --tile-w: calc(var(--laid-width) + var(--standing-fraction) * (var(--standing-width) - var(--laid-width)));
-}
+/* Keep the hand's playing width throughout the turn, even next to smaller melds. */
 .rack-pieces .laid-hand {
   --hand-pitch: 38deg;
   --pitch-row: 3;

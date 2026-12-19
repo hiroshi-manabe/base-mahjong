@@ -36,7 +36,7 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
       return `<tr><th scope="row">${index ? '槓ドラ ' + index : '表ドラ'}</th><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus)}<strong>${tileName(bonus)}</strong></td></tr>`;
     }).join('');
     return `<table class="dora-guide"><thead><tr><td></td><th scope="col">表示牌</th><td></td><th scope="col">ドラ</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="dora-note">手牌のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
+      <p class="dora-note">手牌と各家の副露のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
   }
   if (name === 'rivers') {
     const player = state.players[seat];
@@ -52,11 +52,12 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
           `<span class="record-tile${d.called ? ' was-called' : ''}" title="${i + 1} 打目${d.riichi ? ' · 立直' : ''}${d.called ? ' · 鳴かれた牌' : ''}">${tile(d.tile, { size: 'river', sideways: d.riichi })}${d.called ? '<small>鳴</small>' : ''}</span>`,
       )
       .join('');
-    const melds = player.melds.map(m => meldHTML(m, seat, 'hand')).join('');
+    const bonuses = state.dora.map(bonusTile);
+    const melds = player.melds.map(m => meldHTML(m, seat, 'hand', { bonuses })).join('');
     const declared = state.result?.title === '流局' && '東南西北'.indexOf(player.wind) < announced;
     const hand = declared && state.result.revealed.find(h => h.id === seat);
     return `<div class="river-view"><div class="river-tabs">${tabs}</div>
-      ${declared ? `<h3>${hand ? 'テンパイ' : 'ノーテン'}</h3>${hand ? `<div class="record-hand">${hand.hand.map(code => tile(code)).join('')}</div>` : ''}` : ''}
+      ${declared ? `<h3>${hand ? 'テンパイ' : 'ノーテン'}</h3>${hand ? `<div class="record-hand">${hand.hand.map(code => tile(code, { bonuses })).join('')}</div>` : ''}` : ''}
       ${melds ? `<h3>鳴き・槓</h3><div class="record-melds">${melds}</div>` : ''}
       <div class="river-view-head"><h3>${escape(player.name)}の捨て牌</h3><span>${player.discards.length} 打</span></div>
       <div class="record-river">${discards || '<p>まだ捨て牌はありません。</p>'}</div></div>`;

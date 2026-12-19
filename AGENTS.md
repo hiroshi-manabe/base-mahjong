@@ -32,7 +32,7 @@ Use [one tile size for the three opponents](docs/mahjong-game-design.md#他家�
 
 Keep [apparent opponent tile thickness](docs/mahjong-game-design.md#画面寸法による副露牌の見かけの厚み) consistent across viewport sizes. Check the projected lift relative to the face height for matching orientations in straight and diagonal racks with `node tests/meld-layout.mjs`. Reserve space for long rows before choosing the tile size.
 
-At each seat, [match the size of laid hand tiles and melds](docs/mahjong-game-design.md#倒した手牌と副露牌の寸法) for both tenpai and noten. Account for sideways calls before projection. Keep melds at their playing size through the reveal.
+At each opponent seat, [match the size of laid hand tiles and melds](docs/mahjong-game-design.md#倒した手牌と副露牌の寸法) for both tenpai and noten. Account for sideways calls before projection. Keep melds at their playing size through the reveal. The player’s hand retains its larger playing width throughout the turn, even with melds. Check both outcomes at intermediate frames with `node tests/meld-layout.mjs`.
 
 At a fixed viewport, [keep each placed meld tile in position](docs/mahjong-game-design.md#副露牌の位置) for all four seats, including the player. Anchor melds from the caller's right. Check each tile's screen coordinates through subsequent calls, draws, discards, and tenpai and noten reveals with `node tests/kan-layout.mjs`. Adding a fourth tile to a pon must leave the original three in place. Allow for a direct kan behind a narrower concealed kan before placing the first group.
 

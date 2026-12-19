@@ -194,13 +194,17 @@ function updateMute() {
   sound.configure(prefs);
 }
 
+// Maintain one sweep phase across the two independently rebuilt racks.
+function syncDoraLight(root) {
+  const clock = document.timeline.currentTime ?? performance.now();
+  root.style.setProperty('--dora-delay', -(clock % 3600) + 'ms');
+}
+
 function renderRack() {
   if (state) {
     const { manual, automatic } = callChoices(state, prefs);
     const restoreFocus = document.activeElement?.dataset.cmd === 'waits';
-    // Keep the sweep in phase when a turn or selection rebuilds the hand.
-    const clock = document.timeline.currentTime ?? performance.now();
-    $('#rack').style.setProperty('--dora-delay', -(clock % 3600) + 'ms');
+    syncDoraLight($('#rack'));
     $('#rack').innerHTML = rackHTML({ ...state, actions: manual }, {
       automatic,
       picker: callPicker,
@@ -218,6 +222,7 @@ function renderTable() {
   if (!state) return;
   $('.table-type').textContent = lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
+  syncDoraLight($('#felt'));
   $('#felt').innerHTML = feltHTML(state, lastDiscard, {
     announced: announcedSeats, drawSettled, drawSpeaker, showCalledDiscards: prefs.showCalledDiscards,
   });
