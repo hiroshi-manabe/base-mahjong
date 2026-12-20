@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   base: './',
+  // Concurrent test servers must not replace one another's optimized dependencies.
+  cacheDir: process.env.LAYOUT_WORKER ? 'node_modules/.vite-layout-' + process.env.LAYOUT_WORKER : undefined,
   plugins: [{
     name: 'embed-tile-faces',
     transformIndexHtml: {

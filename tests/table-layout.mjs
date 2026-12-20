@@ -149,7 +149,12 @@ async function mount() {
 }
 
 function checkGeometry(compact = false) {
-  const bounds = el => el.getBoundingClientRect();
+  // Reuse screen-space measurements only within this synchronous snapshot.
+  const rectangles = new Map();
+  const bounds = el => {
+    if (!rectangles.has(el)) rectangles.set(el, el.getBoundingClientRect());
+    return rectangles.get(el);
+  };
   const nodes = selector => [...document.querySelectorAll(selector)];
   const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
   const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1.2
@@ -281,6 +286,12 @@ function checkGeometry(compact = false) {
   const seats = nodes('.river');
   check['all four seats have discards to compare'] = new Set(seats.map(river => river.dataset.inspectSeat)).size === 4
     && seats.every(river => river.querySelector('.mj-tile:not(.mj-tile--sideways)'));
+  const seatRects = seats.map(river => [...river.querySelectorAll('.mj-tile')].map(bounds));
+  for (let a = 0; a < seats.length; a++) {
+    for (let b = a + 1; b < seats.length; b++) {
+      check['rivers ' + a + ' and ' + b + ' clear one another'] = !collide(seatRects[a], seatRects[b]);
+    }
+  }
   // CSS widths alone miss projected or inset faces. Compare both rendered
   // rectangles after a quarter-turn, including sideways riichi tiles.
   // Measure the rendered rectangles on the table plane. The desktop camera
@@ -288,6 +299,7 @@ function checkGeometry(compact = false) {
   const planar = document.createElement('style');
   planar.textContent = '.river-plane { transform:none !important } .river-slot > .mj-tile { transform:none !important }';
   document.head.append(planar);
+  rectangles.clear(); // The following reads use a different projection.
   const reference = new Map();
   for (const river of seats) {
     const seat = Number(river.dataset.inspectSeat);
@@ -298,7 +310,7 @@ function checkGeometry(compact = false) {
       for (const [kind, rect] of [['body', body], ['face', face]]) {
         const planeHeight = rect.height;
         const size = horizontal ? [planeHeight, rect.width] : [rect.width, planeHeight];
-        const rim = parseFloat(getComputedStyle(tile, '::before').height) - planeHeight;
+        const rim = kind === 'face' ? parseFloat(getComputedStyle(tile, '::before').height) - planeHeight : 0;
         const projection = perspective ? 16.5 / 21 * Math.tan(26 * Math.PI / 180) : .72 * Math.tan(24 * Math.PI / 180);
         if (kind === 'face' && Math.abs(rim - size[0] * projection) > .15)
           return ['Incorrect projected river thickness at seat ' + seat];
@@ -313,13 +325,6 @@ function checkGeometry(compact = false) {
     }
   }
   planar.remove();
-  for (let a = 0; a < seats.length; a++) {
-    const first = [...seats[a].querySelectorAll('.mj-tile')].map(bounds);
-    for (let b = a + 1; b < seats.length; b++) {
-      const second = [...seats[b].querySelectorAll('.mj-tile')].map(bounds);
-      check['rivers ' + a + ' and ' + b + ' clear one another'] = !collide(first, second);
-    }
-  }
   return [...frameErrors, ...Object.keys(check).filter(name => !check[name])];
 }
 

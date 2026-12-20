@@ -19,6 +19,10 @@ concurrency:
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, kans, rivers, table]
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
@@ -34,7 +38,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        if: matrix.suite == 'game'
       - run: npm run build
+        if: matrix.suite == 'game'
       - name: Ensure Ubuntu browser dependencies are available
         run: |
           sudo apt-get update -qq
@@ -44,18 +50,19 @@ jobs:
           fi
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Compare changed faces at hand and discard sizes
-        if: inputs.tile_revision
+        if: inputs.tile_revision && matrix.suite == 'game'
         run: |
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           git show HEAD:public/tiles/faces.svg > "$RUNNER_TEMP/before.svg"
           node scripts/compare-tiles.mjs "$RUNNER_TEMP/before.svg" "$RUNNER_TEMP/tiles.png"
       - uses: actions/upload-artifact@v7
-        if: inputs.tile_revision
+        if: inputs.tile_revision && matrix.suite == 'game'
         with:
           name: tile-comparison-${{ inputs.tile_revision }}
           path: ${{ runner.temp }}/tiles.png
           if-no-files-found: error
       - name: Verify music playback with a virtual audio output
+        if: matrix.suite == 'game'
         run: |
           if ! command -v pulseaudio >/dev/null; then
             sudo apt-get update -qq
@@ -66,31 +73,27 @@ jobs:
           pactl set-default-sink table_audio
           node tests/music.mjs
       - name: Verify cold loading, retries and checkpoint recovery
+        if: matrix.suite == 'game'
         run: node tests/loading.mjs
         env:
           BROWSERS: chromium
       - name: Verify gameplay, seating and save recovery
+        if: matrix.suite == 'game'
         run: node tests/browser-smoke.mjs
         env:
           BROWSERS: chromium
       - name: Verify riichi, winning hands and narration
+        if: matrix.suite == 'game'
         run: node tests/presentation.mjs && node tests/table-pacing.mjs && node tests/win-source.mjs && node tests/win-show.mjs
         env:
           BROWSERS: chromium
-      - name: Verify tile art, melds, discards and table geometry across browsers
-        run: |
-          node tests/tile-art.mjs
-          node tests/meld-layout.mjs
-          node tests/meld-shadows.mjs
-          node tests/kan-layout.mjs
-          node tests/river-shadows.mjs
-          node tests/river-motion.mjs
-          node tests/river-stability.mjs
-          node tests/desktop-layout.mjs
-          node tests/table-layout.mjs
-          node tests/seat-positions.mjs
+      - name: Verify layout across browsers
+        if: matrix.suite != 'game'
+        run: node scripts/check-layout.mjs ${{ matrix.suite }}
       - uses: actions/configure-pages@v5
+        if: matrix.suite == 'game'
       - uses: actions/upload-pages-artifact@v4
+        if: matrix.suite == 'game'
         with:
           path: dist
   record:

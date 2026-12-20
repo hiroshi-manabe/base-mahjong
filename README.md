@@ -118,6 +118,10 @@ npm run test:browser
 
 Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed build. The Pages workflow builds and deploys `dist/` on a push to `main`.
 
+The release runs four jobs in parallel. The game job builds the only Pages artifact and checks audio, loading, gameplay and presentation. Three layout jobs each run up to two browser processes concurrently with separate Vite caches. Each resize sequence stays in one page. All four jobs must pass before recording a tile update or deploying. The Actions summary lists elapsed seconds for each layout task. Concurrent timings overlap.
+
+To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`. These commands always cover all three browsers. Use `BROWSERS=webkit node tests/kan-layout.mjs` for an isolated run.
+
 ## 牌画
 
 手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の彫りあり版を使っています。リンク先で赤五を含む全37種の原画を見られます。牌の丸みや側面は立体で描いた画像と比較して調整しました。[対面の副露](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁)と[和了牌の光](docs/mahjong-game-design.md#和了演出の視点)に比較画像があります。

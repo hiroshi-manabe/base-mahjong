@@ -163,9 +163,14 @@ async function compare() {
       // faces share only an edge. Compare centres back in the rack plane.
       const { a, b, c, d } = new DOMMatrix(getComputedStyle(row).transform);
       const inverse = new DOMMatrix([a, b, c, d, 0, 0]).inverse();
+      // This scene stays fixed while all group and face checks run.
+      const centres = new Map();
       const centre = element => {
+        if (centres.has(element)) return centres.get(element);
         const rect = box(element);
-        return inverse.transformPoint({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+        const point = inverse.transformPoint({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+        centres.set(element, point);
+        return point;
       };
       const groups = [...row.querySelectorAll('.meld')].reverse();
       check(groups.length === calls.length, 'missing meld');

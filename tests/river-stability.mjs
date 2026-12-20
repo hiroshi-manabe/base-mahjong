@@ -96,7 +96,6 @@ async function checkRivers(resize = false) {
 
   function checkPositions() {
     const current = new Map();
-    const board = felt.getBoundingClientRect();
     // Check slot order, seams and dimensions in the table plane. Compare
     // stability using the real projected, individually rotated discards.
     // desktop-layout.mjs also checks the projected corners for collisions.
@@ -109,6 +108,7 @@ async function checkRivers(resize = false) {
       for (const node of felt.querySelectorAll('.river-slot')) slots.set(node, node.getBoundingClientRect());
       flat.remove();
     }
+    const board = felt.getBoundingClientRect();
     const occupied = players.every(p => p.discards.length === 27) ? [felt.querySelector('.compass').getBoundingClientRect()] : null;
     for (const player of players) {
       const discards = player.discards.map((discard, i) => ({ ...discard, i })).filter(d => showCalledDiscards || !d.called);
