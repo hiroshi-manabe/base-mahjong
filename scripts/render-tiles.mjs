@@ -60,7 +60,24 @@ const desktop = [
 const offset = (v, h) => v - max(-h, min(h, v));
 const liner = [224, 225, 212],
   lip = [139, 139, 131],
-  gold = [196, 138, 66];
+  bamboo = [0.545, 0.270, 0.070];
+
+// Same linear pigment and polished finish as rack-study/light.h. Coordinates
+// follow the tile, never its identity. A turned back reverses the long axis.
+// Keep reflected light off the thin cut edge visible beneath the ivory.
+function bambooFinish(u, v, facing, light, specular, reflection) {
+  const wash = bell((v + 0.54 - 0.12 * u) / 0.54);
+  const joint = bell((1 - abs(u)) / 0.09);
+  const value = light * (1 - facing * (0.06 * v + 0.12 * joint));
+  const glaze = facing * (0.031 * wash + 0.12 * reflection * bell((facing - 0.89) / 0.09));
+  const glint = bell((facing - 0.915) / 0.068) * reflection * ramp(1, 0.72, abs(u));
+  const sweep = bell((v + 0.64 - 0.05 * u) / 0.26) * facing ** 4;
+  const side = bell((u + 0.91) / 0.052) * bell((v + 0.53) / 0.55) * facing ** 3;
+  const extra = 0.65 * glint + 0.047 * sweep + 0.068 * side;
+  return bamboo.map((c, i) =>
+    round(255 * pow(clamp(c * value * (1 - 0.096 * facing) + [1, 0.925, 0.79][i] * (glaze + specular) + extra), 1 / 2.2)),
+  );
+}
 
 // Sample the same fixed overhead strip light as the reference. A wall
 // beyond the rounded shoulder gets diffuse fill only. Keep the material
@@ -89,11 +106,10 @@ function laidFinish(x, y, W, D, nx, ny, nz, t, back, view, fill) {
     bell((ry - 0.082) / 0.444) * bell(rx / 0.97) * ramp(0.4, 0.84, rz) * ramp(0, 0.185, by) * ramp(0.48, 0.86, z);
   const rear = bell((by + 0.315) / 0.23) * bell(nx / 0.32) * ramp(0.62, 0.84, z) * ramp(0, 0.24, -by);
   const rim = bell((edge - 0.53) / 0.24) * bell(ny / 0.34) * ramp(0.56, 0.84, z);
-  const reflection = (0.331 * strip + 0.168 * rear + 0.066 * rim) * (back ? 0.125 : 1);
-  const base = back ? [0.561, 0.259, 0.051] : [0.9, 0.908, 0.789];
-  const value = (back ? backing : diffuse) * flat;
-  return base.map(c =>
-    min(255, round(255 * pow(clamp(c * value + reflection), 1 / 2.2) + (back ? 0 : fill * (1 - z)))),
+  const reflection = 0.331 * strip + 0.168 * rear + 0.066 * rim;
+  if (back) return bambooFinish(x / W, -y / D, z, backing * flat, reflection * 0.42, front);
+  return [0.9, 0.908, 0.789].map(c =>
+    min(255, round(255 * pow(clamp(c * diffuse * flat + reflection), 1 / 2.2) + fill * (1 - z))),
   );
 }
 function sight(x, y) {
@@ -161,11 +177,14 @@ function profile(w, d, kind, height, dx, dy, sx, sy, fill = 0, view = null) {
     const brightness = rack ? 1.075 : 1;
     let rgb;
     if (back) {
-      const longitudinal = rack ? 1.0 - 0.19 * t : 0.88 - 0.045 * t;
-      const joint = kind === 'far' ? W - abs(x) : kind === 'end' ? D - abs(y) : 1;
-      const strength = longitudinal * (1 - 0.07 * side - 0.09 * foot - 0.165 * bell(joint / 0.061)) * edgeTone;
-      const glint = 9 * bell((ny - 0.395) / 0.24) * top;
-      rgb = gold.map((c, i) => c * strength + glint + 0.18 * highlight);
+      const end = kind === 'end';
+      const facing = reverse ? top : end ? clamp(-nx) : held ? 0 : front;
+      const u = end ? y / D : x / W;
+      const v = reverse ? -y / D : 2 * t - 1;
+      const light = rack ? 0.94 - 0.32 * t : 0.77 - 0.075 * t;
+      const falloff = (1 - 0.11 * foot - 0.06 * side) * edgeTone;
+      const strip = reverse ? 0.003 * highlight : 0.064 * bell((ny - 0.48) / 0.29) * top;
+      return bambooFinish(u, v, facing, (light + 0.09 * top) * falloff, strip, reverse ? front : top);
     } else if (held) {
       const transition = ramp(0.3, 0.92, front);
       const gleam = 10 * bell((ny - 0.53) / 0.28) + 6 * bell((gap - 0.033) / 0.033);

@@ -43,10 +43,6 @@
   height: var(--mj-height);
   transform: translate(-50%, -50%) rotate(-90deg);
 }
-:root {
-  --tile-bamboo: #c48a42;
-  --tile-bamboo-shade: #966832;
-}
 .mj-tile--sideways { --reading-column: 1; }
 .mj-tile--hidden { --reading-column: 2; }
 .mj-tile--sideways.mj-tile--hidden { --reading-column: 3; }

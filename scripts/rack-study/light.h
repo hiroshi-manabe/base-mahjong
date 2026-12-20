@@ -108,6 +108,22 @@ V radiance(const Scene &S, const Ray &r, const Hit &hit, RNG &rng) {
   }
   body = lerp(body, env, fresnel * .64);
   const double spec = (.331 * strip + .168 * rear + .066 * edge) * (1 - l.occlusion * .45);
-  body += V{1, 1, .989} * spec * (1. - .875 * back);
+  body += V{1, 1, .989} * spec * (1. - .58 * back);
+  // The back is polished resin. Keep the broad reflection on the plane
+  // and let a narrow strip travel around the shoulder as the tile tips.
+  const double facing = sat(-n.dot(t.w));
+  if (back && facing > 0) {
+    const double band = exp(-sq((uv.y + .54 - .12 * uv.x) / .54));
+    const double rolloff = exp(-sq((1. - abs(uv.x)) / .09));
+    body = body * (1. - back * facing * (.06 * uv.y + .12 * rolloff));
+    const double glint = exp(-sq((facing - .915) / .068)) *
+        smooth(.05, .7, refl.z) * smooth(1., .72, abs(uv.x));
+    const double sweep = exp(-sq((uv.y + .64 - .05 * uv.x) / .26)) * pow(facing, 4.);
+    const double side = exp(-sq((uv.x + .91) / .052) - sq((uv.y + .53) / .55)) * pow(facing, 3.);
+    body = body * (1. - .096 * facing * back) +
+        white * (back * (.65 * glint + .047 * sweep + .068 * side));
+    body += V{1., .925, .79} * (back * facing *
+        (.031 * band + .12 * exp(-sq((facing - .89) / .09)) * smooth(.05, .7, refl.z)));
+  }
   return display(body) * (1. - mark.alpha) + mark.ink * .960;
 }

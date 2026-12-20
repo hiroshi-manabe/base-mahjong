@@ -168,8 +168,19 @@
    The parent rack casts the only shadow. Keep transparent sprite gutters
    out of sizing and hit testing. */
 :is(#felt, #rack) .turning {
-  & .tile-solid { visibility: hidden; }
+  & .meld-piece > :is(.tile-solid, .mj-tile) { visibility: var(--rest-layer); }
+  & .meld-piece > .turn-start {
+    visibility: var(--standing-layer);
+    position: absolute;
+    display: flex;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  &.hand .meld-piece > .turn-start { bottom: calc(-.095 * var(--tile-w) - var(--standing-drop)); }
+
   & .meld-piece::before {
+    visibility: var(--motion-layer);
     content: '';
     pointer-events: none;
     position: absolute;
@@ -180,9 +191,15 @@
     transform: translate(calc(-50% + var(--body-x)), calc(-50% + var(--body-y))) scaleX(var(--body-mirror));
     background: var(--body-image) var(--body-column) var(--body-row) / var(--body-grid) no-repeat;
   }
-  & .meld-piece > .mj-tile {
+  & .meld-piece > .turn-ink {
+    visibility: var(--motion-layer);
     transform: translate(var(--ink-x), var(--ink-y)) var(--ink-plane);
   }
-  & .meld-piece > .mj-tile .mj-tile__ink { transform: none; translate: none; scale: .98; }
+  & .meld-piece > .turn-ink .mj-tile__ink { transform: none; translate: none; scale: .98; }
 }
-#rack .hand.turning { filter: drop-shadow(0 2px 1px #010c1366); }
+#rack .hand.turning { filter: var(--row-filter); }
+#felt[data-perspective] .opponent-hand .turning .turn-start {
+  bottom: auto;
+  top: calc((var(--length) - var(--thickness)) / 2);
+}
+#felt[data-perspective] .opponent-hand.seat-2 .turning .turn-start { top: 0; }

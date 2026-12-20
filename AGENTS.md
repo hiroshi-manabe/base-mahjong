@@ -6,6 +6,10 @@ Respond in English unless the user explicitly requests another language.
 
 For requested implementation changes to this game, update the relevant documentation and tests, review the diff, and publish the verified change to GitHub and GitHub Pages by default. Confirm the deployment and check the live site. Respect requests to stop at investigation, a preview, or a local change. Keep unrelated work and unreviewed material out of the release.
 
+## 3D reference for physical animation
+
+Use a [3D reference](docs/mahjong-game-design.md#疑似3dの基準となる3dモデル) when developing or revising pseudo-3D tile motion. Establish contact points, scale, camera, lighting and timing in 3D first. Inspect the motion from the playing angle and a diagnostic side view. Share pose and projection calculations with the browser where practical. Compare synchronized renders at normal and reduced speed, including adjacent frames at both endpoints, contact, changes of direction and occlusion. Document deliberate deviations for clearance, readability or performance and add regression checks. Keep offline rendering out of the game runtime.
+
 ## Table layout
 
 Keep [cast shadows on the felt](docs/mahjong-game-design.md#河の牌面と卓上の影). Tiles at the same elevation must not cast shadows on one another's faces. Retain the shading of rounded edges. Run `node tests/river-shadows.mjs` to compare the painted seams and exposed felt at all four seats, and `node tests/river-motion.mjs` to verify that the shadow follows a moving discard.
@@ -26,6 +30,8 @@ Use [one bamboo backing color](docs/mahjong-game-design.md#デスクトップの
 
 Regenerate the seven tile sheets with `node scripts/render-tiles.mjs` when changing the material or projection. Keep the [winning tile glow](docs/mahjong-game-design.md#和了演出の視点) attached to the projected outline including the bamboo band. Run `node tests/win-show.mjs` to check both ends of the row.
 
+Match the first animation frame to the preceding pose and the last frame to the settled pose. Compare position, size, visible edges and ink at all four seats, including the portrait touch layout.
+
 At an exhaustive draw, [pivot each hand about its lower edge](docs/mahjong-game-design.md#流局時に牌を倒す支点). Tip the top toward the table center for tenpai and toward its owner for noten. Allow any clearance adjustment only before or after rotation. Keep existing melds fixed. Run `node --test tests/reveal.test.js` and `node tests/meld-layout.mjs`. Regenerate the blank reveal sheet with `node scripts/render-reveal.mjs` when changing its geometry.
 
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
@@ -41,6 +47,8 @@ At a fixed viewport, [keep each placed meld tile in position](docs/mahjong-game-
 Keep [exposed tile faces visible](docs/mahjong-game-design.md#副露牌の描画順) within and between melds. Cast the rack's shadow on the felt without darkening adjacent faces. Check all four seats with `node tests/meld-layout.mjs` and `node tests/meld-shadows.mjs`, including the angled racks and revealed hands.
 
 Keep [tile bodies inside their visible frames](docs/mahjong-game-design.md#卓と手牌欄の枠). Check the projected edges, including the rims of discards, against the inner edge and rounded corners of the felt and player rack with `node tests/table-layout.mjs`. Allow room for the frame before positioning tiles.
+
+With one red five per suit, [keep the red five face up in a concealed kan](docs/mahjong-game-design.md#暗槓の赤五の位置). Only the outer two tiles may be hidden. Check all four input positions, suits, seats and display modes in `node tests/meld-layout.mjs`.
 
 Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明槓と加槓が混在する場合) after the call animation, in the discard viewer and in results. At all four seats a direct kan has four tiles in one row with the called tile sideways, a concealed kan has four in one row with the ends face down, and an added kan has two stacked sideways tiles. Where an opponent's rack cannot fit four full direct kans, place the second direct or concealed kan as a whole group toward the river behind the first. Keep the remaining groups in the main row. Leave space for any pon to become an added kan. Reserve the projected depth before placing the rivers. Check with `node tests/kan-layout.mjs`, `node tests/seat-positions.mjs` and `node tests/win-show.mjs`.
 

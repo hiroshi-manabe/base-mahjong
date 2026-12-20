@@ -50,6 +50,49 @@ async function mount() {
   };
 }
 
+// Sample inside the unmarked back, away from the rim, cast shadow and
+// highlights. The soft reflection should survive in each atlas.
+async function checkBacks() {
+  const sheets = [
+    [(await import('/src/art/table-tiles.png?inline')).default, 5, 5, 4, 1],
+    [(await import('/src/art/desktop-melds.png?inline')).default, 3, 3, 2, 1],
+    [(await import('/src/art/reading-tiles.png?inline')).default, 4, 1, 2, 0],
+    [(await import('/src/art/winning-tiles.png?inline')).default, 8, 3, 3, 2],
+  ];
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  for (const [source, cols, rows, col, row] of sheets) {
+    const img = new Image();
+    img.src = source;
+    await img.decode();
+    const w = img.width / cols, h = img.height / rows;
+    ctx.canvas.width = w;
+    ctx.canvas.height = h;
+    ctx.drawImage(img, -col * w, -row * h);
+    const sample = v => ctx.getImageData(w / 2, h * v, 1, 1).data;
+    const a = sample(.16), b = sample(.55);
+    if (![a, b].every(([r, g, blue, alpha]) => alpha === 255 && r > g + 30 && g > blue + 35) ||
+        b[1] - a[1] < 5 || b[1] - a[1] > 25)
+      throw Error('Unexpected bamboo finish in ' + cols + ' columns: ' + a + ' / ' + b);
+  }
+}
+
+async function checkRedKan() {
+  const { meldInfo } = await import('/src/engine/presentation.js');
+  const { meldHTML } = await import('/src/table.js');
+  const group = document.createElement('div');
+  for (const suit of 'mps') for (let owner = 0; owner < 4; owner++) {
+    for (const ranks of ['0555', '5055', '5505', '5550']) {
+      const meld = meldInfo(suit + ranks, owner);
+      for (const [onTable, size] of [[true, 'mini'], [false, 'mini'], [false, 'hand']]) {
+        group.innerHTML = meldHTML(meld, owner, size, { onTable, bonuses: [] });
+        const faces = [...group.querySelectorAll('.mj-tile')].map(tile => tile.dataset.face || '_');
+        if (faces.join() !== ['_', suit + '0', suit + '5', '_'].join())
+          throw Error('Concealed kan hid a red five: ' + [suit, ranks, owner, onTable, size, faces]);
+      }
+    }
+  }
+}
+
 function checkDora() {
   // Reveal a new indicator after an added kan. The red tile is on top.
   for (const indicators of [['z1'], ['z1', 'p4'], ['z1', 'p4', 'p4']]) {
@@ -96,6 +139,8 @@ async function checkDrawSizes({ calls, tenpai }) {
   });
   const standing = document.querySelector('#rack .hand');
   const concealed = racks().map(r => r.querySelector('.concealed'));
+  const bounds = (node, selector) => [...node.querySelectorAll(selector)].map(el => el.getBoundingClientRect());
+  const prior = concealed.map((r, i) => i ? bounds(r, '.tile-solid') : bounds(standing, '.mj-tile__face'));
   const playingWidth = standing.querySelector('.mj-tile').offsetWidth;
   const playerMelds = () => [...document.querySelectorAll('.own-melds .tile-solid')].map(tile => tile.getBoundingClientRect());
   const placed = playerMelds();
@@ -157,6 +202,7 @@ async function checkDrawSizes({ calls, tenpai }) {
   const width = () => laid.firstElementChild.getBoundingClientRect().width;
   if (Math.abs(width() - playingWidth) > .1)
     throw Error(innerWidth + 'px: settled hand changed from ' + playingWidth + ' to ' + width());
+  const settled = racks().map(r => bounds(r, '.laid-hand .tile-solid'));
   layDownHand(standing, laid);
   const [turn] = laid.getAnimations();
   turn.pause();
@@ -171,18 +217,37 @@ async function checkDrawSizes({ calls, tenpai }) {
   };
   checkTurn(0);
   const start = laid.firstElementChild;
-  const ink = start.querySelector(tenpai.includes(0) ? '.mj-tile' : '[aria-hidden=true].mj-tile');
+  const ink = start.querySelector('.turn-start .mj-tile__face');
   if (!ink?.querySelector('svg') || ink.getBoundingClientRect().height < 1.2 * playingWidth)
     throw Error('Did not start with the player’s standing face');
-  if (document.querySelector('#felt[data-perspective]')) {
-    const top = ink.getBoundingClientRect().top - start.getBoundingClientRect().top;
-    if (Math.abs(top / playingWidth - .14) > .04) throw Error('Standing crown missing');
-  }
+  const top = ink.getBoundingClientRect().top - ink.parentElement.getBoundingClientRect().top;
+  if (Math.abs(top / ink.parentElement.getBoundingClientRect().height - .17) > .01)
+    throw Error('Standing crown missing');
   for (const [seat, rack] of racks().entries()) {
     const row = rack.querySelector('.laid-hand');
     const motion = seat ? layDownHand(concealed[seat], row, seat) : turn;
     motion.pause();
     const keyframes = motion.effect.getKeyframes();
+    const visible = (node, pseudo) => getComputedStyle(node, pseudo).visibility === 'visible';
+    const slot = row.firstElementChild;
+    for (const end of [false, true]) {
+      motion.currentTime = end ? motion.effect.getTiming().duration : 0;
+      const expected = end ? settled[seat] : prior[seat];
+      const actual = bounds(row, end ? '.meld-piece > .tile-solid' :
+        seat ? '.turn-start .tile-solid' : '.turn-start .mj-tile__face');
+      if (actual.length !== expected.length) throw Error('Changed tile count at reveal');
+      actual.forEach((rect, index) => {
+        for (const edge of ['left', 'right', 'top', 'bottom']) {
+          const delta = rect[edge] - expected[index][edge];
+          if (Math.abs(delta) > .6)
+            throw Error(`${innerWidth} seat ${seat} end=${end} tile ${index} ${edge} shifted by ${delta}`);
+        }
+      });
+      const upright = slot.querySelector('.turn-start');
+      if (visible(upright) === end || visible(slot.querySelector('.tile-solid')) !== end ||
+          visible(slot, '::before') || !upright.querySelector(seat ? '.mj-tile--back' : '.hand-tile'))
+        throw Error('Wrong endpoint layer at seat ' + seat);
+    }
     const at = frame => {
       motion.currentTime = frame.offset * motion.effect.getTiming().duration;
       const style = getComputedStyle(row.firstElementChild, '::before');
@@ -195,12 +260,15 @@ async function checkDrawSizes({ calls, tenpai }) {
     const down = !tenpai.includes(seat);
     const w = row.firstElementChild.offsetWidth;
     const pivot = at(keyframes[first]) - pose(view, down, 0).center * w;
-    for (const i of [6, 12, 18, steps]) {
+    if (!seat && (first + steps !== keyframes.length - 1 || Math.abs(pivot) > .05))
+      throw Error('Player camera must finish at contact without a settling slide');
+    for (const i of [1, 6, 12, 18, steps - 1, steps]) {
       const y = at(keyframes[first + i]);
       if (Math.abs(y - pose(view, down, i).center * w - pivot) > .05)
         throw Error('Moving pivot or wrong direction at ' + view + ', seat ' + seat + ', step ' + i);
-      const face = new DOMMatrix(getComputedStyle(row.querySelector('.mj-tile')).transform);
-      if (i === steps && (down ? face.d > .01 : face.d < .5))
+      const face = row.querySelector('.turn-ink');
+      const scale = face ? new DOMMatrix(getComputedStyle(face).transform).d : 0;
+      if (i === steps && (down ? scale > .01 : scale < .5))
         throw Error('Incorrect final face at seat ' + seat);
     }
     if (seat && !tenpai.includes(seat) && row.querySelector('svg')) throw Error('Exposed noten hand');
@@ -522,6 +590,8 @@ try {
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
       await page.evaluate(checkDora);
+      await page.evaluate(checkBacks);
+      await page.evaluate(checkRedKan);
       const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522]];
       const straightSizes = [[390, 844], [844, 390], [845, 390]];
       for (const size of [...angledSizes, ...straightSizes]) {

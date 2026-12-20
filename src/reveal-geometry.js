@@ -16,11 +16,10 @@ export function pose(view, down, step) {
   const t = Math.min(1, step / steps);
   const angle = sign * t * Math.PI / 2;
   const c = Math.cos(angle), s = Math.sin(angle);
-  // In the player's separate panel the camera goes from a frontal view
-  // to the 38-degree rack view. A face-down turn finishes edge-on first.
-  const start = desktop ? 20 : -15;
-  const end = down ? 20 + 32 * Math.max(0, step - steps) / settle : 52;
-  const pitch = (start + (end - start) * t) * Math.PI / 180;
+  // The separate player panel has two framing constraints. Orbit a
+  // stationary point in the scene, finishing at contact, never afterwards.
+  const from = 20 * Math.PI / 180, to = 52 * Math.PI / 180;
+  const pitch = from + (to - from) * (down ? t ** 2.5 : t);
   const y = player ? Math.sin(pitch) : 1;
   const z = player ? -Math.cos(pitch) : side ? (desktop ? .244 : 0) : desktop ? .53 : .445;
   const lift = side ? (desktop ? .438 : .445) : 0;
@@ -29,9 +28,16 @@ export function pose(view, down, step) {
   const height = length / 2 - radius, half = depth / 2 - radius;
   const cy = -s * height + c * sign * half;
   const cz = radius + c * height + s * sign * half;
-  const center = cy * y + cz * z;
+  // Choose the fixed world-space camera target whose projection passes
+  // through the tile centre in both endpoint poses. Project it on the
+  // same screen axis as the tile. The contact axis stays fixed in 3D.
+  const standing = sign * half * Math.sin(from) - length / 2 * Math.cos(from);
+  const resting = -sign * height * Math.sin(to) - depth / 2 * Math.cos(to);
+  const target = player ? (standing * Math.sin(to - pitch) +
+    resting * Math.sin(pitch - from)) / Math.sin(to - from) : 0;
+  const center = cy * y + cz * z - target;
   const face = center + depth / 2 * (c * y + s * z);
   const scale = s * y - c * z;
-  return { length, depth, radius, c, s, cy, cz, y, z, lift, center,
+  return { length, depth, radius, c, s, cy, cz, y, z, lift, target, center,
     face, scale, skew: -lift * c, dx: lift * (cz + s * depth / 2) };
 }

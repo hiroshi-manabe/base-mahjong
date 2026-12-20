@@ -29,3 +29,31 @@ for (const view of views) for (const down of [false, true]) {
     }
   });
 }
+
+test('player starts with the same visible crown on both table projections', () => {
+  for (const down of [false, true]) {
+    const first = pose('player', down, 0);
+    assert.deepEqual(first, pose('desktopPlayer', down, 0));
+    const crown = first.depth * first.y;
+    assert.ok(Math.abs(crown / (crown + first.length * first.scale) - .165) < .005);
+  }
+});
+
+for (const down of [false, true]) {
+  test(`player ${down ? 'noten' : 'tenpai'} uses one stationary 3D target through contact`, () => {
+    const frame = i => pose('player', down, i);
+    const a = frame(0), b = frame(steps);
+    const det = a.y * b.z - b.y * a.z;
+    const ty = (a.target * b.z - b.target * a.z) / det;
+    const tz = (a.y * b.target - b.y * a.target) / det;
+    assert.ok(Math.abs(a.center) < 1e-9 && Math.abs(b.center) < 1e-9);
+    let prev = a;
+    for (let i = 1; i <= steps; i++) {
+      const p = frame(i);
+      assert.ok(Math.abs(p.center - ((p.cy - ty) * p.y + (p.cz - tz) * p.z)) < 1e-9);
+      assert.ok(p.y >= prev.y && Math.abs(p.center - prev.center) < .04);
+      prev = p;
+    }
+    assert.deepEqual(frame(steps + settle), b);
+  });
+}

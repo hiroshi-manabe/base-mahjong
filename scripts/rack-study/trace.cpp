@@ -226,7 +226,7 @@ Paint texel(const Tile &t, V p) {
     }
   return {c, alpha};
 }
-const V ivory{.908, .886, .807}, bamboo{.561, .259, .051};
+const V ivory{.908, .886, .807}, bamboo{.545, .270, .070};
 double backing(const Tile &t, V p) { return smooth(.0005, -.0005, (p.z + t.h.z) / t.width - .216); }
 
 V material(const Tile &t, const Hit &h) { return lerp(ivory, bamboo, backing(t, h.local)); }
