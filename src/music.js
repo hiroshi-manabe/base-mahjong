@@ -271,55 +271,35 @@ function createTableLoop(context, master) {
   };
 }
 
-// Audition through the same master gain, leaving the paused player's clock
-// untouched. Decode long tracks incrementally even on memory-limited phones.
+// Use the unlocked Web Audio graph for every preview. A second media element
+// created after a fetch may need a fresh gesture in WebKit. Decode only the
+// eight-second excerpt and leave the paused table loop's clock untouched.
 export async function playMusicSample(context, master, id, volume, signal, started) {
-  let gain, node, media, source, local;
+  const track = Object.hasOwn(tracks, id) && tracks[id];
+  const pack = track ? track.preview : id === 'title' ? title : suite;
+  await prepare(pack, fullRecording, signal);
+  if (signal.aborted) return;
+  if (!pack.buffer) throw new Error('Sample not ready');
+  const [offset, duration, gain] = track ? [0, 8, track.gain] : loops[id] || clips[id];
+  const source = context.createBufferSource();
+  const level = context.createGain();
+  source.buffer = pack.buffer;
+  level.gain.value = gain * volume;
+  source.connect(level).connect(master);
   let finish;
   const done = new Promise(resolve => { finish = resolve; });
-  let timer;
+  source.onended = finish;
+  signal.addEventListener('abort', finish, { once: true });
+  const timer = setTimeout(finish, 8000);
   try {
-    if (Object.hasOwn(tracks, id)) {
-      const track = tracks[id];
-      const blob = prepared.get(track) || await fullRecording(track, { signal }, false);
-      if (signal.aborted) return;
-      prepared.set(track, blob);
-      gain = track.gain;
-      local = URL.createObjectURL(blob);
-      media = new Audio(local);
-      node = context.createMediaElementSource(media);
-      media.onended = finish;
-    } else {
-      const pack = id === 'title' ? title : suite;
-      await prepare(pack, fullRecording, signal);
-      if (signal.aborted) return;
-      if (!pack.buffer) throw new Error('Sample not ready');
-      const [offset, duration, level] = loops[id] || clips[id];
-      gain = level;
-      source = node = context.createBufferSource();
-      node.buffer = pack.buffer;
-      node.onended = finish;
-      source.start(0, offset + pickup(id), Math.min(duration ?? 8, 8));
-    }
-    const level = context.createGain();
-    level.gain.value = gain * volume;
-    node.connect(level).connect(master);
-    signal.addEventListener('abort', finish, { once: true });
-    if (media) await Promise.race([media.play(), done]);
-    if (signal.aborted) return;
+    source.start(0, offset + pickup(id), Math.min(duration ?? 8, 8));
     started();
-    timer = setTimeout(finish, 8000);
     await done;
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', finish);
-    if (media) {
-      media.pause();
-      media.removeAttribute('src');
-      media.load();
-      URL.revokeObjectURL(local);
-    }
-    source?.stop();
-    node?.disconnect();
+    source.stop();
+    source.disconnect();
+    level.disconnect();
   }
 }

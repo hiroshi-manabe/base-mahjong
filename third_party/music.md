@@ -23,6 +23,10 @@ The recording is licensed under Creative Commons Attribution 4.0 International. 
 
 Music and recording by Kevin MacLeod (incompetech.com), ISRC USUAN1100806. The game uses the complete track, re-encoded as a 112 kb/s stereo MP3 and played at reduced volume. [Artist’s track page and attribution](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806) · [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
 
+## Table music previews
+
+The settings panel uses the first eight seconds of PeriTune’s Oboro and Kevin MacLeod’s Airport Lounge, credited above. The excerpts in `public/audio/base/table-preview.mp3` and `public/audio/base/lounge-preview.mp3` include a 450 ms fade-out and were converted to 32 kHz stereo MP3 at 96 kb/s. These edits apply only to the previews.
+
 ## Playback
 
 With audible BGM enabled, a new or resumed game waits for the selected recording. Playback uses a local blob and can loop offline. The browser can retain complete recordings between visits. Menus pause playback and results stop the table music. With scene music enabled, the title begins after a user gesture. The optional in-game cues are prepared alongside the selected recording. If they are unavailable, the selected track remains available for table play.

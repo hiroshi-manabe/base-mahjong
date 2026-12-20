@@ -8,7 +8,11 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 import { playingMusicScene } from '../src/music.js';
 import { suiteBytes } from '../src/scene-music.js';
-import { clips, loops, musicCache, sceneChoice, trackForScene } from '../src/games/base/music.js';
+import { clips, loops, musicCache, sceneChoice, trackForScene, tracks } from '../src/games/base/music.js';
+
+for (const { preview } of Object.values(tracks)) {
+  assert.equal((await readFile(new URL('../public/audio/' + preview.file, import.meta.url))).length, preview.bytes);
+}
 
 for (const name of [...Object.keys(loops), ...Object.keys(clips)]) {
   assert.equal(sceneChoice(name), name);
@@ -271,6 +275,11 @@ async function checkScenes(context, url) {
 
 async function checkAudition(context, url) {
   const page = await context.newPage();
+  const downloads = [];
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname;
+    if (/^\/audio\/(base|music)\//.test(path)) downloads.push(path);
+  });
   try {
     await page.goto(url);
     await page.evaluate(async () => {
@@ -278,6 +287,17 @@ async function checkAudition(context, url) {
       const { sound } = await import('/src/sound.js');
       sound.configure({ volume: .1, effects: false, voice: false });
       sound.setScene('title', false, true);
+      // A second media element may be blocked after an asynchronous fetch.
+      HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('Blocked', 'NotAllowedError'));
+      const start = AudioBufferSourceNode.prototype.start;
+      window.samples = [];
+      AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
+        const sample = { offset, duration, ended: false,
+          audible: this.buffer.getChannelData(0).some(value => Math.abs(value) > .01) };
+        samples.push(sample);
+        this.addEventListener('ended', () => { sample.ended = true; });
+        return start.call(this, time, offset, duration);
+      };
       const dialog = document.createElement('dialog');
       dialog.innerHTML = musicChoices({ sceneMusic: true, musicTrack: 'lounge', sceneTracks: { riichi: 'chase' } });
       document.body.append(dialog);
@@ -293,9 +313,18 @@ async function checkAudition(context, url) {
     await sample('table').click();
     assert.equal(await sample('riichi').textContent(), '試聴');
     await page.waitForFunction(() => document.querySelector('[data-sample="table"]').textContent === '停止');
+    await page.waitForFunction(() => samples[0].ended);
+    await page.locator('#bgm-table').selectOption('japanese');
+    await sample('table').click();
+    await page.waitForFunction(() => samples.length === 3 && samples[1].ended);
+    assert.deepEqual(downloads, ['/audio/base/lounge-preview.mp3', '/audio/base/table-preview.mp3']);
+    assert.deepEqual(await page.evaluate(() => samples.map(s => [s.offset, s.duration, s.audible])),
+      [[30, 8, true], [0, 8, true], [0, 8, true]]);
     await page.evaluate(() => document.querySelector('dialog').close());
-    await page.waitForFunction(() => document.querySelector('[data-sample="table"]').textContent === '試聴');
+    await page.waitForFunction(() => document.querySelector('[data-sample="table"]').textContent === '試聴' &&
+      samples.every(s => s.ended));
     await page.evaluate(() => document.querySelector('dialog').showModal());
+    await page.locator('#bgm-table').selectOption('lounge');
     await page.locator('#bgm-lastHand').selectOption('off');
     assert(await sample('lastHand').isDisabled());
     await page.locator('[data-music-reset]').click();

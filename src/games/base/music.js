@@ -4,8 +4,10 @@ export const legacyMusicCache = 'tsukikage-music-v1';
 export const defaultTrack = 'japanese';
 export const musicCache = 'base-mahjong-base-music-v1';
 export const tracks = {
-  japanese: { file: 'music/table.mp3', bytes: 3389857, gain: 0.30, label: 'Oboro' },
-  lounge: { file: 'music/lounge.mp3', bytes: 4308591, gain: 0.74, label: 'Airport Lounge' },
+  japanese: { file: 'music/table.mp3', bytes: 3389857, gain: 0.30, label: 'Oboro',
+    preview: { file: 'base/table-preview.mp3', bytes: 97244 } },
+  lounge: { file: 'music/lounge.mp3', bytes: 4308591, gain: 0.74, label: 'Airport Lounge',
+    preview: { file: 'base/lounge-preview.mp3', bytes: 97244 } },
 };
 export const title = { file: 'scenes/title-v1.mp3', bytes: 469080 };
 export const suite = { file: 'scenes/suite-v2.mp3', bytes: 1464912 };
