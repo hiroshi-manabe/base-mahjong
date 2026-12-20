@@ -502,17 +502,26 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       // Camera C at 1440 × 900, 2×. The ray-traced far pon has 33 pixels
       // of wall and bamboo in 120 upright pixels or 98 sideways pixels.
       // Scan the blank face down its centre to avoid the slanted seams.
-      const top = Math.round((body.y - body.height / 2) * scale);
-      const height = Math.round((body.y + body.height / 2) * scale) - top;
-      const line = ctx.getImageData(Math.floor(body.x * scale), top, 1, height).data;
-      let boundary = height;
-      while (boundary && line[4 * (boundary - 1) + 1] < 185) boundary--;
-      const painted = height - boundary;
+      // The sprite can end one device pixel past the rounded DOM box.
+      // Find both painted edges. Felt and the cast shadow have very little
+      // red, whereas even the bamboo backing has a red component above 90.
+      const start = Math.floor((body.y - body.height / 2) * scale) - 2;
+      const end = Math.ceil((body.y + body.height / 2) * scale) + 2;
+      const line = ctx.getImageData(Math.floor(body.x * scale), start, 1, end - start).data;
+      let top = 0, bottom = end - start;
+      while (top < bottom && line[4 * top] < 90) top++;
+      while (bottom > top && line[4 * (bottom - 1)] < 90) bottom--;
+      const height = bottom - top;
+      if (Math.abs(height - body.height * scale) > 2) throw Error('Far meld silhouette does not match its projection');
+      let boundary = bottom;
+      while (boundary > top && line[4 * (boundary - 1) + 1] < 185) boundary--;
+      const painted = bottom - boundary;
       const expected = piece.matches('.sideways') ? 33 / 98 : 33 / 120;
-      // The scan only returns whole pixels. At 1×, a 31px sideways
-      // tile has a lower bound of 9.20px. WebKit paints 9 or 10.
-      const low = Math.round(height * (expected - .04));
-      const high = Math.round(height * (expected + .04));
+      // Each end of the wall is rasterized independently. An interval of
+      // 4.75 px can contain four or five pixel centres depending on its origin.
+      const subpixel = height * .04 < 1;
+      const low = (subpixel ? Math.floor : Math.round)(height * (expected - .04));
+      const high = (subpixel ? Math.ceil : Math.round)(height * (expected + .04));
       if (painted < low || painted > high)
         throw Error('Far meld at ' + innerWidth + 'px ×' + scale + ' painted wall ' + painted + '/' + height
           + 'px, expected ' + low + '–' + high + 'px');
@@ -533,8 +542,12 @@ async function inspectTileBodies({ png, angled, meldCount }) {
   for (const tile of discards) {
     const face = center(tile);
     const label = innerWidth + 'px seat ' + tile.closest('.river').dataset.inspectSeat + ' discard ' + tile.className;
-    checkBend({ x: face.x, y: face.y - .39 * face.height },
-      { x: face.x, y: face.y + .47 * face.height }, label, ivory);
+    // The last pixel of a short, sideways face can land on its grey bevel.
+    // Still scan to the edge and reject any gap exposing the felt.
+    const shoulder = { x: face.x, y: face.y + .39 * face.height };
+    checkBend({ x: face.x, y: face.y - .39 * face.height }, shoulder, label, ivory);
+    checkBend(shoulder, { x: face.x, y: face.y + .47 * face.height }, label,
+      perspective ? laidIvory : ivory);
     // The bounding box spans opposite corners of a sheared tile. Use the
     // projected horizontal edge for a scan through the middle of the face.
     const width = perspective ? tile.offsetWidth * new DOMMatrix(getComputedStyle(tile).transform).a : face.width;
@@ -695,7 +708,7 @@ try {
       await retina.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await retina.evaluate(mount);
       // Include the exact reference viewport and density for camera C.
-      for (const [width, height] of [[1231, 715], [1440, 900]]) {
+      for (const [width, height] of [[1231, 715], [1440, 900], [667, 375]]) {
         await retina.setViewportSize({ width, height });
         await retina.evaluate(() => window.renderMelds('z555='));
         await retina.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -710,7 +723,7 @@ try {
       // At 1230 × 716 the left and right melds used 18px next to 25px laid
       // tiles. At 375 × 515 the opposite hand was smaller than both sides.
       for (const [width, height] of [[1230, 716], [820, 1021], [390, 844], [375, 515], [928, 522],
-        [760, 1012], [761, 1012], [820, 1012], [375, 503], [844, 390]]) {
+        [760, 1012], [761, 1012], [820, 1012], [375, 503], [667, 375], [844, 390]]) {
         await retina.setViewportSize({ width, height });
         await retina.evaluate(checkDrawSizes, { calls: ['z777-'], tenpai: [2, 3] });
         await retina.evaluate(checkDrawSizes, { calls: ['z555=', 'm40-6', 'z777-7'], tenpai: [0, 1] });
