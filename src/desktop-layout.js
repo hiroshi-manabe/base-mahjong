@@ -16,7 +16,12 @@ export const farPitch = 34;
 export const farLift = riverLift / Math.cos(farPitch * Math.PI / 180);
 
 export function desktopLayout(w, h, rack, portrait) {
-  if (rack.layout !== 'side-lanes' || w < 800 || h < 410) return;
+  const short = rack.layout === 'short-lanes';
+  if (!short && rack.layout !== 'side-lanes') return;
+  // Narrower screens need a wider ratio to fit both slanted hands.
+  // Test the felt after the controls and player's rack have been laid out.
+  const shallow = h < 410;
+  if ((w < 800 || shallow) && w < 2 * h) return;
   const { inset, width: badge, height } = portrait;
   const { tile, reach, center, hubW, hubH, near, farAxis, across } = rack;
   // Keep the lens tied to the playing area after tile sizes reach
@@ -41,7 +46,9 @@ export function desktopLayout(w, h, rack, portrait) {
   // melds before play. Only the opponents' perspective and the available
   // felt determine this choice, never the number of discards on screen.
   let best;
-  const largest = Math.min(Math.round(tile / .77), Math.round(h * .069));
+  // On shallow tables prioritize the discard size over the width of
+  // the outside lanes. The upper bound still has to fit all 27 slots.
+  const largest = shallow ? Math.round(h * .08) : Math.min(Math.round(tile / .77), Math.round(h * .069));
   let smallest = 1;
   for (let t = largest; t >= smallest; t--) {
     const long = Math.round(1.34 * t);
@@ -52,7 +59,9 @@ export function desktopLayout(w, h, rack, portrait) {
     const edge = hubH / 2 + .24 * t + lift / 2;
     const start = Math.ceil(edge / (scale * (1 - edge / distance)));
     const x = -Math.round(3.18 * t);
-    const first = -Math.floor(start - rim - .25 * t);
+    // On the short rack, start nearer the adjacent river to leave
+    // room for one extra discard beyond the six-tile row.
+    const first = -Math.floor(start - rim - (short ? .15 : .25) * t);
     const block = Math.ceil(6 * t + .12 * t);
     const row = (count, x1, y1) => ({ count, x1, y1, y2: y1 + long });
     const bank = (x, y, counts) => counts.map((n, i) => row(n, x, y + i * long));
@@ -62,7 +71,9 @@ export function desktopLayout(w, h, rack, portrait) {
       .map(r => ({ ...r, after }));
     const horizontal = [...bank(x, start, [6, 6, 6]), ...continuation(x, start, 3)];
     const end = horizontal[2].y2 + padding;
-    const side = Math.ceil(Math.max(3.56 * t, (hubW / 2 + .25 * t) * (1 - convergence * end)));
+    // The panel rim and sticks have fixed pixel widths even on phones.
+    const sideGap = shallow ? 9 : .25 * t;
+    const side = Math.ceil(Math.max(3.56 * t, (hubW / 2 + sideGap) * (1 - convergence * end)));
     const main = bank(first, side, [6, 6, 6]);
 
     // Extra discards may extend toward the owner's right or toward the
@@ -95,10 +106,10 @@ export function desktopLayout(w, h, rack, portrait) {
         }
       }
       if (axis < outside) continue;
-      // Prefer losing one pixel of tile width to moving a hand out
+      // On tall tables prefer losing a pixel of tile width to moving a hand out
       // by an entire extra row for the last three possible discards.
       const shift = Math.floor(axis) - rack.axis;
-      if (!best) smallest = Math.ceil(.92 * t);
+      if (!best) smallest = shallow ? t : Math.ceil(.92 * t);
       if (best && shift - best.shift <= (best.width - t) * .6 * tile) break;
       // The far row can move towards the third discard row up to the
       // clearance reserved for a second kan or a stacked added tile.

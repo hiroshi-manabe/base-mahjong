@@ -1,3 +1,4 @@
+import { homeHelp, orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
 import { lengths, roundName } from '../../table.js';
 import { tile } from '../../tiles.js';
@@ -20,7 +21,7 @@ function checkpointLabel(checkpoint) {
 function toolbar(back = false) {
   return `<header class="base-bar">${back ? `<button data-cmd="title">${icon('door-open')}タイトルへ</button>` :
     '<div class="base-logo"><i></i>BASE MAHJONG</div>'}
-    <div><button data-cmd="mute"></button><button data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button></div></header>`;
+    <div>${orientationButton()}<button data-cmd="mute"></button><button data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button></div></header>`;
 }
 function primary(cmd, label) {
   return `<button class="salon-gold" data-cmd="${cmd}"><span>${label}</span><b aria-hidden="true">→</b></button>`;
@@ -39,7 +40,7 @@ export function titleHTML(checkpoint, hasFinal, prefs) {
     <footer><nav><button data-cmd="help">${icon('circle-help')}遊び方</button>
         <button data-cmd="yaku">${icon('book-open')}役一覧</button>
         ${hasFinal ? `<button data-cmd="last-result">${icon('history')}前回の成績</button>` : ''}
-    </nav><button data-cmd="credits">クレジット</button></footer></div>`;
+    </nav><button data-cmd="credits">クレジット</button></footer>${homeHelp()}</div>`;
 }
 export function ruleSummary(rules) {
   const common = [

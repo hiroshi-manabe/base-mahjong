@@ -1,6 +1,7 @@
 // Run with node tests/table-layout.mjs. BROWSERS selects the Playwright engines.
 import assert from 'node:assert/strict';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { touchViewport } from './touch-viewport.mjs';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
@@ -13,7 +14,7 @@ const sizes = [
   [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
   [1440, 900], [1280, 720], [1231, 715], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
   [799, 620], [800, 620], [900, 620], [999, 680], [1000, 680], [1180, 820], [1550, 1160], [3440, 1080],
-  [390, 844], [320, 568], [844, 390], [568, 320], [568, 430], [667, 500],
+  [390, 844], [320, 568], [667, 375], [844, 390], [932, 430], [568, 320], [568, 430], [667, 500],
   [1253, 523], [609, 499], [661, 525], [768, 850], [840, 940],
 ];
 
@@ -277,6 +278,10 @@ function checkGeometry(compact = false) {
     check['rivers retain the two-tier SE size'] =
       bounds(document.querySelector('.river-anchor.seat-0 .mj-tile:not(.mj-tile--sideways)')).width >= 18;
   }
+  if (perspective && document.querySelector('#felt').dataset.rackLayout === 'short') {
+    check['vertical names fit inside the side badges'] = nodes('#felt .nameplate:is(.seat-1,.seat-3) .seat-name')
+      .every(label => inside(bounds(label), bounds(label.closest('.nameplate'))));
+  }
   if (compact) {
     check['controls fit on the felt'] = controls.every(rect => inside(rect, felt));
     const ownDeclaration = collect('#rack .seat-declaration');
@@ -334,8 +339,8 @@ async function openTable(page, url) {
   await page.evaluate(mount);
 }
 
-async function resizeTable(page, width, height) {
-  await page.setViewportSize({ width, height });
+async function resizeTable(page, width, height, host = page) {
+  await host.setViewportSize({ width, height });
   // The dynamic viewport can update a frame later than innerHeight.
   await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
 }
@@ -405,31 +410,42 @@ async function checkShortPortrait(page, name, width, height) {
 }
 
 async function checkPhoneToolbarResize(browser, url) {
-  const page = await browser.newPage(devices['iPhone SE (3rd gen)']);
+  const host = await browser.newPage(devices['iPhone SE (3rd gen)']);
   try {
-    await openTable(page, url);
+    await host.goto(url);
+    const page = await touchViewport(host);
+    await page.evaluate(mount);
     await page.evaluate(() => window.showTable(3, 3, 61, 'pon'));
     // The address bar and browser controls change height during the same hand.
     for (const height of [495, 515, 600, 500, 667, 495]) {
-      await resizeTable(page, 375, height);
+      await resizeTable(page, 375, height, host);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.deepEqual(await page.evaluate(checkGeometry, true), [], 'iPhone SE WebKit 2× height ' + height);
     }
-  } finally { await page.close(); }
+    // The same hand keeps the native controls when the short edge is vertical.
+    for (const [width, height] of [[667, 375], [844, 390], [932, 430], [375, 667]]) {
+      await resizeTable(page, width, height, host);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.locator('#felt').evaluate(f => f.hasAttribute('data-perspective')), width > height);
+      assert.deepEqual(await page.evaluate(checkGeometry, true), [], 'WebKit touch ' + width + '×' + height);
+    }
+  } finally { await host.close(); }
 }
 
 async function checkIPadRotation(browser, url) {
-  const page = await browser.newPage({ ...devices['iPad Pro 11'], viewport: { width: 820, height: 1021 } });
+  const host = await browser.newPage({ ...devices['iPad Pro 11'], viewport: { width: 820, height: 1021 } });
   try {
-    await openTable(page, url);
+    await host.goto(url);
+    const page = await touchViewport(host);
+    await page.evaluate(mount);
     await page.evaluate(() => window.showTable(23, 2));
     // Rotate the populated table in both directions without another game render.
     for (const [width, height] of [[820, 1021], [1021, 820], [820, 1021]]) {
-      await resizeTable(page, width, height);
+      await resizeTable(page, width, height, host);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.deepEqual(await page.evaluate(checkGeometry), [], `iPad WebKit 2× ${width}×${height} after resize`);
     }
-  } finally { await page.close(); }
+  } finally { await host.close(); }
 }
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });

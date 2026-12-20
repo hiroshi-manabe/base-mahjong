@@ -90,6 +90,33 @@ async function checkBacks() {
   }
 }
 
+// Check the source pixels even on browsers that never sample the gutters.
+async function checkTileGutters() {
+  const img = new Image();
+  img.src = (await import('/src/art/table-tiles.png?inline')).default;
+  await img.decode();
+  const cell = img.width / 5, gutter = 4;
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.canvas.width = img.width;
+  ctx.canvas.height = cell;
+  ctx.drawImage(img, 0, -cell); // 24° row
+  const rgba = ctx.getImageData(0, 0, img.width, cell).data;
+  const pixels = new Uint32Array(rgba.buffer);
+  for (const col of [2, 3]) {
+    for (const [x, step] of [[gutter, -1], [cell - gutter - 1, 1]]) {
+      for (let y = 0; y < cell; y++) {
+        const edge = y * img.width + col * cell + x;
+        const opaque = rgba[edge * 4 + 3] === 255;
+        if (y === cell / 2 && !opaque) throw Error('Missing tile edge in column ' + col);
+        for (let i = 1; i <= gutter; i++) {
+          if (pixels[edge + i * step] !== (opaque ? pixels[edge] : 0))
+            throw Error('Incorrect side padding at column ' + col + ', edge ' + x + ', row ' + y);
+        }
+      }
+    }
+  }
+}
+
 async function checkRedKan() {
   const { meldInfo } = await import('/src/engine/presentation.js');
   const { meldHTML } = await import('/src/table.js');
@@ -495,17 +522,24 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     const edge = face.y + face.height / 2;
     const rim = body.y + body.height / 2 - edge;
     if (rim < 1) throw Error('Missing exposed tile thickness');
-    checkBend(face, { x: body.x, y: edge + .4 * rim }, 'exposed face to edge', perspective ? laidIvory : ivory);
+    // Include every pixel centre in the first 40% of the wall. On a 3px
+    // rim the next centre can already blend with the bamboo underneath.
+    const end = (Math.floor((edge + .4 * rim) * scale - .5) + .5) / scale;
+    if (end <= edge) throw Error('No sampled ivory wall below the face');
+    checkBend(face, { x: body.x, y: end }, 'exposed face to edge', perspective ? laidIvory : ivory);
   }
   const discards = document.querySelectorAll('.river .mj-tile');
   if (discards.length !== 28) throw Error('Missing white discards');
   for (const tile of discards) {
     const face = center(tile);
-    const label = tile.closest('.river').dataset.inspectSeat + ' discard ' + tile.className;
+    const label = innerWidth + 'px seat ' + tile.closest('.river').dataset.inspectSeat + ' discard ' + tile.className;
     checkBend({ x: face.x, y: face.y - .39 * face.height },
       { x: face.x, y: face.y + .47 * face.height }, label, ivory);
-    checkBend({ x: face.x - .39 * face.width, y: face.y },
-      { x: face.x + .39 * face.width, y: face.y }, label, ivory);
+    // The bounding box spans opposite corners of a sheared tile. Use the
+    // projected horizontal edge for a scan through the middle of the face.
+    const width = perspective ? tile.offsetWidth * new DOMMatrix(getComputedStyle(tile).transform).a : face.width;
+    checkBend({ x: face.x - .39 * width, y: face.y },
+      { x: face.x + .39 * width, y: face.y }, label, ivory);
   }
   if (!angled) return;
   for (const seat of [1, 3]) {
@@ -616,9 +650,10 @@ try {
       await page.evaluate(mount);
       await page.evaluate(checkDora);
       await page.evaluate(checkBacks);
+      await page.evaluate(checkTileGutters);
       await page.evaluate(checkRedKan);
-      const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522]];
-      const straightSizes = [[390, 844], [844, 390], [845, 390]];
+      const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522], [667, 375], [844, 390], [845, 390]];
+      const straightSizes = [[390, 844], [568, 320]];
       for (const size of [...angledSizes, ...straightSizes]) {
         const [width, height] = size;
         await page.setViewportSize({ width, height });

@@ -77,6 +77,9 @@ jobs:
         run: node tests/loading.mjs
         env:
           BROWSERS: chromium
+      - name: Verify touch orientation and Home Screen assets in Chromium and WebKit
+        if: matrix.suite == 'game'
+        run: node tests/orientation.mjs
       - name: Verify gameplay, seating and save recovery
         if: matrix.suite == 'game'
         run: node tests/browser-smoke.mjs && node tests/free-play.mjs && node tests/dialogue.mjs

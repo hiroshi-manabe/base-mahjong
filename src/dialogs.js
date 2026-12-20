@@ -1,3 +1,4 @@
+import { displaySettings } from './display.js';
 import { musicChoices, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
@@ -89,8 +90,8 @@ function ruleEditor(rules) {
 
 function settings(p) {
   return `<div class="settings-list">
-    <strong>卓のテーマ</strong>${themeButtons(p, true)}
-    ${switchRow('dialogue', '対局者のセリフ', p.dialogue, '対局中と和了時に短いセリフを文字で表示')}
+    ${displaySettings()}<strong>卓のテーマ</strong>${themeButtons(p, true)}
+    ${switchRow('dialogue', '他家のセリフ', p.dialogue, '対局中と和了時に他家のセリフを文字で表示')}
     ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ')}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>

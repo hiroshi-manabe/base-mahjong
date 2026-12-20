@@ -314,7 +314,20 @@ function chunk(type, data = Buffer.alloc(0)) {
   return Buffer.concat([uint32(data.length), block, uint32(crc32(block))]);
 }
 
-function atlas(file, poses, columns, size, gutter = 0, sample = shade) {
+// Downsampling can mix the transparent gutter into a shared tile edge.
+// Extend only fully covered pixels so rounded corners keep their alpha.
+function padSides(pixels, start, stride, size, gutter) {
+  for (let y = 0; y < size; y++) {
+    const left = start + y * stride;
+    const right = left + (size - 1) * 4;
+    if (pixels[left + 3] === 255)
+      pixels.fill(pixels.subarray(left, left + 4), left - gutter * 4, left);
+    if (pixels[right + 3] === 255)
+      pixels.fill(pixels.subarray(right, right + 4), right + 4, right + 4 + gutter * 4);
+  }
+}
+
+function atlas(file, poses, columns, size, gutter = 0, sample = shade, paddedCells = []) {
   const cell = size + 2 * gutter;
   const width = cell * columns;
   const height = cell * Math.ceil(poses.length / columns);
@@ -324,7 +337,9 @@ function atlas(file, poses, columns, size, gutter = 0, sample = shade) {
   poses.forEach((pose, index) => {
     const start =
       1 + gutter * (stride + 4) + cell * (Math.floor(index / columns) * stride + (index % columns) * 4);
-    if (pose) render(pixels, start, stride, pose, size, sample);
+    if (!pose) return;
+    render(pixels, start, stride, pose, size, sample);
+    if (paddedCells.includes(index)) padSides(pixels, start, stride, size, gutter);
   });
   const header = Buffer.concat([uint32(width), uint32(height), Buffer.from([8, 6, 0, 0, 0])]);
   writeFileSync(
@@ -339,8 +354,9 @@ function atlas(file, poses, columns, size, gutter = 0, sample = shade) {
 }
 
 atlas('side-tiles.png', angled, 2, 224);
-// Leave a 2% transparent margin so resizing cannot blend adjacent poses.
-atlas('table-tiles.png', straight, 5, 200, 4);
+// Parallel rivers, opponent melds and revealed hands share the two face-up
+// tiles in the 24° row (--pitch-row: 1, --column: 2 or 3).
+atlas('table-tiles.png', straight, 5, 200, 4, shade, [7, 8]);
 atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);
 
 // Same three orientations for the angled racks and the player's 38° rack.

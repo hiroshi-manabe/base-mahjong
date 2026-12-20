@@ -1,4 +1,4 @@
-// Keep the portraits by their own hands without spending discard space.
+// Keep portraits by their own hands and preserve readable discards.
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
@@ -11,8 +11,15 @@ const sizes = [
   [820, 1021, 'middle', 39],
   [390, 844, 'upper', 27],
   [375, 667, 'upper', 21],
-  [375, 515, 'upper', 18],
+  [375, 515, 'middle', 18],
+  [375, 502, 'middle', 18],
+  [320, 480, 'middle', 13],
+  [568, 320, 'middle', 15],
+  [667, 375, 'middle', 20],
   [844, 390, 'middle', 22],
+  [720, 480, 'middle', 22],
+  [1024, 768, 'middle', 29],
+  [1280, 800, 'middle', 39],
   [1440, 900, 'middle', 46],
 ];
 
@@ -27,12 +34,13 @@ async function mount() {
   const hand = 'm5 m6 m7 m9 m9 p2 p3 p4 p7 p7 s3 s4 s5'.split(' ');
   const pon = (tile, from) => ({ kind: 'pon', tiles: Array(3).fill(tile), calledIndex: 1, from });
   const calls = [[], [pon('z1', 3), pon('s6', 0), pon('m4', 2)], [], [pon('z7', 1)]];
-  window.showSeats = (turn = 0, open = false, reveal = false, discardCount = 18) => {
+  window.showSeats = (turn = 0, open = false, reveal = false, discardCount = 18, numbered = false) => {
     const players = names.map((name, id) => {
       const melds = open ? calls[id] : [];
       const riichi = !melds.length;
       return {
-        name, id, wind: '西北東南'[id], score: [18000, 20000, 39000, 20000][id],
+        name: numbered ? '0' + (id + 1) : name, characterId: numbered ? '0' + (id + 1) : undefined,
+        id, wind: '西北東南'[id], score: [18000, 20000, 39000, 20000][id],
         concealedCount: 13 - 3 * melds.length + Number(turn === id), melds, riichi,
         discards: Array.from({ length: discardCount }, (_, i) => ({ tile: hand[(i + id) % hand.length], riichi: riichi && i === 4 })),
       };
@@ -117,6 +125,31 @@ function checkSeats([placement, minWidth]) {
   window.showSeats(null, true, true, 27);
   if (felt.querySelectorAll('.river-slot').length !== 4 * 27) throw Error('incomplete rivers');
   check('overflow', '.seat-declaration');
+
+  // The opposite portrait can straddle the toolbar. Test its painted
+  // bounds and hit target, not just the nominal box on the felt.
+  for (const reveal of [false, true]) {
+    window.showSeats(reveal ? null : 2, reveal, reveal, 27, true);
+    const controls = [...document.querySelectorAll('#game-rail button, .rail-name, .table-type')].map(bounds);
+    const obstacles = [...controls, ...boxes('.dora, .table-counters, .opponent-hand .tile-solid, .river .mj-tile')];
+    for (const id of [2, 1, 3]) {
+      const badge = felt.querySelector(`.nameplate.seat-${id}`);
+      const picture = bounds(badge.querySelector('.portrait.numbered'));
+      const tag = bounds(badge.querySelector(reveal ? '.seat-declaration' : '.riichi-pin'));
+      const x = picture.left + picture.width / 2;
+      const y = picture.top + picture.height / 2;
+      if (picture.width < 18 || picture.height < 18 || !badge.contains(document.elementFromPoint(x, y)))
+        throw Error(`seat ${id} portrait hidden or unclickable ${JSON.stringify(picture)}`);
+      if (id === 2 && felt.dataset.rackLayout !== 'short' && Math.abs(x - table.left - table.width / 2) > 1)
+        throw Error('opposite portrait is off centre');
+      for (const rect of [picture, bounds(badge), tag]) {
+        if (!rect.width || rect.top < -1 || rect.bottom > table.bottom + 1 ||
+            rect.left < table.left - 1 || rect.right > table.right + 1 || obstacles.some(r => overlap(rect, r)))
+          throw Error(`seat ${id} clipped or obstructed at ${JSON.stringify(rect)} by ${JSON.stringify(obstacles.find(r => overlap(rect, r)))}`);
+      }
+      obstacles.push(bounds(badge), picture, tag);
+    }
+  }
   window.showSeats();
 }
 

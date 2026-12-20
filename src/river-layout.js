@@ -135,7 +135,7 @@ function rackPlan(width, room, sideLane) {
 }
 
 function planRacks(cap, span, farSpan, layout) {
-  const sideLane = layout === 'side-lanes';
+  const sideLane = layout === 'side-lanes' || layout === 'short-lanes';
   for (let w = Math.floor(cap); w > 0; w--) {
     const sides = rackPlan(w, span, sideLane);
     const across = rackPlan(w, farSpan, false);
@@ -192,10 +192,10 @@ function measureTable(felt) {
   felt.style.setProperty('--side-clearance', Math.ceil(origin + reach + 1) + 'px');
   const length = sides.length;
   let shift = 0;
-  if (layout === 'side-lanes') {
+  if (layout === 'side-lanes' || layout === 'short-lanes') {
     // Parallel fallback. desktopLayout handles the projected rack
     // and the space needed beside the portrait when a camera fits.
-    const { inset, width } = portraitSize(felt.clientWidth, felt.clientHeight);
+    const { inset, width } = portraitSize(felt.clientWidth, felt.clientHeight, layout);
     const outside = inset + width + long / 2 + .4 * tile + 4;
     shift = Math.max(Math.ceil(outside - axis), Math.min(0, Math.floor(side - axis - reach - 1)));
     margin = Math.max(side, axis + shift + reach + 1);
@@ -221,7 +221,11 @@ function largestRivers(bounds) {
   return best;
 }
 
-function portraitSize(w, h) {
+function portraitSize(w, h, layout) {
+  if (layout === 'short-lanes') {
+    const width = Math.min(42, Math.floor(.052 * w));
+    return { inset: 4, width, height: Math.round(2.45 * width) };
+  }
   const inset = Math.round(Math.min(16, Math.max(5, w * .01)));
   const width = Math.round(Math.max(44, Math.min(.072 * w, .14 * h, 94)));
   const height = Math.round(Math.min(width * 2.8, h * .48, 208));
@@ -231,7 +235,7 @@ function portraitSize(w, h) {
 function placeSeats(felt, bounds, best, rack) {
   const w = felt.clientWidth, h = felt.clientHeight;
   const { side, far, tile, length, pitch, layout, axis, center } = rack;
-  const { inset, width, height } = portraitSize(w, h);
+  const { inset, width, height } = portraitSize(w, h, layout);
   const field = felt.style;
   function place(mode, x, y, width, height, shift = 0, down = 0) {
     felt.dataset.sideSeats = mode;
@@ -242,10 +246,8 @@ function placeSeats(felt, bounds, best, rack) {
     field.setProperty('--rack-shift', shift + 'px');
     field.setProperty('--rack-down', down + 'px');
   }
-  felt.removeAttribute('data-far-inset');
   field.setProperty('--river-offset', '0px');
-  // Keep the maximum discard size as a hard constraint. A different
-  // arrangement of the banks at that same size is acceptable.
+  // Try an alternative arrangement of the same-size banks first.
   function reserve(next) {
     const solution = pack(next, best.width);
     if (!solution) return false;
@@ -254,26 +256,30 @@ function placeSeats(felt, bounds, best, rack) {
     return true;
   }
   // The wide racks already reserve a dedicated outside lane.
-  if (layout === 'side-lanes') {
-    place('middle', inset, center - height / 2, width, height, rack.shift);
+  if (layout === 'side-lanes' || layout === 'short-lanes') {
+    const cardHeight = Math.min(height, Math.round(width * 2.45));
+    place('middle', inset, center - cardHeight / 2, width, cardHeight, rack.shift);
     return best;
   }
 
   // Project the longest row including seams and draw gap onto the felt.
   // The crown of a standing back projects past the row.
-  const half = Math.ceil(length * Math.cos(pitch) / 2);
-  const top = Math.floor(center - half - Math.round(1.34 * tile) * Math.sin(pitch));
+  const long = Math.round(1.34 * tile);
+  const crown = Math.ceil(long * Math.sin(pitch));
+  const span = length * Math.cos(pitch);
+  const half = Math.ceil(span / 2);
+  const top = Math.floor(center - half - crown);
   // Very short landscape tables have their dora beside the left hand.
   // Keep those racks fixed and use the gap on their inner side.
   if (layout === 'short') {
-    for (const slim of [Math.min(42, Math.floor(.12 * h)), 28, 24]) {
+    for (const slim of [Math.min(42, Math.floor(.15 * h)), 32, 28, 24]) {
       if (reserve({ ...bounds, x: bounds.x - slim - 2 })) {
-        place('middle', Math.ceil(side), center - 1.5 * slim, slim, slim * 3);
+        place('middle', Math.ceil(side), center - slim * 1.12, slim, Math.round(slim * 2.24));
         return best;
       }
     }
     felt.dataset.seatStrip = 'landscape';
-    place('upper', Math.ceil(side), Math.floor(far) - 18, Math.floor(.25 * w - side), 16);
+    place('upper', Math.ceil(side), Math.floor(far) - 22, Math.floor(.25 * w - side), 20);
     return best;
   }
 
@@ -282,6 +288,53 @@ function placeSeats(felt, bounds, best, rack) {
   const sharedTop = layout === 'wide';
   const spare = h - center - half - 6;
   const down = sharedTop ? 0 : Math.max(0, Math.ceil(far + 2 - top));
+  // Reserve the far rack plus a 3px gap above and 5px below the side hands.
+  const along = Math.min(1, (h - far - 8) / (span + crown));
+  const loweredCenter = h - 5 - along * span / 2;
+  if (layout === 'compact') {
+    // Tall phones have room at the heads of the side racks. Reserve
+    // their full height, including any declaration, before the first draw.
+    const start = Math.ceil(far) + 4;
+    const available = h - start - 10;
+    const above = Math.floor(available - .88 * (span + crown));
+    const preferred = Math.min(45, above - 20);
+    for (const size of [preferred, Math.min(preferred, Math.floor(side) - 4)]) {
+      const tall = size + 20;
+      const y = Math.max(start, top - tall - 6);
+      if (size < 26 || (size + 4 > side && !reserveCorners(size + 1, tall, y))) continue;
+      felt.dataset.seatStrip = 'ends';
+      const fit = Math.min(1, (available - tall) / (span + crown));
+      const drop = fit < 1 ? h - 6 - fit * span / 2 - center : Math.max(0, y + tall + 4 - top);
+      field.setProperty('--side-along', fit);
+      place('upper', 3, y, size, tall, 0, drop);
+      return best;
+    }
+
+    // With the browser bars showing, place the badges outside the hands.
+    // Reserve a complete second kan and the raised end of the standing
+    // row even when the first actual hand is short. Project the rack as
+    // a unit so the relative lift and the pivot stay attached to each tile.
+    const depth = rack.sides.reach + long / 2;
+    // Allow up to a quarter of the discard width for the two badges.
+    // Keep the rack at least four fifths of its natural depth.
+    const minimum = Math.floor(best.width * .76);
+    for (let t = best.width; along >= .8 && t >= minimum; t--) {
+      const room = w / 2 - bounds.hubX - bounds.edge - 3 * Math.round(1.34 * t) - 1;
+      const size = Math.min(32, Math.floor(room - 3.5 - .8 * depth));
+      if (size < 19) continue;
+      const outside = size + 3.5;
+      const scale = Math.min(rack.scale, (room - outside) / depth);
+      const clearance = Math.max(side, outside + scale * depth);
+      const fit = pack({ ...bounds, x: w / 2 - clearance }, t);
+      if (!fit) continue;
+      rack.scale = scale;
+      rack.axis = outside + scale * long / 2;
+      field.setProperty('--side-along', along);
+      felt.dataset.seatStrip = 'outside';
+      place('middle', 2, loweredCenter - 34, size, 68, 0, loweredCenter - center);
+      return fit;
+    }
+  }
   for (const size of new Set([width, Math.max(44, Math.round(width * .75))])) {
     const shift = Math.max(0, Math.ceil(inset + size + 6 + .67 * tile - axis));
     const clearance = Math.max(side, axis + shift + rack.reach + 3);
@@ -296,12 +349,14 @@ function placeSeats(felt, bounds, best, rack) {
   // A two-row kan can use the entire inner margin on portrait tablets.
   // Fit a smaller portrait in the existing outer lane before moving it
   // above the rack. Leave 5px by the frame and 2px by the longest tile.
-  if (layout === 'stacked' && down <= spare) {
+  if (layout === 'stacked') {
     const slim = Math.floor(axis - 5 - .67 * tile - 2);
     const clearance = Math.max(side, axis + rack.reach + 3);
-    if (slim >= 38 && reserve({ ...bounds, x: w / 2 - clearance })) {
+    if (slim >= 34 && along >= .89 && reserve({ ...bounds, x: w / 2 - clearance })) {
+      const drop = down <= spare ? down : loweredCenter - center;
+      if (down > spare) field.setProperty('--side-along', along);
       const cardHeight = Math.min(height, Math.round(2.8 * slim));
-      place('middle', 5, center + down - cardHeight / 2, slim, cardHeight, 0, down);
+      place('middle', 5, center + drop - cardHeight / 2, slim, cardHeight, 0, drop);
       return best;
     }
   }
@@ -334,12 +389,6 @@ function placeSeats(felt, bounds, best, rack) {
   }
   if (tall >= card * .39 && reserveCorners(card * 1.62, tall, y)) {
     place('upper', inset, y, card, tall);
-    // Tall phones can place the opposite portrait directly under its hand.
-    if (layout === 'compact' && y - far >= 63) {
-      const across = { x1: -59, x2: 122, y1: -bounds.y, y2: -bounds.y + 59 };
-      if (reserve({ ...bounds, corners: [...bounds.corners, across, opposite(across)] }))
-        felt.setAttribute('data-far-inset', '');
-    }
     return best;
   }
   // Overflow banks sometimes occupy the upper corners even when there is
@@ -374,6 +423,7 @@ function updateLayout(felt) {
   const w = felt.clientWidth, h = felt.clientHeight;
   if (!w || !h || (w === lastWidth && h === lastHeight)) return;
   felt.removeAttribute('data-seat-strip');
+  felt.style.removeProperty('--side-along');
   const rack = measureTable(felt);
   if (!rack) return;
   for (const key of ['sides', 'across']) {
@@ -381,11 +431,9 @@ function updateLayout(felt) {
     felt.style.setProperty('--' + key + '-start', start + 'px');
     felt.style.setProperty('--' + key + '-gap', gap + 'px');
   }
-  felt.style.setProperty('--side-scale', rack.scale);
-  felt.style.setProperty('--rack-axis', rack.axis + 'px');
   const { side, far, near, hubW, hubH, edge } = rack;
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
-  const camera = desktopLayout(w, h, rack, portraitSize(w, h));
+  const camera = desktopLayout(w, h, rack, portraitSize(w, h, rack.layout));
   felt.toggleAttribute('data-perspective', !!camera);
   if (camera) rack.shift = camera.shift;
   let largest = camera ?? largestRivers(bounds);
@@ -398,6 +446,12 @@ function updateLayout(felt) {
   }
   const best = placeSeats(felt, bounds, largest, rack);
   const style = felt.style;
+  style.setProperty('--side-scale', rack.scale);
+  style.setProperty('--rack-axis', rack.axis + 'px');
+  felt.dataset.rackLayout = rack.layout === 'short-lanes' ? 'short' : rack.layout;
+  // A horizontal toolbar can share its centre with the opposite
+  // portrait. Stop above the projected edge of a full far rack.
+  style.setProperty('--far-headroom', Math.max(0, Math.floor(rack.farAxis + (camera?.farDown ?? 0) - 1.13 * rack.tile - 3)) + 'px');
   const scale = camera?.scale ?? SCALE;
   const lift = camera?.lift ?? best.width * LIFT;
   if (camera) {

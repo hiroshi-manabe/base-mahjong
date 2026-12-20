@@ -13,7 +13,7 @@
     "build": "vite build && node scripts/build-conversations.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.js",
-    "test:browser": "npm run build && node tests/loading.mjs && node tests/browser-smoke.mjs && node tests/free-play.mjs && node tests/dialogue.mjs && node tests/presentation.mjs && node tests/win-source.mjs && node tests/table-pacing.mjs && node tests/win-show.mjs && node tests/table-layout.mjs && node tests/seat-positions.mjs && node tests/meld-layout.mjs && node tests/meld-shadows.mjs && node tests/kan-layout.mjs && node tests/river-shadows.mjs && node tests/river-motion.mjs && node tests/river-stability.mjs && node tests/desktop-layout.mjs && node tests/tile-art.mjs && node tests/music.mjs",
+    "test:browser": "npm run build && node tests/loading.mjs && node tests/browser-smoke.mjs && node tests/orientation.mjs && node tests/free-play.mjs && node tests/dialogue.mjs && node tests/presentation.mjs && node tests/win-source.mjs && node tests/table-pacing.mjs && node tests/win-show.mjs && node tests/table-layout.mjs && node tests/seat-positions.mjs && node tests/meld-layout.mjs && node tests/meld-shadows.mjs && node tests/kan-layout.mjs && node tests/river-shadows.mjs && node tests/river-motion.mjs && node tests/river-stability.mjs && node tests/desktop-layout.mjs && node tests/tile-art.mjs && node tests/music.mjs",
     "postbuild": "node --input-type=module -e \"import { cpSync } from 'node:fs'; cpSync('third_party', 'dist/third_party', { recursive: true }); cpSync('LICENSE', 'dist/LICENSE')\""
   },
   "dependencies": {

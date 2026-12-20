@@ -179,19 +179,6 @@
     & .seat-role > span:last-child { display: none; }
     & :is(.riichi-pin,.seat-declaration) { position: static; padding-inline: .2em; }
   }
-  [data-far-inset] .nameplate.seat-2 {
-    left: 50%;
-    top: calc(36px + 2.1 * round(down, min(5.3cqw, 6.8cqh, 34px), 1px));
-    translate: -50% 0;
-    width: 116px;
-    height: 52px;
-    font-size: 11.5px;
-    & .portrait { width: 51%; }
-    & .seat-text { flex-direction: column; }
-    & .seat-name { font-size: 1.43em; }
-    & .seat-role > span:last-child { display: inline; }
-    & :is(.riichi-pin,.seat-declaration) { position: absolute; inset: auto auto auto 100%; padding-inline: .45em; }
-  }
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .nameplate.seat-2 {
@@ -200,7 +187,7 @@
     width: min(25cqw - 12cqh, 130px, 50cqw - .5 * var(--far-length) - var(--inset) - 2px);
     right: var(--inset);
     & .portrait { width: 23px; }
-    &:has(.seat-declaration) .portrait { display: none; }
+    &:has(.seat-declaration) .seat-name { display: none; }
   }
   [data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3) {
     font-size: 11px;
@@ -286,7 +273,7 @@
   & .table-counters { grid-area: 2 / 1; }
   & .nameplate:is(.seat-1,.seat-3) {
     font-size: 9px;
-    & .portrait { width: 16px; }
+    & .portrait { width: 19px; }
     & .seat-text { flex-direction: row; gap: 2px; }
     & .seat-role > span:last-child { display: none; }
     & .seat-name { font-size: 10px; }
@@ -322,7 +309,200 @@
   .seat-identity { font-size: 9px; }
   .center-seat .dealer::after { display: none; }
 }
-@container (max-width: 760px) and (max-aspect-ratio: 3/4) and (min-height: 420px) {
+@container ((max-width: 760px) and (max-aspect-ratio: 3/4) and (min-height: 420px))
+  or ((max-width: 540px) and (max-aspect-ratio: 6/5) and (min-height: 306px)) {
   .seat-identity { font-size: 8px; }
   .center-seat { gap: 1px; padding: 0; }
+}
+
+/* The numbered portraits carry their own identity even when the seat
+   label has to make room for a declaration. Keep the digits upright. */
+#felt .nameplate:has(.numbered) {
+  background: linear-gradient(125deg, #132e31, #0a1d23 55%, #07161b);
+  border-radius: 6px;
+  font-family: var(--sans);
+  justify-content: center;
+  & .seat-name { writing-mode: horizontal-tb; letter-spacing: .05em; font: bold 1.45em/1 Arial,sans-serif; }
+  & .seat-text { gap: .3em; }
+  & .seat-style { color: #c2cfc9; font: 500 min(calc(var(--seat-width) * .15), 13px)/1.2 var(--sans); }
+  & .portrait { flex: none; }
+}
+#felt[data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3):has(.numbered) {
+  & .portrait { width: 100%; height: var(--seat-width); border-radius: 5px 5px 0 0; }
+  & .seat-text { gap: .48em; padding: 0; }
+}
+@container (min-width: 900px) and (min-height: 420px) {
+  [data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3) .seat-style { display: block; }
+}
+
+/* The opposite seat reads from left to right: wind and relative seat,
+   portrait, then name and style. Status replaces the style in place. */
+#felt:not([data-rack-layout="short"], [data-seat-strip="header"]) .nameplate.seat-2 {
+  --far-portrait: min(7cqh, 62px);
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / 1fr var(--far-portrait) 1fr;
+  align-items: center;
+  justify-items: center;
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  width: min(222px, var(--far-portrait) + 144px);
+  height: var(--far-portrait);
+  font-size: clamp(11px, var(--far-portrait) * .21, 15px);
+  & .seat-text { display: contents; }
+  & .seat-role { grid-area: 1 / 1 / 3; }
+  & .seat-role > span:last-child { display: inline; }
+  & .portrait {
+    grid-area: 1 / 2 / 3;
+    width: var(--far-portrait);
+    height: var(--far-portrait);
+    mask-image: none;
+    border-radius: 5px;
+    box-shadow: 0 0 0 1px #a88d53, 0 3px 6px #0004;
+  }
+  & .seat-name { grid-area: 1 / 3 / 3; }
+  & :is(.riichi-pin, .seat-declaration), & .seat-style {
+    position: static;
+    grid-area: 2 / 3;
+    font-size: min(.85em, 12px);
+    padding: .25em;
+  }
+  &:where(:has(.seat-style,.riichi-pin,.seat-declaration)) .seat-name { grid-row: 1; align-self: end; }
+  &:where(:not(:has(.riichi-pin,.seat-declaration))) .seat-style { display: block; }
+}
+
+/* On desktop let the portrait bridge the toolbar and the cloth. The
+   overlay remains part of the original button and opens its own river. */
+@media (min-width: 680px) and (min-height: 421px) {
+  #table:has(#felt:is([data-rack-layout="wide"],[data-rack-layout="side-lanes"])) {
+    & #game-rail .rail-prefs { margin-inline: min(1.6vw, 22px) auto; }
+    & #felt {
+      overflow: visible;
+      z-index: 4;
+      & .nameplate.seat-2 {
+        --far-portrait: min(var(--seat-width), var(--toolbar-height) + var(--far-headroom) - 6px);
+        top: calc(3px - var(--toolbar-height) + (var(--far-portrait) - min(60px, var(--far-portrait))) / 2);
+        height: min(60px, var(--far-portrait));
+        font-size: clamp(11px, var(--far-portrait) * .21, 15px);
+      }
+    }
+  }
+}
+@media (min-width: 680px) and (max-width: 1060px) and (min-height: 421px) {
+  #table:has(#felt:is([data-rack-layout="wide"],[data-rack-layout="side-lanes"])) {
+    & #game-rail { gap: 8px; }
+    & #game-rail .rail-prefs { margin-left: 0; }
+    & .rail-name h1, & .rail-tool span:not(.icon) { display: none; }
+  }
+}
+/* A landscape phone uses the space beside the far rack instead. */
+@container (min-width: 540px) {
+  #felt[data-rack-layout="short"]:not([data-seat-strip="landscape"]) .nameplate.seat-2 {
+    height: min(42px, 14cqh);
+    width: min(145px, 50cqw - .5 * var(--far-length) - var(--inset) - 4px);
+    gap: 4px;
+    & .portrait { display: block; width: min(42px, 14cqh); height: 100%; }
+    & .seat-text { flex-direction: column; flex: 0; }
+    & .seat-role > span:last-child { display: inline; }
+    &:has(.seat-declaration,.riichi-pin) .seat-name { display: none; }
+    &:has(.seat-declaration,.riichi-pin) .seat-role > span:last-child { display: none; }
+  }
+}
+
+/* In portrait, flank the opposite player with the five indicator slots
+   and the round counters. The entire left panel remains a dora button. */
+#felt[data-rack-layout="compact"]:not([data-seat-strip="header"]) {
+  --panel: min(178px, 50cqw - 69px);
+  & .dora, & .table-counters {
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    position: absolute;
+    box-sizing: border-box;
+    top: 4px;
+    left: 4px;
+    width: var(--panel);
+    height: 26px;
+    gap: 1px;
+    border: 1px solid #988150;
+    background: #07191de8;
+    border-radius: 4px;
+    padding: 0;
+  }
+  & .board-label {
+    width: 3.2em;
+    flex-direction: column;
+    gap: 0;
+    white-space: nowrap;
+    line-height: 1.05;
+    font-size: 9.5px;
+    letter-spacing: 0;
+  }
+  & .board-label .icon { display: none; }
+  & .dora-line { --tile-w: clamp(11px, (var(--panel) - 39px) / 5, 14px); gap: 1px; }
+  & .table-counters {
+    top: -1px;
+    left: calc(100cqw - var(--panel) - 9px);
+    & span { font-size: 11px; gap: 2px; }
+    & span::before { content: attr(title); font: 500 10px/1 var(--sans); color: #efd6a4; }
+    & .stick { width: 12px; }
+  }
+  & .nameplate.seat-2 {
+    --far-portrait: 30px;
+    top: 4px;
+    width: 121px;
+    height: 26px;
+    font-size: 10px;
+    & .seat-style { display: none; }
+    & .seat-name { grid-row: 1 / 3; align-self: center; }
+    &:has(.riichi-pin,.seat-declaration) .seat-name { display: none; }
+    & :is(.riichi-pin,.seat-declaration) { grid-row: 1 / 3; font-size: 10px; padding: .44em .15em; }
+  }
+}
+
+#felt:is([data-seat-strip="ends"],[data-seat-strip="outside"]) .nameplate:is(.seat-1,.seat-3) {
+  flex-direction: column;
+  justify-content: flex-start;
+  font-size: 10px;
+  border: 0;
+  box-shadow: 0 0 0 1px #a88d53, 0 2px 4px #0005;
+  & .portrait { width: 100%; height: var(--seat-width); border-radius: 4px 4px 0 0; mask-image: none; }
+  & .seat-name, & .seat-style { display: none; }
+  & .seat-role { gap: 2px; }
+  & .seat-text { padding: 0; }
+  & :is(.seat-declaration,.riichi-pin) { position: static; padding: 2px 0; min-width: 100%; }
+}
+#felt[data-seat-strip="ends"] .nameplate:is(.seat-1,.seat-3) {
+  &:has(.seat-declaration,.riichi-pin) .seat-text { display: none; }
+  & .seat-declaration { font-size: min(10px, var(--seat-width) * .24); }
+}
+#felt[data-seat-strip="outside"] .nameplate:is(.seat-1,.seat-3) {
+  & .seat-role { flex-direction: column; }
+  & .portrait.numbered text { font-size: 35px !important; }
+  & :is(.seat-declaration,.riichi-pin) {
+    position: absolute;
+    writing-mode: vertical-rl;
+    inset: 100% 0 auto;
+    padding: 3px 0;
+    display: grid;
+    place-items: center;
+  }
+}
+@container (max-width: 359px) {
+  #felt[data-rack-layout="compact"] .table-counters .stick { display: none; }
+}
+
+@container (min-aspect-ratio: 2/1) and (min-width: 550px) and (250px <= height < 325px) {
+  #felt[data-rack-layout="short"]:not([data-seat-strip]) .nameplate.seat-2 {
+    --inset: 4px;
+    width: 110px;
+    height: 38px;
+  }
+  /* Earlier saves use two-character names written vertically. */
+  #felt[data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3):not(:has(.numbered)) {
+    font-size: 10px;
+    & .portrait { height: 36%; }
+    & .seat-text { gap: 2px; padding-bottom: 0; }
+    & .seat-name { font-size: 12px; letter-spacing: 0; }
+  }
 }

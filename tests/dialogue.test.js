@@ -36,6 +36,22 @@ test('reactions follow public actions, including announced riichi before the sti
   assert.equal(dialogueTrigger(turn(undefined, undefined, [], false, '99'), () => 0), undefined);
 });
 
+test('the same character reacts only in a CPU seat, regardless of the chosen appearance', () => {
+  for (const { id } of roster) {
+    for (const [type, tile, river, trigger] of [
+      ['discard', 's2', [], 'idle'], ['discard', 's2', [1, 1, 1], 'stall'], ['discard', 'm4', [], 'dora'],
+      ['riichi', 'm4', [], 'riichi'], ['chi', '', [], 'call'], ['pon', '', [], 'call'], ['kan', '', [], 'call'],
+    ]) {
+      const state = turn(type, tile, river, false, id);
+      state.players = Array(4).fill(state.players[1]);
+      for (const seat of [0, 1, 2, 3]) {
+        state.event.player = seat;
+        assert.equal(dialogueTrigger(state, () => 0), seat ? trigger : undefined);
+      }
+    }
+  }
+});
+
 test('only the third consecutive public tsumogiri can prompt a stall line and riichi suppresses it', () => {
   for (const river of [[1,1], [1,0,1], [1,1,1,1]]) {
     assert.equal(dialogueTrigger(turn('discard','p2',river), () => .9), undefined);

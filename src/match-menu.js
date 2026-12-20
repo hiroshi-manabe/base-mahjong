@@ -1,3 +1,4 @@
+import { displaySettings, orientationButton } from './display.js';
 import { profileHTML } from './games/current.js';
 import { icon } from './icons.js';
 import { escape, meldHTML, scoresHTML, switchRow } from './table.js';
@@ -13,7 +14,7 @@ export function railHTML() {
     <div class="table-type"></div><div class="rail-prefs" role="group" aria-label="対局アシスト">
       <button role="switch" data-pref="noCalls" aria-checked="false"><i></i><span>鳴有</span></button>
       <button role="switch" data-pref="autoWin" aria-checked="false" aria-label="自動和了" title="ロン・ツモを自動で宣言"><span>自動和了</span><small aria-hidden="true">切</small></button></div>
-    <div class="rail-tools">${tool('rivers', 'layers', '捨て牌')}${tool('rules', 'scroll-text', '卓のルール', 'wide-tool')}${tool('yaku', 'book-open', '役一覧', 'wide-tool')}${tool('expand', 'maximize', '卓を拡大', 'symbol-tool')}${tool('table-menu', 'sliders-horizontal', '卓上メニュー', 'symbol-tool')}</div>`;
+    <div class="rail-tools">${tool('rivers', 'layers', '捨て牌')}${tool('rules', 'scroll-text', '卓のルール', 'wide-tool')}${tool('yaku', 'book-open', '役一覧', 'wide-tool')}${orientationButton()}${tool('expand', 'maximize', '卓を拡大', 'symbol-tool')}${tool('table-menu', 'sliders-horizontal', '卓上メニュー', 'symbol-tool')}</div>`;
 }
 export function updateRail(prefs) {
   const calls = document.querySelector('.rail-prefs [data-pref="noCalls"]');
@@ -66,6 +67,7 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
       <div class="record-river">${discards || '<p>まだ捨て牌はありません。</p>'}</div></div>`;
   }
   return `<div class="salon-menu"><div class="menu-grid">${tool('rivers', 'layers', '捨て牌')}${tool('journal', 'history', '対局記録')}${tool('rules', 'scroll-text', '卓のルール')}${tool('yaku', 'book-open', '役一覧')}${tool('help', 'circle-help', '遊び方')}${tool('settings', 'settings', '環境設定')}</div>
+  ${displaySettings()}
   <div class="speed-label"><span>${icon('fast-forward')}対局速度</span><div class="segments">${['ゆっくり', '標準', '速い'].map((v, i) => `<button data-speed="${i}" aria-pressed="${prefs.speed === i}">${v}</button>`).join('')}</div></div>
   ${switchRow('valueCallsOnly', '鳴有を役牌だけにする', prefs.valueCallsOnly, '役鳴では、白・發・中と場風・自風のポン、大明槓を確認します。鳴無の間はすべて見送ります。')}
   ${switchRow('muted', '消音', prefs.muted)}

@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
+import { touchViewport } from './touch-viewport.mjs';
 import { yakuClip } from '../src/yaku-voice.js';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
 
@@ -120,10 +121,12 @@ async function capture(page, directory, filename) {
   await page.screenshot({ path: path.join(directory, filename) });
 }
 
-async function resume(page, url) {
+async function resume(page, url, touch = false) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
+  if (touch) page = await touchViewport(page);
   await page.locator('[data-cmd="resume"]:visible').click();
   await page.locator('body[data-screen="table"]').waitFor();
+  return page;
 }
 
 async function interruptReplay(page, selector) {
@@ -381,8 +384,8 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   if (delayedSprite) await skipColdOpening(page, url);
 }
 
-async function reducedMotion(page, url, touch) {
-  await resume(page, url);
+async function reducedMotion(host, url, touch) {
+  const page = await resume(host, url, touch);
   await discardDraw(page, touch);
   const cutIn = await (await page.waitForFunction(() => window.performanceLog.riichi)).jsonValue();
   assert.equal(cutIn.seat, '1');

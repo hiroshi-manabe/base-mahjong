@@ -4,5 +4,5 @@ export { titleHTML, selectionHTML, ruleSummary, pickerHTML, lineupHTML, profileH
 export { validSeats, drawSeats } from '#game/free-play.js';
 export { themeButtons, applyTheme } from '#game/themes.js';
 export { installMusicSettings, musicChoices } from '#game/music-settings.js';
-export { resetDialogue, showDialogue, showWinDialogue } from '#game/dialogue.js';
+export { clearDialogue, resetDialogue, showDialogue, showWinDialogue } from '#game/dialogue.js';
 import '#game/dialogue.css';

@@ -2,6 +2,7 @@ body[data-screen='table'] {
   background: #0b1e1c;
 }
 #match-screen #table {
+  --toolbar-height: 52px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -38,7 +39,7 @@ body[data-screen='table'] {
   justify-content: flex-start;
   flex: none;
   min-height: 0;
-  height: 52px;
+  height: var(--toolbar-height);
   padding: 0 max(env(safe-area-inset-right), 2.3vw) 0 max(env(safe-area-inset-left), 2.3vw);
   gap: clamp(8px, 1.5vw, 25px);
   color: #ffde96;
@@ -168,8 +169,8 @@ body[data-screen='table'] {
   overflow: hidden;
   z-index: 12;
 }
-body.table-expanded #game-rail {
-  height: 33px;
+body.table-expanded #match-screen #table {
+  --toolbar-height: 33px;
 }
 body.table-expanded .rail-name h1,
 body.table-expanded .rail-tools .wide-tool {
@@ -275,8 +276,8 @@ body.table-expanded #game-rail .rail-name img {
   }
 }
 @media (max-width: 760px) {
+  #match-screen #table { --toolbar-height: 44px; }
   #game-rail {
-    height: 44px;
     padding-inline: max(7px, env(safe-area-inset-left)) max(7px, env(safe-area-inset-right));
     gap: 8px;
   }
@@ -330,9 +331,7 @@ body.table-expanded #game-rail .rail-name img {
   }
 }
 @media (max-height: 480px) {
-  #game-rail {
-    height: 32px;
-  }
+  #match-screen #table { --toolbar-height: 32px; }
   .rail-name img {
     width: 24px;
     height: 24px;
@@ -454,4 +453,48 @@ body.table-expanded #game-rail .rail-name img {
 #table .round-display b { color: var(--scene-edge, #e4cf9d); }
 @media (prefers-reduced-motion: no-preference) {
   #table .felt::before { transition: background-color .45s ease-out; }
+}
+
+.view-settings { margin: 6px 0 14px; }
+.salon-menu .view-settings { margin-top: 16px; }
+.view-settings [role=group] {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+.view-settings button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #647578;
+  border-radius: 6px;
+  &[aria-pressed=true] { color: #102624; background: var(--gold); border-color: var(--gold); font-weight: bold; }
+  &:disabled { opacity: .5; }
+}
+.home-help, .view-settings p { font-size: 13px; line-height: 1.6; }
+.home-help summary { cursor: pointer; padding-block: 8px; }
+.home-help p, .view-settings p { margin: 6px 0; }
+@media (max-width: 415px), (min-width: 761px) and (max-width: 890px) {
+  #game-rail:has([data-cmd="orient"]) .rail-name { display: none; }
+}
+@media (max-width: 359px) {
+  #game-rail:has([data-cmd="orient"]) .table-type { display: none; }
+}
+@media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
+  #game-rail:has([data-cmd="orient"]) .rail-tool { grid-column: auto; }
+  #game-rail:has([data-cmd="orient"]) .rail-tool span:not(.icon) { display: none; }
+}
+/* Keep the compact bar's hit boxes inside the viewport. A vertical bar
+   has two columns for the four tools and keeps the larger touch targets. */
+@media not all and (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
+  #game-rail:has([data-cmd="orient"]) {
+    border-bottom: 0;
+    box-shadow: inset 0 -1px #947d4e, 0 2px 8px #061112a6;
+    & .rail-tool, & .rail-prefs button {
+      height: min(44px, var(--toolbar-height));
+      min-height: 0;
+      padding-block: 2px;
+    }
+  }
 }

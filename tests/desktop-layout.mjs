@@ -223,8 +223,9 @@ try {
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       for (const [width, height, expected] of [[1231, 715, true], [1440, 900, true], [1920, 1080, true],
         [1024, 768], [1000, 800], [1000, 680, true], [999, 680, true], [900, 620, true],
-        [800, 620, true], [799, 620, false], [1180, 580, false], [1253, 523, false],
-        [820, 1021, false], [375, 502, false], [844, 390, false]]) {
+        [800, 620, true], [799, 620, false], [1180, 580, true], [1253, 523, true],
+        [820, 1021, false], [375, 502, false], [568, 320, false], [667, 375, true],
+        [844, 390, true], [932, 430, true], [928, 522, true], [720, 480, true]]) {
         await page.setViewportSize({ width, height });
         try { await page.evaluate(checkDesktop, expected); }
         catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
@@ -239,8 +240,9 @@ try {
         }
       }
       for (const [width, height, projected] of [[1000, 680, true], [999, 680, true],
-        [799, 620, false], [800, 620, true], [800, 600, false], [900, 620, true],
-        [1253, 523, false], [1440, 900, true], [820, 1021, false]]) {
+        [799, 620, false], [800, 620, true], [800, 600, true], [900, 620, true],
+        [1253, 523, true], [667, 375, true], [375, 667, false], [844, 390, true],
+        [1440, 900, true], [820, 1021, false]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(checkProjection, projected);
       }

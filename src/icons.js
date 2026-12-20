@@ -1,3 +1,5 @@
+import rotateCW from 'lucide/icons/rotate-cw-square.svg?raw';
+import rotateCCW from 'lucide/icons/rotate-ccw-square.svg?raw';
 import shuffle from 'lucide/icons/shuffle.svg?raw';
 import glyph0 from 'lucide/icons/book-open.svg?raw';
 import glyph1 from 'lucide/icons/chevron-right.svg?raw';
@@ -20,6 +22,8 @@ import glyph16 from 'lucide/icons/volume-x.svg?raw';
 import glyph17 from 'lucide/icons/x.svg?raw';
 
 const icons = { shuffle,
+  'rotate-cw-square': rotateCW,
+  'rotate-ccw-square': rotateCCW,
   'book-open': glyph0,
   'chevron-right': glyph1,
   'circle-help': glyph2,

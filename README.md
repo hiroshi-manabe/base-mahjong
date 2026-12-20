@@ -31,7 +31,9 @@
 
 ![対局者の一覧と08の打ち方](docs/base-pick.webp)
 
-鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も各席の名札を押すと確認できます。「環境設定」では、対局者のセリフの表示と日本語の発声を別々に変更できます。
+鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も各席の名札を押すと確認できます。
+
+セリフが出るのは対戦相手の3人だけです。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。
 
 回線が遅いときは、ゲームの読み込み、配牌、保存した局面の復元がどこまで進んだかを画面で確認できます。卓の準備が長引いたら「タイトルに戻る」を選べます。
 
@@ -47,6 +49,10 @@
 
 [縦画面での手牌と河を見る](docs/base-mobile.webp)
 
+タッチ端末では、タイトルの「横画面」か対局中の回転ボタンを押すと、端末の向きをロックしたまま横持ちで遊べます。もう一度押すと自動に戻ります。「環境設定」と「卓上メニュー」の「画面の向き」では縦画面も選べます。上下が逆になったときは「反転」を押してください。向きを変えても打牌の選択や鳴きの判断はそのままです。
+
+iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニューから「ホーム画面に追加」を選び、「Webアプリとして開く」があればオンにして、追加したアイコンから起動します。Safari とホーム画面のアプリは対局や設定を別々に保存するため、対局開始前に追加することをおすすめします。[縦横表示と全画面の仕組み](docs/mahjong-game-design.md#スマートフォンの縦横表示と全画面)
+
 - 打ちたい牌をクリックします。タッチ操作では1回目で選択、もう一度タップすると打牌します。「環境設定」でこの動作を変更できます。
 - 鳴き・立直・和了が可能なときは、手牌の近くにボタンが表示されます。複数の鳴き方があるときは牌の組み合わせを、立直のときは宣言牌を選びます。
 - 卓の上の「鳴有」を押すと「鳴無」になり、チー・ポン・大明槓を見送ります。ロンやツモは引き続き選べます。「自動和了」を入れると和了を自動で宣言します。
@@ -54,10 +60,10 @@
 - 「役一覧」には翻数、門前条件、食い下がり、牌姿の例を収録しています。「遊び方」ではフリテンや食い替えも確認できます。
 - 卓の中央に四人の持ち点と残り枚数、左上にめくれたドラ表示牌が並びます。左上を押すと「表示牌 四筒 → ドラ 五筒」のように、槓ドラも含めて一組ずつ確認できます。手牌・副露・河のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。
 - 河、他家の手牌・副露、または各席の点数を押すと、その人の副露と捨て牌を拡大できます。一覧では鳴かれた牌も含めて打牌順に並びます。卓上の河は、捨てた人から見て左から右へ6枚ずつ3段に並びます。19枚目からは、同じ位置で段を送るか、右側の区画に続けます。牌の大きさと置き場は配牌時に決まります。ツモ切りはツモ牌の端から、手出しは手牌の中央付近から動きます。
-- 横長のデスクトップ画面では、左右の手牌と河、中央の点数表示が奥に向かって狭まります。[捨て牌や対面の副露牌](docs/design/desktop-tile-sides.webp)は、卓上の位置によって見える側面が変わります。各家の河の間に余白を取り、通常の捨て牌は位置と向きをわずかにずらしています。立直の宣言牌は各段に対して直角です。[画面の比較と配置の考え方](docs/research/desktop-perspective.md)
+- デスクトップや横持ちのスマートフォンで十分な広さがあるときは、左右の手牌と河、中央の点数表示が奥に向かって狭まります。[捨て牌や対面の副露牌](docs/design/desktop-tile-sides.webp)は、卓上の位置によって見える側面が変わります。各家の河の間に余白を取り、通常の捨て牌は位置と向きをわずかにずらしています。立直の宣言牌は各段に対して直角です。[画面の比較と配置の考え方](docs/research/desktop-perspective.md)
 - 大明槓はどの席でも4枚一列で、鳴いた牌だけが横向きです。暗槓は両端の2枚を伏せ、加槓はポンの横牌にもう1枚を横向きに重ねます。他家の手元が狭い場合は、大明槓と暗槓のうち2組目を、1組目の奥（河側）に4枚まとめて置きます。[配置の比較と採用理由](docs/research/mobile-kan.md#ベース麻雀での採用方針)
 - 初期設定では、鳴かれた牌は卓上の河から消えます。「環境設定」で「鳴かれた牌を河に残す」をオンにすると、水色の牌に青い三角が付きます。「ツモ切りを暗く表示」もオンにすると、鳴かれたツモ切り牌は[三角の付いた濃い水色](docs/design/called-shading.png)になります。
-- 卓の右上の拡大ボタンで手牌と卓を画面いっぱいに表示できます。キーボードでは Tab で手牌へ移り、左右キーで牌を選び、Enter で打牌します。
+- 卓の拡大ボタンで操作欄を小さくし、対応するブラウザでは全画面に切り替えます。キーボードでは Tab で手牌へ移り、左右キーで牌を選び、Enter で打牌します。
 
 ## 卓の音
 
@@ -122,6 +128,8 @@
 Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). The current game, **Base**, offers 16 numbered players, fixed or random opponents, four table themes and scene-specific music. The selected game owns its title, seating UI, roster, illustrations, dialogue, music manifest and themes under [src/games/base](src/games/base). The `#game/*` mapping in [package.json](package.json) selects that directory for the UI and worker. Earlier Tsukikage matches retain their original players and AI on resume. The [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) are in Japanese.
 
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
+
+On touch devices the rotation button switches between landscape and automatic orientation during play. The table menu also offers portrait and a 180° flip. The [display controller](src/display.js) can rotate the game inside the available area when fullscreen or orientation lock is unavailable. Launching the [web app](public/manifest.webmanifest) from the iPhone Home Screen removes the Safari toolbar. Its saves and preferences are separate from the browser tab. Run `node tests/orientation.mjs` after building to check rotation, hit testing and installation assets. Regenerate icons with `node scripts/render-app-icons.mjs` after changing the app mark.
 
 The GitHub Pages path changed to [`/base-mahjong/`](https://hiroshi-manabe.github.io/base-mahjong/). The game keeps its original `tsukikage.v1.` storage keys so players using the same browser profile and origin can resume an existing match.
 

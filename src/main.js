@@ -1,5 +1,6 @@
 import { tracks, defaultTrack } from '#game/music.js';
 import './base.css';
+import { installDisplay, reloadGame, setDisplay, syncDisplay, toggleOrientation } from './display.js';
 import './board.css';
 import './seats.css';
 import './dialogs.css';
@@ -12,7 +13,7 @@ import { layDownHand } from './reveal.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
-  applyTheme, installMusicSettings, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
+  applyTheme, installMusicSettings, clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { playingMusicScene, prepareTableMusic } from './music.js';
@@ -133,6 +134,7 @@ function showTitle(focus = true) {
   $('#foyer').setAttribute('aria-label', 'タイトル');
   $('#foyer').innerHTML = titleHTML(checkpoint, Boolean(completedMatch()), prefs);
   updateMute();
+  syncDisplay();
   if (focus) $('#foyer .salon-gold').focus({ preventScroll: true });
 }
 
@@ -150,6 +152,7 @@ function chooseTable() {
   $('#foyer').setAttribute('aria-label', '卓を選ぶ');
   $('#foyer').innerHTML = selectionHTML(selectedRules(), seats);
   updateMute();
+  syncDisplay();
   $('#foyer input:checked')?.focus({ preventScroll: true });
   sound.menu('select');
 }
@@ -163,7 +166,7 @@ async function leaveTable(destination = 'title') {
   closeDialog();
   clearTimeout(autoTimer);
   clearEffects();
-  if (document.body.classList.contains('table-expanded')) expandTable(false);
+  setDisplay('auto');
   // Flush a just-clicked discard before stopping the worker and reading its save.
   if (state) await match?.suspend();
   match?.dispose();
@@ -189,8 +192,6 @@ function sitDown() {
 function header() {
   $('#game-rail').innerHTML = railHTML();
   updateRail(prefs);
-  const expand = $('[data-cmd="expand"]');
-  expand.setAttribute('aria-pressed', 'false');
   updateMute();
 }
 
@@ -273,6 +274,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
         prefs,
         group,
       });
+  if (name === 'settings' || name === 'table-menu') syncDisplay();
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   syncScene();
@@ -287,19 +289,6 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   } });
   if (name === 'result') showWinDialogue(dialog, dialogState, prefs);
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
-}
-
-function expandTable(on) {
-  document.body.classList.toggle('table-expanded', on);
-  const button = $('[data-cmd="expand"]');
-  const label = on ? '拡大表示を終了' : '卓を拡大';
-  button.innerHTML = icon(on ? 'minimize' : 'maximize');
-  button.setAttribute('aria-pressed', String(on));
-  button.setAttribute('aria-label', label);
-  button.title = label;
-  if (on && !document.fullscreenElement && document.body.requestFullscreen)
-    document.body.requestFullscreen().catch(() => {});
-  if (!on && document.fullscreenElement === document.body) document.exitFullscreen().catch(() => {});
 }
 
 function closeDialog() {
@@ -485,7 +474,7 @@ async function receive(next, signal) {
   reportEvent(next, resume, note);
   renderTable();
   if (!resume) {
-    showDialogue(next, prefs);
+    if (declarations[type] || type === 'deal' || next.phase !== 'playing') clearDialogue();
     if (type === 'deal') {
       await playOpening(intro, prefs.concise);
     } else if (win) {
@@ -495,6 +484,9 @@ async function receive(next, signal) {
     }
     await waitForTable(signal);
     if (signal.aborted) return;
+    // Give the declaration and the discard impact the stage first.
+    // A reply can be made while the speaker's bubble is still visible.
+    if (next.phase === 'playing') showDialogue(next, prefs);
   }
   if (next.awaitingPresentation) owner.presented(seq);
   if (wait) {
@@ -660,7 +652,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape' && !$('#dialog').open && document.body.classList.contains('table-expanded')) {
-    expandTable(false);
+    setDisplay('auto');
     return;
   }
   if ($('#dialog').open || !e.target.closest('.hand-tile')) return;
@@ -797,6 +789,10 @@ document.addEventListener('click', (e) => {
     }
     return;
   }
+  if (b.dataset.display) {
+    setDisplay(b.dataset.display);
+    return;
+  }
   if (b.dataset.cmd) {
     const cmd = b.dataset.cmd;
     if (cmd === 'close' || cmd === 'table') {
@@ -816,8 +812,9 @@ document.addEventListener('click', (e) => {
     } else if (cmd === 'replace') sitDown();
     else if (cmd === 'last-result') showDialog('final', undefined, b);
     else if (cmd === 'mute') changePref('muted');
-    else if (cmd === 'expand') expandTable(!document.body.classList.contains('table-expanded'));
-    else if (cmd === 'reload') location.reload();
+    else if (cmd === 'expand') setDisplay('expand');
+    else if (cmd === 'orient') toggleOrientation();
+    else if (cmd === 'reload') reloadGame();
     else if (cmd === 'waits') {
       inspectingWaits = !inspectingWaits;
       previewDiscard();
@@ -940,7 +937,5 @@ document.addEventListener('input', (e) => {
 installMusicSettings($('#dialog'));
 header();
 installInspection($('#table'));
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && document.body.classList.contains('table-expanded')) expandTable(false);
-});
+installDisplay();
 showTitle(false);

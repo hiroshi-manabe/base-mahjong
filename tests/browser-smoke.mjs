@@ -5,6 +5,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 import { humanDeclaration, seatReveals } from './seat-reveals.mjs';
+import { touchViewport } from './touch-viewport.mjs';
 import { fourKans } from './kan-dora.mjs';
 
 const engines = { chromium, firefox, webkit };
@@ -476,8 +477,9 @@ async function returningPlayer(page, url) {
   assert.equal(await saved(page, 'checkpoint'), null, 'Viewing results started another game');
 }
 
-async function touchPlayer(page, url) {
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+async function touchPlayer(host, url) {
+  await host.goto(url, { waitUntil: 'domcontentloaded' });
+  const page = await touchViewport(host);
   await screen(page, 'title');
   assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
   await command(page, 'choose').tap();
@@ -486,7 +488,7 @@ async function touchPlayer(page, url) {
   await command(page, 'custom-rules').tap();
   const apply = command(page, 'apply-rules');
   const beforeScroll = await apply.boundingBox();
-  assert(beforeScroll.y + beforeScroll.height <= page.viewportSize().height);
+  assert(beforeScroll.y + beforeScroll.height <= host.viewportSize().height);
   await page.locator('#rule-editor input[name="agariYame"]').scrollIntoViewIfNeeded();
   assert.deepEqual(await apply.boundingBox(), beforeScroll, 'Scrolling the rules moved the apply button');
   await apply.tap();
@@ -517,7 +519,7 @@ async function touchPlayer(page, url) {
   }
   await table.locator('.round-display b').dblclick();
   assert.equal(await page.evaluate(() => getSelection().toString()), '');
-  const zoom = await page.evaluate(() => visualViewport.scale);
+  const zoom = await host.evaluate(() => visualViewport.scale);
   const before = (await saved(page, 'checkpoint')).decisions.length;
   const action = await tile.getAttribute('data-action');
   await tile.tap();
@@ -526,7 +528,7 @@ async function touchPlayer(page, url) {
   await selected.tap();
   await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
   assert.equal((await saved(page, 'checkpoint')).decisions.length, before + 1);
-  assert.equal(await page.evaluate(() => visualViewport.scale), zoom);
+  assert.equal(await host.evaluate(() => visualViewport.scale), zoom);
   assert.equal(await page.evaluate(() => getSelection().toString()), '');
 }
 
