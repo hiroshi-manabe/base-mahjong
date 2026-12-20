@@ -53,6 +53,20 @@ async function mount() {
 // Sample inside the unmarked back, away from the rim, cast shadow and
 // highlights. The soft reflection should survive in each atlas.
 async function checkBacks() {
+  // The two ends of the upright contact bevel must have the same
+  // brightness even when the highlight on the broad face is asymmetric.
+  const rack = new Image();
+  rack.src = (await import('/src/art/desktop-melds.png?inline')).default;
+  await rack.decode();
+  const strip = document.createElement('canvas').getContext('2d');
+  const cell = rack.width / 3;
+  strip.drawImage(rack, -cell, -Math.floor(cell * 2.68));
+  const line = strip.getImageData(0, 0, cell, 1).data;
+  for (let x = 5; x < 16; x++) {
+    const left = line[x * 4], right = line[(cell - 1 - x) * 4];
+    if (left < 120 || left > 170 || Math.abs(left - right) > 1)
+      throw Error('Uneven standing bevel at ' + x + ': ' + left + ' / ' + right);
+  }
   const sheets = [
     [(await import('/src/art/table-tiles.png?inline')).default, 5, 5, 4, 1],
     [(await import('/src/art/desktop-melds.png?inline')).default, 3, 3, 2, 1],

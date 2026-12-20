@@ -184,7 +184,20 @@ function profile(w, d, kind, height, dx, dy, sx, sy, fill = 0, view = null) {
       const light = rack ? 0.94 - 0.32 * t : 0.77 - 0.075 * t;
       const falloff = (1 - 0.11 * foot - 0.06 * side) * edgeTone;
       const strip = reverse ? 0.003 * highlight : 0.064 * bell((ny - 0.48) / 0.29) * top;
-      return bambooFinish(u, v, facing, (light + 0.09 * top) * falloff, strip, reverse ? front : top);
+      const finish = bambooFinish(u, v, facing, (light + 0.09 * top) * falloff, strip, reverse ? front : top);
+      // Keep the standing rack's contact bevel symmetric. At 1× Linux
+      // WebKit blends the two sides of a joint with different weights.
+      // Fade in the reflection only beyond the shared rounded edge.
+      const joint = W - abs(x);
+      if (kind !== 'far' || joint >= R) return finish;
+      const shade = (1 - 0.19 * t) * (1 - 0.07 * side - 0.09 * foot - 0.165 * bell(joint / 0.061)) * edgeTone;
+      const sheen = 9 * bell((ny - 0.395) / 0.24) * top + 0.18 * highlight;
+      const polish = ramp(shoulder, R, joint);
+      // Retain the previous bevel's peak red level with the new pigment.
+      return finish.map((c, i) => {
+        const bevel = 196 * pow(bamboo[i] / bamboo[0], 1 / 2.2) * shade + sheen;
+        return round(c * polish + bevel * (1 - polish));
+      });
     } else if (held) {
       const transition = ramp(0.3, 0.92, front);
       const gleam = 10 * bell((ny - 0.53) / 0.28) + 6 * bell((gap - 0.033) / 0.033);
