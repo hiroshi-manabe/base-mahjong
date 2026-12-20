@@ -2,6 +2,7 @@ import { discardPose, prepareRivers, riverRows } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile, bonusCount } from './dora.js';
 import { icon } from './icons.js';
+import { avatar, character } from '#game/art.js';
 import { artIndex, characterName, duelArt } from './duel-art.js';
 import './melds.css';
 
@@ -28,14 +29,14 @@ export const escape = (value) =>
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
   );
 export const portrait = (players, id) =>
-  `<img class="portrait" draggable="false" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
+  character(players[id]?.characterId) ? avatar(players[id].characterId) : `<img class="portrait" draggable="false" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 
 export function openingHTML(s, note = openingNote(s)) {
   const lineup = [...'東南西北'].map((wind) => {
     const p = s.players.find(player => player.wind === wind);
-    const name = p.id === 0 ? characterName(s.players, p.id) : p.name;
+    const name = character(p.characterId)?.style || (p.id === 0 ? characterName(s.players, p.id) : p.name);
     return `<div class="opening-seat${p.id === 0 ? ' self' : ''}">
       ${duelArt(s.players, p.id, 'opening-art')}
       ${p.id === 0 ? '<span class="opening-ribbon">あなた</span>' : ''}
@@ -119,10 +120,12 @@ function river(player, last, showCalledDiscards, bonuses) {
 }
 
 function seatBadge(players, p, current, declaration) {
+  const style = character(p.characterId)?.style;
   const role = p.id === 0 ? characterName(players, 0) : seats[p.id];
   return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[p.id]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
       <span class="seat-role">${windBadge(p)}<span>${role}</span></span><span class="seat-name">${escape(p.name)}</span>
+      ${style ? `<span class="seat-style">${style}</span>` : ''}
     </span>${declaration ? `<strong data-declaration="${declaration.status}" class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>`
       : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }

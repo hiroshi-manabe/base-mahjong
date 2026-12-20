@@ -1,9 +1,5 @@
-import { createSceneMusic, prepareSuite, suiteBytes } from './scene-music.js';
-
-const tracks = {
-  japanese: { file: 'music/table.mp3', bytes: 3389857, gain: 0.30 },
-  lounge: { file: 'music/lounge.mp3', bytes: 4308591, gain: 0.74 },
-};
+import { createSceneMusic, prepareSuite, prepareTitle, prepare, suiteBytes } from './scene-music.js';
+import { clips, defaultTrack, legacyMusicCache, loops, musicCache, pickup, suite, title, tracks, trackForScene } from '#game/music.js';
 
 export function playingMusicScene(state, isLastHand) {
   // A pending declaration can still be won on. The engine only marks
@@ -61,11 +57,21 @@ async function fullRecording(track, request, retry, progress) {
   const url = new URL('audio/' + track.file, document.baseURI);
   let cache;
   try {
-    cache = await caches.open('tsukikage-music-v1');
+    cache = await caches.open(musicCache);
     const saved = await cache.match(url);
     if (saved) {
       const blob = await saved.blob();
       if (blob.size === track.bytes) return blob;
+    }
+    // Copy an unchanged recording once when a player returns with the
+    // original site's cache. This also works on an offline resumption.
+    if (legacyMusicCache && await caches.has(legacyMusicCache)) {
+      const previous = await (await caches.open(legacyMusicCache)).match(url);
+      const blob = await previous?.blob();
+      if (blob?.size === track.bytes) {
+        await cache.put(url, new Response(blob)).catch(() => {});
+        return blob;
+      }
     }
   } catch { /* Private browsing and full storage can disable the disk cache. */ }
 
@@ -78,33 +84,44 @@ async function fullRecording(track, request, retry, progress) {
 
 const prepared = new Map();
 
-export async function prepareTableMusic(selection, request, progress, sceneMode = true) {
-  const track = tracks[selection] || tracks.japanese;
-  const extra = sceneMode ? suiteBytes : 0;
-  let table = prepared.has(track) ? 100 : 0;
-  let scenes = 0;
+export async function prepareTableMusic(selection, request, progress, sceneMode = true, choices) {
+  // Preload the union of the table, all-last and riichi recordings once.
+  // Even when scene music cannot load, the ordinary track must be ready.
+  const required = new Set([Object.hasOwn(tracks, selection) ? selection : defaultTrack]);
+  if (sceneMode) {
+    for (const scene of ['lastHand', 'riichi', 'chase']) {
+      required.add(trackForScene(scene, selection, true, choices));
+    }
+  }
+  const jobs = [];
   let loading = true;
-  function report() {
-    if (!loading || request.signal.aborted) return;
-    progress?.(Math.floor((table * track.bytes + scenes * extra) / (track.bytes + extra)));
+  function add(bytes, start) {
+    jobs.push({ bytes, percent: 0, start });
   }
-  async function prepareTrack() {
-    if (prepared.has(track)) return;
-    const blob = await fullRecording(track, request, false, percent => {
-      table = percent;
-      report();
-    });
-    if (!request.signal.aborted) prepared.set(track, blob);
-    table = 100;
-    report();
+  for (const id of required) {
+    if (id === 'title') {
+      add(title.bytes, report => prepareTitle(fullRecording, request.signal, report));
+    } else if (Object.hasOwn(tracks, id)) {
+      const track = tracks[id];
+      add(track.bytes, async report => {
+        if (prepared.has(track)) return;
+        const blob = await fullRecording(track, request, false, report);
+        if (!request.signal.aborted) prepared.set(track, blob);
+      });
+    }
   }
+  if (sceneMode) add(suiteBytes, report => prepareSuite(fullRecording, request.signal, report));
+  const total = jobs.reduce((n, j) => n + j.bytes, 0);
   try {
-    const tasks = [prepareTrack()];
-    if (sceneMode) tasks.push(prepareSuite(fullRecording, request.signal, percent => {
-      scenes = percent;
-      report();
+    await Promise.all(jobs.map(async job => {
+      function report(percent) {
+        if (!loading || request.signal.aborted) return;
+        job.percent = percent;
+        progress?.(Math.floor(jobs.reduce((n, j) => n + j.bytes * j.percent, 0) / total));
+      }
+      await job.start(report);
+      report(100);
     }));
-    await Promise.all(tasks);
   } finally {
     // A late cue download must not overwrite the required song's retry prompt.
     loading = false;
@@ -220,7 +237,7 @@ function createTableLoop(context, master) {
 
   return {
     update(nextActive, nextVolume, atTable, selection, fade) {
-      const nextTrack = selection === 'lounge' ? tracks.lounge : tracks.japanese;
+      const nextTrack = Object.hasOwn(tracks, selection) ? tracks[selection] : tracks[defaultTrack];
       const changed = nextTrack !== track;
       active = nextActive;
       if (!active || changed) clearRetry();
@@ -252,4 +269,57 @@ function createTableLoop(context, master) {
       adjustLevel();
     },
   };
+}
+
+// Audition through the same master gain, leaving the paused player's clock
+// untouched. Decode long tracks incrementally even on memory-limited phones.
+export async function playMusicSample(context, master, id, volume, signal, started) {
+  let gain, node, media, source, local;
+  let finish;
+  const done = new Promise(resolve => { finish = resolve; });
+  let timer;
+  try {
+    if (Object.hasOwn(tracks, id)) {
+      const track = tracks[id];
+      const blob = prepared.get(track) || await fullRecording(track, { signal }, false);
+      if (signal.aborted) return;
+      prepared.set(track, blob);
+      gain = track.gain;
+      local = URL.createObjectURL(blob);
+      media = new Audio(local);
+      node = context.createMediaElementSource(media);
+      media.onended = finish;
+    } else {
+      const pack = id === 'title' ? title : suite;
+      await prepare(pack, fullRecording, signal);
+      if (signal.aborted) return;
+      if (!pack.buffer) throw new Error('Sample not ready');
+      const [offset, duration, level] = loops[id] || clips[id];
+      gain = level;
+      source = node = context.createBufferSource();
+      node.buffer = pack.buffer;
+      node.onended = finish;
+      source.start(0, offset + pickup(id), Math.min(duration ?? 8, 8));
+    }
+    const level = context.createGain();
+    level.gain.value = gain * volume;
+    node.connect(level).connect(master);
+    signal.addEventListener('abort', finish, { once: true });
+    if (media) await Promise.race([media.play(), done]);
+    if (signal.aborted) return;
+    started();
+    timer = setTimeout(finish, 8000);
+    await done;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', finish);
+    if (media) {
+      media.pause();
+      media.removeAttribute('src');
+      media.load();
+      URL.revokeObjectURL(local);
+    }
+    source?.stop();
+    node?.disconnect();
+  }
 }

@@ -757,7 +757,7 @@
       width: calc(100% + var(--along-lift));
       height: calc(100% + var(--outward) * var(--elevation));
       transform: scaleX(var(--direction));
-      background: url('./art/side-tiles.png?inline') var(--pose) / 200% 200% no-repeat;
+      background: var(--skin-side-tiles) var(--pose) / 200% 200% no-repeat;
     }
   }
   .center-seat .wind { font-size: clamp(9px, min(1.42cqw, 2.8cqh), 16px); }

@@ -66,7 +66,7 @@ export function layDownHand(standing, laid, seat = 0) {
       '--ink-plane': `matrix(1,0,${mirror * p.skew},${Math.max(0, p.scale)},0,0)`,
     });
   }
-  laid.style.setProperty('--body-image', `url("${sheet}")`);
+  laid.style.setProperty('--body-image', "var(--skin-reveal)");
   laid.style.setProperty('--body-size', px(cell));
   laid.style.setProperty('--body-grid', `${100 * (steps + 1)}% ${200 * views.length}%`);
   laid.style.setProperty('--body-row', (2 * views.indexOf(view) + Number(down)) * 100 / (2 * views.length - 1) + '%');

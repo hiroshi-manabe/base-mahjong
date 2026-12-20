@@ -1,0 +1,62 @@
+.soundtrack-panel .music-choice {
+  display: grid;
+  grid-template-columns: minmax(60px, 1fr) minmax(0, 2fr) 46px;
+  gap: 8px;
+}
+.soundtrack-panel .soundtrack select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.soundtrack label {
+  text-wrap: balance;
+}
+@media (max-width: 365px) {
+  .soundtrack label { font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .soundtrack-panel .music-choice {
+    grid-template-columns: 1fr minmax(145px, 1.65fr) 42px;
+    gap: 5px;
+  }
+  .soundtrack-panel .soundtrack select {
+    font-size: 16px;
+    padding-inline: 2px;
+  }
+}
+.soundtrack button {
+  font-size: 13px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--mint);
+}
+.soundtrack button[aria-pressed=true] {
+  background: var(--mint);
+  color: var(--page);
+}
+.scene-choices {
+  border-block: 1px solid var(--line);
+}
+.scene-choices summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--gold);
+}
+.scene-choices [data-music-reset] {
+  display: block;
+  margin: 8px auto 14px;
+  border-bottom: 1px solid currentColor;
+  color: var(--mint);
+}
+.soundtrack button:disabled {
+  opacity: .4;
+}
+.scene-choices .music-choice {
+  padding-block: 5px;
+}
+.sample-message:not(:empty) {
+  margin-top: 8px;
+  color: var(--gold);
+}

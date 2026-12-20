@@ -4,9 +4,11 @@
 
 ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを使い、独自の画面と操作、音声、演出を組み合わせています。三人のCPUと対局でき、アカウント登録は不要です。
 
-旧称は「月影麻雀」です。現在のテーマは、月明かりの卓で紅狐が迎える「月影」（Tsukikage）のみです。フリー対局用のキャラクター追加や打ち方の個性付けは今後の検討課題です。[改名の経緯](docs/conversations/035-base-mahjong.md)
+フリー対局では、鳴き速攻、堅守、高打点、ダマテンなど、打ち方の異なる16人から対局者を選べます。自分の席を含めて一人ずつ指定することも、ランダムに決めることもできます。
 
-![月明かりの下で紅狐が客を迎えるベース麻雀のタイトル画面](docs/title.webp)
+現在の作品は「ベース」のみです。タイトルで卓のテーマを若竹・青海・墨・紫苑から選べます。旧版「月影麻雀」の中断局は当時の対局者で再開できます。[改名の経緯](docs/conversations/035-base-mahjong.md)
+
+![ベース麻雀のタイトルと4種類の卓のテーマ](docs/base-title.webp)
 
 ## 実装を参照するには
 
@@ -14,19 +16,26 @@
 
 | 調べたいこと | 実装と確認方法 |
 | --- | --- |
+| 作品とテーマ | [作品別の画面](src/games/current.js)、[人物と打ち方](docs/base-cpu.md)、[卓布と牌背](src/games/base/themes.js)、[場面ごとの選曲](docs/base-music.md)を参照してください。 |
 | ルールとCPUの動作 | [卓の設定](src/engine/rules.js)と[対局の進行](src/engine/match.js)を参照してください。[待ち牌の判定](src/engine/core.js)など、このゲームで加えた処理もあります。 |
 | 対局と画面の同期 | [画面からの操作](src/main.js)と[ワーカーとの通信](src/engine/index.js)を追うと、宣言や演出の完了後に対局を進める手順が分かります。[タイミングのテスト](tests/table-pacing.mjs)で確認できます。 |
 | 手牌・副露・河の配置 | [卓の描画](src/table.js)と[画面寸法ごとのテスト](tests/table-layout.mjs)、[河の位置のテスト](tests/river-stability.mjs)を照合できます。 |
 
 ## 卓に着く
 
-1. タイトルで「対局開始」を選びます。
+1. タイトルで「フリー対局」を選びます。
 2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
-3. 「この卓に着く」を選ぶと、[開局画面](docs/round.webp)に東家から順に四人の席と持ち点が並びます。「あなた」の札が付いた紅狐が自分の席です。旧版で中断した対局を再開したときは、元の席と肖像を引き継ぎます。
+3. [対局者の欄](docs/base-room.webp)で席を押し、番号を選ぶと打ち方の説明とグラフが出ます。既に別の席にいる人を選ぶと、二人を入れ替えられます。自分の席の打牌は自由です。
+4. 相手3人を先に抽選したいときは「シャッフル」を押します。「ランダム」のままにした席は対局開始時に決まります。
+5. 「対局開始」を押すと、[開局画面](docs/base-intro.webp)に東家から順に四人が並びます。起家は抽選です。
+
+![対局者の一覧と08の打ち方](docs/base-pick.webp)
+
+鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も各席の名札を押すと確認できます。「環境設定」では、対局者のセリフの表示と日本語の発声を別々に変更できます。
 
 回線が遅いときは、ゲームの読み込み、配牌、保存した局面の復元がどこまで進んだかを画面で確認できます。卓の準備が長引いたら「タイトルに戻る」を選べます。
 
-対局中に「卓上メニュー」から「保存してタイトルへ」を選ぶと、その卓を中断できます。ページを閉じた後も、同じブラウザのタイトルに対局形式・局・本場が表示され、「つづきから」で戻れます。「別の卓を選ぶ」では、中断中の卓を残したまま他の形式を見比べられます。
+対局中に「卓上メニュー」から「保存してタイトルへ」を選ぶと、その卓を中断できます。ページを閉じた後も、同じブラウザのタイトルに対局形式・局・本場が表示され、「つづきから」で戻れます。「新しくフリー対局」では、中断中の卓を残したまま他の形式を見比べられます。
 
 旧版をブックマークしている場合は、[新しい公開先](https://hiroshi-manabe.github.io/base-mahjong/)に変更してください。同じブラウザの同じプロファイルに残っている対局と設定はそのまま使えます。
 
@@ -34,9 +43,9 @@
 
 ## 遊び方
 
-![ベース麻雀の対局画面](docs/table.webp)
+![ベース麻雀の対局画面](docs/base-play.webp)
 
-[縦画面での手牌と河を見る](docs/table-mobile.webp)
+[縦画面での手牌と河を見る](docs/base-mobile.webp)
 
 - 打ちたい牌をクリックします。タッチ操作では1回目で選択、もう一度タップすると打牌します。「環境設定」でこの動作を変更できます。
 - 鳴き・立直・和了が可能なときは、手牌の近くにボタンが表示されます。複数の鳴き方があるときは牌の組み合わせを、立直のときは宣言牌を選びます。
@@ -56,7 +65,9 @@
 
 対局BGMはPeriTuneの「Oboro」とKevin MacLeodの「Airport Lounge」から選べます。着席・再開時に選択曲を一曲分読み込んでから開局するので、再生中の通信は不要です。回線が遅いときは、読み込み画面でBGMを切って始めることもできます。
 
-「場面に合わせてBGMを変更」がオンのときは、最初の操作後にタイトルや卓選びで「Shizima3」のピアノが流れます。オーラスは「Oboro2」、立直が成立すると「Amenoshita3」が流れます。二人目が立直すると、拍を保ったまま同じ曲の別の部分に移ります。音を切っていても、卓の縁と中央の点数表示はオーラスで金色、立直で青、追いかけ立直で朱色に変わります。和了・流局で対局曲が止まり、役の読み上げを終えたときや最終順位が出たときに短い曲が流れます。場面別の音源を取得できなかった場合は、選択した対局曲だけで進みます。[使用曲とライセンス](third_party/music.md)
+「環境設定」の「場面ごとの選曲」で、タイトル・オーラス・立直・追いかけ立直・和了・流局・終局の曲を個別に試聴して変更できます。[曲の一覧と初期設定](docs/base-music.md)
+
+標準の選曲で「場面に合わせてBGMを変更」がオンのときは、最初の操作後にタイトルや卓選びで「Shizima3」のピアノが流れます。オーラスは「Oboro2」、立直が成立すると「Amenoshita3」が流れます。二人目が立直すると、拍を保ったまま同じ曲の別の部分に移ります。音を切っていても、卓の縁と中央の点数表示はオーラスで金色、立直で青、追いかけ立直で朱色に変わります。和了・流局で対局曲が止まり、役の読み上げを終えたときや最終順位が出たときに短い曲が流れます。場面別の音源を取得できなかった場合は、選択した対局曲だけで進みます。[使用曲とライセンス](third_party/music.md)
 
 ## 立直と和了
 
@@ -64,11 +75,11 @@
 
 「環境設定」の「演出を短くする」で開局や立直などの演出を短縮できます。CPUの打牌速度は卓上メニューの「対局速度」で別に変更できます。
 
-ロンは河の放銃牌、槍槓は加槓牌、ツモは引いた牌の位置が光ります。満貫以上や一発などではロンに稲妻、ツモに二重の光輪が加わります。「演出を短くする」か端末の視差効果を減らす設定が有効な場合は、牌の縁だけを短く強調します。続いて[ロン・ツモの発声時に和了手を大きく表示](docs/win-opening.webp)します。卓上より厚みのある牌を使い、役の読み上げが終わるまで同じ角度で表示します。「結果へ」を押すと、[翻・符・点数と四人の点棒移動](docs/score.webp)をすぐに確認できます。「もう一度」で役を聞き直し、「次へ」で対局を進めます。ダブロンは二人目の和了画面で合計の点棒移動と一人目の役を確認できます。
+ロンは河の放銃牌、槍槓は加槓牌、ツモは引いた牌の位置が光ります。満貫以上や一発などではロンに稲妻、ツモに二重の光輪が加わります。「演出を短くする」か端末の視差効果を減らす設定が有効な場合は、牌の縁だけを短く強調します。続いて[ロン・ツモの発声時に和了手を大きく表示](docs/base-kan-tsumo.webp)します。卓上より厚みのある牌を使い、役の読み上げが終わるまで同じ角度で表示します。「結果へ」を押すと、[翻・符・点数と四人の点棒移動](docs/base-kan-score.webp)をすぐに確認できます。「もう一度」で役を聞き直し、「次へ」で対局を進めます。ダブロンは二人目の和了画面で合計の点棒移動と一人目の役を確認できます。
 
-![立直棒を置く紅狐と卓上の牌](docs/riichi.webp)
+![01の立直と卓上の牌](docs/base-riichi.webp)
 
-![和了した手と一気通貫の筆文字](docs/win.webp)
+![役満時の演出と和了手](docs/base-yakuman-tsumo.webp)
 
 ## 卓のルール
 
@@ -90,7 +101,7 @@
 
 「卓のルール」で、東風戦と半荘戦それぞれの連荘方式と延長の有無を変更できます。どちらも親の和了と途中流局は連荘です。延長ありの場合、オーラスで親が流れ、精算後の首位が30,000点未満なら次の場に進みます。延長は誰かが30,000点以上になった局で終了し、東風戦は南四局、半荘戦は西四局が上限です。中断した対局は開始時のルールで再開します。[連荘・延長条件の比較](docs/research/round-rules.md)
 
-荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。発声中の席を明るくし、テンパイは金色、ノーテンは水色の文字で精算まで残します。四人の宣言がそろうと、席ごとに点棒の増減と精算前後の点数を表示します。「手牌・精算」ではテンパイ者の手牌を、ヒントが有効ならその待ち牌も確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[荒牌流局の精算画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
+荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。発声中の席を明るくし、テンパイは金色、ノーテンは水色の文字で精算まで残します。四人の宣言がそろうと、席ごとに点棒の増減と精算前後の点数を表示します。「手牌・精算」ではテンパイ者の手牌を、ヒントが有効ならその待ち牌も確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[旧版の荒牌流局の精算画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
 
 赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。飛び終了とオーラスの和了止め・聴牌止めも卓ごとに設定できます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
 
@@ -108,7 +119,7 @@
 
 ## Development
 
-Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Its only visual theme is **Tsukikage (月影)**. The [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) are in Japanese.
+Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). The current game, **Base**, offers 16 numbered players, fixed or random opponents, four table themes and scene-specific music. The selected game owns its title, seating UI, roster, illustrations, dialogue, music manifest and themes under [src/games/base](src/games/base). The `#game/*` mapping in [package.json](package.json) selects that directory for the UI and worker. Earlier Tsukikage matches retain their original players and AI on resume. The [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) are in Japanese.
 
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
 
@@ -156,8 +167,8 @@ To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `no
 - Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Music uses “Oboro”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
-- The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)
-- The title and action buttons use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)
+- The numbered avatars use SVG. Each of four original action illustrations is paired with the selected player’s number. [Artwork details](docs/artwork.md)
+- The title uses system fonts. Some table controls use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
 
 The original game code is available under the [MIT License](LICENSE).

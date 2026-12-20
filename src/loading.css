@@ -15,11 +15,10 @@
   box-shadow: inset 0 0 0 3px #172629, 0 6px 22px #06101355;
   text-align: center;
 }
-.loading-card .loading-moon {
+.loading-card .loading-logo {
   width: 25px;
   height: 25px;
   margin: 0 auto 10px;
-  box-shadow: inset -6px -3px 0 1px var(--gold);
 }
 [data-loading-stage] {
   margin: 0;

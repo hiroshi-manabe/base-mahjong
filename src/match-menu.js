@@ -1,3 +1,4 @@
+import { profileHTML } from './games/current.js';
 import { icon } from './icons.js';
 import { escape, meldHTML, scoresHTML, switchRow } from './table.js';
 import { tile, tileName } from './tiles.js';
@@ -8,7 +9,7 @@ function tool(cmd, glyph, label, cls = '') {
   return `<button class="rail-tool ${cls}" data-cmd="${cmd}" aria-label="${label}" title="${label}">${icon(glyph)}<span>${label}</span></button>`;
 }
 export function railHTML() {
-  return `<div class="rail-name"><img draggable="false" src="${import.meta.env.BASE_URL}moon.svg" alt=""><h1>ベース麻雀</h1></div>
+  return `<div class="rail-name"><img draggable="false" src="${import.meta.env.BASE_URL}base.svg" alt=""><h1>ベース麻雀</h1></div>
     <div class="table-type"></div><div class="rail-prefs" role="group" aria-label="対局アシスト">
       <button role="switch" data-pref="noCalls" aria-checked="false"><i></i><span>鳴有</span></button>
       <button role="switch" data-pref="autoWin" aria-checked="false" aria-label="自動和了" title="ロン・ツモを自動で宣言"><span>自動和了</span><small aria-hidden="true">切</small></button></div>
@@ -58,6 +59,7 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
     const declared = state.result?.title === '流局' && '東南西北'.indexOf(player.wind) < announced;
     const hand = declared && state.result.revealed.find(h => h.id === seat);
     return `<div class="river-view"><div class="river-tabs">${tabs}</div>
+    ${player.characterId ? profileHTML(player.characterId) : ''}
       ${declared ? `<h3>${hand ? 'テンパイ' : 'ノーテン'}</h3>${hand ? `<div class="record-hand">${hand.hand.map(code => tile(code, { bonuses })).join('')}</div>` : ''}` : ''}
       ${melds ? `<h3>鳴き・槓</h3><div class="record-melds">${melds}</div>` : ''}
       <div class="river-view-head"><h3>${escape(player.name)}の捨て牌</h3><span>${player.discards.length} 打</span></div>

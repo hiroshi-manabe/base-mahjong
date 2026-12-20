@@ -1,3 +1,4 @@
+import { musicChoices, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
@@ -23,6 +24,7 @@ export const dialogTitles = {
   yaku: '役一覧',
   help: '遊び方',
   settings: '環境設定',
+  picker: '対局者を選ぶ',
   'custom-rules': '卓のルール',
   replace: '進行中の対局',
   rules: '卓のルール',
@@ -87,15 +89,14 @@ function ruleEditor(rules) {
 
 function settings(p) {
   return `<div class="settings-list">
+    <strong>卓のテーマ</strong>${themeButtons(p, true)}
+    ${switchRow('dialogue', '対局者のセリフ', p.dialogue, '対局中と和了時に短いセリフを文字で表示')}
     ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ')}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
     ${switchRow('music', '対局BGM', p.music, '選んだ曲を読み込んでから開局します。')}
     ${switchRow('sceneMusic', '場面に合わせてBGMを変更', p.sceneMusic, 'タイトル・オーラス・立直・追いかけ立直・和了・流局・対局終了で曲が変わります。オフにすると対局中は選んだ曲だけが流れます。')}
-    <label class="music-choice"><span>楽曲</span><select data-music-track>
-      <option value="japanese"${p.musicTrack === 'lounge' ? '' : ' selected'}>Oboro（尺八・琴）</option>
-      <option value="lounge"${p.musicTrack === 'lounge' ? ' selected' : ''}>Airport Lounge（ラウンジ）</option>
-    </select></label>
+    ${musicChoices(p)}
     <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>
     ${switchRow('concise', '演出を短くする', p.concise, '開局・鳴き・立直・和了・流局の演出を短縮。対局速度は変わりません。')}
     ${switchRow('confirm', '打牌を確認', p.confirm, '選んだ牌をもう一度押すと打牌')}
@@ -118,7 +119,7 @@ export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">ベース麻雀 <span lang="en">Base Mahjong</span></p>
-    <p>テーマ　月影（Tsukikage）<br>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>卓の風景・肖像　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
+    <p>作品　ベース麻雀（Base）<br>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
     <p>対局BGM<br>「Oboro」　<a href="https://peritune.com/blog/2019/04/08/oboro/" target="_blank" rel="noreferrer">PeriTune（むつき醒）</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a><br>
     「Airport Lounge」　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806" target="_blank" rel="noreferrer">Kevin MacLeod</a>（MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
     <p>場面別の音楽　PeriTune（むつき醒）<br>

@@ -200,7 +200,7 @@
     mix-blend-mode: screen;
     animation: call-glint .44s ease-out both;
   }
-  .riichi-art[data-portrait="1"]::before {
+  .riichi-art[data-portrait="1"]:not(.base-art)::before {
     content: '';
     position: absolute;
     left: 76%;
@@ -314,4 +314,11 @@
   0%, 14% { transform: translateY(var(--radius)) scaleY(0); }
   45% { transform: translateY(calc(var(--radius) * 1.1)); }
   to { transform: translateY(var(--reach)) scaleY(.2); }
+}
+
+/* Preserve the numbered head and the stick on wide tables. */
+.riichi-sweep .call-band .riichi-art.base-art {
+  left: auto;
+  width: min(100%, 2.7 * var(--band-height));
+  mask-image: linear-gradient(90deg, transparent, black 20%);
 }

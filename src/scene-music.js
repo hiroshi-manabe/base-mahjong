@@ -1,26 +1,10 @@
-// Timings are seconds within two complete recordings. See third_party/music.md.
-const title = { file: 'scenes/title-v1.mp3', bytes: 469080 };
-const suite = { file: 'scenes/suite-v2.mp3', bytes: 1464912 };
+import { title, suite, loops, clips, tracks, sceneChoice, trackForScene, pickup } from '#game/music.js';
+
 export const suiteBytes = suite.bytes;
-const loops = {
-  //          start   length    gain
-  riichi:    [ 0.00,  30,       0.39],
-  chase:     [30.00,  30,       0.35],
-  lastHand:  [60.20,  64 * 60 / 85, 0.33],
-};
-const clips = {
-  //          start   length   gain
-  win:       [105.60,  2.78,   0.76],
-  lose:      [108.60,  2.70,   0.40],
-  limit:     [113.61,  3.30,   0.44],
-  first:     [111.60,  5.35,   0.45],
-  end:       [117.20,  4.05,   0.48],
-  draw:      [121.40,  0.50,   0.33],
-};
 
 // A fresh hand needs its chosen table track. Optional cues have a limited
 // loading budget, and a failed pack leaves that track alone for the hand.
-async function prepare(pack, load, signal, progress) {
+export async function prepare(pack, load, signal, progress) {
   if (pack.buffer || signal?.aborted) return;
   const request = new AbortController();
   const cancel = () => request.abort();
@@ -41,6 +25,12 @@ async function prepare(pack, load, signal, progress) {
 }
 
 let suiteRequested = false;
+let titleRequested = false;
+export async function prepareTitle(load, signal, progress) {
+  titleRequested = true;
+  await prepare(title, load, signal, progress);
+}
+
 export async function prepareSuite(load, signal, progress) {
   suiteRequested = true;
   await prepare(suite, load, signal, progress);
@@ -50,10 +40,11 @@ export async function prepareSuite(load, signal, progress) {
 export function createSceneMusic(context, master, table, load) {
   const mix = context.createGain();
   mix.connect(master);
-  let scene, active, linked, volume = 0, ducked = false;
+  let scene, arrangement, choices, active, linked, volume = 0, ducked = false;
   let titleRequest, pauseTimer, loop, accent;
   let position = 0;
   let tableRunning = false;
+  let recording;
 
   function level() {
     mix.gain.setTargetAtTime(volume * (ducked ? 0.32 : 1), context.currentTime, ducked ? 0.025 : 0.1);
@@ -87,20 +78,21 @@ export function createSceneMusic(context, master, table, load) {
   }
 
   function playLoop(fade = 0.38) {
-    if (loop || !active || !linked) return;
-    if (scene === 'title' && !title.buffer && !titleRequest) {
+    if (loop || !active || !linked || !Object.hasOwn(loops, arrangement)) return;
+    const pack = arrangement === 'title' ? title : suite;
+    if (scene === 'title' && !pack.buffer && !titleRequest) {
       const request = titleRequest = new AbortController();
-      prepare(title, load, request.signal).then(() => {
+      prepare(pack, load, request.signal).then(() => {
         if (titleRequest !== request) return;
         titleRequest = null;
-        if (title.buffer) playLoop();
+        if (pack.buffer) playLoop();
       });
       return;
     }
-    const foyer = scene === 'title';
-    const buffer = foyer ? title.buffer : Object.hasOwn(loops, scene) && suite.buffer;
+    const buffer = pack.buffer;
     if (!buffer) return;
-    const [start, length, gain] = foyer ? [0, buffer.duration, 0.42] : loops[scene];
+    const [start, span, gain] = loops[arrangement];
+    const length = span ?? buffer.duration;
     loop = voice(buffer, gain, fade);
     loop.source.loop = true;
     loop.source.loopStart = start;
@@ -115,10 +107,12 @@ export function createSceneMusic(context, master, table, load) {
 
   return {
     stopCue,
-    update(enabled, gain, atTable, selection, next = 'table', sceneMode = true) {
-      const change = next !== scene || sceneMode !== linked;
+    update(enabled, gain, atTable, selection, next = 'table', sceneMode = true, overrides) {
+      choices = overrides;
+      const music = trackForScene(next, selection, sceneMode, choices);
+      const change = music !== arrangement || sceneMode !== linked;
       const entering = change || !active;
-      const inSuite = Object.hasOwn(loops, next);
+      const inSuite = next !== 'title' && Object.hasOwn(loops, next);
       const playing = next === 'table' || inSuite;
       const crossfade = enabled && sceneMode && inSuite && loop;
       active = enabled;
@@ -140,18 +134,24 @@ export function createSceneMusic(context, master, table, load) {
         }
         // Both riichi arrangements have the same 16-bar grid. Switch on
         // the same beat, including when resuming from the table menu.
-        if (change && !(scene === 'riichi' && next === 'chase')) {
+        if (change && !(arrangement === 'riichi' && music === 'chase')) {
           // Start at the koto pickup formerly used as a separate cue.
-          position = next === 'lastHand' ? 20.58 : 0;
+          position = pickup(music);
         }
       }
       scene = next;
+      arrangement = music;
       // Enabling sound from the table menu can bypass the seating loader.
       if (enabled && linked && playing && !suiteRequested) void prepareSuite(load);
+      if (enabled && linked && playing && !titleRequested &&
+          ['riichi', 'chase', 'lastHand'].some(id => choices?.[id] === 'title')) {
+        void prepareTitle(load);
+      }
       // Never switch mid-turn if an optional pack becomes available late.
       if (entering) playLoop(crossfade ? 0.08 : 0.38);
 
-      const background = enabled && playing && !loop;
+      const full = Object.hasOwn(tracks, music);
+      const background = enabled && (full || (playing && music !== 'off' && !loop));
       if (change || background || !enabled || !atTable) {
         clearTimeout(pauseTimer);
         pauseTimer = null;
@@ -159,12 +159,16 @@ export function createSceneMusic(context, master, table, load) {
       if (!background && enabled && atTable && tableRunning) {
         // Preserve the table track's clock. Pause it only after the fade.
         const seconds = playing ? 0.38 : 0.08;
-        table.update(true, 0, true, selection, seconds / 4);
+        table.update(true, 0, true, recording, seconds / 4);
         pauseTimer = setTimeout(() => {
           pauseTimer = null;
-          table.update(false, 0, true, selection);
+          table.update(false, 0, true, recording);
         }, seconds * 1000);
-      } else if (!pauseTimer) table.update(background, volume, atTable, selection);
+      } else if (!pauseTimer) {
+        // A title configured with a full track may run outside the table.
+        recording = full ? music : (background ? selection : recording || selection);
+        table.update(background, volume, atTable || (full && enabled), recording);
+      }
       tableRunning = background;
     },
 
@@ -178,7 +182,9 @@ export function createSceneMusic(context, master, table, load) {
       if (!active || !linked || !suite.buffer || !Object.hasOwn(clips, name)) return;
       if (scene !== 'result') return;
       stopCue();
-      const [offset, duration, gain] = clips[name];
+      const key = sceneChoice(name, choices);
+      if (key === 'off') return;
+      const [offset, duration, gain] = clips[key];
       accent = voice(suite.buffer, gain);
       accent.source.start(0, offset, duration);
     },

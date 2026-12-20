@@ -8,6 +8,19 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 import { playingMusicScene } from '../src/music.js';
 import { suiteBytes } from '../src/scene-music.js';
+import { clips, loops, musicCache, sceneChoice, trackForScene } from '../src/games/base/music.js';
+
+for (const name of [...Object.keys(loops), ...Object.keys(clips)]) {
+  assert.equal(sceneChoice(name), name);
+  for (const stale of ['__proto__', 'constructor', 'missing', 'https://example.org/audio', ['draw']]) {
+    assert.equal(sceneChoice(name, { [name]: stale }), name);
+  }
+}
+assert.equal(trackForScene('title', 'lounge', false), 'off');
+assert.equal(trackForScene('chase', 'lounge', true, {chase: 'table'}), 'lounge');
+assert.equal(trackForScene('lastHand', 'japanese', false, {lastHand: 'off'}), 'japanese');
+assert.equal(sceneChoice('win', { win: 'title' }), 'win');
+assert.equal(sceneChoice('title', { title: 'win' }), 'title');
 
 const songs = Object.fromEntries(await Promise.all(['table.mp3', 'lounge.mp3'].map(async file =>
   [file, await readFile(new URL('../public/audio/music/' + file, import.meta.url))])));
@@ -87,10 +100,10 @@ async function prepare(page, url, withScenes = false) {
         this.addEventListener('ended', () => { entry.ended = true; });
         return start.call(this, time, offset, ...args);
       };
-      window.scene = (name, active = true, linked = true) =>
-        player.update(active, 0.36, name !== 'title', 'japanese', name, linked);
+      window.scene = (name, active = true, linked = true, choices) =>
+        player.update(active, 0.36, name !== 'title', 'japanese', name, linked, choices);
       window.cue = name => player.cue(name);
-      window.loadMusic = () => prepareTableMusic('japanese', new AbortController());
+      window.loadMusic = choices => prepareTableMusic('japanese', new AbortController(), undefined, true, choices);
     }
     document.querySelector('button').onclick = () => {
       ctx.resume();
@@ -228,10 +241,97 @@ async function checkScenes(context, url) {
     await page.waitForFunction(() => !song.paused);
     await page.evaluate(() => { scene('riichi'); scene('result'); });
     assert(await page.evaluate(() => song.paused), 'A fast win left the old table crossfade running');
+
+    // Only already prepared or cached recordings are accessible here.
+    await page.evaluate(async () => {
+      window.custom = { riichi: 'lastHand', chase: 'lastHand', lastHand: 'lounge',
+        title: 'riichi', win: 'first', draw: 'off' };
+      await loadMusic(custom);
+      window.chooseScene = name => scene(name, true, true, custom);
+      chooseScene('lastHand');
+    });
+    await page.waitForFunction(() => song.duration > 290 && !song.paused && audible());
+    await page.evaluate(() => chooseScene('riichi'));
+    await page.waitForFunction(() => cues.at(-1).start === 60.2 && song.paused);
+    const count = await page.evaluate(() => cues.length);
+    await page.evaluate(() => chooseScene('chase'));
+    assert.equal(await page.evaluate(() => cues.length), count, 'Same track restarted on chase');
+    await page.evaluate(() => { chooseScene('result'); cue('draw'); });
+    assert.equal(await page.evaluate(() => cues.length), count, 'Muted draw still played');
+    await page.evaluate(() => cue('win'));
+    assert.equal(await page.evaluate(() => cues.at(-1).offset), 111.60);
+    await page.evaluate(() => chooseScene('title'));
+    assert.equal(await page.evaluate(() => cues.at(-1).end), 30);
+    await page.evaluate(() => scene('silent', false));
   } finally {
     await context.setOffline(false);
     await page.close();
   }
+}
+
+async function checkAudition(context, url) {
+  const page = await context.newPage();
+  try {
+    await page.goto(url);
+    await page.evaluate(async () => {
+      const { installMusicSettings, musicChoices } = await import('/src/games/base/music-settings.js');
+      const { sound } = await import('/src/sound.js');
+      sound.configure({ volume: .1, effects: false, voice: false });
+      sound.setScene('title', false, true);
+      const dialog = document.createElement('dialog');
+      dialog.innerHTML = musicChoices({ sceneMusic: true, musicTrack: 'lounge', sceneTracks: { riichi: 'chase' } });
+      document.body.append(dialog);
+      installMusicSettings(dialog);
+      dialog.showModal();
+    });
+    assert.equal(await page.locator('#bgm-riichi').inputValue(), 'chase');
+    assert.equal(await page.locator('#bgm-draw').inputValue(), 'draw');
+    await page.locator('summary').click();
+    const sample = name => page.locator(`[data-sample="${name}"]`);
+    await sample('riichi').click();
+    await page.waitForFunction(() => document.querySelector('[data-sample="riichi"]').textContent === '停止');
+    await sample('table').click();
+    assert.equal(await sample('riichi').textContent(), '試聴');
+    await page.waitForFunction(() => document.querySelector('[data-sample="table"]').textContent === '停止');
+    await page.evaluate(() => document.querySelector('dialog').close());
+    await page.waitForFunction(() => document.querySelector('[data-sample="table"]').textContent === '試聴');
+    await page.evaluate(() => document.querySelector('dialog').showModal());
+    await page.locator('#bgm-lastHand').selectOption('off');
+    assert(await sample('lastHand').isDisabled());
+    await page.locator('[data-music-reset]').click();
+    assert.equal(await page.locator('#bgm-riichi').inputValue(), 'riichi');
+    assert.equal(await page.locator('#bgm-lastHand').inputValue(), 'lastHand');
+    assert.equal(await page.locator('#bgm-table').inputValue(), 'lounge');
+    assert(await sample('lastHand').isEnabled());
+  } finally { await page.close(); }
+}
+
+async function checkPlaylist(context, url) {
+  const page = await context.newPage();
+  const downloaded = [];
+  try {
+    await page.goto(url);
+    // Migrate one complete recording, forcing the second track to come
+    // from the server even though it is only selected for special hands.
+    await page.evaluate(async key => {
+      const old = await caches.open('tsukikage-music-v1');
+      const fresh = await caches.open(key);
+      await old.put('/audio/music/table.mp3', await fresh.match('/audio/music/table.mp3'));
+      await caches.delete(key);
+    }, musicCache);
+    serveSong = (name, res) => { downloaded.push(name); response(res, songs[name]); };
+    const result = await page.evaluate(async key => {
+      const { prepareTableMusic } = await import('/src/music.js');
+      const progress = [];
+      await prepareTableMusic('japanese', new AbortController(), pct => progress.push(pct), true,
+        { riichi: 'lounge', chase: 'lounge', lastHand: 'title' });
+      return { progress, count: (await (await caches.open(key)).keys()).length };
+    }, musicCache);
+    assert.deepEqual(downloaded, ['lounge.mp3'], 'Each unique track must load once');
+    assert.equal(result.count, 4, 'Missing full recording, title or cue pack');
+    assert.equal(result.progress.at(-1), 100);
+    assert.deepEqual(result.progress, [...result.progress].sort((a, b) => a - b));
+  } finally { await page.close(); }
 }
 
 function response(res, data) {
@@ -262,7 +362,7 @@ async function check(context, url) {
     assert.equal(await page.evaluate(() => !!window.song?.currentSrc), false, 'Music started on a partial file');
     await page.evaluate(() => update(false)); // Do not start asynchronously while muted.
     release();
-    await page.waitForFunction(async () => !!await (await caches.open('tsukikage-music-v1')).match('/audio/music/table.mp3'));
+    await page.waitForFunction(async key => !!await (await caches.open(key)).match('/audio/music/table.mp3'), musicCache);
     assert.equal(await page.evaluate(() => !!window.song?.currentSrc), false);
     await page.evaluate(() => update(true));
     await page.waitForFunction(() => window.song?.currentTime > 0.2 && song.currentSrc.startsWith('blob:'));
@@ -334,6 +434,8 @@ try {
       await checkDiscards(context, url);
       await check(context, url);
       await checkScenes(context, url);
+      await checkAudition(context, url);
+      await checkPlaylist(context, url);
       console.log(name + ' verified complete local music, retry, offline looping, cached tracks, scene changes and result cues');
     } finally {
       await context.close();

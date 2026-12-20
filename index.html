@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101a1e">
-    <meta name="description" content="ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。月影の卓で3人のCPUと一局戦・東風戦・半荘戦を楽しめます。">
+    <meta name="description" content="ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。打ち方の異なる16人から対局者を選び、一局戦・東風戦・半荘戦を楽しめます。">
     <style>
       [hidden] { display: none !important; }
       #boot-screen {
@@ -14,9 +14,8 @@
         font: 16px/1.6 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
       }
       #boot-screen::before { content: ""; position: absolute; inset: clamp(12px, 3vw, 36px); border: 1px solid #d4b97d35; pointer-events: none; }
-      .loading-moon {
-        width: 36px; height: 36px; border-radius: 50%; box-shadow: inset -8px -4px 0 1px #dec38a;
-        transform: rotate(-24deg); display: block;
+      .loading-logo {
+        width: 36px; height: 36px; display: block; background: url("/base.svg") center/contain no-repeat;
       }
       #boot-screen h1 { margin: 13px 0 5px; font: 500 clamp(32px, 6vw, 48px)/1.3 "Hiragino Mincho ProN", "Yu Mincho", serif; letter-spacing: .13em; text-indent: .13em; }
       #boot-status { margin: 6px 0 16px; }
@@ -55,13 +54,12 @@
         }, { once: true });
       })();
     </script>
-    <link rel="icon" type="image/svg+xml" href="./moon.svg">
-    <link rel="preload" as="image" href="./art/fox-host.webp">
+    <link rel="icon" type="image/svg+xml" href="./base.svg">
     <title>ベース麻雀 | Base Mahjong</title>
   </head>
   <body data-screen="loading">
     <section id="boot-screen" aria-labelledby="boot-title">
-      <span class="loading-moon" aria-hidden="true"></span>
+      <span class="loading-logo" aria-hidden="true"></span>
       <h1 id="boot-title">ベース麻雀</h1>
       <p id="boot-status" role="status" aria-atomic="true"><span id="boot-default">ゲームを読み込み中…</span><span id="boot-slow">読み込みに時間がかかっています。</span><span id="boot-error">ゲームを読み込めませんでした。</span></p>
       <span class="loading-track" aria-hidden="true"></span>
@@ -78,7 +76,7 @@
           <div id="felt" class="felt"></div>
           <div id="table-loading" hidden>
             <div class="loading-card">
-              <span class="loading-moon" aria-hidden="true"></span>
+              <span class="loading-logo" aria-hidden="true"></span>
               <div role="status" aria-atomic="true"><p data-loading-stage></p><p data-loading-detail></p></div>
               <span class="loading-track" aria-hidden="true"></span>
               <div class="loading-choices" hidden>

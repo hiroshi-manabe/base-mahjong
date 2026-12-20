@@ -1,11 +1,19 @@
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
+import { StylePlayer } from './personality.js'
+import { roster } from '#game/roster.js'
 import { coreRuleOptions, rulesForMatch } from './rules.js'
 import { legalActions } from './actions.js'
 import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
 const SAVE_VERSION = 1
+const byCharacter = new Map(roster.map(profile => [profile.id, profile]))
+
+function validLineup(ids) {
+  return Array.isArray(ids) && ids.length === 4 && new Set(ids).size === 4
+    && [...ids].every(id => byCharacter.has(id))
+}
 
 function eventFor(model, msg) {
   const [key, data] = Object.entries(msg)[0]
@@ -34,6 +42,7 @@ function snapshotRound(game, wall) {
 }
 
 function readCheckpoint(saved) {
+  if (saved?.lineup !== undefined && !validLineup(saved.lineup)) return null
   if (saved?.version !== SAVE_VERSION || !Array.isArray(saved.names) || saved.names.length !== 4
     || !saved.names.every(name => typeof name === 'string') || !Number.isInteger(saved.firstDealer)
     || saved.firstDealer < 0 || saved.firstDealer > 3 || !Array.isArray(saved.decisions)
@@ -107,7 +116,12 @@ export class TableGame extends Majiang.Game {
 export function createLocalMatch(options = {}, publish = () => {}, save = () => {}) {
   const previous = readCheckpoint(options.resume)
   const rules = rulesForMatch(previous?.rules || options.rules)
-  const names = [...(previous?.names || options.names || DEFAULT_NAMES)]
+  // Pre-roster saves must replay with the original CPU for the decisions
+  // array to reconstruct the same turn. Never substitute a new random cast.
+  const ids = previous ? previous.lineup : options.lineup
+  const lineup = validLineup(ids) ? [...ids] : null
+  const names = lineup ? lineup.map((id, seat) => seat ? byCharacter.get(id).name : 'あなた')
+    : [...(previous?.names || options.names || DEFAULT_NAMES)]
   const firstDealer = previous?.firstDealer ?? options.firstDealer ?? Math.floor(Math.random() * 4)
   const history = []
   const replay = [...(previous?.decisions || [])]
@@ -128,7 +142,9 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let standings = null
 
   const human = { action: receive }
-  const game = new TableGame([human, ...Array.from({ length: 3 }, () => new ComputerPlayer())],
+  const opponents = lineup ? lineup.slice(1).map(id => new StylePlayer(byCharacter.get(id)))
+    : Array.from({ length: 3 }, () => new ComputerPlayer())
+  const game = new TableGame([human, ...opponents],
     () => {}, Majiang.rule(coreRuleOptions(rules)), 'リーチ麻雀')
   game.presentation = !!options.presentation
   game.model.player = names
@@ -145,7 +161,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
 
   function checkpoint() {
     if (disposed || !round) return
-    save({ version: SAVE_VERSION, rules, names, firstDealer, round, decisions: [...history] })
+    save({ version: SAVE_VERSION, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history] })
   }
 
   function accept(index) {
@@ -226,6 +242,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     if (hold) presentation = { seq: event.seq, automatic }
     if (!restoring) {
       const table = visibleTable(game, round)
+      if (lineup) for (const player of table.players) player.characterId = lineup[player.id]
       if (unpaidRiichi) table.players[unpaidRiichi.player].riichi = false
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,

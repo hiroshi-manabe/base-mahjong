@@ -1,8 +1,8 @@
+import { tracks, defaultTrack } from '#game/music.js';
 import './base.css';
 import './board.css';
 import './seats.css';
 import './dialogs.css';
-import './foyer.css';
 import './match-shell.css';
 import './decisions.css';
 import './kogyoku.css';
@@ -11,7 +11,8 @@ import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent,
 import { layDownHand } from './reveal.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
-import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
+import { selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
+  applyTheme, installMusicSettings, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { playingMusicScene, prepareTableMusic } from './music.js';
@@ -48,6 +49,9 @@ const store = {
 };
 
 const prefs = {
+  theme: 'green',
+  back: '',
+  dialogue: true,
   autoWin: false,
   noCalls: false,
   valueCallsOnly: false,
@@ -63,12 +67,15 @@ const prefs = {
   concise: false,
   music: true,
   sceneMusic: true,
-  musicTrack: 'japanese',
+  musicTrack: defaultTrack,
   musicVolume: 0.36,
   volume: 0.74,
   ...store.read('prefs'),
 };
-if (prefs.musicTrack !== 'lounge') prefs.musicTrack = 'japanese';
+if (!Object.hasOwn(tracks, prefs.musicTrack)) prefs.musicTrack = defaultTrack;
+let seats = validSeats(store.read('base.seats'));
+let picking, candidate, lineup;
+let themeReady = applyTheme(prefs);
 let tableSession;
 function syncScene() {
   const table = document.body.dataset.screen === 'table';
@@ -124,7 +131,7 @@ function showTitle(focus = true) {
   setScreen('title');
   const checkpoint = store.read('checkpoint');
   $('#foyer').setAttribute('aria-label', 'タイトル');
-  $('#foyer').innerHTML = titleHTML(checkpoint, Boolean(completedMatch()));
+  $('#foyer').innerHTML = titleHTML(checkpoint, Boolean(completedMatch()), prefs);
   updateMute();
   if (focus) $('#foyer .salon-gold').focus({ preventScroll: true });
 }
@@ -141,7 +148,7 @@ function chooseTable() {
   draftRounds = rounds;
   setScreen('select');
   $('#foyer').setAttribute('aria-label', '卓を選ぶ');
-  $('#foyer').innerHTML = selectionHTML(selectedRules());
+  $('#foyer').innerHTML = selectionHTML(selectedRules(), seats);
   updateMute();
   $('#foyer input:checked')?.focus({ preventScroll: true });
   sound.menu('select');
@@ -150,6 +157,7 @@ function chooseTable() {
 async function leaveTable(destination = 'title') {
   if (leaving) return;
   leaving = true;
+  resetDialogue();
   tableSession?.abort();
   syncScene();
   closeDialog();
@@ -174,6 +182,7 @@ async function leaveTable(destination = 'title') {
 function sitDown() {
   rules = selectedRules();
   closeDialog();
+  lineup = drawSeats(seats);
   start(null);
 }
 
@@ -256,7 +265,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =
     `<h2>${label}</h2><button class="icon-btn" data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
-  $('.dialog-body').innerHTML = menuTitles[name]
+  $('.dialog-body').innerHTML = name === 'picker' ? pickerHTML(picking, seats, candidate) : menuTitles[name]
     ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
     : dialogBody(name, {
         state: dialogState,
@@ -276,6 +285,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     renderTable();
     if (standing) layDownHand(standing, $(row + '.laid-hand'), speaker);
   } });
+  if (name === 'result') showWinDialogue(dialog, dialogState, prefs);
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -294,7 +304,12 @@ function expandTable(on) {
 
 function closeDialog() {
   stopScoreShow();
-  if ($('#dialog').open) $('#dialog').close();
+  if ($('#dialog').open) {
+    $('#dialog').close();
+    // The native close event runs later. A queued focus change can steal
+    // Enter after a player has already tabbed to the next control.
+    restoreDialogFocus();
+  }
   dialogName = '';
 }
 
@@ -470,6 +485,7 @@ async function receive(next, signal) {
   reportEvent(next, resume, note);
   renderTable();
   if (!resume) {
+    showDialogue(next, prefs);
     if (type === 'deal') {
       await playOpening(intro, prefs.concise);
     } else if (win) {
@@ -501,13 +517,13 @@ async function receive(next, signal) {
 }
 
 async function start(resume) {
+  resetDialogue();
   tableSession?.abort();
   const request = tableSession = new AbortController();
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
-  // Every cut-in includes a tiny local preview. Warm the large artwork
-  // without making the first hand wait for five more downloads.
-  for (const asset of ['duel-0', 'duel-1', 'duel-2', 'duel-3', 'fox-riichi']) {
+  // Base art ships with the game. Only old saves need external illustrations.
+  if (resume && !resume.lineup) for (const asset of ['duel-0', 'duel-1', 'duel-2', 'duel-3', 'fox-riichi']) {
     const image = new Image();
     image.fetchPriority = 'low';
     image.src = import.meta.env.BASE_URL + 'art/' + asset + '.webp';
@@ -535,7 +551,7 @@ async function start(resume) {
   });
   $('#rack').innerHTML = '';
   match = createMatch(
-    { rules, names, speedMs: speedMs[prefs.speed], presentation: true, resume },
+    { rules, names, lineup: resume ? resume.lineup : lineup, speedMs: speedMs[prefs.speed], presentation: true, resume },
     tableReceiver(request.signal),
     (save) => {
       if (awaitingNewDeal && save) {
@@ -560,7 +576,7 @@ async function start(resume) {
         if (!request.signal.aborted) $('#table-loading [data-loading-detail]').textContent = '対局BGMを準備中… ' + percent + '%';
       };
       progress(0);
-      await prepareTableMusic(selection, request, progress, prefs.sceneMusic);
+      await prepareTableMusic(selection, request, progress, prefs.sceneMusic, prefs.sceneTracks);
       if (request.signal.aborted) return;
       if (prefs.musicTrack === selection) break;
     }
@@ -568,6 +584,8 @@ async function start(resume) {
     if (!request.signal.aborted) tableLoadFailed('対局BGMを読み込めませんでした。');
     return;
   }
+  if (request.signal.aborted) return;
+  await themeReady;
   if (request.signal.aborted) return;
   $('#table-loading [data-loading-silent]').hidden = true;
   $('#table-loading [data-loading-detail]').textContent = '対局エンジンを読み込み中…';
@@ -578,6 +596,7 @@ async function start(resume) {
 function changePref(key) {
   if (!(key in prefs) || typeof prefs[key] !== 'boolean') return;
   prefs[key] = !prefs[key];
+  if (!prefs.dialogue) resetDialogue();
   if (!prefs.showHints) inspectingWaits = false;
   callPicker = null;
   store.write('prefs', prefs);
@@ -708,6 +727,48 @@ document.addEventListener('click', (e) => {
   if (seatArea) return inspectSeat(seatArea);
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
+  if (b.dataset.theme) {
+    prefs.theme = b.dataset.theme;
+    prefs.back = '';
+    store.write('prefs', prefs);
+    themeReady = applyTheme(prefs);
+    for (const button of document.querySelectorAll('[data-theme]'))
+      button.setAttribute('aria-pressed', String(button.dataset.theme === prefs.theme));
+    if ($('[data-back]')) $('[data-back]').value = '';
+    return;
+  }
+  if ('pick' in b.dataset) {
+    picking = +b.dataset.pick;
+    candidate = seats[picking];
+    showDialog('picker', undefined, b);
+    return;
+  }
+  if ('candidate' in b.dataset) {
+    candidate = b.dataset.candidate || null;
+    const body = $('.dialog-body');
+    const scroll = body.scrollTop;
+    body.innerHTML = pickerHTML(picking, seats, candidate);
+    body.scrollTop = scroll;
+    body.querySelector('[data-candidate][aria-pressed=true]').focus({ preventScroll: true });
+    return;
+  }
+  if ('confirmPick' in b.dataset || 'shuffle' in b.dataset || 'randomize' in b.dataset) {
+    if ('randomize' in b.dataset) {
+      seats = [seats[0], null, null, null];
+    } else if ('shuffle' in b.dataset) {
+      seats = [seats[0], ...drawSeats([seats[0], null, null, null]).slice(1)];
+    } else {
+      const previous = seats.indexOf(candidate);
+      if (candidate && previous >= 0) seats[previous] = seats[picking];
+      seats[picking] = candidate;
+      closeDialog();
+    }
+    store.write('base.seats', seats);
+    $('.base-seats').innerHTML = lineupHTML(seats);
+    if ('confirmPick' in b.dataset) $(`[data-pick="${picking}"]`).focus();
+    sound.menu('select');
+    return;
+  }
   if (b === heldButton) {
     heldButton = null;
     previewDiscard(b);
@@ -802,6 +863,11 @@ $('#dialog').addEventListener('close', () => {
   stopScoreShow();
   dialogName = '';
   syncScene();
+  if (dialogOpener) restoreDialogFocus(); // native Escape
+  autoAction();
+});
+
+function restoreDialogFocus() {
   // Safari does not always focus a button clicked with a pointer.
   const owner = dialogOpener?.dataset.riverOwner;
   const seatControl = dialogOpener?.classList.contains('center-seat') ? '.center-seat' : '.nameplate';
@@ -821,8 +887,7 @@ $('#dialog').addEventListener('close', () => {
     ];
     $(target)?.focus({ preventScroll: true });
   }
-  autoAction();
-});
+}
 $('#dialog').addEventListener('click', (e) => {
   const dialog = $('#dialog');
   if (e.target !== dialog) return;
@@ -846,8 +911,15 @@ document.addEventListener('submit', (e) => {
   sound.menu('select');
 });
 document.addEventListener('change', (e) => {
-  if (e.target.matches('[data-music-track]')) {
-    prefs.musicTrack = e.target.value;
+  if (e.target.matches('[data-back]')) {
+    prefs.back = e.target.value;
+    store.write('prefs', prefs);
+    themeReady = applyTheme(prefs);
+    return;
+  }
+  if (e.target.matches('[data-music-track], [data-scene-track]')) {
+    if (e.target.dataset.sceneTrack) prefs.sceneTracks = { ...prefs.sceneTracks, [e.target.dataset.sceneTrack]: e.target.value };
+    else prefs.musicTrack = e.target.value;
     sound.configure(prefs);
     store.write('prefs', prefs);
     return;
@@ -865,6 +937,7 @@ document.addEventListener('input', (e) => {
   e.target.nextElementSibling.textContent = e.target.value + '%';
   store.write('prefs', prefs);
 });
+installMusicSettings($('#dialog'));
 header();
 installInspection($('#table'));
 document.addEventListener('fullscreenchange', () => {

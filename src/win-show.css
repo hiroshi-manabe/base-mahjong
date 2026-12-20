@@ -397,7 +397,7 @@
     /* Columns hold a face and seven views of the wall. The wall is
        always behind the faces in the same row, even during score-up. */
     --win-row: 0;
-    background: url('./art/winning-tiles.png?inline') calc(2% / 7.32)
+    background: var(--skin-winning-tiles) calc(2% / 7.32)
       calc((2% + 104% * var(--win-row)) / 2.12) / 832% 312% no-repeat;
     &::before {
       content: '';
@@ -772,4 +772,23 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
     100% { transform: translateX(72%); opacity: 0; }
   }
   @keyframes score-up { from { margin-bottom: -1cqw; opacity: 0; } }
+}
+
+/* Place the champion's number left of the rank, even on tall phones. */
+.score-final:has(.base-art) { background: var(--cloth); }
+.score-final .score-art.base-art {
+  width: 75cqw;
+  height: 50cqw;
+  mask-image: linear-gradient(90deg, black 72%, transparent);
+}
+.score-final:has(.base-art)::before {
+  background: linear-gradient(0deg,#02151ded 18%,transparent 79%);
+}
+@container (aspect-ratio < .8) {
+  .score-final .score-art.base-art { width: 79cqw; height: 53cqw; top: max(0px, 50cqh - 53cqw); }
+  .score-final:has(.base-art) .score-final-hero { padding-top: min(30cqw, max(14cqw, 86cqh - 94cqw)); }
+  .score-final:has(.base-art) .standing { padding-block: min(3cqw, 1.6cqh); }
+}
+body[data-cloth] #dialog[data-board-draw]:not([data-draw-details]) {
+  background: radial-gradient(ellipse, #183637de, #071a20f7 74%), var(--cloth);
 }

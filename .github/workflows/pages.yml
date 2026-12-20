@@ -79,7 +79,7 @@ jobs:
           BROWSERS: chromium
       - name: Verify gameplay, seating and save recovery
         if: matrix.suite == 'game'
-        run: node tests/browser-smoke.mjs
+        run: node tests/browser-smoke.mjs && node tests/free-play.mjs && node tests/dialogue.mjs
         env:
           BROWSERS: chromium
       - name: Verify riichi, winning hands and narration

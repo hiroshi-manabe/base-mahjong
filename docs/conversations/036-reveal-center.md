@@ -1,6 +1,6 @@
 # 第36章　倒牌の支点の再検討と着地の速さ
 
-2026年12月20日（日本時間）　·　[← 前章](035-base-mahjong.md)　·　[会話の目次](README.md)
+2026年12月20日（日本時間）　·　[← 前章](035-base-mahjong.md)　·　[会話の目次](README.md)　·　[次章 →](037-free-play.md)
 
 [第33章](033-reveal.md#turn-226)で牌の下端を支点にすることにしたが、画面によっては手牌が回転の前や着地の後に前後に滑っていた。他作品の流局映像を確認し、支点を変えた試作と、着地の直前だけを遅くした試作を順に比較した。
 
@@ -170,4 +170,4 @@ The published game remains unchanged.
 
 ---
 
-[← 前章](035-base-mahjong.md)　·　[会話の目次](README.md)
+[← 前章](035-base-mahjong.md)　·　[会話の目次](README.md)　·　[次章 →](037-free-play.md)

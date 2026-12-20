@@ -1,3 +1,4 @@
+import './tile-surfaces.js';
 import './tiles.css';
 import { bonusCount } from './dora.js';
 

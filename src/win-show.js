@@ -136,7 +136,7 @@ function winScene(s, rules) {
        <p>${w.yaku.map(y => escape(y.name) + ' ' + yakuValue(y)).join('　')}</p>
      </details>`).join('');
   return `<div class="score-hero">
-      ${duelArt(s.players, r.winner, 'score-art')}
+      ${duelArt(s.players, r.winner, 'score-art', r.yakuman || r.han >= 13 ? 'yakuman' : 'win')}
       <div class="score-performance" aria-live="polite" aria-atomic="true">
         <span class="score-ordinal"></span><strong class="score-brush" data-ink></strong><span class="score-value" data-ink-value></span>
       </div>
@@ -222,7 +222,9 @@ function drawScene(s) {
     : `<div class="score-reveals">${r.revealed.map(p =>
         `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id, s.dora)}</section>`
       ).join('')}</div>`;
-  return `<img class="score-art" src="${import.meta.env.BASE_URL}art/moon-lake.webp" alt="">
+  const art = s.players[0].characterId ? '<div class="score-art" style="background:var(--cloth)"></div>'
+    : `<img class="score-art" src="${import.meta.env.BASE_URL}art/moon-lake.webp" alt="">`;
+  return `${art}
     <div class="score-scroll"><div class="score-draw-hero">
     <span class="score-round">${roundName(s)}　${s.honba} 本場</span>
     <div class="score-draw-title"><h3 class="score-brush" data-long="${r.title.length > 3}">${escape(r.title)}</h3><p aria-live="polite" aria-atomic="true">${detail}</p></div>
@@ -249,7 +251,7 @@ export function resultHTML(s, rules) {
 export function finalHTML(s) {
   const champion = s.standings.find((p) => p.rank === 1);
   const self = s.standings.find((p) => p.id === 0);
-  return `<article class="score-scene score-final">${duelArt(s.players, champion.id, 'score-art')}
+  return `<article class="score-scene score-final">${duelArt(s.players, champion.id, 'score-art', 'win')}
     <div class="score-scroll"><div class="score-final-hero">
     <div class="score-player">首位　${escape(s.players[champion.id].name)}</div>
     <div class="score-final-title"><span>あなたの順位</span><h3 class="score-brush">${inkDigits[self.rank]}位</h3></div>

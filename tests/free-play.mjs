@@ -1,0 +1,113 @@
+// node tests/free-play.mjs
+import assert from 'node:assert/strict';
+import { chromium, firefox, webkit } from 'playwright';
+import { createServer } from 'vite';
+
+const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
+await server.listen();
+const engines = { chromium, firefox, webkit };
+async function check(name) {
+  const browser = await engines[name].launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 502 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const click = selector => page.locator(selector).click();
+    const command = cmd => click('[data-cmd="' + cmd + '"]:visible');
+    const storage = key => page.evaluate(k => JSON.parse(localStorage.getItem('tsukikage.v1.' + k)), key);
+    await page.goto(server.resolvedUrls.local[0]);
+    await command('mute');
+    assert.equal(await page.locator('.theme-row [data-theme]').count(), 4);
+    for (const [theme, finish] of [['ink','jade'], ['violet','plum'], ['green','bamboo'], ['blue','sky']]) {
+      await click('[data-theme="' + theme + '"]');
+      await page.waitForSelector('body[data-finish="' + finish + '"]');
+      assert.equal(await page.evaluate(() => document.body.dataset.cloth), theme);
+    }
+    await command('settings');
+    await page.selectOption('[data-back]', 'jade');
+    await page.waitForSelector('body[data-finish="jade"]');
+    await page.keyboard.press('Escape');
+    await command('choose');
+    const sit = await page.locator('[data-cmd="sit"]').boundingBox();
+    assert(sit.y + sit.height <= 502, 'SE start button below the fold');
+    const pick = async (seat, id) => {
+      await click('[data-pick="' + seat + '"]');
+      assert.equal(await page.locator('.choices button').count(), 16);
+      await click('[data-candidate="' + id + '"]');
+      if (id) {
+        const stats = page.locator('.base-profile dd');
+        assert.equal(await stats.count(), 5);
+        assert(await stats.last().evaluate(el => {
+          const chart = el.getBoundingClientRect();
+          const confirm = document.querySelector('[data-confirm-pick]').getBoundingClientRect();
+          return chart.bottom < innerHeight && (chart.bottom <= confirm.top || chart.right <= confirm.left);
+        }), 'Style hidden under confirm or outside screen');
+      }
+      await click('[data-confirm-pick]');
+    };
+    await pick(0, '');
+    await click('[data-shuffle]');
+    const shuffled = await storage('base.seats');
+    assert.equal(shuffled[0], null);
+    assert.equal(new Set(shuffled).size, 4);
+    await click('[data-randomize]');
+    assert.deepEqual(await storage('base.seats'), [null, null, null, null]);
+    await pick(0, '16');
+    await pick(1, '04');
+    await pick(2, '04');
+    assert.equal((await storage('base.seats'))[2], '04');
+    await pick(1, '');
+    await pick(3, '02');
+    assert.deepEqual(await storage('base.seats'), ['16', null, '04', '02']);
+    await page.reload();
+    await command('choose');
+    assert.match(await page.locator('[data-pick="3"]').innerText(), /鳴き速攻/);
+    assert.equal((await storage('prefs')).back, 'jade');
+    await command('sit');
+    const hand = page.locator('.hand-tile:enabled, .call-btn:enabled').first();
+    await hand.waitFor();
+    const { lineup } = await storage('checkpoint');
+    assert.equal(new Set(lineup).size, 4);
+    assert.deepEqual([lineup[0], ...lineup.slice(2)], ['16','04','02']);
+    const verifySeats = async () => {
+      assert.deepEqual(await page.evaluate(() => [0,1,2,3].map(seat => {
+        const portrait = document.querySelector('.nameplate.seat-' + seat + ' .numbered');
+        const bounds = portrait.getBoundingClientRect();
+        if (getComputedStyle(portrait).transform !== 'none' || !bounds.width || !bounds.height) return null;
+        return portrait.textContent.trim();
+      })), lineup);
+    };
+    await verifySeats();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForSelector('#felt[data-perspective]');
+    await verifySeats();
+    await click('.nameplate.seat-2');
+    assert.match(await page.locator('.base-profile').innerText(), /堅守/);
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await command('resume');
+    await hand.waitFor();
+    await verifySeats();
+    assert.deepEqual((await storage('checkpoint')).lineup, lineup);
+    assert.equal(await page.evaluate(async () => {
+      const { illustration } = await import('/src/games/base/art.js');
+      const { roster } = await import('/src/games/base/roster.js');
+      const holder = document.createElement('div');
+      const poses = new Set();
+      for (const variant of ['riichi','call','win','yakuman']) {
+        for (const { id } of roster) {
+          holder.innerHTML = illustration(id, 'score-art', variant, 1);
+          if (holder.querySelector('text').textContent !== id) return 0;
+          poses.add(holder.querySelector('image').href.baseVal);
+        }
+      }
+      await Promise.all([...poses].map(src => { const image = new Image(); image.src = src; return image.decode(); }));
+      return poses.size;
+    }), 4);
+    assert.deepEqual(errors, []);
+    console.log(name + ': styles, artwork, themes, manual and random seats, swap, layout and replay passed');
+  } finally { await browser.close(); }
+}
+try {
+  for (const name of (process.env.BROWSERS || 'chromium,webkit,firefox').split(',')) await check(name);
+} finally { await server.close(); }

@@ -1,3 +1,4 @@
+import { character, illustration } from '#game/art.js';
 import traveler from './art/duel-0-preview.webp?inline';
 import fox from './art/duel-1-preview.webp?inline';
 import crane from './art/duel-2-preview.webp?inline';
@@ -17,10 +18,12 @@ export function artIndex(players, seat) {
 }
 
 export function characterName(players, seat) {
-  return characters[artIndex(players, seat)];
+  return character(players[seat]?.characterId)?.id || characters[artIndex(players, seat)];
 }
 
 export function duelArt(players, seat, sceneClass, variant) {
+  const person = character(players[seat]?.characterId);
+  if (person) return illustration(person.id, sceneClass, variant, seat);
   const index = artIndex(players, seat);
   const special = index === 1 && variant === 'riichi';
   const preview = special ? foxRiichi : previews[index];

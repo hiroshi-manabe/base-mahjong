@@ -1,7 +1,8 @@
+import { tracks, defaultTrack } from '#game/music.js';
 import { yakuClip } from './yaku-voice.js';
 import doraDiscardURL from './audio/dora-discard.wav?inline';
 import tableTilesURL from './audio/table-tiles.wav?inline';
-import { createTableMusic } from './music.js';
+import { createTableMusic, playMusicSample } from './music.js';
 
 // Each player's recording holds six one-second slots in this order.
 const calls = ['chi', 'pon', 'kan', 'riichi', 'ron', 'tsumo'];
@@ -90,7 +91,7 @@ function makeRiichiAccent() {
   return buffer;
 }
 
-const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, sceneMusic: true, musicTrack: 'japanese', musicVolume: 0.36 };
+const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, sceneMusic: true, musicTrack: defaultTrack, musicVolume: 0.36 };
 const recordings = new Map();
 const scoreDownloads = new WeakMap();
 const impactBuffers = new Map();
@@ -133,7 +134,17 @@ function updateMusic() {
   if (!music) return;
   const active = !paused && scene !== 'silent' && !document.hidden && context.state === 'running' && options.music &&
     !options.muted && options.volume > 0 && options.musicVolume > 0;
-  music.update(active, options.musicVolume, atTable, options.musicTrack, scene, options.sceneMusic);
+  music.update(active, options.musicVolume, atTable, options.musicTrack, scene, options.sceneMusic, options.sceneTracks);
+}
+
+async function previewMusic(id, signal, started) {
+  if (options.muted || !options.volume || !options.musicVolume) {
+    return '試聴するにはミュートを解除し、全体音量とBGM音量を上げてください。';
+  }
+  await unlock();
+  if (signal.aborted) return;
+  if (context?.state !== 'running') return 'この環境では試聴できません。';
+  await playMusicSample(context, master, id, options.musicVolume, signal, started);
 }
 
 function setScene(name, onTable, suspended) {
@@ -148,7 +159,8 @@ function cue(name) {
 }
 
 function configure(next = {}) {
-  if (next.musicTrack === 'japanese' || next.musicTrack === 'lounge') options.musicTrack = next.musicTrack;
+  if ('sceneTracks' in next) options.sceneTracks = next.sceneTracks;
+  if (Object.hasOwn(tracks, next.musicTrack)) options.musicTrack = next.musicTrack;
   for (const key of ['muted', 'voice', 'effects', 'music', 'sceneMusic']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }
@@ -484,4 +496,4 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setScene, cue };
+export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setScene, cue, previewMusic };

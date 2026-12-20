@@ -1,3 +1,4 @@
+import shuffle from 'lucide/icons/shuffle.svg?raw';
 import glyph0 from 'lucide/icons/book-open.svg?raw';
 import glyph1 from 'lucide/icons/chevron-right.svg?raw';
 import glyph2 from 'lucide/icons/circle-help.svg?raw';
@@ -18,7 +19,7 @@ import glyph15 from 'lucide/icons/volume-2.svg?raw';
 import glyph16 from 'lucide/icons/volume-x.svg?raw';
 import glyph17 from 'lucide/icons/x.svg?raw';
 
-const icons = {
+const icons = { shuffle,
   'book-open': glyph0,
   'chevron-right': glyph1,
   'circle-help': glyph2,

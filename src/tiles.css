@@ -16,7 +16,7 @@
   vertical-align: bottom;
   border-radius: var(--mj-radius);
   --reading-column: 0;
-  background: url('./art/reading-tiles.png?inline') calc((2% + 104% * var(--reading-column)) / 3.16) 50% / 416% 104% no-repeat;
+  background: var(--skin-reading-tiles) calc((2% + 104% * var(--reading-column)) / 3.16) 50% / 416% 104% no-repeat;
   box-shadow: 1px 2px 2px #09151270;
   user-select: none;
   -webkit-user-select: none;
@@ -53,7 +53,7 @@
    so the marks keep their size and can still be inspected and highlighted.
    Each 100% cell has a 2% gutter on either side (scripts/render-tiles.mjs). */
 .hand-tile > .mj-tile, .dora-line .mj-tile, .river .mj-tile::before, .tile-solid {
-  background-image: url('./art/table-tiles.png?inline');
+  background-image: var(--skin-table-tiles);
   background-position: calc((2% + 104% * var(--column, 0)) / 4.2)
                        calc((2% + 104% * var(--pitch-row, 0)) / 4.2);
   background-size: 520% 520%;
@@ -155,7 +155,7 @@
   & .meld-piece.sideways { --meld-view: 1; }
   & .meld-piece.face-down { --meld-view: 2; }
   & .meld-piece > .tile-solid {
-    background: url('./art/desktop-melds.png?inline') no-repeat;
+    background: var(--skin-desktop-melds) no-repeat;
     background-size: 312% 312%;
     background-position: calc((2% + 104% * var(--meld-view, 0)) / 2.12)
                          calc((2% + 104% * var(--own-view, 0)) / 2.12);
@@ -175,7 +175,7 @@
     content: '';
     position: absolute;
     inset: 0 calc(-.5 * var(--hand-gap));
-    background: url('./art/desktop-hand.png?inline') center / 100% 100% no-repeat;
+    background: var(--skin-desktop-hand) center / 100% 100% no-repeat;
     pointer-events: none;
   }
   & .hand-tile .mj-tile__face { inset: 17% 0 0; }
@@ -189,7 +189,7 @@
   & .rack-anchor:is(.seat-1,.seat-3) {
     --outward: var(--camera-wall);
     & .opponent-hand .mj-tile--back > .tile-solid {
-      background: url('./art/desktop-melds.png?inline') calc(2% / 2.12) calc(210% / 2.12) / 312% 312% no-repeat;
+      background: var(--skin-desktop-melds) calc(2% / 2.12) calc(210% / 2.12) / 312% 312% no-repeat;
     }
   }
   & .river-plane {
@@ -207,7 +207,7 @@
     height: 100%;
     width: calc(100% + var(--wall-width));
     border-radius: 0;
-    background: url('./art/desktop-tiles.png?inline') no-repeat;
+    background: var(--skin-desktop-tiles) no-repeat;
     background-size: 728% 936%;
     background-position: calc((2% + 104% * var(--wall-view, 0)) / 6.28)
                          calc((2% + 104% * var(--wall-row)) / 8.36);
@@ -265,7 +265,7 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: url('./art/desktop-melds.png?inline') 50% calc(210% / 2.12) / 312% 312% no-repeat;
+        background: var(--skin-desktop-melds) 50% calc(210% / 2.12) / 312% 312% no-repeat;
         transform-origin: 50% 55%;
       }
       &::before {

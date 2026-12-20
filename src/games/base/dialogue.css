@@ -1,0 +1,52 @@
+#game-rail:has(.table-dialogue.over-title) :is(.rail-name,.table-type) {
+  visibility: hidden;
+}
+.table-dialogue {
+  position: absolute;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font: 600 14px/1.3 var(--sans);
+  color: #f3f7fa;
+  background: #253743;
+  border-radius: 7px;
+  padding: 5px 10px 5px 5px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.table-dialogue b {
+  display: inline-block;
+  background: #d8e7ee;
+  color: #1a3038;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font: bold 14px/1.25 Arial,sans-serif;
+}
+.table-dialogue[data-trigger="riichi"] b { background: #ffbf92; }
+.table-dialogue[data-trigger="dora"] b { background: #ffdf86; }
+.table-dialogue.narrow {
+  font-size: 12px;
+  padding: 1px 2px;
+  line-height: 1.15;
+  background: none;
+}
+.table-dialogue.narrow b {
+  padding: 0 2px;
+  font-size: 11px;
+}
+.table-dialogue.tiny {
+  font-size: 10px;
+  line-height: 1.05;
+}
+.table-dialogue.tiny b { line-height: 1; }
+.win-dialogue {
+  margin-left: 1.1em;
+  font: 600 .76em/1.2 var(--sans);
+  letter-spacing: 0;
+  color: #fff;
+  white-space: nowrap;
+}
+.table-dialogue.tight {
+  padding: 0 1px;
+  line-height: 1;
+  line-break: anywhere;
+}

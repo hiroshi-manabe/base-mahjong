@@ -80,18 +80,12 @@ async function checkLayout(page, scene) {
 }
 
 async function checkRoomArt(page) {
-  // Vite's SPA fallback can return 200 with HTML for a broken CSS image URL.
-  const art = await page.locator('.room-art').evaluateAll(async rooms => Promise.all(rooms.map(async room => {
-    const image = room.querySelector('img') || new Image();
-    if (!image.src) {
-      const match = getComputedStyle(room).backgroundImage.match(/url\(['"]?([^)'"]+)['"]?\)/);
-      if (!match) throw new Error('Missing room illustration');
-      image.src = match[1];
-    }
-    try { await image.decode(); }
-    catch { throw new Error('Room illustration could not be decoded: ' + image.src); }
-    return image.currentSrc || image.src;
-  })));
+  const art = await page.locator('.room-art .mj-tile').evaluateAll(tiles => tiles.map(tile => {
+    const use = tile.querySelector('use');
+    if (!use || !use.getBoundingClientRect().width || !document.querySelector(use.getAttribute('href')))
+      throw Error('Missing format tile');
+    return tile.dataset.face;
+  }));
   assert.equal(new Set(art).size, 3, 'Each format should have its own visible illustration');
 }
 
@@ -185,7 +179,7 @@ async function newPlayer(page, url) {
   await command(page, 'credits').click();
   const credits = page.locator('dialog[open]');
   await credits.locator('.credit-brand').waitFor();
-  assert.match(await credits.textContent(), /ベース麻雀 Base Mahjong\s*テーマ\s*月影（Tsukikage）/);
+  assert.match(await credits.textContent(), /ベース麻雀 Base Mahjong\s*作品\s*ベース麻雀（Base）/);
   assert.deepEqual(await credits.locator('.credit-links a').evaluateAll(links => links.map(a => a.href)), [
     'https://github.com/hiroshi-manabe/base-mahjong',
     'https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party',
