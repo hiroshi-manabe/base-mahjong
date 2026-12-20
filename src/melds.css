@@ -191,6 +191,7 @@
     transform: translate(calc(-50% + var(--body-x)), calc(-50% + var(--body-y))) scaleX(var(--body-mirror));
     background: var(--body-image) var(--body-column) var(--body-row) / var(--body-grid) no-repeat;
   }
+  & .meld-piece.face-down::before { filter: var(--back-filter); }
   & .meld-piece > .turn-ink {
     visibility: var(--motion-layer);
     transform: translate(var(--ink-x), var(--ink-y)) var(--ink-plane);

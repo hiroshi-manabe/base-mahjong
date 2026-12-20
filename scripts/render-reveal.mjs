@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { views, steps, settle, cell, pose } from '../src/reveal-geometry.js';
+import { views, steps, cell, pose } from '../src/reveal-geometry.js';
 
 const work = mkdtempSync(join(tmpdir(), 'reveal-'));
 try {
@@ -12,7 +12,7 @@ try {
   const size = 136;
   const frames = [size, cell];
   for (const view of views) for (const down of [false, true]) {
-    for (let i = 0; i <= steps + settle; i++) {
+    for (let i = 0; i <= steps; i++) {
       const { length, depth, radius, c, s, y, z, lift } = pose(view, down, i);
       frames.push(length, depth, radius, c, s, y, z, lift);
     }
@@ -21,7 +21,7 @@ try {
   execFileSync('python3', ['-c', `
 from PIL import Image
 import sys
-n, cols, rows = ${size}, ${steps+settle+1}, ${2*views.length}
+n, cols, rows = ${size}, ${steps+1}, ${2*views.length}
 sheet = Image.new('RGBA', (n*cols,n*rows))
 for i in range(cols*rows):
     tile = Image.frombytes('RGBA', (n,n), sys.stdin.buffer.read(n*n*4))

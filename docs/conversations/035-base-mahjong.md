@@ -1,6 +1,6 @@
 # 第35章　リファレンス実装の範囲とベース麻雀への改名
 
-2026年12月20日（日本時間）　·　[← 前章](034-backs.md)　·　[会話の目次](README.md)
+2026年12月20日（日本時間）　·　[← 前章](034-backs.md)　·　[会話の目次](README.md)　·　[次章 →](036-reveal-center.md)
 
 対戦相手を選べるフリー対局の検討から、他の開発者が実装の参考にする場合にどこまでの機能が必要かという話になった。プロジェクト名を「ベース麻雀」（Base Mahjong）に変え、従来の卓や登場人物を含む外観に「月影」（Tsukikage）というテーマ名を残すことにした。
 
@@ -133,4 +133,4 @@ This was a public naming search. Formal trademark clearance remains outside its 
 
 ---
 
-[← 前章](034-backs.md)　·　[会話の目次](README.md)
+[← 前章](034-backs.md)　·　[会話の目次](README.md)　·　[次章 →](036-reveal-center.md)

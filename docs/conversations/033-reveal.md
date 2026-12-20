@@ -134,7 +134,7 @@ The published game remains unchanged.
 
 > いい感じだね。じゃあ、このやり方で本家に実装して、公開までお願い。牌を倒すときに下を支点にするというのも知見として追加しておいて。
 
-**編集注**　この項は依頼までを収録した。実装では牌体を一枚単位で再利用し、影は各席の手牌をまとめてから描く。[回転中の支点の検査](../../tests/reveal.test.js)と[四席のブラウザテスト](../../tests/meld-layout.mjs)を追加した。
+**編集注**　この項は依頼までを収録した。[当時の実装](https://github.com/hiroshi-manabe/base-mahjong/commit/8464805d3aa5a2a7473471014495ba91b6e586a7)では牌体を一枚単位で再利用し、影は各席の手牌をまとめてから描く。[回転中の支点の検査](https://github.com/hiroshi-manabe/base-mahjong/blob/8464805d3aa5a2a7473471014495ba91b6e586a7/tests/reveal.test.js)と[四席のブラウザテスト](../../tests/meld-layout.mjs)を追加した。後に[回転前後の手牌の移動量](036-reveal-center.md#turn-246)を測り、下端を固定する条件を見直した。
 
 ---
 

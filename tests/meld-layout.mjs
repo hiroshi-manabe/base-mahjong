@@ -136,7 +136,7 @@ function checkDora() {
 
 async function checkDrawSizes({ calls, tenpai }) {
   const { layDownHand } = await import('/src/reveal.js');
-  const { pose, steps, views } = await import('/src/reveal-geometry.js');
+  const { pose, revealTime, steps, views } = await import('/src/reveal-geometry.js');
   const racks = () => [0, 1, 2, 3].map(id => document.querySelector(id ? '.opponent-hand.seat-' + id : '.rack-pieces'));
   const melds = rack => [...rack.querySelectorAll('.meld .meld-piece')];
   const elevation = tile => parseFloat(getComputedStyle(tile).getPropertyValue('--test-elevation'));
@@ -244,8 +244,12 @@ async function checkDrawSizes({ calls, tenpai }) {
     const keyframes = motion.effect.getKeyframes();
     const visible = (node, pseudo) => getComputedStyle(node, pseudo).visibility === 'visible';
     const slot = row.firstElementChild;
+    // Seeking to Firefox's reported 264.999… ms selects the preceding pose.
+    const duration = 265;
+    if (Math.abs(motion.effect.getTiming().duration - duration) > .001 || keyframes.length !== steps + 1)
+      throw Error('Unexpected reveal duration or extra slide at seat ' + seat);
     for (const end of [false, true]) {
-      motion.currentTime = end ? motion.effect.getTiming().duration : 0;
+      motion.currentTime = end ? duration : 0;
       const expected = end ? settled[seat] : prior[seat];
       const actual = bounds(row, end ? '.meld-piece > .tile-solid' :
         seat ? '.turn-start .tile-solid' : '.turn-start .mj-tile__face');
@@ -262,29 +266,36 @@ async function checkDrawSizes({ calls, tenpai }) {
           visible(slot, '::before') || !upright.querySelector(seat ? '.mj-tile--back' : '.hand-tile'))
         throw Error('Wrong endpoint layer at seat ' + seat);
     }
-    const at = frame => {
-      motion.currentTime = frame.offset * motion.effect.getTiming().duration;
-      const style = getComputedStyle(row.firstElementChild, '::before');
-      if (style.backgroundImage === 'none' || style.opacity !== '1') throw Error('Missing reveal sprite');
-      return parseFloat(getComputedStyle(row).getPropertyValue('--body-y'));
-    };
-    const first = keyframes.findLastIndex(f => parseFloat(f['--body-column']) === 0);
     const view = views[(document.querySelector('#felt[data-perspective]') ? 3 : 0) +
       (seat === 0 ? 0 : seat === 2 ? 1 : 2)];
     const down = !tenpai.includes(seat);
-    const w = row.firstElementChild.offsetWidth;
-    const pivot = at(keyframes[first]) - pose(view, down, 0).center * w;
-    if (!seat && (first + steps !== keyframes.length - 1 || Math.abs(pivot) > .05))
-      throw Error('Player camera must finish at contact without a settling slide');
-    for (const i of [1, 6, 12, 18, steps - 1, steps]) {
-      const y = at(keyframes[first + i]);
-      if (Math.abs(y - pose(view, down, i).center * w - pivot) > .05)
-        throw Error('Moving pivot or wrong direction at ' + view + ', seat ' + seat + ', step ' + i);
+    const w = slot.offsetWidth;
+    const drop = parseFloat(row.style.getPropertyValue('--standing-drop')) / w;
+    if (view === 'desktopFar') {
+      const back = slot.querySelector('.turn-start .tile-solid');
+      if (Math.abs(parseFloat(getComputedStyle(back, '::before').width) - back.offsetWidth) > .6)
+        throw Error('Standing crown extends past the far tile');
+    }
+    for (const i of [1, 6, 12, 15, 16, 18, steps - 1, steps]) {
+      const ms = keyframes[i].offset * duration;
+      if (Math.abs(ms - revealTime(i)) > .01) throw Error('Wrong landing timing at step ' + i);
+      motion.currentTime = ms;
+      const style = getComputedStyle(slot, '::before');
+      if (style.backgroundImage === 'none' || style.opacity !== '1') throw Error('Missing reveal sprite');
+      const p = pose(view, down, i, drop);
+      const pos = key => parseFloat(getComputedStyle(row).getPropertyValue(key));
+      if (Math.abs(pos('--body-column') - i * 100 / steps) > .01 ||
+          Math.abs(pos('--body-y') - p.center * w) > .05 || Math.abs(pos('--ink-y') - p.face * w) > .05)
+        throw Error('Wrong pose at ' + view + ', seat ' + seat + ', step ' + i);
       const face = row.querySelector('.turn-ink');
       const scale = face ? new DOMMatrix(getComputedStyle(face).transform).d : 0;
       if (i === steps && (down ? scale > .01 : scale < .5))
         throw Error('Incorrect final face at seat ' + seat);
     }
+    motion.currentTime = duration - 1;
+    if (!visible(slot, '::before') || visible(slot.querySelector('.tile-solid')) ||
+        (getComputedStyle(slot, '::before').filter !== 'none') !== down)
+      throw Error('Missing last moving pose or wrong bamboo shading at seat ' + seat);
     if (seat && !tenpai.includes(seat) && row.querySelector('svg')) throw Error('Exposed noten hand');
     if (seat) motion.finish();
   }

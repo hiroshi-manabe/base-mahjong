@@ -199,7 +199,7 @@
   & .river-slot {
     --wall-width: calc(var(--tile-w) * var(--wall-view, 0) * .04);
   }
-  & .river .mj-tile::before, & .river-shadow::before, & .opponent-hand.seat-2 .meld-piece .tile-solid::before {
+  & .river .mj-tile::before, & .river-shadow::before, & .opponent-hand.seat-2 .meld-piece > .tile-solid::before {
     content: '';
     position: absolute;
     pointer-events: none;
@@ -248,7 +248,7 @@
     }
     & .sideways .tile-solid { --wall-row: 3; }
     & .face-down .tile-solid { --wall-row: 4; }
-    & .meld-piece .tile-solid::before {
+    & .meld-piece > .tile-solid::before {
       width: 200%;
       transform: translateX(-25%) scaleX(var(--wall-sign, 1));
     }
