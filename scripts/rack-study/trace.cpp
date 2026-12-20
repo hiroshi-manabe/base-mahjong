@@ -1,4 +1,4 @@
-// Optical reference for Tsukikage. Global coordinates point right, toward
+// Optical reference for Base Mahjong. Global coordinates point right, toward
 // the player and up. Camera rays, area lighting, indirect occlusion, glossy
 // reflection and felt shadows intersect the same filleted solids.
 #include <cstdio>

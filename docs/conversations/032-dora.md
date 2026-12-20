@@ -170,7 +170,7 @@ No changes have been made.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - **Dora** — subtle golden shimmer, slightly stronger for double dora or higher.
 - **Dora discards** — sharper impact sound, more decisive movement, and a 150 ms golden reflection.
@@ -180,7 +180,7 @@ Riichi and ron take priority, with no additional gameplay delay.
 
 All 83 unit tests and cross-browser deployment checks passed. Physical-device testing remains outstanding.
 
-[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b67c2801aecfb2c08b833751d3635fdf51a8b13c) · [Development record](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-216)
+[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b67c2801aecfb2c08b833751d3635fdf51a8b13c) · [Development record](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-216)
 
 </details>
 
@@ -292,7 +292,7 @@ No changes have been made.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - **Dora** — exposed melds now shimmer subtly at all four seats. Revealed hands also receive highlights. Settled discards remain unlit.
 - **Draw reveals** — fixed the shrinking-hand issue. At 1230 × 716, your tiles previously shrank from 63 px to 46 px. They now remain at 63 px throughout the reveal.
@@ -311,7 +311,7 @@ Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukik
 
 Added regression tests and documented the new sizing invariant. All automated checks passed, including a four-kan test on the live site.
 
-[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/894f97170d28a22ca0d4fc1471fd4b340f4cca6e) · [Development record](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-218)
+[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/894f97170d28a22ca0d4fc1471fd4b340f4cca6e) · [Development record](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-218)
 
 </details>
 
@@ -344,7 +344,7 @@ However, both use the same three recorded tile sounds. The difference may simply
 
 I think a dedicated recording with a distinctly sharper, weightier **バシッ** would be worth exploring.
 
-[Original decision](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-215)
+[Original decision](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-215)
 
 No changes made.
 
@@ -408,7 +408,7 @@ The sound comparison is a local preview. The published game remains unchanged.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - **Sound B** — the sharp, dry strike now plays when any player discards a dora. Riichi declarations retain their own sound.
 - **Consistent dora highlighting** — dora remain highlighted in all four rivers, melds, revealed hands, discard history, and tile previews.
@@ -416,7 +416,7 @@ Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukik
 
 All automated checks passed, including the four-kan test on the live site.
 
-[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/740b29e648a535856b09c245f4e1c4fb5b12e19c) · [Visual examples](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-221)
+[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/740b29e648a535856b09c245f4e1c4fb5b12e19c) · [Visual examples](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-221)
 
 </details>
 

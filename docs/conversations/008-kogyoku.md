@@ -168,7 +168,7 @@ The update is available in the local preview. GitHub Pages remains unchanged.
 
 Published! The **紅月 update**, including the improved katakana lettering, is now live.
 
-- [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+- [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 - [GitHub repository](https://github.com/hiroshi-manabe/tsukikage-mahjong)
 
 All automated checks passed. I also verified the new artwork and fonts directly on the published site.
@@ -198,7 +198,7 @@ Before and after comparison
 
 All automated tests passed, and I verified the updated tiles on the live site.
 
-[Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+[Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 </details>
 
@@ -223,7 +223,7 @@ Your hand now stays upright and visible until your declaration. It then tips dir
 
 Verified both outcomes on the live site.
 
-Watch the 11-second preview · [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+Watch the 11-second preview · [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 </details>
 
@@ -289,7 +289,7 @@ Implemented and published automatic tile synchronization on [GitHub](https://git
 - Generates before-and-after comparisons.
 - Automatically publishes updates after all tests pass. Unexpected format changes stop publication for review.
 
-**The first synchronization succeeded**, updating 16 tiles. All 40 unit tests and cross-browser tests passed. I verified the [live game](https://hiroshi-manabe.github.io/tsukikage-mahjong/) and confirmed that a second synchronization correctly skipped publication.
+**The first synchronization succeeded**, updating 16 tiles. All 40 unit tests and cross-browser tests passed. I verified the [live game](https://hiroshi-manabe.github.io/base-mahjong/) and confirmed that a second synchronization correctly skipped publication.
 
 One caveat: GitHub may disable scheduled workflows after 60 days of repository inactivity, under its [scheduling rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). The workflow can also be triggered manually.
 

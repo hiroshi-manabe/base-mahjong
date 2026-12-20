@@ -1,10 +1,22 @@
-# 月影麻雀 · Tsukikage Mahjong
+# ベース麻雀 · Base Mahjong
 
-[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [開発者と Codex の対話](docs/conversations/README.md)
+[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [開発者と Codex の対話](docs/conversations/README.md)
 
-席主の紅狐が迎える、月明かりの麻雀卓。三人のCPUを相手に、日本語の四人打ちリーチ麻雀を遊べます。アカウント登録は不要です。
+ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを使い、独自の画面と操作、音声、演出を組み合わせています。三人のCPUと対局でき、アカウント登録は不要です。
 
-![月明かりの下で紅狐が客を迎える月影麻雀のタイトル画面](docs/title.webp)
+旧称は「月影麻雀」です。現在のテーマは、月明かりの卓で紅狐が迎える「月影」（Tsukikage）のみです。フリー対局用のキャラクター追加や打ち方の個性付けは今後の検討課題です。[改名の経緯](docs/conversations/035-base-mahjong.md)
+
+![月明かりの下で紅狐が客を迎えるベース麻雀のタイトル画面](docs/title.webp)
+
+## 実装を参照するには
+
+[設計ガイド](docs/mahjong-game-design.md#実装を参照する際の注意点)では、対局中に起きた問題、採用した処理、検証方法を項目ごとに説明しています。過去の比較画像や開発記録には当時の名称が残っています。
+
+| 調べたいこと | 実装と確認方法 |
+| --- | --- |
+| ルールとCPUの動作 | [卓の設定](src/engine/rules.js)と[対局の進行](src/engine/match.js)を参照してください。[待ち牌の判定](src/engine/core.js)など、このゲームで加えた処理もあります。 |
+| 対局と画面の同期 | [画面からの操作](src/main.js)と[ワーカーとの通信](src/engine/index.js)を追うと、宣言や演出の完了後に対局を進める手順が分かります。[タイミングのテスト](tests/table-pacing.mjs)で確認できます。 |
+| 手牌・副露・河の配置 | [卓の描画](src/table.js)と[画面寸法ごとのテスト](tests/table-layout.mjs)、[河の位置のテスト](tests/river-stability.mjs)を照合できます。 |
 
 ## 卓に着く
 
@@ -16,11 +28,13 @@
 
 対局中に「卓上メニュー」から「保存してタイトルへ」を選ぶと、その卓を中断できます。ページを閉じた後も、同じブラウザのタイトルに対局形式・局・本場が表示され、「つづきから」で戻れます。「別の卓を選ぶ」では、中断中の卓を残したまま他の形式を見比べられます。
 
+旧版をブックマークしている場合は、[新しい公開先](https://hiroshi-manabe.github.io/base-mahjong/)に変更してください。同じブラウザの同じプロファイルに残っている対局と設定はそのまま使えます。
+
 終局後は成績画面から次の卓を選べます。タイトルの「前回の成績」でも直近の順位と得点を確認できます。
 
 ## 遊び方
 
-![月影麻雀の対局画面](docs/table.webp)
+![ベース麻雀の対局画面](docs/table.webp)
 
 [縦画面での手牌と河を見る](docs/table-mobile.webp)
 
@@ -32,7 +46,7 @@
 - 卓の中央に四人の持ち点と残り枚数、左上にめくれたドラ表示牌が並びます。左上を押すと「表示牌 四筒 → ドラ 五筒」のように、槓ドラも含めて一組ずつ確認できます。手牌・副露・河のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。
 - 河、他家の手牌・副露、または各席の点数を押すと、その人の副露と捨て牌を拡大できます。一覧では鳴かれた牌も含めて打牌順に並びます。卓上の河は、捨てた人から見て左から右へ6枚ずつ3段に並びます。19枚目からは、同じ位置で段を送るか、右側の区画に続けます。牌の大きさと置き場は配牌時に決まります。ツモ切りはツモ牌の端から、手出しは手牌の中央付近から動きます。
 - 横長のデスクトップ画面では、左右の手牌と河、中央の点数表示が奥に向かって狭まります。[捨て牌や対面の副露牌](docs/design/desktop-tile-sides.webp)は、卓上の位置によって見える側面が変わります。各家の河の間に余白を取り、通常の捨て牌は位置と向きをわずかにずらしています。立直の宣言牌は各段に対して直角です。[画面の比較と配置の考え方](docs/research/desktop-perspective.md)
-- 大明槓はどの席でも4枚一列で、鳴いた牌だけが横向きです。暗槓は両端の2枚を伏せ、加槓はポンの横牌にもう1枚を横向きに重ねます。他家の手元が狭い場合は、大明槓と暗槓のうち2組目を、1組目の奥（河側）に4枚まとめて置きます。[配置の比較と採用理由](docs/research/mobile-kan.md#月影麻雀での採用方針)
+- 大明槓はどの席でも4枚一列で、鳴いた牌だけが横向きです。暗槓は両端の2枚を伏せ、加槓はポンの横牌にもう1枚を横向きに重ねます。他家の手元が狭い場合は、大明槓と暗槓のうち2組目を、1組目の奥（河側）に4枚まとめて置きます。[配置の比較と採用理由](docs/research/mobile-kan.md#ベース麻雀での採用方針)
 - 初期設定では、鳴かれた牌は卓上の河から消えます。「環境設定」で「鳴かれた牌を河に残す」をオンにすると、水色の牌に青い三角が付きます。「ツモ切りを暗く表示」もオンにすると、鳴かれたツモ切り牌は[三角の付いた濃い水色](docs/design/called-shading.png)になります。
 - 卓の右上の拡大ボタンで手牌と卓を画面いっぱいに表示できます。キーボードでは Tab で手牌へ移り、左右キーで牌を選び、Enter で打牌します。
 
@@ -82,7 +96,7 @@
 
 ## 参考にした麻雀ゲーム
 
-[比較調査の一覧](docs/research/README.md)から、各作品で確認した動作、参照した資料、月影麻雀での採用理由を項目別に確認できます。[鳴かれた捨て牌の扱い](docs/research/called-discards.md)では、対局中の河、打牌履歴、解説用の牌図を区別しています。
+[比較調査の一覧](docs/research/README.md)から、各作品で確認した動作、参照した資料、ベース麻雀での採用理由を項目別に確認できます。[鳴かれた捨て牌の扱い](docs/research/called-discards.md)では、対局中の河、打牌履歴、解説用の牌図を区別しています。
 
 鳴き設定について、セガNET麻雀 MJ、雀魂、電脳麻将の操作を比較しました。鳴無と役鳴で見送る牌の範囲、ロンが重なったときの扱いをまとめています。[鳴き設定の比較と操作](docs/call-controls.md)
 
@@ -94,7 +108,11 @@
 
 ## Development
 
+Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Its only visual theme is **Tsukikage (月影)**. The [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) are in Japanese.
+
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
+
+The GitHub Pages path changed to [`/base-mahjong/`](https://hiroshi-manabe.github.io/base-mahjong/). The game keeps its original `tsukikage.v1.` storage keys so players using the same browser profile and origin can resume an existing match.
 
 Use Node.js 24 and npm.
 
@@ -126,7 +144,7 @@ To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `no
 
 手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の彫りあり版を使っています。リンク先で赤五を含む全37種の原画を見られます。牌の丸みや側面は立体で描いた画像と比較して調整しました。[対面の副露](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁)と[和了牌の光](docs/mahjong-game-design.md#和了演出の視点)に比較画像があります。
 
-[牌画の自動更新](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/workflows/sync-tiles.yml)は6時間ごとに変更を確認します。更新時には手牌と河のサイズで新旧を並べた比較画像を保存し、描画と対局のテストに合格した版を公開します。画像の形式が変わった場合や、牌の欠落などが見つかった場合は公開を止めます。[採用中の版と手動更新の手順](third_party/tiles.md)
+[牌画の自動更新](https://github.com/hiroshi-manabe/base-mahjong/actions/workflows/sync-tiles.yml)は6時間ごとに変更を確認します。更新時には手牌と河のサイズで新旧を並べた比較画像を保存し、描画と対局のテストに合格した版を公開します。画像の形式が変わった場合や、牌の欠落などが見つかった場合は公開を止めます。[採用中の版と手動更新の手順](third_party/tiles.md)
 
 ## 発声辞典
 

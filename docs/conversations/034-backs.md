@@ -1,6 +1,6 @@
 # 第34章　流局時の動きと牌背の光沢
 
-2026年12月20日（日本時間）　·　[← 前章](033-reveal.md)　·　[会話の目次](README.md)
+2026年12月20日（日本時間）　·　[← 前章](033-reveal.md)　·　[会話の目次](README.md)　·　[次章 →](035-base-mahjong.md)
 
 立てた牌の上面が回転開始時に消え、ノーテンで着地後に手牌が戻る現象を調べた。牌背の質感を比較する過程で、暗槓時に赤五が見える条件も確認した。
 
@@ -320,4 +320,4 @@ No changes or publication were necessary.
 
 ---
 
-[← 前章](033-reveal.md)　·　[会話の目次](README.md)
+[← 前章](033-reveal.md)　·　[会話の目次](README.md)　·　[次章 →](035-base-mahjong.md)

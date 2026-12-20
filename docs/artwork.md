@@ -1,6 +1,6 @@
 # Original artwork
 
-ImageGen generated the title illustration, room prints, table cloth, landscape and character portraits for Tsukikage Mahjong.
+ImageGen generated the title illustration, room prints, table cloth, landscape and character portraits for 月影 (Tsukikage), the sole visual theme in [Base Mahjong](../README.md).
 
 | Where it appears | Illustration |
 | --- | --- |

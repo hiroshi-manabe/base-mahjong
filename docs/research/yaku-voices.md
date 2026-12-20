@@ -17,11 +17,11 @@
 
 ## 比較と考察
 
-月影麻雀の[旧版の音声一覧](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/5478a80349dbcbba0d8dcd2ea449726d27688302/src/yaku-voice.js)では「バカゼ、トン」「ジカゼ、トン」の音声区間がそれぞれ 1,022 ms、1,025 ms だった。[変更後の「ダブトン」](../../public/audio/yaku/double-east.mp3)は [613 ms](../../src/yaku-voice.js) である。いずれも音声ファイル内の指定区間の長さで、画面の表示時間や役間の待ち時間は含まない。
+ベース麻雀の[旧版の音声一覧](https://github.com/hiroshi-manabe/base-mahjong/blob/5478a80349dbcbba0d8dcd2ea449726d27688302/src/yaku-voice.js)では「バカゼ、トン」「ジカゼ、トン」の音声区間がそれぞれ 1,022 ms、1,025 ms だった。[変更後の「ダブトン」](../../public/audio/yaku/double-east.mp3)は [613 ms](../../src/yaku-voice.js) である。いずれも音声ファイル内の指定区間の長さで、画面の表示時間や役間の待ち時間は含まない。
 
 「ダブトン」とまとめて読むと、音声だけでは場風と自風の内訳が伝わりにくい。採点結果は2行のまま残し、発声中に両方を強調すれば、1回の発声がどの2翻に対応するかを示せる。
 
-## 月影麻雀での採用方針
+## ベース麻雀での採用方針
 
 | 和了画面の表示例 | 読み上げ |
 | --- | --- |
@@ -35,7 +35,7 @@
 
 ## 参考資料・調査日
 
-- 2026年12月12日　[連風牌の読み上げを変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/d9c245201f92ffe313b11650db2cc146b8bd0d60)。[合成時の発声辞典](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/86146839578ce16d5ee010e9521482078caf9ab8/data/lexicon.tsv)の推奨形を使用した。読みと東京式アクセントは暫定案である。[音声の制作条件](../../third_party/audio.md)
+- 2026年12月12日　[連風牌の読み上げを変更](https://github.com/hiroshi-manabe/base-mahjong/commit/d9c245201f92ffe313b11650db2cc146b8bd0d60)。[合成時の発声辞典](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/86146839578ce16d5ee010e9521482078caf9ab8/data/lexicon.tsv)の推奨形を使用した。読みと東京式アクセントは暫定案である。[音声の制作条件](../../third_party/audio.md)
 - 2026年12月13日　変更前後の音声区間とテストを照合し、上記の公開コード、公式資料、利用者の記録を確認した。他製品の対局音声は直接聴取していない。
 
 [調査一覧](README.md)

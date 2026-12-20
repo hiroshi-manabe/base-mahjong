@@ -15,7 +15,7 @@ const draw = JSON.parse(await readFile(new URL('./fixtures/exhaustive-draw.json'
 const prefix = 'tsukikage.v1.';
 const viewports = [
   { width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 },
-  { width: 768, height: 1024 }, { width: 1280, height: 820 },
+  { width: 761, height: 556 }, { width: 768, height: 1024 }, { width: 1280, height: 820 },
 ];
 
 function command(page, name) {
@@ -173,6 +173,8 @@ async function newPlayer(page, url) {
   });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
+  assert.equal(await page.title(), 'ベース麻雀 | Base Mahjong');
+  assert.equal(await page.locator('.title-wordmark h1').textContent(), 'ベース麻雀');
   assert.equal(page.workers().length, 0, 'The title began a match before a player chose to play');
   assert.equal(await command(page, 'resume').count(), 0, 'A fresh installation offered a saved hand');
   await page.keyboard.press('Enter');
@@ -180,6 +182,15 @@ async function newPlayer(page, url) {
   await page.keyboard.press('Escape');
   await screen(page, 'title');
   await checkLayout(page, 'title');
+  await command(page, 'credits').click();
+  const credits = page.locator('dialog[open]');
+  await credits.locator('.credit-brand').waitFor();
+  assert.match(await credits.textContent(), /ベース麻雀 Base Mahjong\s*テーマ\s*月影（Tsukikage）/);
+  assert.deepEqual(await credits.locator('.credit-links a').evaluateAll(links => links.map(a => a.href)), [
+    'https://github.com/hiroshi-manabe/base-mahjong',
+    'https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party',
+  ]);
+  await page.keyboard.press('Escape');
   await command(page, 'help').click();
   await page.locator('dialog[open] .guide-entry').first().waitFor();
   await page.keyboard.press('Escape');
@@ -228,6 +239,7 @@ async function newPlayer(page, url) {
   assert.match(await page.locator('#rule-summary').innerText(), /赤なし/);
   await command(page, 'sit').click();
   await screen(page, 'table');
+  assert.equal(await page.locator('.rail-name h1').textContent(), 'ベース麻雀');
   await checkOpening(page, '一局戦');
   const practice = (await saved(page, 'checkpoint')).rules;
   assert.equal(practice.tenpaiRenchan, false);

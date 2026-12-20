@@ -268,6 +268,12 @@ body.table-expanded #game-rail .rail-name img {
 #table .tile-match .mj-tile__face {
   background: linear-gradient(145deg, #ffd95966, #efb44499);
 }
+/* Leave room for the five-character title before the tools switch to icons. */
+@media (min-width: 761px) and (max-width: 820px) {
+  #game-rail .rail-tool {
+    padding-inline: 6px;
+  }
+}
 @media (max-width: 760px) {
   #game-rail {
     height: 44px;

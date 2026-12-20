@@ -306,7 +306,7 @@ The changes are in the main repository locally. They haven't been published yet.
 
 Published successfully.
 
-**[Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)**
+**[Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)**
 
 The adaptive portrait layout and meld rendering fix are now live. All GitHub Actions checks passed, and I verified the public game in WebKit at five screen sizes.
 

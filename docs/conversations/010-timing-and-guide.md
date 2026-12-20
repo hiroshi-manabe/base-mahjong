@@ -189,7 +189,7 @@ Yes, I’d remove the seven-pairs anecdote. The actual issue was distinguishing 
 
 The earlier update is **published and verified**, including the presentation, music, scoring improvements, and design guide. I also fixed a reduced-motion issue found during deployment.
 
-- [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+- [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 - [Design guide](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md)
 - [All deployment checks passed](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/runs/49061478493)
 

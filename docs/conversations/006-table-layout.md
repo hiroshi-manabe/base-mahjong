@@ -84,7 +84,7 @@ The table layout passed at nine viewport sizes in Chromium, Firefox, and WebKit,
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The raised 上家 and 下家 score cards are now live. The deployment passed all checks, and I verified both responsive positions on the public site. [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+The raised 上家 and 下家 score cards are now live. The deployment passed all checks, and I verified both responsive positions on the public site. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 </details>
 
@@ -155,7 +155,7 @@ I’d size the scoreboard and rivers together. For each screen shape, give the f
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The redesigned table is live. [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+The redesigned table is live. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 **Each river now reserves its space from the first discard.** At a given screen size, every row uses the same tile size for that seat. Later discards, calls, riichi declarations, and kan indicators leave previously placed tiles in position. I verified this through 30 discards per seat in Chromium, Firefox, and WebKit.
 
@@ -185,7 +185,7 @@ In Safari on an iPhone 16 simulator, a rapid double tap committed exactly one di
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Yes. Your screenshot matches the public version at the time, and I reproduced the smaller left and right discards. The fix is now live. [Open 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+Yes. Your screenshot matches the public version at the time, and I reproduced the smaller left and right discards. The fix is now live. [Open 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 At the iPad proportions in your screenshot, **all four seats now have identical discard faces measuring 38.8 × 52.0 CSS pixels**. I also verified all four in landscape at 39.8 × 53.3. The table reserves the discard positions before the first play, so adding tiles, calling, or declaring riichi keeps earlier discards in place. All five dora indicator slots now fit inside their panel, too.
 
@@ -210,7 +210,7 @@ The previous tests checked whether discards moved, but missed differences betwee
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Fixed and published the compact layout. Both side hands now clear the dora panel and player labels. All three tiles of the left player’s 中 pon are visible, and I verified that tapping the lowest tile opens the correct meld details. [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [See the updated iPhone screen](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/table-mobile.webp)
+Fixed and published the compact layout. Both side hands now clear the dora panel and player labels. All three tiles of the left player’s 中 pon are visible, and I verified that tapping the lowest tile opens the correct meld details. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/) · [See the updated iPhone screen](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/table-mobile.webp)
 
 At **375 × 500**, combining the discard prompt and call controls freed 36 pixels for the table. Discards grew from **13.8 to 18.1 CSS pixels wide** at all four seats and keep their positions as play progresses.
 
@@ -233,7 +233,7 @@ The layout responds to the available space, including square windows and changes
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Updated and published [月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/) with all 37 faces from [mahjong-tiles](https://github.com/hiroshi-manabe/mahjong-tiles).
+Updated and published [月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/) with all 37 faces from [mahjong-tiles](https://github.com/hiroshi-manabe/mahjong-tiles).
 
 - Preserved the 3D tile bodies and blank 白.
 - Used the standard undotted red fives.
@@ -280,7 +280,7 @@ I used the **non-engraved version（彫りなし）** from `faces/`, combined wi
 <details>
 <summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
 
-The [live game](https://hiroshi-manabe.github.io/tsukikage-mahjong/) now uses **彫りあり (engraved)**.
+The [live game](https://hiroshi-manabe.github.io/base-mahjong/) now uses **彫りあり (engraved)**.
 
 The existing 3D tile bodies and blank 白 are preserved. All browser tests passed. Small discards look slightly softer, while the hand tiles have noticeably more depth.
 

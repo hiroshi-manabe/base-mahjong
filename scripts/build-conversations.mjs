@@ -6,7 +6,7 @@ import { marked } from 'marked';
 
 const src = 'docs/conversations';
 const dest = 'dist/conversations';
-const repo = 'https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/';
+const repo = 'https://github.com/hiroshi-manabe/base-mahjong/blob/main/';
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 const index = read(src + '/README.md');
 const [contents, topics, policy] = index.split(/^## (?:話題を追って読む|収録と編集の方針)$/m);

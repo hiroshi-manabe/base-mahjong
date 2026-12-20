@@ -52,7 +52,7 @@ I haven’t changed anything yet.
 <details>
 <summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
 
-Implemented and [published](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented and [published](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - All four players now get **three aligned rows of six discards**.
 - Tile size is maximized within that constraint.
@@ -86,7 +86,7 @@ Desktop preview · Portrait · Landscape
 <details>
 <summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
 
-Implemented and [published the update](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented and [published the update](https://hiroshi-manabe.github.io/base-mahjong/).
 
 I compared [Raijin](https://res.www.a-tm.co.jp/wp-content/uploads/2017/03/24100309/PR_raijin_02_graphics.jpg), [SEGA MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/5/02.jpg), and [Mahjong Soul](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png). I chose a relatively subtle perspective inspired by Raijin and MJ.
 
@@ -122,7 +122,7 @@ View the full updated table
 <details>
 <summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
 
-Updated and [published](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Updated and [published](https://hiroshi-manabe.github.io/base-mahjong/).
 
 After reviewing [Raijin](https://res.www.a-tm.co.jp/wp-content/uploads/2017/03/24100309/PR_raijin_02_graphics.jpg), [MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg), and [Mahjong Soul](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png), I replaced the individually drawn surfaces with **genuinely rounded 3D tile bodies**, rendered in advance.
 
@@ -153,7 +153,7 @@ All three browser engines passed the layout tests at 30 viewport sizes, includin
 <details>
 <summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
 
-The [live game](https://hiroshi-manabe.github.io/tsukikage-mahjong/) has been updated.
+The [live game](https://hiroshi-manabe.github.io/base-mahjong/) has been updated.
 
 I applied the same continuous, rounded 3D treatment to the opposite hand, your own hand, discards, melds and dora indicators. I also corrected overlapping discard edges while preserving tile sizes and positions.
 
@@ -208,7 +208,7 @@ I’ll leave the implementation unchanged for now.
 <details>
 <summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
 
-Updated and published to the [live game](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Updated and published to the [live game](https://hiroshi-manabe.github.io/base-mahjong/).
 
 [Before and after](../design/tile-spacing.png)
 
@@ -360,7 +360,7 @@ No implementation changes have been made yet.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Implemented and published to [月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented and published to [月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/).
 
 The tenpai preview now shows:
 

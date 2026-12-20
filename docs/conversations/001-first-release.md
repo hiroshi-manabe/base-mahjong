@@ -19,7 +19,7 @@
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-**月影麻雀 v1.0.0 is live. [Play in your browser](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [GitHub repository](https://github.com/hiroshi-manabe/tsukikage-mahjong) · [Download the release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.0.0)**
+**月影麻雀 v1.0.0 is live. [Play in your browser](https://hiroshi-manabe.github.io/base-mahjong/) · [GitHub repository](https://github.com/hiroshi-manabe/tsukikage-mahjong) · [Download the release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.0.0)**
 
 Play Japanese riichi mahjong against three CPU opponents in a single hand, East-only match, or hanchan. The table features dimensional tiles, four distinct Japanese voices, and a score sheet showing the winning hand, yaku, han, fu, and each player’s payment.
 
@@ -46,7 +46,7 @@ All 15 engine tests passed. Chromium, Firefox, and WebKit each completed a hand 
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-**[Play 月影麻雀 v1.1.0](https://hiroshi-manabe.github.io/tsukikage-mahjong/)** · [GitHub release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.1.0)
+**[Play 月影麻雀 v1.1.0](https://hiroshi-manabe.github.io/base-mahjong/)** · [GitHub release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.1.0)
 
 The game now opens in a moonlit mahjong salon, where 紅狐 welcomes you to the table. Choose **対局をはじめる** to browse three illustrated tables for 一局戦, 東風戦, and 半荘戦. If you have a saved hand, **つづきから** shows the round and takes you straight back to your tiles.
 
@@ -69,7 +69,7 @@ The published version passed play-through tests in Chromium, Firefox, and WebKit
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-**[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)** · [GitHub source](https://github.com/hiroshi-manabe/tsukikage-mahjong) · [Download v1.2.1](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.2.1)
+**[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)** · [GitHub source](https://github.com/hiroshi-manabe/tsukikage-mahjong) · [Download v1.2.1](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.2.1)
 
 A complete Japanese riichi mahjong game against three CPU opponents, with single-hand, East-only, and East–South matches. Progress saves automatically in your browser.
 
@@ -98,7 +98,7 @@ Elapsed time was approximately 46 minutes.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-**[Play 月影麻雀 v1.3.0](https://hiroshi-manabe.github.io/tsukikage-mahjong/?release=v1.3.0)** · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.3.0)
+**[Play 月影麻雀 v1.3.0](https://hiroshi-manabe.github.io/base-mahjong/?release=v1.3.0)** · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.3.0)
 
 - **Loading is visible from the first frame.** The game shows when it is dealing, restoring a saved hand, or waiting for a yaku recording. You can skip straight to the score while audio loads.
 - **Discards now land with a sharp crack and a short table thump.** Three variations come from a recording of real mahjong tiles striking cork. Drawing a tile uses a softer sound. [Original recording](https://freesound.org/people/Detective_Lemons/sounds/785585/)
@@ -124,12 +124,12 @@ Verified in Chromium, Firefox, and WebKit. On the public site, a cold-cache winn
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-**[Play 月影麻雀 v1.4.0](https://hiroshi-manabe.github.io/tsukikage-mahjong/?release=v1.4.0)**
+**[Play 月影麻雀 v1.4.0](https://hiroshi-manabe.github.io/base-mahjong/?release=v1.4.0)**
 
 I replaced the BGM with two existing recordings. You can listen to either before opening the game.
 
-- **“Oboro” by PeriTune** is the default. It’s a quiet, 2:21 shakuhachi-and-koto arrangement, using the composer’s own loop. [Listen](https://hiroshi-manabe.github.io/tsukikage-mahjong/audio/music/table.mp3) · [Composer’s page](https://peritune.com/blog/2019/04/08/oboro/)
-- **Bach’s Aria from the *Goldberg Variations*** is the piano option. Kimiko Ishizaka’s complete five-minute performance was released into the public domain. [Listen](https://hiroshi-manabe.github.io/tsukikage-mahjong/audio/music/aria.mp3) · [Recording project](https://opengoldbergvariations.org/)
+- **“Oboro” by PeriTune** is the default. It’s a quiet, 2:21 shakuhachi-and-koto arrangement, using the composer’s own loop. [Listen](https://hiroshi-manabe.github.io/base-mahjong/audio/music/table.mp3) · [Composer’s page](https://peritune.com/blog/2019/04/08/oboro/)
+- **Bach’s Aria from the *Goldberg Variations*** is the piano option. Kimiko Ishizaka’s complete five-minute performance was released into the public domain. [Listen](https://github.com/hiroshi-manabe/base-mahjong/blob/c15082d60f4f1c701750aee95a0274438c6e62cf/public/audio/music/aria.mp3) · [Recording project](https://opengoldbergvariations.org/)
 
 Switch tracks during a hand under **環境設定 → 楽曲**. The game remembers your choice. I matched their playback levels, kept the music ducking during speech, and verified both recordings on the public site. [GitHub release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.4.0)
 

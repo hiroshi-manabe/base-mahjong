@@ -193,7 +193,7 @@ The changes are local, pending publication.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Published successfully. [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+Published successfully. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 The release includes:
 
@@ -223,7 +223,7 @@ All 73 unit tests and cross-browser checks passed.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Fixed and [published to 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Fixed and [published to 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/).
 
 The animation temporarily changed the drawing order, allowing a tile’s lower rim to obscure neighboring faces. I corrected this for discards, riichi declarations, and ron highlights. I also fixed a similar overlap between drawn tiles and exposed melds.
 

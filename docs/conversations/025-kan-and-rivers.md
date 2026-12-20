@@ -130,7 +130,7 @@ It’s an interesting lesson for mockups, too. Even when evaluating geometry alo
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Implemented and [published the updated game](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented and [published the updated game](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - **Kans** retain their conventional four-tile shapes. When space is limited, the second kan occupies a separate row behind the first.
 - **Rivers** now have an explicit invariant prohibiting leftward continuation. The layout reserves space for all 27 discards before play begins.
@@ -144,7 +144,7 @@ On the SE portrait layout, the trade-off is approximately 1 CSS pixel of tile wi
 
 All 83 unit tests and the Chromium, Firefox and WebKit checks passed. I also verified the deployed game in WebKit at SE dimensions. Physical-device verification remains outstanding.
 
-[GitHub release commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b088581f6ff6f154b3f0dbfc6b4383e62bce3472) · [Design discussion](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-156)
+[GitHub release commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b088581f6ff6f154b3f0dbfc6b4383e62bce3472) · [Design discussion](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-156)
 
 </details>
 
@@ -206,7 +206,7 @@ The investigation is complete. The published game remains unchanged.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Implemented and [published to GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented and [published to GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
 
 **Once placed, meld tiles remain stationary at all four seats**, including your own, as long as the viewport remains unchanged. This covers subsequent calls, added kans, draws, discards and hand reveals.
 

@@ -24,6 +24,7 @@ import { feltHTML, lengths, names, openingNote, openingTitle, openingHTML, rackH
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
+// Keep existing saves, standings and preferences across the Pages path change.
 const prefix = 'tsukikage.v1.';
 const unsaved = new Map();
 const store = {

@@ -29,7 +29,7 @@ export function titleHTML(checkpoint, hasFinal) {
     <div class="title-landscape" role="img" aria-label="席主　紅狐"><div class="drifting-leaves"><i></i><i></i><i></i></div></div>
     <div class="title-main">
       <div class="title-wordmark">
-        <h1 aria-label="月影麻雀">月影麻雀</h1>
+        <h1 aria-label="ベース麻雀">ベース麻雀</h1>
         <p>四人打ちリーチ麻雀</p>
       </div>
       <div class="title-play">

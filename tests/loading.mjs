@@ -11,7 +11,7 @@ const browsers = { chromium, firefox, webkit };
 const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(name => name.trim());
 let held;
 const server = await preview({
-  base: '/mahjong/',
+  base: '/base-mahjong/',
   logLevel: 'error',
   preview: { host: '127.0.0.1', port: 0 },
   plugins: [{
@@ -59,6 +59,7 @@ function hold(pattern, streamPage = false) {
 async function ensurePaint(page, name) {
   const splash = page.locator('#boot-screen');
   await splash.waitFor();
+  assert.equal(await splash.locator('#boot-title').textContent(), 'ベース麻雀');
   assert(await page.locator('#boot-default').isVisible());
   assert.equal(await page.locator('#foyer').isVisible(), false);
   assert.equal(await splash.locator('.loading-track').evaluate(el => getComputedStyle(el, '::after').animationName), 'none');
@@ -70,8 +71,8 @@ async function withoutJavaScript(browser) {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
     await page.goto(url);
-    assert(await page.getByRole('heading', { name: '月影麻雀' }).isVisible());
-    assert(await page.getByText('月影麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。').isVisible());
+    assert(await page.getByRole('heading', { name: 'ベース麻雀' }).isVisible());
+    assert(await page.getByText('ベース麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。').isVisible());
     assert.equal(await page.locator('#boot-status').isVisible(), false);
     assert.equal(await page.locator('#boot-screen .loading-track').isVisible(), false);
   } finally { await page.close(); }
@@ -104,7 +105,7 @@ async function boot(browser, name, file, fail) {
 }
 
 async function delayedTileArt(browser) {
-  const gate = hold(/^\/mahjong\/\?slow-art$/, true);
+  const gate = hold(/^\/base-mahjong\/\?slow-art$/, true);
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   let externalFaces = 0;
   try {

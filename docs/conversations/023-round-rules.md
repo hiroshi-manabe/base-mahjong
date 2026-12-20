@@ -166,7 +166,7 @@ The underlying engine already supports all four combinations, as well as 連荘�
 
 > じゃあ、それでお願い。公開まで。
 
-*編集注　この章は実装と公開の依頼までを収録した。[対局形式別の初期値を設定した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/6a9568722e06a127ed5e976f2c55ccb8a7f80a4f)と、採用理由や検証方法を記した[設計ガイド](../mahjong-game-design.md#ルール設定の境界条件)・[比較調査](../research/round-rules.md#月影麻雀での採用方針)を参照。*
+*編集注　この章は実装と公開の依頼までを収録した。[対局形式別の初期値を設定した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/6a9568722e06a127ed5e976f2c55ccb8a7f80a4f)と、採用理由や検証方法を記した[設計ガイド](../mahjong-game-design.md#ルール設定の境界条件)・[比較調査](../research/round-rules.md#ベース麻雀での採用方針)を参照。*
 
 ---
 

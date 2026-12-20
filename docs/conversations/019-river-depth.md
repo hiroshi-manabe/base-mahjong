@@ -14,7 +14,7 @@
 
 > そういえば、今は河の牌は平面的だね。これは意図的な選択だったかな。
 
-*編集注　130〜132の返信原文は確認できなかった。変更前の側面の高さは[調査記録](../research/tile-rendering.md#月影麻雀での採用方針)によると牌の短辺の7.5%だった。*
+*編集注　130〜132の返信原文は確認できなかった。変更前の側面の高さは[調査記録](../research/tile-rendering.md#ベース麻雀での採用方針)によると牌の短辺の7.5%だった。*
 
 <a name="turn-131"></a>
 
@@ -134,7 +134,7 @@ The changes are ready locally and have not yet been published.
 
 Published successfully. All automated checks passed, and GitHub Pages is live.
 
-- [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+- [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 - [Commit 8d8dde5](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/8d8dde5)
 
 The release includes 3D discard tiles, Option C sizing, and gap-free rivers.

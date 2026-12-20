@@ -97,14 +97,14 @@ I've updated the research notes. The game remains unchanged.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Implemented and published. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+Implemented and published. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 - Winning tiles now have a thickness of **85% of their width**, compared with 72% during ordinary play.
 - The viewing angle stays fixed at **20°** throughout the win sequence.
 - The previous rotation during yaku narration is removed. The subtle 3° diagonal composition remains.
 - Ordinary gameplay and score settlement are unchanged.
 
-[View the updated winning hand](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/win.webp) · [Development notes](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-123)
+[View the updated winning hand](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/win.webp) · [Development notes](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-123)
 
 All automated checks passed across Chromium, Firefox, and WebKit, including simulated mobile layouts. I also verified the live game after deployment.
 

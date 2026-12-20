@@ -109,7 +109,7 @@ Physical-device testing remains outstanding. The changes are local and have not 
 
 </details>
 
-*編集注　左は115の返信で参照した上家の試作。右は[配置の変更後](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/08c7a26f47426cdc6eaa510fe6a8af805a94c828)の同じ範囲。ブラウザでの測定条件は[配置の検討と採用方針](../research/mobile-kan.md#月影麻雀での採用方針)を参照。*
+*編集注　左は115の返信で参照した上家の試作。右は[配置の変更後](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/08c7a26f47426cdc6eaa510fe6a8af805a94c828)の同じ範囲。ブラウザでの測定条件は[配置の検討と採用方針](../research/mobile-kan.md#ベース麻雀での採用方針)を参照。*
 
 <a name="turn-117"></a>
 

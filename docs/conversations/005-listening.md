@@ -219,7 +219,7 @@ For **Tsukikage**, I’d use **ハク・ハツ・チュン** and the individual 
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The narration update is live in [Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+The narration update is live in [Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - 白・發・中 are read as **ハク・ハツ・チュン**. Single winds are read as **トン・ナン・シャー・ペー**.
 - Double East is read once as **ダブトン**, while 「場風 東」 and 「自風 東」 light up together. Double South, West, and North work the same way. The result labels and individual 1翻 values are unchanged.

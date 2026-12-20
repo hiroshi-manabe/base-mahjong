@@ -1,8 +1,8 @@
-# Music in 月影麻雀
+# Music in Base Mahjong
 
 ## Title, last hand, riichi and results
 
-These excerpts are from recordings by **PeriTune / むつき醒 (Sei Mutsuki)**. All were published before March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/). The edits for 月影麻雀 include excerpting, fades, level changes, sequencing and conversion to 32 kHz stereo MP3.
+These excerpts are from recordings by **PeriTune / むつき醒 (Sei Mutsuki)**. All were published before March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/). The edits for the Tsukikage theme include excerpting, fades, level changes, sequencing and conversion to 32 kHz stereo MP3.
 
 | Source recording | Use |
 | --- | --- |

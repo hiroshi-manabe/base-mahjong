@@ -4,11 +4,11 @@ The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manab
 
 ## Automatic updates
 
-[Sync engraved tiles](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/workflows/sync-tiles.yml) checks the tile repository's `main` branch every six hours. To check immediately, select **Run workflow** on `main`. It compares the committed SVG files in `engraved/` with the revision linked above. Changes to documentation, previews or other finishes alone do not start a release.
+[Sync engraved tiles](https://github.com/hiroshi-manabe/base-mahjong/actions/workflows/sync-tiles.yml) checks the tile repository's `main` branch every six hours. To check immediately, select **Run workflow** on `main`. It compares the committed SVG files in `engraved/` with the revision linked above. Changes to documentation, previews or other finishes alone do not start a release.
 
 The job validates the 37 sources, renders changed markings and saves a **tile-comparison** artifact showing the old and new faces at hand and discard sizes. Only after the game and browser tests pass does it commit the atlas and this revision link to `main` and publish the tested site. The renderer and XML parser come from the game's lockfile. No upstream build scripts run.
 
-If the SVG structure changes or a check fails, inspect the workflow failure and any comparison image before updating the importer. If another commit reached `main` during testing, start a fresh sync against the new game revision. If deployment alone failed after the tile commit, rerun [Build and publish the table](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/workflows/pages.yml) on `main`.
+If the SVG structure changes or a check fails, inspect the workflow failure and any comparison image before updating the importer. If another commit reached `main` during testing, start a fresh sync against the new game revision. If deployment alone failed after the tile commit, rerun [Build and publish the table](https://github.com/hiroshi-manabe/base-mahjong/actions/workflows/pages.yml) on `main`.
 
 ## Local checks
 

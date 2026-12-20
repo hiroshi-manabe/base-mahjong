@@ -195,6 +195,10 @@
   color: #f4e3bb;
   margin: 4px 0;
 }
+.credit-brand span {
+  display: inline-block;
+  font-size: 0.66em;
+}
 .credit-links {
   display: flex;
   gap: 12px;

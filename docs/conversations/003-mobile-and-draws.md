@@ -63,7 +63,7 @@ For 月影麻雀, I’d put this under the existing **「向聴数・待ち牌�
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-All three changes are live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+All three changes are live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 - **Exhaustive draws.** Players announce 「テンパイ」 or 「ノーテン」 in East–South–West–North order. Each tenpai hand opens at its seat, while noten hands stay face down. Select 「点棒移動」 to see the payments. [Draw screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp)
 - **Pinzu artwork.** Discards now retain the engraved petal pattern inside each circle, and winning hands use the same detailed tile faces as your rack. [Tile preview](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/pinzu.webp)
@@ -88,7 +88,7 @@ I also fixed a music playback issue found during release testing. All 28 rule te
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 - **Music is ready before the deal.** Starting or resuming a match now waits for the entire selected track and shows the download percentage. Once loaded, it can loop offline. With BGM off, the game skips the download.
 - **Round endings are quiet.** BGM pauses for ron, tsumo, exhaustive and abortive draws, and final standings. It also pauses while a table menu is open. Ordinary play resumes the track from where it stopped.
@@ -126,7 +126,7 @@ The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/ts
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Both fixes are live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+Both fixes are live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 **The phone table is easier to read.** On a 390 × 844 screen, ordinary discards grew from about **19 × 23 to 28 × 41 pixels**. Opponents’ melds are larger and viewed more directly from above. Tap a river or meld to inspect that seat’s tiles face-on. After an exhaustive draw, you can also tap a revealed tenpai hand to enlarge it. [Phone screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/table-mobile.webp) · [Draw screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp)
 
@@ -155,7 +155,7 @@ All 34 rule tests passed, including changed waits, called-away red fives, open h
 
 **FluffyStuff – Regular is now live** across hands, discards, melds, dora indicators, and results. The white dragon is blank, and the tiles retain their 3D bodies and amber backs. All 37 faces passed rendering checks in Chromium, Firefox, and WebKit.
 
-[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 </details>
 
@@ -174,7 +174,7 @@ All 34 rule tests passed, including changed waits, called-away red fives, open h
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 - **Angled tiles.** I couldn’t reproduce the exact clipping you saw. I reduced the steepest angles on both side racks and checked tile clearance at eight viewport sizes in Chromium, Firefox, and WebKit.
 - **Tile thickness and perspective.** Standing opponent tiles, exposed melds, and hands laid on the table now use the same thickness ratio. I compared the standing backs and exposed faces with the official table views from [Mahjong Fight Club Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2023/0907/index.html) and [Sega NET Mahjong MJ](https://www.sega.jp/topics/detail/210528_3/).
@@ -203,7 +203,7 @@ The screenshot showed gaps within the left rack, away from the table edge. I rem
 
 The fix is live. Layout and meld checks passed in Chromium, Firefox, and WebKit, including at the tablet proportions in your screenshot. I haven’t verified it on the physical device that captured the issue.
 
-[Play the updated game](https://hiroshi-manabe.github.io/tsukikage-mahjong/?rev=fe6e3d3)
+[Play the updated game](https://hiroshi-manabe.github.io/base-mahjong/?rev=fe6e3d3)
 
 </details>
 
@@ -224,7 +224,7 @@ The fix is live. Layout and meld checks passed in Chromium, Firefox, and WebKit,
 
 Riichi sticks are now **50% wider**, with a larger red dot and brighter ivory. I also added a persistent 「立直」 badge by each declaring player’s score, taking cues from the framed declaration labels in [MJ卓](https://mjtaku.app/iphone-app/manual.html).
 
-The update is live. I verified at nine screen sizes that the larger sticks stay clear of the discard rows, including when several players declare riichi. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/?rev=4c03523)
+The update is live. I verified at nine screen sizes that the larger sticks stay clear of the discard rows, including when several players declare riichi. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?rev=4c03523)
 
 </details>
 

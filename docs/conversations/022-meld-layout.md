@@ -170,7 +170,7 @@ This also simplifies the layout calculations and gives us more room to maximize 
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Implemented, documented, and [published to GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented, documented, and [published to GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
 
 - **Opponents’ 大明槓** now consistently use the compact layout across all screen sizes.
 - **Your 大明槓** retains the conventional four-tile arrangement.
@@ -185,7 +185,7 @@ Implemented, documented, and [published to GitHub Pages](https://hiroshi-manabe.
 
 ![After](../design/kan-wide-after.webp)
 
-The [research findings](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/research/mobile-kan.md), [design rationale](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md), and [conversation archive](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#ch-22) have also been updated.
+The [research findings](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/research/mobile-kan.md), [design rationale](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md), and [conversation archive](https://hiroshi-manabe.github.io/base-mahjong/conversations/#ch-22) have also been updated.
 
 All 73 unit tests and browser checks passed. I verified all three opponent positions on the live site using simulated device sizes.
 

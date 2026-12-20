@@ -192,7 +192,7 @@ All 55 unit tests passed, along with the browser layout tests. Gameplay is uncha
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Implemented and published to [月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Implemented and published to [月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/).
 
 Under **環境設定 → 鳴かれた牌を河に残す**, the new option defaults to off.
 
@@ -228,7 +228,7 @@ Verified on the live site. All automated tests passed.
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-Reproduced, fixed, and [published](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+Reproduced, fixed, and [published](https://hiroshi-manabe.github.io/base-mahjong/).
 
 The opponent’s hand was shrinking temporarily to accommodate the drawn tile. Space for that tile is now reserved in advance.
 
@@ -380,7 +380,7 @@ The changes are local and haven't been published yet.
 
 Published successfully.
 
-**[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/tsukikage-mahjong/)**
+**[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)**
 
 The new 3D winning animation is live. I verified it on the public site using a saved winning hand, including the transition, narration and scoring.
 

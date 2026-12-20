@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101a1e">
-    <meta name="description" content="月明かりの卓で楽しむ、ひとり用の四人打ちリーチ麻雀。三人の相手と東風戦・半荘戦を遊べます。">
+    <meta name="description" content="ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。月影の卓で3人のCPUと一局戦・東風戦・半荘戦を楽しめます。">
     <style>
       [hidden] { display: none !important; }
       #boot-screen {
@@ -57,16 +57,16 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="./moon.svg">
     <link rel="preload" as="image" href="./art/fox-host.webp">
-    <title>月影麻雀 | Tsukikage Mahjong</title>
+    <title>ベース麻雀 | Base Mahjong</title>
   </head>
   <body data-screen="loading">
     <section id="boot-screen" aria-labelledby="boot-title">
       <span class="loading-moon" aria-hidden="true"></span>
-      <h1 id="boot-title">月影麻雀</h1>
+      <h1 id="boot-title">ベース麻雀</h1>
       <p id="boot-status" role="status" aria-atomic="true"><span id="boot-default">ゲームを読み込み中…</span><span id="boot-slow">読み込みに時間がかかっています。</span><span id="boot-error">ゲームを読み込めませんでした。</span></p>
       <span class="loading-track" aria-hidden="true"></span>
       <button type="button" id="boot-retry" onclick="location.reload()">再読み込み</button>
-      <p id="boot-no-script">月影麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</p>
+      <p id="boot-no-script">ベース麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</p>
     </section>
     <!-- tile-atlas -->
     <main id="foyer" aria-label="タイトル" hidden></main>

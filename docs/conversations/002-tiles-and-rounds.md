@@ -19,7 +19,7 @@
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-**[Play 月影麻雀 v1.5.0](https://hiroshi-manabe.github.io/tsukikage-mahjong/)** · [GitHub release and downloadable ZIP](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.5.0)
+**[Play 月影麻雀 v1.5.0](https://hiroshi-manabe.github.io/base-mahjong/)** · [GitHub release and downloadable ZIP](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.5.0)
 
 - **Tiles.** All 37 faces have been reworked with Japanese brush lettering and new circle and bamboo engravings. Small tiles use simpler markings so they remain readable. **白 is completely blank**, even when it is dora. [Artwork credits](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.5.0/third_party/tiles.md)
 - **Calls and discards.** Chi, pon, and kan lie flat beside each player’s upright hand. The sideways tile shows who supplied it, and an added kan stacks on the original pon. Discards now stay where they land through calls, riichi, and new rows.
@@ -84,7 +84,7 @@ Understood. 六筒 and 八筒 are easy to mix up at a glance with this artwork. 
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-月影麻雀 v1.6.0 is live. [Play in your browser](https://hiroshi-manabe.github.io/tsukikage-mahjong/) · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.6.0)
+月影麻雀 v1.6.0 is live. [Play in your browser](https://hiroshi-manabe.github.io/base-mahjong/) · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.6.0)
 
 - **Tiles.** I used 麻雀雷神 as a visual reference and drew new circle patterns. 六筒 has two indigo circles above four vermilion ones. 八筒 has four evenly spaced rows of indigo. They differ in both color and spacing, even at discard size. 白 stays completely blank. [See the hand and discard tiles side by side](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.6.0/docs/pinzu.webp)
 - **End of hand.** Your recollection was right. At an exhaustive draw, East, South, West, then North announce 「テンパイ」 or 「ノーテン」. Each tenpai hand opens in turn. When someone wins by ron or tsumo, a different player who declared riichi keeps their hand closed. The game now follows both procedures. [日本プロ麻雀協会 competition rules, Articles 17 and 34–35](https://npm2001.com/about/regulations/)
@@ -177,7 +177,7 @@ For 月影麻雀, **I’d improve the start of every hand first**. I’d hold �
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The update is live. Every hand now opens with a centered title such as **「東一局」** or **「南一局　一本場」**. It stays fully readable for about **1.5 seconds**. With Reduce Motion enabled, it appears as a still title for about 1.9 seconds. I verified both modes in Chromium, Firefox, and WebKit. [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+The update is live. Every hand now opens with a centered title such as **「東一局」** or **「南一局　一本場」**. It stays fully readable for about **1.5 seconds**. With Reduce Motion enabled, it appears as a still title for about 1.9 seconds. I verified both modes in Chromium, Firefox, and WebKit. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 For **二翻縛り**, 月影麻雀 follows 雀魂 and 天鳳 ranked play. **One han from yaku is enough, even at five honba.** The in-game 「卓のルール」 now says so explicitly. I tested both sides of that rule at five honba: a hand with 發 as its only yaku could ron, while a hand with only red dora could not. Older Sega MJ4 required two han from five honba onward, and MJ4 Evolution removed that requirement. [雀魂 rules](https://mahjongsoul.com/news/46/) · [天鳳 rules](https://cdn.tenhou.net/man/) · [MJ4 rules](https://www.sega-mj.com/mj4/sp_faq.html) · [MJ4 Evolution rule change](https://www.sega-mj.com/mj4evo/game_rule_yaku.html)
 
@@ -196,7 +196,7 @@ For **二翻縛り**, 月影麻雀 follows 雀魂 and 天鳳 ranked play. **One 
 <details>
 <summary>Codex の返信原文（英語）</summary>
 
-The new bamboo tiles are live. [Play 月影麻雀](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
+The new bamboo tiles are live. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
 I compared two publicly available Japanese sets with 雷神’s screenshots and chose **FluffyStuff’s CC0 artwork** for the entire bamboo suit. Its rounded joints and long ivory cuts give the stalks the carved look you liked. The folded shape of 八索 also stays recognizable in a small discard. I adapted the green and vermilion inks to the ivory faces and included the matching peacock and red five. [Original artwork and license](https://github.com/FluffyStuff/riichi-mahjong-tiles) · [雷神 reference](https://apps.apple.com/jp/app/id388624969)
 
