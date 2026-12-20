@@ -1,6 +1,6 @@
 # 第32章　タップ操作とドラの表示・打牌音
 
-2026年12月19〜20日（日本時間）　·　[← 前章](031-table-rails.md)　·　[会話の目次](README.md)
+2026年12月19〜20日（日本時間）　·　[← 前章](031-table-rails.md)　·　[会話の目次](README.md)　·　[次章 →](033-reveal.md)
 
 赤牌と表ドラが重なる場合の表示を検討した。通常の五筒と赤五筒を並べた試作から、ドラを切るときの音や光の扱いに話が進んだ。
 
@@ -403,7 +403,24 @@ The sound comparison is a local preview. The published game remains unchanged.
 
 > じゃあ、Bで。あと、やってみた感覚だけど、個人的には一貫性を重視して、どこでもドラはドラとしての表示があったほうがいいな。そっちでお願い。公開まで。
 
-**編集注**　この項は依頼までを収録した。[採用した音源](../../third_party/audio.md#mahjong-tiles)と[河の表示方針](../mahjong-game-design.md#手牌のドラとドラ切り)を参照。下図はツモ切り、鳴かれた牌、立直宣言牌とドラの表示が重なる例を作ったものである。
+**Codex の回答要旨**　B案の打牌音と河のドラ表示を公開し、実際の公開先でも動作を確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/).
+
+- **Sound B** — the sharp, dry strike now plays when any player discards a dora. Riichi declarations retain their own sound.
+- **Consistent dora highlighting** — dora remain highlighted in all four rivers, melds, revealed hands, discard history, and tile previews.
+- **Double dora and above** receive a slightly stronger golden shimmer.
+
+All automated checks passed, including the four-kan test on the live site.
+
+[Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/740b29e648a535856b09c245f4e1c4fb5b12e19c) · [Visual examples](https://hiroshi-manabe.github.io/tsukikage-mahjong/conversations/#turn-221)
+
+</details>
+
+**編集注**　[採用した音源](../../third_party/audio.md#mahjong-tiles)と[河の表示方針](../mahjong-game-design.md#手牌のドラとドラ切り)を参照。下図はツモ切り、鳴かれた牌、立直宣言牌とドラの表示が重なる例を作ったものである。
 
 ![PCでの四席の河](../design/river-dora.webp)
 
@@ -411,4 +428,4 @@ The sound comparison is a local preview. The published game remains unchanged.
 
 ---
 
-[← 前章](031-table-rails.md)　·　[会話の目次](README.md)
+[← 前章](031-table-rails.md)　·　[会話の目次](README.md)　·　[次章 →](033-reveal.md)

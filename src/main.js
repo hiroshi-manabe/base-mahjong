@@ -7,7 +7,8 @@ import './match-shell.css';
 import './decisions.css';
 import './kogyoku.css';
 import { mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
-import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, showWinSource, layDownHand, installInspection } from './table-effects.js';
+import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, showWinSource, installInspection } from './table-effects.js';
+import { layDownHand } from './reveal.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
@@ -266,12 +267,13 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   if (!dialog.open) dialog.showModal();
   syncScene();
   mountScoreShow(dialog, name, dialogState, { autoplay, prefs, onCue: scoreCue, onSeats: (count, settled = false, speaker = null) => {
-    const standing = !settled && $('#rack .hand:not(.laid-hand)');
+    const row = speaker ? `.opponent-hand.seat-${speaker} .concealed` : '#rack .hand';
+    const standing = !settled && speaker != null && $(row + ':not(.laid-hand)');
     drawSettled = settled;
     announcedSeats = count;
     drawSpeaker = speaker;
     renderTable();
-    if (standing) layDownHand(standing, $('#rack .laid-hand'));
+    if (standing) layDownHand(standing, $(row + '.laid-hand'), speaker);
   } });
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
 }

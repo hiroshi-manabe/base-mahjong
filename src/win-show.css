@@ -754,11 +754,6 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
   .score-final.arriving .standing:nth-last-child(3) { animation-delay: .07s; }
   .score-final.arriving .standing:nth-last-child(2) { animation-delay: .14s; }
   .score-final.arriving .standing:last-child { animation-delay: .21s; }
-  .opponent-hand .revealing {
-    transform-origin: center bottom;
-    animation: reveal-hand .24s ease-out;
-  }
-  @keyframes reveal-hand { from { transform: perspective(500px) rotateX(65deg); opacity: .48; } }
   .score-draw[data-show="transfer"] .draw-account strong,
   .score-win[data-show="settled"] .delta strong { animation: payment-enter .32s ease-out; }
   .score-draw[data-show="settled"] .draw-account small span { animation: payment-enter .22s ease-out; }

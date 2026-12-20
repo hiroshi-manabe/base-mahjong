@@ -78,7 +78,8 @@ function checkDora() {
 }
 
 async function checkDrawSizes({ calls, tenpai }) {
-  const { layDownHand } = await import('/src/table-effects.js');
+  const { layDownHand } = await import('/src/reveal.js');
+  const { pose, steps, views } = await import('/src/reveal-geometry.js');
   const racks = () => [0, 1, 2, 3].map(id => document.querySelector(id ? '.opponent-hand.seat-' + id : '.rack-pieces'));
   const melds = rack => [...rack.querySelectorAll('.meld .meld-piece')];
   const elevation = tile => parseFloat(getComputedStyle(tile).getPropertyValue('--test-elevation'));
@@ -94,6 +95,7 @@ async function checkDrawSizes({ calls, tenpai }) {
     return tile && [tile.offsetWidth, parseFloat(getComputedStyle(tile).height), elevation(tile)];
   });
   const standing = document.querySelector('#rack .hand');
+  const concealed = racks().map(r => r.querySelector('.concealed'));
   const playingWidth = standing.querySelector('.mj-tile').offsetWidth;
   const playerMelds = () => [...document.querySelectorAll('.own-melds .tile-solid')].map(tile => tile.getBoundingClientRect());
   const placed = playerMelds();
@@ -168,12 +170,41 @@ async function checkDrawSizes({ calls, tenpai }) {
       throw Error(innerWidth + 'px: player meld moved during reveal at ' + fraction);
   };
   checkTurn(0);
+  const start = laid.firstElementChild;
+  const ink = start.querySelector(tenpai.includes(0) ? '.mj-tile' : '[aria-hidden=true].mj-tile');
+  if (!ink?.querySelector('svg') || ink.getBoundingClientRect().height < 1.2 * playingWidth)
+    throw Error('Did not start with the player’s standing face');
   if (document.querySelector('#felt[data-perspective]')) {
-    const tile = laid.firstElementChild;
-    const face = tile.querySelector(tenpai.includes(0) ? '.mj-tile' : ':scope > .mj-tile__face').getBoundingClientRect();
-    const rim = tile.querySelector(tenpai.includes(0) ? '.meld-edge.far' : '.meld-edge.near').getBoundingClientRect();
-    if (Math.abs(rim.bottom - face.top) > .2 || Math.abs(rim.height / (face.height + rim.height) - .165) > .01)
-      throw Error('Player hand lost its top edge at start of turn');
+    const top = ink.getBoundingClientRect().top - start.getBoundingClientRect().top;
+    if (Math.abs(top / playingWidth - .14) > .04) throw Error('Standing crown missing');
+  }
+  for (const [seat, rack] of racks().entries()) {
+    const row = rack.querySelector('.laid-hand');
+    const motion = seat ? layDownHand(concealed[seat], row, seat) : turn;
+    motion.pause();
+    const keyframes = motion.effect.getKeyframes();
+    const at = frame => {
+      motion.currentTime = frame.offset * motion.effect.getTiming().duration;
+      const style = getComputedStyle(row.firstElementChild, '::before');
+      if (style.backgroundImage === 'none' || style.opacity !== '1') throw Error('Missing reveal sprite');
+      return parseFloat(getComputedStyle(row).getPropertyValue('--body-y'));
+    };
+    const first = keyframes.findLastIndex(f => parseFloat(f['--body-column']) === 0);
+    const view = views[(document.querySelector('#felt[data-perspective]') ? 3 : 0) +
+      (seat === 0 ? 0 : seat === 2 ? 1 : 2)];
+    const down = !tenpai.includes(seat);
+    const w = row.firstElementChild.offsetWidth;
+    const pivot = at(keyframes[first]) - pose(view, down, 0).center * w;
+    for (const i of [6, 12, 18, steps]) {
+      const y = at(keyframes[first + i]);
+      if (Math.abs(y - pose(view, down, i).center * w - pivot) > .05)
+        throw Error('Moving pivot or wrong direction at ' + view + ', seat ' + seat + ', step ' + i);
+      const face = new DOMMatrix(getComputedStyle(row.querySelector('.mj-tile')).transform);
+      if (i === steps && (down ? face.d > .01 : face.d < .5))
+        throw Error('Incorrect final face at seat ' + seat);
+    }
+    if (seat && !tenpai.includes(seat) && row.querySelector('svg')) throw Error('Exposed noten hand');
+    if (seat) motion.finish();
   }
   checkTurn(.5);
   checkTurn(.75);

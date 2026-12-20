@@ -35,7 +35,8 @@ export async function humanDeclaration(page, url, tenpai) {
       const caption = document.querySelector('.score-draw-title [data-declaration]');
       window.declarations.push({
         seats, faces: faces(), laid: hand.classList.contains('laid-hand'),
-        moving: hand.getAnimations().length > 0,
+        moving: [...document.querySelectorAll('.turning')].map(row =>
+          row.closest('.opponent-hand')?.dataset.inspectSeat ?? '0'),
         speakers: speakers.map(el => el.closest('.nameplate').dataset.riverOwner),
         matches: caption ? speakers[0]?.textContent === caption.textContent
           && speakers[0]?.dataset.declaration === caption.dataset.declaration : speakers.length === 0,
@@ -49,11 +50,11 @@ export async function humanDeclaration(page, url, tenpai) {
   await last.click();
   await page.locator('#dialog[data-board-draw] [data-show="settled"]').waitFor();
   assert.deepEqual(await page.evaluate(() => window.declarations), [
-    { seats: 1, faces: original, laid: false, moving: false, speakers: ['2'], matches: true },
-    { seats: 2, faces: original, laid: false, moving: false, speakers: ['3'], matches: true },
-    { seats: 3, faces: tenpai ? original : [], laid: true, moving: true, speakers: ['0'], matches: true },
-    { seats: 4, faces: tenpai ? original : [], laid: true, moving: false, speakers: ['1'], matches: true },
-    { seats: 4, faces: tenpai ? original : [], laid: true, moving: false, speakers: [], matches: true },
+    { seats: 1, faces: original, laid: false, moving: ['2'], speakers: ['2'], matches: true },
+    { seats: 2, faces: original, laid: false, moving: ['3'], speakers: ['3'], matches: true },
+    { seats: 3, faces: tenpai ? original : [], laid: true, moving: ['0'], speakers: ['0'], matches: true },
+    { seats: 4, faces: tenpai ? original : [], laid: true, moving: ['1'], speakers: ['1'], matches: true },
+    { seats: 4, faces: tenpai ? original : [], laid: true, moving: [], speakers: [], matches: true },
   ]);
   const hand = page.locator('#rack .laid-hand');
   assert.equal(await hand.locator('.face-down').count(), tenpai ? 0 : original.length);

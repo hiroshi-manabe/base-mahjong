@@ -51,8 +51,7 @@ export function openingHTML(s, note = openingNote(s)) {
 function tilePiece(code, size, bonuses, sideways = false, solid = true) {
   const face = tile(code, { size, sideways, bonuses });
   if (!solid) return face;
-  const edges = size === 'hand' ? '<i class="meld-edge near"></i><i class="meld-edge far"></i>' : '';
-  return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i>${edges}</span>`;
+  return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i></span>`;
 }
 
 export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, upper, bonuses } = {}) {
@@ -140,7 +139,7 @@ function opponent(players, p, current, declaration, revealed, bonuses) {
   // A kan also replaces three concealed slots. Keep the draw slot empty
   // between turns so centering the whole row never moves the other tiles.
   const slots = 14 - 3 * p.melds.length;
-  return `<div class="rack-anchor seat-${p.id}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}${declaration?.active ? ' revealing' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${p.id}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
 }
 
 export function drawLabel(ready) {

@@ -26,6 +26,8 @@ Use [one bamboo backing color](docs/mahjong-game-design.md#デスクトップの
 
 Regenerate the seven tile sheets with `node scripts/render-tiles.mjs` when changing the material or projection. Keep the [winning tile glow](docs/mahjong-game-design.md#和了演出の視点) attached to the projected outline including the bamboo band. Run `node tests/win-show.mjs` to check both ends of the row.
 
+At an exhaustive draw, [pivot each hand about its lower edge](docs/mahjong-game-design.md#流局時に牌を倒す支点). Tip the top toward the table center for tenpai and toward its owner for noten. Allow any clearance adjustment only before or after rotation. Keep existing melds fixed. Run `node --test tests/reveal.test.js` and `node tests/meld-layout.mjs`. Regenerate the blank reveal sheet with `node scripts/render-reveal.mjs` when changing its geometry.
+
 Keep [tile dimensions stable during play](docs/mahjong-game-design.md#対局中の牌の大きさ) for a given viewport, seat and tile orientation. Reserve the draw slot and spacing in advance. When changing the layout, check the rendered tiles before, during and after a draw with `node tests/table-layout.mjs`.
 
 Use [one tile size for the three opponents](docs/mahjong-game-design.md#他家三席の寸法の比較) before projection. Compare width, length and thickness across seats. Keep the player’s larger touch targets independent.

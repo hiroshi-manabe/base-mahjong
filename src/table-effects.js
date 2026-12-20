@@ -58,34 +58,6 @@ function animateDraw(player, duration) {
   );
 }
 
-// The rack is replaced on each announcement. Only the transition from standing
-// to laid tiles belongs to our seat. Skip and restore already show the final pose.
-export function layDownHand(standing, laid) {
-  if (!laid || reducedMotion() || document.hidden) return;
-  const down = laid.firstElementChild?.classList.contains('face-down');
-  const fronts = standing.querySelectorAll('.mj-tile__face');
-  if (down) {
-    // For noten the old faces form the underside of the turning hand.
-    fronts.forEach((front, i) => {
-      front.setAttribute('aria-hidden', 'true');
-      laid.children[i].append(front);
-    });
-  }
-  // The perspective rack shows the top edge. A -20° pitch puts 16.5%
-  // of the tile above its face. Other layouts show the bottom edge.
-  const crown = document.querySelector('#felt[data-perspective]');
-  const pitch = (down ? 180 : 0) + (crown ? -20 : 15);
-  laid.classList.add('turning');
-  const turn = laid.animate([
-    { '--hand-pitch': pitch + 'deg', transform: crown ? 'scaleY(1.017)' : 'scaleY(1.035)' },
-    { '--hand-pitch': '38deg', transform: 'scaleY(1)' },
-  ], { duration: 250, easing: 'cubic-bezier(.32,.05,.38,1)' });
-  turn.onfinish = turn.oncancel = () => {
-    if (down) fronts.forEach(front => front.remove());
-    laid.classList.remove('turning');
-  };
-}
-
 // Read the rack before the draw disappears. Only the public discard flag is
 // needed: a hand discard always starts at the same part of the concealed rack.
 export function discardOrigin({ event, players }) {

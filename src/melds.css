@@ -143,13 +143,6 @@
 }
 .opponent-hand.seat-3 .mj-tile--back .tile-solid { transform: translate(-50%, -50%) rotate(-90deg) translateY(calc(-.5 * var(--lift))) scaleX(-1); }
 
-/* Only the player's hand turns continuously. During that brief movement
-   project the face and rim separately, then use the 38° solid at rest. */
-@property --hand-pitch {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 38deg;
-}
 /* Keep the hand's playing width throughout the turn, even next to smaller melds. */
 .rack-pieces .laid-hand {
   --hand-pitch: 38deg;
@@ -170,31 +163,26 @@
 .hand .meld-piece > .mj-tile {
   transform: translateY(calc(-1 * var(--face-offset))) scaleY(max(0, var(--face-scale)));
 }
-.hand .meld-piece > .mj-tile__face {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  transform: translateY(var(--face-offset)) scaleY(max(0, -1 * var(--face-scale)));
+
+/* One atlas cell and an independent live face share each fixed slot.
+   The parent rack casts the only shadow. Keep transparent sprite gutters
+   out of sizing and hit testing. */
+:is(#felt, #rack) .turning {
+  & .tile-solid { visibility: hidden; }
+  & .meld-piece::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--body-size);
+    height: var(--body-size);
+    transform: translate(calc(-50% + var(--body-x)), calc(-50% + var(--body-y))) scaleX(var(--body-mirror));
+    background: var(--body-image) var(--body-column) var(--body-row) / var(--body-grid) no-repeat;
+  }
+  & .meld-piece > .mj-tile {
+    transform: translate(var(--ink-x), var(--ink-y)) var(--ink-plane);
+  }
+  & .meld-piece > .mj-tile .mj-tile__ink { transform: none; translate: none; scale: .98; }
 }
-.hand.turning .tile-solid { display: none; }
-.hand.turning .meld-piece > .mj-tile .mj-tile__face {
-  background: linear-gradient(#efefe6, #e1e2d6 5%, #dfe0d3 90%, #f7f8ea 96%, #9b9c91);
-}
-.hand.turning .face-down > .mj-tile .mj-tile__face {
-  background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade));
-}
-.hand.turning .meld-edge {
-  position: absolute;
-  top: 50%;
-  width: 100%;
-  height: var(--thickness);
-  border-radius: calc(var(--tile-w) * .06);
-  background: linear-gradient(#a4a49b, #8b8b83 72%, #ac7737 73%, var(--tile-bamboo-shade));
-  transform: translateY(calc(-50% + var(--edge-offset))) scaleY(max(0, var(--edge-scale)));
-}
-.hand.turning .face-down .meld-edge {
-  background: linear-gradient(var(--tile-bamboo), var(--tile-bamboo-shade) 27%, #909088 28%, #81817a);
-}
-.hand.turning .meld-edge.far {
-  transform: translateY(calc(-50% - var(--edge-offset))) scaleY(min(0, var(--edge-scale)));
-}
+#rack .hand.turning { filter: drop-shadow(0 2px 1px #010c1366); }

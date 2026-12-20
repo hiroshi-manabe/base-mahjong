@@ -360,6 +360,7 @@ void atlas(istream &in, string path, int aa) {
   });
   bytesOut(path, buf);
 }
+#ifndef STUDY_LIBRARY
 int main(int argc, char **argv) {
   if (argc != 5)
     throw runtime_error("Usage: trace scene.txt output.raw supersampling light-samples");
@@ -380,3 +381,4 @@ int main(int argc, char **argv) {
   fprintf(stderr, "%s, %dx%d AA, %d samples, %.2fs\n", argv[2], aa, aa, nLight,
           chrono::duration<double>(chrono::steady_clock::now() - start).count());
 }
+#endif
