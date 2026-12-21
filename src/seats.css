@@ -376,6 +376,8 @@
 @media (min-width: 680px) and (min-height: 421px) {
   #table:has(#felt:is([data-rack-layout="wide"],[data-rack-layout="side-lanes"])) {
     & #game-rail .rail-prefs { margin-inline: min(1.6vw, 22px) auto; }
+    /* The wait preview belongs to the rack's stacking context and extends over the felt. */
+    & #rack { z-index: 5; }
     & #felt {
       overflow: visible;
       z-index: 4;

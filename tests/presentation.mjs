@@ -251,6 +251,18 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
     return button.contains(document.elementFromPoint(x, y));
   }, edge), 'The lifted tile moved its hit area off a stationary pointer');
   assert(await preview.isVisible());
+  // A preview behind the opaque felt still has a visible bounding box. Enable
+  // hit testing just for this synchronous check of the layers at each entry.
+  assert(await preview.evaluate(panel => {
+    const previous = panel.style.pointerEvents;
+    panel.style.pointerEvents = 'auto';
+    try {
+      return [...panel.querySelectorAll('.wait-title, .wait-face, td')].every(entry => {
+        const r = entry.getBoundingClientRect();
+        return panel.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+    } finally { panel.style.pointerEvents = previous; }
+  }), 'The table covered the wait preview');
   assert.deepEqual(await preview.locator('[data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)), ['p2','p5','p0']);
   assert.deepEqual(await preview.locator('.wait-face').allTextContents(), ['残り4枚','残り3枚','残り1枚']);
   const ron = preview.locator('.wait-ron td');
