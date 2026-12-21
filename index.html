@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="ベース麻雀">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <meta name="description" content="ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。打ち方の異なる16人から対局者を選び、一局戦・東風戦・半荘戦を楽しめます。">
+    <meta name="description" content="ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。ベースと月影、それぞれで打ち方の異なる16人から対局者を選び、一局戦・東風戦・半荘戦を楽しめます。">
     <style id="boot-style">
       body:has(> #play-area) { margin: 0; overflow: hidden; background: #101a1e; }
       #play-area {
@@ -27,6 +27,8 @@
       .loading-logo {
         width: 36px; height: 36px; display: block; background: url("/base.svg") center/contain no-repeat;
       }
+      [data-game="tsukikage"] .loading-logo { background-image: url("/moon.svg"); }
+      [data-game="tsukikage"] #boot-title { color: #f9db9c; }
       #boot-screen h1 { margin: 13px 0 5px; font: 500 clamp(32px, 6vw, 48px)/1.3 "Hiragino Mincho ProN", "Yu Mincho", serif; letter-spacing: .13em; text-indent: .13em; }
       #boot-status { margin: 6px 0 16px; }
       .loading-track { display: block; position: relative; width: 108px; height: 3px; margin: 0 auto; overflow: hidden; background: #b49a6540; border-radius: 2px; }
@@ -78,6 +80,19 @@
       <button type="button" id="boot-retry" onclick="location.reload()">再読み込み</button>
       <p id="boot-no-script">ベース麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</p>
     </section>
+    <script>
+      // Resolve the title once, before the inline tile atlas finishes loading.
+      // The framed touch view and the desktop read the same selection.
+      (() => {
+        let id = new URLSearchParams(location.search).get('game');
+        try { id ??= localStorage.getItem('base-mahjong.game'); } catch { /* Storage is optional. */ }
+        if (id !== 'tsukikage') return;
+        document.documentElement.dataset.game = id;
+        document.getElementById('boot-title').textContent = '月影麻雀';
+        document.title = '月影麻雀 | ベース麻雀';
+        document.querySelector('link[rel="icon"]').href = './moon.svg';
+      })();
+    </script>
     <!-- tile-atlas -->
     <main id="foyer" aria-label="タイトル" hidden></main>
     <div id="match-screen" hidden>

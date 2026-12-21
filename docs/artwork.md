@@ -4,6 +4,12 @@
 
 The [title](base-title.webp) uses three of the installed tiles. Each player has a gray SVG avatar numbered 01–16. ImageGen supplied four original illustrations, one each for [riichi](../src/games/base/art/riichi.webp), [calling](../src/games/base/art/call.webp), [winning](../src/games/base/art/win.webp) and [yakuman](../src/games/base/art/yakuman.webp). [The renderer](../src/games/base/art.js) positions the player number in the same coordinate system as the drawing. This gives all 16 players a consistent appearance across five scenes.
 
+## Tsukikage
+
+The [new title](tsukikage-title.webp) uses the existing fox host, room prints and lake landscape. The [guest book](tsukikage-book.webp) shows all 16 people at the inn. Each has five original illustrations for idle play, riichi, calls, wins and yakuman. The [renderer](../src/games/tsukikage/art.js) also uses a small portrait when larger art is still loading. Three seasonal table prints accompany the original green brocade.
+
+[ImageGen prompts and reference order](tsukikage-art.md) · [WebP artwork](../public/art/tsukikage/) · [Guest profiles](tsukikage.md)
+
 ## Tsukikage (legacy)
 
 ImageGen generated the title illustration, room prints, table cloth, landscape and character portraits for the earlier Tsukikage version of [Base Mahjong](../README.md).
@@ -20,7 +26,7 @@ ImageGen generated the title illustration, room prints, table cloth, landscape a
 | Seat introductions, calls and scoring | Four action portraits, cut from a single illustration to keep their lighting and palette consistent. [Traveler](../public/art/duel-0.webp) · [Fox](../public/art/duel-1.webp) · [Crane](../public/art/duel-2.webp) · [Owl](../public/art/duel-3.webp) |
 | Player seats | The traveler, fox, crane and owl were cropped from a single 2 × 2 illustration. [Portrait assets](../public/art/) |
 
-The last Tsukikage release assigned the fox to the human player and the traveler to the player on the right. Saved matches from the earlier edition keep their original seats. The full illustrations have small, embedded WebP previews in `src/art/` so each character can appear before the larger image arrives.
+The four-person edition assigned the fox to the human player and the traveler to the player on the right. Saved matches from the earlier edition keep their original seats. The full illustrations have small, embedded WebP previews in `src/art/` so each character can appear before the larger image arrives.
 
 ## Action portraits prompt
 

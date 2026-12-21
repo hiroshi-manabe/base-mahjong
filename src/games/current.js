@@ -1,8 +1,12 @@
-// Select one game at build time. Its foyer controls the title, navigation and
-// play-button layout. Common controllers only depend on commands and slots.
-export { titleHTML, selectionHTML, ruleSummary, pickerHTML, lineupHTML, profileHTML } from '#game/foyer.js';
-export { validSeats, drawSeats } from '#game/free-play.js';
-export { themeButtons, applyTheme } from '#game/themes.js';
-export { installMusicSettings, musicChoices } from '#game/music-settings.js';
-export { clearDialogue, resetDialogue, showDialogue, showWinDialogue } from '#game/dialogue.js';
-import '#game/dialogue.css';
+import { moon } from './catalog.js';
+import * as base from './base/foyer.js';
+import * as tsukikage from './tsukikage/foyer.js';
+
+export const { installBook, titleHTML, selectionHTML, pickerHTML, lineupHTML, profileHTML } = moon ? tsukikage : base;
+export { ruleSummary } from './room.js';
+export { validSeats, drawSeats } from './content.js';
+export { themeButtons, applyTheme } from './themes.js';
+export { installMusicSettings, musicChoices } from './music-settings.js';
+export { clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './dialogue.js';
+import './dialogue.css';
+import './catalog.css';

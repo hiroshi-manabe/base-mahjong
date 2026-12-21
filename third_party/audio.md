@@ -2,7 +2,7 @@
 
 **Voice synthesis · VOICEVOX Nemo**
 
-The Japanese voice recordings in `public/audio/` were synthesized for this game using VOICEVOX Nemo Engine 0.26.0. Each player has a separate voice for チー, ポン, カン, リーチ, ロン, ツモ, テンパイ and ノーテン. A fifth voice reads the winning hand's yaku and dora. [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) · [Engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0)
+The Japanese voice recordings in `public/audio/` were synthesized for this game using VOICEVOX Nemo Engine 0.26.0. Base assigns each seat a separate voice for チー, ポン, カン, リーチ, ロン, ツモ, テンパイ and ノーテン. A fifth voice reads the winning hand's yaku and dora. [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) · [Engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0)
 
 | File | Voice library | Voice provider |
 | --- | --- | --- |
@@ -13,6 +13,26 @@ The Japanese voice recordings in `public/audio/` were synthesized for this game 
 | `yaku-ja.mp3` and individual `yaku/*.mp3` clips | 女声3 | ゆう |
 
 The eight one-second slots of `draw-calls.mp3` alternate テンパイ and ノーテン for the four seat voices above.
+
+## Tsukikage
+
+The files in `public/audio/tsukikage/voice/` are original Japanese speech synthesized with **VOICEVOX Nemo**. The nine underlying [voice libraries and their providers](https://voicevox.hiroshiba.jp/nemo/) appear below. The [rendering script](../scripts/render-tsukikage-voice.mjs) sets pace, pitch, expression and resampling for each of the sixteen characters. These are synthetic performances. The providers recorded the voice libraries and did not play the game characters.
+
+| Library | Provider | Character files |
+| --- | --- | --- |
+| 女声1 | 亜咲比 凛 | fox |
+| 女声2 | 透川ナナ | crane |
+| 女声3 | ゆう | kingfisher |
+| 女声4 | ぬっぴぃ | ayano, snow |
+| 女声5 | たけだまり | calico |
+| 女声6 | 藤田昌代 | rabbit, kotone |
+| 男声1 | レナード・ジン | traveler, stag, otter |
+| 男声2 | かちょゴリラ | owl, wolf |
+| 男声3 | 待ち人 | tanuki, bear, raven |
+
+Each `<id>.mp3` starts with the eight calls in the order above, followed by a greeting at 8 s. Each `<id>-dialogue.mp3` contains 30 phrases. The [cue sheet](../src/games/tsukikage/cues.js) indexes these by event, speaker and line. Both games use the same narrator for scoring.
+
+## Spoken forms and license
 
 The recordings follow the preferred readings and Tokyo-style pitch patterns in [Riichi Voice Lexicon](https://github.com/hiroshi-manabe/riichi-voice-lexicon/tree/8614683), including テꜜンパイ in the draw declarations. Dragons and individual winds use their tile names. When a wind scores as both round and seat wind, the announcer reads the double-wind cue once. The cue boundaries and accented kana are in [yaku-voice.js](../src/yaku-voice.js).
 

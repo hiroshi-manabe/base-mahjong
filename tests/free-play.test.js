@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validSeats, drawSeats } from '../src/games/base/free-play.js';
+import { seating } from '../src/games/players.js';
 import { roster } from '../src/games/base/roster.js';
+
+const { validSeats, drawSeats } = seating(roster);
 
 test('free play reserves all fixed seats before sampling without replacement', () => {
   assert.deepEqual(validSeats(null), ['01', null, null, null]);

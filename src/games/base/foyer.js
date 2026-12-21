@@ -1,26 +1,21 @@
 import { homeHelp, orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
-import { lengths, roundName } from '../../table.js';
+import { checkpointLabel, ruleSummary } from '../room.js';
+import { lengths } from '../../table.js';
 import { tile } from '../../tiles.js';
-import { avatar, character } from './art.js';
+import { gameLinks } from '../catalog.js';
+import { avatar, character } from '../content.js';
 import { roster } from './roster.js';
-import { positions } from './free-play.js';
-import { themeButtons } from './themes.js';
+import { positions } from '../players.js';
+import { themeButtons } from '../themes.js';
 import './foyer.css';
 
 const rooms = [
   ['single','一局限り','p1'], ['east','基本四局','z1'], ['south','基本八局','z2'],
 ];
-function checkpointLabel(checkpoint) {
-  const r = checkpoint?.round;
-  const wind = '東南西北'[r?.zhuangfeng];
-  if (!wind || !Number.isInteger(r.jushu) || r.jushu < 0 || r.jushu > 3) return '';
-  const hand = roundName({ roundWind: wind, handNumber: r.jushu + 1 });
-  return `${lengths[checkpoint.rules?.length] || '対局'}　${hand}　${Number(r.changbang) || 0}本場`;
-}
 function toolbar(back = false) {
   return `<header class="base-bar">${back ? `<button data-cmd="title">${icon('door-open')}タイトルへ</button>` :
-    '<div class="base-logo"><i></i>BASE MAHJONG</div>'}
+    gameLinks()}
     <div>${orientationButton()}<button data-cmd="mute"></button><button data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button></div></header>`;
 }
 function primary(cmd, label) {
@@ -42,18 +37,6 @@ export function titleHTML(checkpoint, hasFinal, prefs) {
         ${hasFinal ? `<button data-cmd="last-result">${icon('history')}前回の成績</button>` : ''}
     </nav><button data-cmd="credits">クレジット</button></footer>${homeHelp()}</div>`;
 }
-export function ruleSummary(rules) {
-  const common = [
-    rules.redFives ? '赤あり' : '赤なし',
-    rules.openTanyao ? '喰いタンあり' : '喰いタンなし',
-    rules.doubleRon ? 'ダブロンあり' : '頭ハネ',
-  ].join(' ・ ');
-  if (rules.length === 'single') return common;
-  const repeat = rules.tenpaiRenchan ? 'テンパイ連荘' : 'アガリ連荘';
-  const extra = !rules.extension ? '延長なし' : rules.length === 'east' ? '南入あり' : '西入あり';
-  return `${repeat} ・ ${extra}\n${common}`;
-}
-
 export function lineupHTML(seats) {
   return positions.map((position, i) => {
     const person = character(seats[i]);
@@ -72,7 +55,7 @@ export function selectionHTML(rules, seats) {
       ).join('')}</div></fieldset>
       <div class="room-options"><span id="rule-summary">${ruleSummary(rules)}</span><button data-cmd="custom-rules">${icon('sliders-horizontal')}卓のルール</button></div>
       <div class="room-heading"><h2>対局者</h2><div><button data-randomize>相手をランダムに戻す</button><button data-shuffle title="対戦相手3人を抽選" aria-label="対戦相手3人をシャッフル">${icon('shuffle')}シャッフル</button></div></div>
-      <div class="base-seats">${lineupHTML(seats)}</div>
+      <div class="base-seats" data-lineup>${lineupHTML(seats)}</div>
       <p class="seat-tip">ランダムの席は対局開始時に決まります。起家は抽選です。</p>
       ${primary('sit','対局開始')}
     </section></div>`;

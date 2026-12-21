@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { roster } from '../src/games/base/roster.js';
 import { lines } from '../src/games/base/dialogue-lines.js';
-import { createScript, dialogueTrigger } from '../src/games/base/dialogue.js';
+import { createScript, dialogueTrigger } from '../src/games/dialogue.js';
 
 const cases = ['idle', 'call', 'riichi', 'stall', 'dora', 'win', 'yakuman'];
 

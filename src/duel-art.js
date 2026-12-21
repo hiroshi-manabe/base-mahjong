@@ -1,4 +1,4 @@
-import { character, illustration } from '#game/art.js';
+import { character, illustration } from './games/content.js';
 import traveler from './art/duel-0-preview.webp?inline';
 import fox from './art/duel-1-preview.webp?inline';
 import crane from './art/duel-2-preview.webp?inline';
@@ -18,7 +18,7 @@ export function artIndex(players, seat) {
 }
 
 export function characterName(players, seat) {
-  return character(players[seat]?.characterId)?.id || characters[artIndex(players, seat)];
+  return character(players[seat]?.characterId)?.name || characters[artIndex(players, seat)];
 }
 
 export function duelArt(players, seat, sceneClass, variant) {

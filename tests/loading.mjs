@@ -56,10 +56,10 @@ function hold(pattern, streamPage = false) {
     release(code = 200) { held = null; gate.response.resolve(code); },
   };
 }
-async function ensurePaint(page, name) {
+async function ensurePaint(page, name, title = 'ベース麻雀') {
   const splash = page.locator('#boot-screen');
   await splash.waitFor();
-  assert.equal(await splash.locator('#boot-title').textContent(), 'ベース麻雀');
+  assert.equal(await splash.locator('#boot-title').textContent(), title);
   assert(await page.locator('#boot-default').isVisible());
   assert.equal(await page.locator('#foyer').isVisible(), false);
   assert.equal(await splash.locator('.loading-track').evaluate(el => getComputedStyle(el, '::after').animationName), 'none');
@@ -101,6 +101,33 @@ async function boot(browser, name, file, fail) {
   } finally {
     gate.release();
     await page.close();
+  }
+}
+
+// Hold the initial HTML inside the inline atlas. The requested title
+// should already be visible, even before the app module can start.
+async function selectedTitle(browser, name) {
+  for (const [query, storage, title] of [
+    ['?game=tsukikage', false, '月影麻雀'], ['', true, '月影麻雀'],
+    ['?game=base', true, 'ベース麻雀'], ['?game=constructor', true, 'ベース麻雀'],
+  ]) {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.addInitScript(allow => {
+      if (allow) localStorage.setItem('base-mahjong.game', 'tsukikage');
+      else Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked'); } });
+    }, storage);
+    const gate = hold(/^\/base-mahjong\/($|\?game=)/, true);
+    try {
+      await page.goto(url + query, { waitUntil: 'commit' });
+      await ensurePaint(page, name, title);
+      await gate.waitForRequest();
+      gate.release();
+      await page.locator('#foyer [data-cmd="choose"]').waitFor();
+      assert.equal(await page.locator('#foyer h1').textContent(), title);
+    } finally {
+      gate.release();
+      await page.close();
+    }
   }
 }
 
@@ -244,6 +271,7 @@ try {
       await boot(browser, name, 'entry', false);
       await boot(browser, name, 'entry', true);
       await boot(browser, name, 'style', true);
+      await selectedTitle(browser, name);
       await delayedTileArt(browser);
       await table(browser);
       console.log(`${name}: first paint, slow tile art and failed assets, worker cancellation, retry, resume and deal passed`);

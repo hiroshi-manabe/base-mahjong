@@ -2,7 +2,7 @@
 
 ## Title, last hand, riichi and results
 
-These excerpts are from recordings by **PeriTune / むつき醒 (Sei Mutsuki)**. All were published before March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/). The edits for the Tsukikage theme include excerpting, fades, level changes, sequencing and conversion to 32 kHz stereo MP3.
+These excerpts are from recordings by **PeriTune / むつき醒 (Sei Mutsuki)**. All were published before March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/). Both games use the same scene recordings. The edits include excerpting, fades, level changes, sequencing and conversion to 32 kHz stereo MP3.
 
 | Source recording | Use |
 | --- | --- |
@@ -19,13 +19,17 @@ Music by PeriTune / むつき醒 (Sei Mutsuki), published April 8, 2019. The gam
 
 The recording is licensed under Creative Commons Attribution 4.0 International. PeriTune confirms that this license continues to apply to works released through February 2026. Retain the creator credit, source and license links, and indicate changes if you adapt the work. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [PeriTune’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/)
 
+## Shizima and Sakuya3
+
+Tsukikage also offers [Shizima](https://peritune.com/blog/2017/08/28/shizima/) and [Sakuya3](https://peritune.com/blog/2016/10/18/sakuya3/) by **PeriTune / むつき醒 (Sei Mutsuki)**. The full loop files are the original MP3 recordings from the linked downloads, renamed `public/audio/tsukikage/shizima.mp3` and `public/audio/tsukikage/sakuya3.mp3`. The short previews are excerpts with fades and MP3 re-encoding. Both works predate March 2026 and are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [artist’s licensing notice](https://peritune.com/blog/2026/03/01/terms-update/).
+
 ## Airport Lounge
 
 Music and recording by Kevin MacLeod (incompetech.com), ISRC USUAN1100806. The game uses the complete track, re-encoded as a 112 kb/s stereo MP3 and played at reduced volume. [Artist’s track page and attribution](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806) · [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
 
 ## Table music previews
 
-The settings panel uses the first eight seconds of PeriTune’s Oboro and Kevin MacLeod’s Airport Lounge, credited above. The excerpts in `public/audio/base/table-preview.mp3` and `public/audio/base/lounge-preview.mp3` include a 450 ms fade-out and were converted to 32 kHz stereo MP3 at 96 kb/s. These edits apply only to the previews.
+The settings panel uses the first eight seconds of PeriTune’s Oboro and Kevin MacLeod’s Airport Lounge, credited above. The excerpts in `public/audio/base/table-preview.mp3` and `public/audio/base/lounge-preview.mp3` include a 450 ms fade-out and were converted to 32 kHz stereo MP3 at 96 kb/s. Tsukikage shares the Oboro excerpt and includes two more eight-second samples in `public/audio/tsukikage/*-preview.mp3`. These edits apply only to the previews.
 
 ## Playback
 

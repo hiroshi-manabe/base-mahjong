@@ -1,4 +1,4 @@
-import { title, suite, loops, clips, tracks, sceneChoice, trackForScene, pickup } from '#game/music.js';
+import { title, suite, loops, clips, tracks, sceneChoice, trackForScene, pickup } from './games/music.js';
 
 export const suiteBytes = suite.bytes;
 

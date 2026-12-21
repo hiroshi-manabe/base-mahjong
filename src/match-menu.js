@@ -1,4 +1,5 @@
 import { displaySettings, orientationButton } from './display.js';
+import { game } from './games/catalog.js';
 import { profileHTML } from './games/current.js';
 import { icon } from './icons.js';
 import { escape, meldHTML, scoresHTML, switchRow } from './table.js';
@@ -10,7 +11,7 @@ function tool(cmd, glyph, label, cls = '') {
   return `<button class="rail-tool ${cls}" data-cmd="${cmd}" aria-label="${label}" title="${label}">${icon(glyph)}<span>${label}</span></button>`;
 }
 export function railHTML() {
-  return `<div class="rail-name"><img draggable="false" src="${import.meta.env.BASE_URL}base.svg" alt=""><h1>ベース麻雀</h1></div>
+  return `<div class="rail-name"><img draggable="false" src="${import.meta.env.BASE_URL}${game.mark}.svg" alt=""><h1>${game.title}</h1></div>
     <div class="table-type"></div><div class="rail-prefs" role="group" aria-label="対局アシスト">
       <button role="switch" data-pref="noCalls" aria-checked="false"><i></i><span>鳴有</span></button>
       <button role="switch" data-pref="autoWin" aria-checked="false" aria-label="自動和了" title="ロン・ツモを自動で宣言"><span>自動和了</span><small aria-hidden="true">切</small></button></div>

@@ -786,8 +786,8 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
 }
 @container (aspect-ratio < .8) {
   .score-final .score-art.base-art { width: 79cqw; height: 53cqw; top: max(0px, 50cqh - 53cqw); }
-  .score-final:has(.base-art) .score-final-hero { padding-top: min(30cqw, max(14cqw, 86cqh - 94cqw)); }
-  .score-final:has(.base-art) .standing { padding-block: min(3cqw, 1.6cqh); }
+  .score-final:has(.base-art, .guest-art) .score-final-hero { padding-top: min(30cqw, max(14cqw, 86cqh - 94cqw)); }
+  .score-final:has(.base-art, .guest-art) .standing { padding-block: min(3cqw, 1.6cqh); }
 }
 body[data-cloth] #dialog[data-board-draw]:not([data-draw-details]) {
   background: radial-gradient(ellipse, #183637de, #071a20f7 74%), var(--cloth);

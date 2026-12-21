@@ -1,4 +1,6 @@
-import { tracks, defaultTrack } from '#game/music.js';
+import { tracks, defaultTrack } from './games/music.js';
+import { game, gameId, activateGame } from './games/catalog.js';
+import { prepareArt } from './games/content.js';
 import './base.css';
 import { installDisplay, reloadGame, setDisplay, syncDisplay, toggleOrientation } from './display.js';
 import './board.css';
@@ -13,7 +15,7 @@ import { layDownHand } from './reveal.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
-  applyTheme, installMusicSettings, clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
+  applyTheme, installBook, installMusicSettings, clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { playingMusicScene, prepareTableMusic } from './music.js';
@@ -26,8 +28,10 @@ import { feltHTML, lengths, names, openingNote, openingTitle, openingHTML, rackH
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
-// Keep existing saves, standings and preferences across the Pages path change.
-const prefix = 'tsukikage.v1.';
+activateGame();
+// Base retains the historical prefix used before the project was renamed.
+const prefix = game.prefix;
+const seatKey = gameId + '.seats';
 const unsaved = new Map();
 const store = {
   read(key) {
@@ -50,9 +54,10 @@ const store = {
 };
 
 const prefs = {
-  theme: 'green',
+  theme: '',
   back: '',
   dialogue: true,
+  dialogueVoice: true,
   autoWin: false,
   noCalls: false,
   valueCallsOnly: false,
@@ -74,7 +79,7 @@ const prefs = {
   ...store.read('prefs'),
 };
 if (!Object.hasOwn(tracks, prefs.musicTrack)) prefs.musicTrack = defaultTrack;
-let seats = validSeats(store.read('base.seats'));
+let seats = validSeats(store.read(seatKey));
 let picking, candidate, lineup;
 let themeReady = applyTheme(prefs);
 let tableSession;
@@ -174,6 +179,7 @@ async function leaveTable(destination = 'title') {
   match = null;
   state = null;
   sound.clear();
+  sound.setLineup(null);
   leaving = false;
   if (destination === 'select') chooseTable();
   else {
@@ -261,7 +267,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   group = selectedGroup;
   const dialog = $('#dialog');
   if (!dialog.open) dialogOpener = opener || document.activeElement;
-  const label = menuTitles[name] || dialogTitles[name];
+  const label = name === 'picker' && picking === null ? '雀士帖' : menuTitles[name] || dialogTitles[name];
   stopScoreShow();
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =
@@ -278,7 +284,11 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   syncScene();
-  mountScoreShow(dialog, name, dialogState, { autoplay, prefs, onCue: scoreCue, onSeats: (count, settled = false, speaker = null) => {
+  const quote = name === 'result' && showWinDialogue(dialog, dialogState, prefs);
+  mountScoreShow(dialog, name, dialogState, { autoplay, prefs, onCue: (kind, s) => {
+    scoreCue(kind, s);
+    if (kind === 'win') void sound.speakLine(quote, s.result.winner);
+  }, onSeats: (count, settled = false, speaker = null) => {
     const row = speaker ? `.opponent-hand.seat-${speaker} .concealed` : '#rack .hand';
     const standing = !settled && speaker != null && $(row + ':not(.laid-hand)');
     drawSettled = settled;
@@ -287,11 +297,11 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     renderTable();
     if (standing) layDownHand(standing, $(row + '.laid-hand'), speaker);
   } });
-  if (name === 'result') showWinDialogue(dialog, dialogState, prefs);
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
 }
 
 function closeDialog() {
+  sound.stopLine();
   stopScoreShow();
   if ($('#dialog').open) {
     $('#dialog').close();
@@ -474,7 +484,10 @@ async function receive(next, signal) {
   reportEvent(next, resume, note);
   renderTable();
   if (!resume) {
-    if (declarations[type] || type === 'deal' || next.phase !== 'playing') clearDialogue();
+    if (declarations[type] || type === 'deal' || next.phase !== 'playing') {
+      clearDialogue();
+      sound.stopLine();
+    }
     if (type === 'deal') {
       await playOpening(intro, prefs.concise);
     } else if (win) {
@@ -486,7 +499,10 @@ async function receive(next, signal) {
     if (signal.aborted) return;
     // Give the declaration and the discard impact the stage first.
     // A reply can be made while the speaker's bubble is still visible.
-    if (next.phase === 'playing') showDialogue(next, prefs);
+    if (next.phase === 'playing') {
+      const clip = showDialogue(next, prefs);
+      if (clip) void sound.speakLine(clip, player);
+    }
   }
   if (next.awaitingPresentation) owner.presented(seq);
   if (wait) {
@@ -514,7 +530,9 @@ async function start(resume) {
   const request = tableSession = new AbortController();
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
-  // Base art ships with the game. Only old saves need external illustrations.
+  const cast = resume ? resume.lineup : lineup;
+  prepareArt?.(cast);
+  // Legacy games use seat-based illustrations and have no character IDs.
   if (resume && !resume.lineup) for (const asset of ['duel-0', 'duel-1', 'duel-2', 'duel-3', 'fox-riichi']) {
     const image = new Image();
     image.fetchPriority = 'low';
@@ -525,6 +543,7 @@ async function start(resume) {
   clearEffects();
   clearTimeout(autoTimer);
   sound.clear();
+  sound.setLineup(cast);
   state = null;
   lastDiscard = null;
   riverSeat = 0;
@@ -543,7 +562,7 @@ async function start(resume) {
   });
   $('#rack').innerHTML = '';
   match = createMatch(
-    { rules, names, lineup: resume ? resume.lineup : lineup, speedMs: speedMs[prefs.speed], presentation: true, resume },
+    { gameId, rules, names, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume },
     tableReceiver(request.signal),
     (save) => {
       if (awaitingNewDeal && save) {
@@ -729,6 +748,12 @@ document.addEventListener('click', (e) => {
     if ($('[data-back]')) $('[data-back]').value = '';
     return;
   }
+  if ('guestBook' in b.dataset) {
+    picking = null;
+    candidate = seats[0] || validSeats(null)[0];
+    showDialog('picker', undefined, b);
+    return;
+  }
   if ('pick' in b.dataset) {
     picking = +b.dataset.pick;
     candidate = seats[picking];
@@ -755,8 +780,8 @@ document.addEventListener('click', (e) => {
       seats[picking] = candidate;
       closeDialog();
     }
-    store.write('base.seats', seats);
-    $('.base-seats').innerHTML = lineupHTML(seats);
+    store.write(seatKey, seats);
+    $('[data-lineup]').innerHTML = lineupHTML(seats);
     if ('confirmPick' in b.dataset) $(`[data-pick="${picking}"]`).focus();
     sound.menu('select');
     return;
@@ -857,6 +882,7 @@ $('#dialog').addEventListener('close', () => {
     drawSpeaker = null;
     renderTable();
   }
+  sound.stopLine();
   stopScoreShow();
   dialogName = '';
   syncScene();
@@ -935,6 +961,7 @@ document.addEventListener('input', (e) => {
   store.write('prefs', prefs);
 });
 installMusicSettings($('#dialog'));
+installBook?.($('#dialog'), sound);
 header();
 installInspection($('#table'));
 installDisplay();

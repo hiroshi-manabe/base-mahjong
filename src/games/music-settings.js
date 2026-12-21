@@ -1,6 +1,6 @@
 import './music-settings.css';
 import { sceneChoice, sceneNames, loops, clips, tracks } from './music.js';
-import { sound } from '../../sound.js';
+import { sound } from '../sound.js';
 
 function choice(name, options, current) {
   const items = Object.entries(options).map(([value, label]) =>

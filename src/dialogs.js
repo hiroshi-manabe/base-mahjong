@@ -1,4 +1,5 @@
 import { displaySettings } from './display.js';
+import { moon } from './games/catalog.js';
 import { musicChoices, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
@@ -92,6 +93,7 @@ function settings(p) {
   return `<div class="settings-list">
     ${displaySettings()}<strong>卓のテーマ</strong>${themeButtons(p, true)}
     ${switchRow('dialogue', '他家のセリフ', p.dialogue, '対局中と和了時に他家のセリフを文字で表示')}
+    ${moon ? switchRow('dialogueVoice', 'セリフの音声', p.dialogueVoice, '「他家のセリフ」と「日本語の発声」が両方オンのときに再生。鳴きや立直の発声を優先します。') : ''}
     ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ')}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
@@ -120,9 +122,9 @@ export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">ベース麻雀 <span lang="en">Base Mahjong</span></p>
-    <p>作品　ベース麻雀（Base）<br>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
+    <p>作品　${moon ? '月影麻雀（Tsukikage）' : 'ベース麻雀（Base）'}<br>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
     <p>対局BGM<br>「Oboro」　<a href="https://peritune.com/blog/2019/04/08/oboro/" target="_blank" rel="noreferrer">PeriTune（むつき醒）</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a><br>
-    「Airport Lounge」　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806" target="_blank" rel="noreferrer">Kevin MacLeod</a>（MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
+    ${moon ? `<a href="https://peritune.com/blog/2017/08/28/shizima/" target="_blank" rel="noreferrer">Shizima</a>・<a href="https://peritune.com/blog/2016/10/18/sakuya3/" target="_blank" rel="noreferrer">Sakuya3</a>　PeriTune（むつき醒） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>（試聴用に抜粋・フェード・MP3再圧縮）` : `「Airport Lounge」　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806" target="_blank" rel="noreferrer">Kevin MacLeod</a>（MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>`}</p>
     <p>場面別の音楽　PeriTune（むつき醒）<br>
     <a href="https://peritune.com/blog/2018/06/17/shizima3/" target="_blank" rel="noreferrer">Shizima3（ピアノ）</a>・<a href="https://peritune.com/blog/2020/08/13/amenoshita3/" target="_blank" rel="noreferrer">Amenoshita3</a>・<a href="https://peritune.com/blog/2019/04/10/oboro2/" target="_blank" rel="noreferrer">Oboro2</a>・<a href="https://peritune.com/blog/2016/11/12/winlose1-3/" target="_blank" rel="noreferrer">Win2</a>（抜粋・音量調整・フェード・MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
     <div class="credit-links"><a href="https://github.com/hiroshi-manabe/base-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;

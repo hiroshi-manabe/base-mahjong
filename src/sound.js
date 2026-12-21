@@ -1,10 +1,16 @@
-import { tracks, defaultTrack } from '#game/music.js';
+import { tracks, defaultTrack } from './games/music.js';
 import { yakuClip } from './yaku-voice.js';
 import doraDiscardURL from './audio/dora-discard.wav?inline';
 import tableTilesURL from './audio/table-tiles.wav?inline';
 import { createTableMusic, playMusicSample } from './music.js';
 
-// Each player's recording holds six one-second slots in this order.
+import { moon } from './games/catalog.js';
+
+const { voiceFile } = moon ? await import('./games/tsukikage/speech.js') : {};
+let voices = [];
+let lineRequest = 0;
+
+// Each player's recording starts with six one-second slots in this order.
 const calls = ['chi', 'pon', 'kan', 'riichi', 'ron', 'tsumo'];
 const seatPans = [0, 0.38, 0, -0.38];
 
@@ -91,7 +97,7 @@ function makeRiichiAccent() {
   return buffer;
 }
 
-const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, sceneMusic: true, musicTrack: defaultTrack, musicVolume: 0.36 };
+const options = { muted: false, volume: 0.68, voice: true, dialogue: true, dialogueVoice: true, effects: true, music: true, sceneMusic: true, musicTrack: defaultTrack, musicVolume: 0.36 };
 const recordings = new Map();
 const scoreDownloads = new WeakMap();
 const impactBuffers = new Map();
@@ -151,6 +157,7 @@ function setScene(name, onTable, suspended) {
   scene = name;
   atTable = onTable;
   paused = suspended;
+  if (paused) stopLine();
   updateMusic();
 }
 
@@ -161,7 +168,7 @@ function cue(name) {
 function configure(next = {}) {
   if ('sceneTracks' in next) options.sceneTracks = next.sceneTracks;
   if (Object.hasOwn(tracks, next.musicTrack)) options.musicTrack = next.musicTrack;
-  for (const key of ['muted', 'voice', 'effects', 'music', 'sceneMusic']) {
+  for (const key of ['muted', 'voice', 'dialogue', 'dialogueVoice', 'effects', 'music', 'sceneMusic']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }
   for (const key of ['volume', 'musicVolume']) {
@@ -178,6 +185,7 @@ function configure(next = {}) {
     cancelNarration?.();
     stopSources('voice');
   }
+  if (!options.voice || !options.dialogue || !options.dialogueVoice) stopLine();
   if (!options.effects) {
     menuRequest++;
     stopSources('effect');
@@ -201,7 +209,7 @@ function loadRecording(name, priority = name.startsWith('yaku/') ? 'high' : 'low
       recording.buffer = buffer;
       return buffer;
     }).catch(() => {
-      recordings.delete(name);
+      if (recordings.get(name) === recording) recordings.delete(name);
       return null;
     }).finally(() => clearTimeout(timeout));
     recordings.set(name, recording);
@@ -290,10 +298,80 @@ function unlock() {
     loadImpact(doraDiscardURL);
   }
   if (options.voice && !options.muted && options.volume && !document.hidden) {
-    seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
+    if (moon) warmCast();
+    else seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
   }
   updateMusic();
   return resuming;
+}
+
+function warmCast() {
+  if (!context || options.muted || !options.volume || !options.voice || document.hidden) return;
+  for (const file of voices) if (file) loadRecording(file, 'high');
+  if (options.dialogue && options.dialogueVoice) {
+    for (const file of voices.slice(1)) if (file) loadRecording(file + '-dialogue');
+  }
+}
+
+function setLineup(ids) {
+  if (!moon) return;
+  stopLine();
+  voices = (ids || []).map(voiceFile);
+  trimVoices();
+  warmCast();
+}
+
+// A listener can browse all sixteen people in one sitting. Keep the
+// decoded tracks for the current table and the active audition only.
+function trimVoices(preview) {
+  for (const file of recordings.keys()) {
+    if (!file.startsWith('tsukikage/voice/') || file === preview) continue;
+    const speaker = file.replace(/-dialogue$/, '');
+    if (!voices.includes(speaker)) recordings.delete(file);
+  }
+}
+
+function stopLine() {
+  lineRequest++;
+  stopSources('line');
+}
+
+// Never delay a turn for incidental speech. A declaration interrupts it,
+// including while a clip is still loading or waiting for its start time.
+async function speakLine(clip, seat) {
+  if (!clip || !seat || !options.voice || !options.dialogue || !options.dialogueVoice ||
+      options.muted || !options.volume || !context || paused || document.hidden) return;
+  stopLine();
+  const request = lineRequest;
+  const buffer = await readyForCue(loadRecording(clip.file), 180);
+  if (!buffer || request !== lineRequest || context.state !== 'running' || document.hidden) return;
+  play(buffer, { group: 'line', seat, gain: .94, time: Math.max(context.currentTime, lastDeclaration + .55),
+    offset: clip.offset, duration: clip.duration });
+}
+
+// Explicit previews in the guest book are independent of in-game speech
+// switches. The master volume and mute control always apply.
+async function previewVoice(clip, signal, started) {
+  if (options.muted || !options.volume) return '試聴には消音を解除し、全体音量を上げてください。';
+  const session = generation;
+  await unlock();
+  if (signal.aborted || session !== generation) return;
+  if (!clip || context?.state !== 'running') return 'この環境では試聴できません。';
+  trimVoices(clip.file);
+  const buffer = await readyForCue(loadRecording(clip.file, 'high'), 12000, signal);
+  if (signal.aborted || session !== generation || document.hidden) return;
+  if (!buffer) return '音声を読み込めませんでした。もう一度お試しください。';
+  const source = play(buffer, { group: 'preview', seat: 0, gain: .94, time: context.currentTime,
+    offset: clip.offset, duration: clip.duration });
+  started();
+  await new Promise(resolve => {
+    const stop = () => source.stop();
+    signal.addEventListener('abort', stop, { once: true });
+    source.addEventListener('ended', () => {
+      signal.removeEventListener('abort', stop);
+      resolve();
+    }, { once: true });
+  });
 }
 
 function stopSources(group) {
@@ -304,6 +382,7 @@ function stopSources(group) {
 
 function clear() {
   generation++;
+  lineRequest++;
   music?.stopCue();
   menuRequest++;
   lastSelect = -Infinity;
@@ -329,10 +408,11 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
     level.connect(master);
   }
   live.add(source);
-  if (group === 'voice') music.duck(true);
+  const speech = ['voice', 'line', 'preview'].includes(group);
+  if (speech) music.duck(true);
   source.onended = () => {
     live.delete(source);
-    if (group === 'voice') music.duck([...live].some(other => other.group === 'voice'));
+    if (speech) music.duck([...live].some(other => ['voice', 'line', 'preview'].includes(other.group)));
     source.disconnect();
     level.disconnect();
     pan?.disconnect();
@@ -348,7 +428,7 @@ async function menu(kind) {
     unlock();
     if (context) {
       loadRecording('yaku-ja');
-      loadRecording('draw-calls');
+      if (!moon) loadRecording('draw-calls');
     }
   }
   if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
@@ -374,7 +454,9 @@ async function scheduleDeclaration(call, seat) {
   // A late meld voice must never play over the next decision. The win
   // sequence can explicitly wait for a cold recording before reading yaku.
   const winning = call === 'ron' || call === 'tsumo';
-  const buffer = await readyForCue(loadRecording(`seat-${speaker}`, 'high'), winning ? declarationWaitMs : 120);
+  const file = moon ? voices[speaker] : `seat-${speaker}`;
+  if (!file) return;
+  const buffer = await readyForCue(loadRecording(file, 'high'), winning ? declarationWaitMs : 120);
   if (!buffer || context.state !== 'running' || request !== generation ||
       currentVoices !== voiceGeneration || document.hidden) return;
   // Two players can win on the same discard. Leave room to hear both announcements.
@@ -383,6 +465,7 @@ async function scheduleDeclaration(call, seat) {
 }
 
 function declare(call, seat = 0) {
+  stopLine();
   const scheduled = scheduleDeclaration(call, seat);
   if (call === 'ron' || call === 'tsumo') {
     pendingWinCalls.add(scheduled);
@@ -393,6 +476,7 @@ function declare(call, seat = 0) {
 
 // Spoken score cues share cancellation, including a change of voice settings mid-download.
 function speakCue(load, { signal, onReady, seat = 0, wait = transferLimitMs } = {}) {
+  stopLine();
   cancelNarration?.();
   if (signal?.aborted || !options.voice || options.muted || !options.volume ||
       context?.state !== 'running' || document.hidden) return Promise.resolve();
@@ -437,8 +521,10 @@ function narrateYaku(yaku, options = {}) {
 
 function drawDeclaration(seat, tenpai, signal) {
   return speakCue(async () => {
-    const buffer = await scoreRecording('draw-calls', signal, 'high');
-    return buffer && { buffer, offset: seat * 2 + (tenpai ? 0 : 1), duration: 1, after: lastDeclaration + 0.52 };
+    const file = moon ? voices[seat] : 'draw-calls';
+    if (!file) return;
+    const buffer = await scoreRecording(file, signal, 'high');
+    return buffer && { buffer, offset: (moon ? 6 : seat * 2) + (tenpai ? 0 : 1), duration: 1, after: lastDeclaration + 0.52 };
   }, { signal, seat, wait: declarationWaitMs });
 }
 
@@ -496,4 +582,5 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setScene, cue, previewMusic };
+export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setScene, cue, previewMusic,
+  setLineup, speakLine, stopLine, previewVoice };

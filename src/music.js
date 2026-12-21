@@ -1,5 +1,5 @@
 import { createSceneMusic, prepareSuite, prepareTitle, prepare, suiteBytes } from './scene-music.js';
-import { clips, defaultTrack, legacyMusicCache, loops, musicCache, pickup, suite, title, tracks, trackForScene } from '#game/music.js';
+import { clips, defaultTrack, legacyMusicCache, loops, musicCache, pickup, suite, title, tracks, trackForScene } from './games/music.js';
 
 export function playingMusicScene(state, isLastHand) {
   // A pending declaration can still be won on. The engine only marks
@@ -136,7 +136,7 @@ function createTableLoop(context, master) {
   const mix = context.createGain();
   mix.gain.value = 0;
   mix.connect(master);
-  // Keep the two compressed recordings, letting the media element decode just what it plays.
+  // Keep the selected compressed recordings, letting the media element decode just what it plays.
   const recordings = new Map();
   let media;
   let track;

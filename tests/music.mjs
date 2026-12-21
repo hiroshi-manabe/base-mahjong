@@ -283,7 +283,7 @@ async function checkAudition(context, url) {
   try {
     await page.goto(url);
     await page.evaluate(async () => {
-      const { installMusicSettings, musicChoices } = await import('/src/games/base/music-settings.js');
+      const { installMusicSettings, musicChoices } = await import('/src/games/music-settings.js');
       const { sound } = await import('/src/sound.js');
       sound.configure({ volume: .1, effects: false, voice: false });
       sound.setScene('title', false, true);

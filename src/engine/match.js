@@ -1,16 +1,14 @@
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { StylePlayer } from './personality.js'
-import { roster } from '#game/roster.js'
+import { playersFor } from '../games/players.js'
 import { coreRuleOptions, rulesForMatch } from './rules.js'
 import { legalActions } from './actions.js'
 import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
 const SAVE_VERSION = 1
-const byCharacter = new Map(roster.map(profile => [profile.id, profile]))
-
-function validLineup(ids) {
+function validLineup(ids, byCharacter) {
   return Array.isArray(ids) && ids.length === 4 && new Set(ids).size === 4
     && [...ids].every(id => byCharacter.has(id))
 }
@@ -41,8 +39,9 @@ function snapshotRound(game, wall) {
   }
 }
 
-function readCheckpoint(saved) {
-  if (saved?.lineup !== undefined && !validLineup(saved.lineup)) return null
+function readCheckpoint(saved, gameId, byCharacter) {
+  if ((saved?.gameId ?? 'base') !== gameId) return null
+  if (saved?.lineup !== undefined && !validLineup(saved.lineup, byCharacter)) return null
   if (saved?.version !== SAVE_VERSION || !Array.isArray(saved.names) || saved.names.length !== 4
     || !saved.names.every(name => typeof name === 'string') || !Number.isInteger(saved.firstDealer)
     || saved.firstDealer < 0 || saved.firstDealer > 3 || !Array.isArray(saved.decisions)
@@ -114,12 +113,15 @@ export class TableGame extends Majiang.Game {
 }
 
 export function createLocalMatch(options = {}, publish = () => {}, save = () => {}) {
-  const previous = readCheckpoint(options.resume)
+  const gameId = options.gameId ?? options.resume?.gameId ?? 'base'
+  const byCharacter = new Map(playersFor(gameId).map(profile => [profile.id, profile]))
+  const previous = readCheckpoint(options.resume, gameId, byCharacter)
   const rules = rulesForMatch(previous?.rules || options.rules)
   // Pre-roster saves must replay with the original CPU for the decisions
   // array to reconstruct the same turn. Never substitute a new random cast.
   const ids = previous ? previous.lineup : options.lineup
-  const lineup = validLineup(ids) ? [...ids] : null
+  const lineup = validLineup(ids, byCharacter) ? [...ids] : null
+  if (gameId !== 'base' && (gameId !== 'tsukikage' || !lineup)) throw Error('Invalid game or lineup')
   const names = lineup ? lineup.map((id, seat) => seat ? byCharacter.get(id).name : 'あなた')
     : [...(previous?.names || options.names || DEFAULT_NAMES)]
   const firstDealer = previous?.firstDealer ?? options.firstDealer ?? Math.floor(Math.random() * 4)
@@ -161,7 +163,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
 
   function checkpoint() {
     if (disposed || !round) return
-    save({ version: SAVE_VERSION, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history] })
+    save({ version: SAVE_VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history] })
   }
 
   function accept(index) {

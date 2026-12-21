@@ -4,11 +4,18 @@
 
 ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを使い、独自の画面と操作、音声、演出を組み合わせています。三人のCPUと対局でき、アカウント登録は不要です。
 
-フリー対局では、鳴き速攻、堅守、高打点、ダマテンなど、打ち方の異なる16人から対局者を選べます。自分の席を含めて一人ずつ指定することも、ランダムに決めることもできます。
+タイトルで「ベース」と「月影」を切り替えられます。各作品のフリー対局には打ち方の異なる16人がいます。自分の席を含めて一人ずつ指定することも、ランダムに決めることもできます。
 
-現在の作品は「ベース」のみです。タイトルで卓のテーマを若竹・青海・墨・紫苑から選べます。旧版「月影麻雀」の中断局は当時の対局者で再開できます。[改名の経緯](docs/conversations/035-base-mahjong.md)
+| 作品 | 対局者 | 卓のテーマ |
+| --- | --- | --- |
+| [ベース](https://hiroshi-manabe.github.io/base-mahjong/?game=base) | [01〜16の番号で見分ける対局者](docs/base-cpu.md) | 若竹・青海・墨・紫苑 |
+| [月影](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) | [湖畔の宿に集まる紅狐・旅人・白鶴・夜梟ほか12人](docs/tsukikage.md) | 月夜・紅葉・藤波・雪明り |
 
-![ベース麻雀のタイトルと4種類の卓のテーマ](docs/base-title.webp)
+「月影」の[雀士帖](docs/tsukikage-book.webp)では、人物ごとに立直・鳴き・和了・役満の絵を見たり、セリフを選んで声を聴いたりできます。対局中にセリフを話すのは他家の3人です。自分が選んだ人物も、立直やロンなどの発声をします。
+
+![月影麻雀のタイトルと作品の切り替え](docs/tsukikage-title.webp)
+
+最初は「ベース」が開きます。次回は同じブラウザで最後に開いた作品に戻ります。作品ごとに中断局・成績・設定を保存します。旧版「月影麻雀」の中断局は「ベース」から当時の対局者で再開できます。[改名の経緯](docs/conversations/035-base-mahjong.md)・[ベースのタイトル](docs/base-title.webp)
 
 ## 実装を参照するには
 
@@ -16,16 +23,16 @@
 
 | 調べたいこと | 実装と確認方法 |
 | --- | --- |
-| 作品とテーマ | [作品別の画面](src/games/current.js)、[人物と打ち方](docs/base-cpu.md)、[卓布と牌背](src/games/base/themes.js)、[場面ごとの選曲](docs/base-music.md)を参照してください。 |
+| 作品とテーマ | [作品別の画面](src/games/current.js)、[人物と打ち方](docs/base-cpu.md)、[卓布と牌背](src/games/themes.js)、[場面ごとの選曲](docs/base-music.md)を参照してください。 |
 | ルールとCPUの動作 | [卓の設定](src/engine/rules.js)と[対局の進行](src/engine/match.js)を参照してください。[待ち牌の判定](src/engine/core.js)など、このゲームで加えた処理もあります。 |
 | 対局と画面の同期 | [画面からの操作](src/main.js)と[ワーカーとの通信](src/engine/index.js)を追うと、宣言や演出の完了後に対局を進める手順が分かります。[タイミングのテスト](tests/table-pacing.mjs)で確認できます。 |
 | 手牌・副露・河の配置 | [卓の描画](src/table.js)と[画面寸法ごとのテスト](tests/table-layout.mjs)、[河の位置のテスト](tests/river-stability.mjs)を照合できます。 |
 
 ## 卓に着く
 
-1. タイトルで「フリー対局」を選びます。
+1. タイトルで作品を選び、「フリー対局」を押します。
 2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
-3. [対局者の欄](docs/base-room.webp)で席を押し、番号を選ぶと打ち方の説明とグラフが出ます。既に別の席にいる人を選ぶと、二人を入れ替えられます。自分の席の打牌は自由です。
+3. [対局者の欄](docs/base-room.webp)で席を押し、人物を選ぶと打ち方の説明とグラフが出ます。既に別の席にいる人を選ぶと、二人を入れ替えられます。自分の席の打牌は自由です。
 4. 相手3人を先に抽選したいときは「シャッフル」を押します。「ランダム」のままにした席は対局開始時に決まります。
 5. 「対局開始」を押すと、[開局画面](docs/base-intro.webp)に東家から順に四人が並びます。起家は抽選です。
 
@@ -33,7 +40,7 @@
 
 鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も各席の名札を押すと確認できます。
 
-セリフが出るのは対戦相手の3人だけです。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。
+セリフが出るのは対戦相手の3人だけです。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。「月影」では「セリフの音声」だけを切ると、吹き出しと宣言の声を残せます。
 
 回線が遅いときは、ゲームの読み込み、配牌、保存した局面の復元がどこまで進んだかを画面で確認できます。卓の準備が長引いたら「タイトルに戻る」を選べます。
 
@@ -69,7 +76,7 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 打牌には、本物の麻雀牌がコルク板に当たったときの録音を使いました。一打ごとに三つの音を使い分け、ツモと配牌には小さく柔らかい音を当てています。[録音とライセンス](third_party/audio.md)
 
-対局BGMはPeriTuneの「Oboro」とKevin MacLeodの「Airport Lounge」から選べます。着席・再開時に選択曲を一曲分読み込んでから開局するので、再生中の通信は不要です。回線が遅いときは、読み込み画面でBGMを切って始めることもできます。
+対局BGMの標準は両作品ともPeriTuneの「Oboro」です。「ベース」ではKevin MacLeodの「Airport Lounge」、「月影」ではPeriTuneの「Shizima」「Sakuya3」も選べます。着席・再開時に選択曲を一曲分読み込んでから開局するので、再生中の通信は不要です。回線が遅いときは、読み込み画面でBGMを切って始めることもできます。
 
 「環境設定」の「場面ごとの選曲」で、タイトル・オーラス・立直・追いかけ立直・和了・流局・終局の曲を個別に試聴して変更できます。[曲の一覧と初期設定](docs/base-music.md)
 
@@ -125,13 +132,15 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 ## Development
 
-Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). The current game, **Base**, offers 16 numbered players, fixed or random opponents, four table themes and scene-specific music. The selected game owns its title, seating UI, roster, illustrations, dialogue, music manifest and themes under [src/games/base](src/games/base). The `#game/*` mapping in [package.json](package.json) selects that directory for the UI and worker. Earlier Tsukikage matches retain their original players and AI on resume. The [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) are in Japanese.
+Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 numbered players or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
+
+The [loading screen](index.html) selects a game by URL or the last title opened, and the [catalog](src/games/catalog.js) supplies its name and storage keys. The interface and worker use the same [roster selection](src/games/players.js). See [Tsukikage](docs/tsukikage.md), the [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) in Japanese.
 
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
 
 On touch devices the rotation button switches between landscape and automatic orientation during play. The table menu also offers portrait and a 180° flip. The [display controller](src/display.js) can rotate the game inside the available area when fullscreen or orientation lock is unavailable. Launching the [web app](public/manifest.webmanifest) from the iPhone Home Screen removes the Safari toolbar. Its saves and preferences are separate from the browser tab. Run `node tests/orientation.mjs` after building to check rotation, hit testing and installation assets. Regenerate icons with `node scripts/render-app-icons.mjs` after changing the app mark.
 
-The GitHub Pages path changed to [`/base-mahjong/`](https://hiroshi-manabe.github.io/base-mahjong/). The game keeps its original `tsukikage.v1.` storage keys so players using the same browser profile and origin can resume an existing match.
+The GitHub Pages path changed to [`/base-mahjong/`](https://hiroshi-manabe.github.io/base-mahjong/). Base retains the historical `tsukikage.v1.` keys, including earlier four-player Tsukikage saves. The new Tsukikage uses `base-mahjong.tsukikage.v1.`.
 
 Use Node.js 24 and npm.
 
@@ -173,9 +182,9 @@ To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `no
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
-- The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
-- Music uses “Oboro”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
-- The numbered avatars use SVG. Each of four original action illustrations is paired with the selected player’s number. [Artwork details](docs/artwork.md)
+- The four Base seat voices, the 16 Tsukikage character profiles and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
+- Music uses “Oboro”, “Shizima”, “Sakuya3”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
+- The numbered avatars use SVG. Each of four original action illustrations is paired with the selected player’s number. Tsukikage has five illustrations for each guest. [Artwork details](docs/artwork.md) · [Tsukikage art prompts](docs/tsukikage-art.md)
 - The title uses system fonts. Some table controls use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
 

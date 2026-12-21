@@ -76,7 +76,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .table-dialogue {
-    animation: bubble-in 165ms ease-out, bubble-out 235ms 1665ms linear forwards;
+    animation: bubble-in 165ms ease-out, bubble-out 235ms var(--fade-after,1665ms) linear forwards;
   }
   @keyframes bubble-in {
     from { opacity: 0; transform: scale(.91); }

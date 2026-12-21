@@ -2,7 +2,7 @@ import { discardPose, prepareRivers, riverRows } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile, bonusCount } from './dora.js';
 import { icon } from './icons.js';
-import { avatar, character } from '#game/art.js';
+import { avatar, character } from './games/content.js';
 import { artIndex, characterName, duelArt } from './duel-art.js';
 import './melds.css';
 
@@ -36,7 +36,8 @@ const windBadge = (player) =>
 export function openingHTML(s, note = openingNote(s)) {
   const lineup = [...'東南西北'].map((wind) => {
     const p = s.players.find(player => player.wind === wind);
-    const name = character(p.characterId)?.style || (p.id === 0 ? characterName(s.players, p.id) : p.name);
+    const player = character(p.characterId);
+    const name = (player?.role ? player.name : player?.style) || (p.id === 0 ? characterName(s.players, p.id) : p.name);
     return `<div class="opening-seat${p.id === 0 ? ' self' : ''}">
       ${duelArt(s.players, p.id, 'opening-art')}
       ${p.id === 0 ? '<span class="opening-ribbon">あなた</span>' : ''}
