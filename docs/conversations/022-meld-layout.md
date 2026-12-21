@@ -14,7 +14,74 @@
 
 > ところで、情けないことに、自分の副露牌は小さく表示されているということにこれまで気づいていなかった。まあ、自分の手牌は元々大きめだし、副露牌は固定したものになるから、扱いを変えることに理由はあるとはいえるかもしれないけど。他のゲームではどうかな。調べてみて。
 
-*編集注　この発言に対する返信原文は確認できなかった。自分の打牌選択中と手牌を倒した後の寸法については、[手牌と副露の比較調査](../research/hand-and-meld-size.md)と[設計ガイド](../mahjong-game-design.md#他家三席の寸法の比較)を参照。*
+**Codex の回答要旨**　雀魂や麻雀一番街では、自分の副露牌の幅は手牌の約7割だった。月影麻雀では画面により66〜73%で、傾きのため牌面の面積は34〜43%になった。打牌を選ぶ手牌の大きさを保ち、副露牌の傾きを見直す案を出した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+**Displaying your own melds smaller than your playable hand is quite common.** 月影麻雀 is broadly consistent with the commercial games I examined.
+
+#### Comparison with other games
+
+I compared the horizontal width of ordinary, non-sideways meld tiles against the player's standing tiles.
+
+| Game | Hand | Meld | Ratio |
+|---|---:|---:|---:|
+| [雀魂](https://assets.st-note.com/production/uploads/images/141408789/picture_pc_40e6af3e79d66c39b6bf2c299bcee38f.png?width=1200) | 59px | 43–44px | 74% |
+| [麻雀一番街](https://assets.st-note.com/production/uploads/images/113513057/picture_pc_5cc1d08d32434d59ec668beb537e071f.png?width=1200) | 65px | 45–46px | 70% |
+| [麻雀格闘倶楽部Sp](https://ameblo.jp/wien-washington/entry-12302652207.html) | 54px | 30–31px | 57% |
+| [天鳳 smartphone](https://mj-news.net/game-app/tenhou/2017012558251) | 66px | 40px | 60% |
+| [天鳳 HTML5 replay](https://tenhou.net/mjlog.html) | 43px | 43px | 100% |
+| 月影麻雀 | Variable | Variable | **66–73%** |
+
+The first two measurements come from replay screenshots. The smartphone examples for 麻雀格闘倶楽部Sp and 天鳳 are from 2017, with the former showing a winning animation. I couldn't establish reliable figures for 雷神 or MJ.
+
+Two particularly interesting observations emerged.
+
+- **雀魂** maintains approximately the same tile sizes from [one meld](https://assets.st-note.com/production/uploads/images/141408789/picture_pc_40e6af3e79d66c39b6bf2c299bcee38f.png?width=1200) through [four melds](https://assets.st-note.com/production/uploads/images/141408817/picture_pc_7b5316407aa45d3da511547c2ba46e1a.png?width=1200).
+- **電脳麻将** explicitly specifies 56px and 42px heights for the player's hand and melds, while using 42px for both among opponents. [Source code](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/desktop.styl#L76-L88)
+
+#### 月影麻雀's current implementation
+
+I measured the rendered tiles in Chromium and WebKit.
+
+| Viewport | Standing face | Meld face | Width ratio |
+|---|---:|---:|---:|
+| iPhone SE 3 | 24 × 32 | 17 × 18 | 71% |
+| iPhone 390px | 25 × 34 | 17 × 18 | 68% |
+| iPad 820px | 53 × 71 | 35 × 37 | 66% |
+| Desktop 1231px | 63 × 84 | 46 × 49 | 73% |
+| Desktop 1440px | 80 × 107 | 58 × 62 | 73% |
+
+All measurements are CSS pixels.
+
+**During play**
+
+![During play](images/turn-146-1.webp)
+
+**After revealing the hand**
+
+![After revealing](images/turn-146-2.webp)
+
+The melds look particularly small because their 38° tilt further compresses their apparent height. Their visible face area is only **34–43%** of a standing tile's face area.
+
+#### My recommendation
+
+I would retain the distinction between playable tiles and melds.
+
+- Preserve the large touch targets for playable tiles.
+- Aim for approximately **70–75% width** for the player's melds where space permits.
+- Keep meld dimensions constant throughout the hand.
+- Continue matching the concealed hand and meld dimensions when the hand is laid down.
+- Reconsider the 38° tilt, particularly on tablets.
+
+I would avoid making identical dimensions during play an invariant. The existing distinction has a reasonable usability justification and substantial precedent.
+
+No changes have been made to the game.
+
+</details>
+
+*編集注　自分の打牌選択中と手牌を倒した後の寸法については、[手牌と副露の比較調査](../research/hand-and-meld-size.md)と[設計ガイド](../mahjong-game-design.md#他家三席の寸法の比較)を参照。返信では流局で自分の手牌を倒す際に副露牌と同寸にする案を維持していた。[218](032-dora.md#turn-218)でこの点を見直した。*
 
 <a name="turn-147"></a>
 

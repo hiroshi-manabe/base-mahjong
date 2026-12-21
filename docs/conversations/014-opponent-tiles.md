@@ -14,11 +14,35 @@
 
 > PCでのプレイ画面。上家と下家の副露牌が手牌よりも小さいよね。手牌（流局などで開いたとき）と副露牌の大きさは同じでなければならないというのも条件としていいんじゃないかな。
 
-*編集注　添付1枚。PCでの流局後の点棒移動。上家はノーテンで伏せ、下家はテンパイで牌を開いていた。どちらの席にも副露があった。この発言に対する返信原文は確認できなかったため、開発時の比較画像を掲載する。*
+*編集注　添付1枚。PCでの流局後の点棒移動。上家はノーテンで伏せ、下家はテンパイで牌を開いていた。どちらの席にも副露があった。*
 
-![下家の手牌と副露牌。右では手牌を小さくし、副露牌を大きくして寸法をそろえた](../design/laid-hand-melds.png)
+**Codex の回答要旨**　四席とも流局で倒した手牌をその席の副露牌と同じ寸法にした。指摘のあったPC画面では、左右の手牌の幅を25pxから20pxに縮め、副露牌を18pxから20pxに広げた。自分の手牌もこの時点では倒すときに副露の寸法に合わせていた。
 
-Chromium、1,230 × 716 CSS ピクセル、デバイスピクセル比2。右の案では、手牌の幅が25pxから20pxに縮んだ。投影前の寸法を示す。
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Yes. I’ve added this as a layout requirement and implemented it for all four seats, including both tenpai and noten.
+
+At the desktop size in your screenshot, the side tiles now measure:
+
+| | Before | After |
+|---|---:|---:|
+| Laid hand | 25 × 34 | 20 × 27 |
+| Melds | 18 × 24 | 20 × 27 |
+
+Dimensions are in CSS pixels before perspective projection.
+
+![Before and after comparison](../design/laid-hand-melds.png)
+
+I preserved the larger playable tiles for the human player. When the hand is laid down, it transitions smoothly to the meld size.
+
+The [design guide](../mahjong-game-design.md#倒した手牌と副露牌の寸法) and `AGENTS.md` now document this requirement. Regression tests passed across 34 viewport sizes in Chromium, Firefox, and WebKit.
+
+The changes are local and ready for publication.
+
+</details>
+
+*編集注　返信中の[下家の比較画像](../design/laid-hand-melds.png)は Chromium、1,230 × 716 CSS ピクセル、デバイスピクセル比2。寸法は投影前の値。自分の手牌については、後に[流局でも打牌時の大きさを保つ](032-dora.md#turn-218)ように変更した。*
 
 関連する変更　[対面のツモ時に牌幅を保つ修正](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/3b6d252a2058b8c859b3553e79f6717d133fb7fb)・[下家の副露牌の描画順と名札の修正](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/f0c8bac5c63308f55b084e29623a902f3be286a8)
 
@@ -157,7 +181,29 @@ I've verified that the opposite player's draw fits in this example and recorded 
 
 > じゃあ、そちらを先にやって、大明槓4組とかは後で再訪しようか。お願い。
 
-*編集注　この発言に対する返信原文は確認できなかった。[他家三席の寸法をそろえた開発版](../mahjong-game-design.md#他家三席の寸法の比較)を使い、[次章](015-mobile-kan.md#turn-115)で大明槓4組の配置に戻った。*
+**Codex の回答要旨**　他家三席の手牌と副露牌を、投影前の寸法で iPhone SE では20 × 27px、PCでは25 × 34pxにそろえた。自分の手牌は打牌を選びやすいように大きく表示した。大明槓4組の配置は保留した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented uniform tile sizing across all three opponents, including standing hands, revealed hands and melds.
+
+| Layout | Opponents | Your playable tiles |
+|---|---:|---:|
+| iPhone SE | 20 × 27 px | 24 px wide |
+| Desktop | 25 × 34 px | 63 px wide |
+
+[SE gameplay](images/turn-114-1.webp) · [SE reveal](images/turn-114-2.webp) · [Desktop reveal](images/turn-114-3.webp)
+
+All 56 unit tests passed. Layout tests also passed across 34 viewport sizes in Chromium, Firefox and WebKit.
+
+I've documented the invariant and added regression tests. The dedicated four-open-kan layout remains deferred as requested.
+
+Changes are local and unpublished.
+
+</details>
+
+*編集注　[他家三席の寸法をそろえた開発版](../mahjong-game-design.md#他家三席の寸法の比較)を使い、[次章](015-mobile-kan.md#turn-115)で大明槓4組の配置に戻った。*
 
 ---
 

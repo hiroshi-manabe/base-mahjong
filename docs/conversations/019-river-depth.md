@@ -14,7 +14,31 @@
 
 > そういえば、今は河の牌は平面的だね。これは意図的な選択だったかな。
 
-*編集注　130〜132の返信原文は確認できなかった。変更前の側面の高さは[調査記録](../research/tile-rendering.md#ベース麻雀での採用方針)によると牌の短辺の7.5%だった。*
+**Codex の回答要旨**　四席の捨て牌の牌面を同じ寸法にするため、側面の高さを牌幅の7.5%に抑えていた。この値を比較調査で決めた記録は見つからなかった。同じ卓に寝かせた他家の副露牌では29%だった。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Yes, the relatively flat appearance was intentional.
+
+In [the December 12 change](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/0f81c91), the visible edge was reduced to 7.5% of tile width to preserve equal face dimensions across all four seats.
+
+The current proportions are:
+
+| Tile | Visible thickness relative to width |
+|---|---:|
+| Discards | 7.5% |
+| Player’s standing hand | 19% |
+| Opponents’ melds | 29% |
+| Winning animation | 29% |
+
+However, I found no evidence that **7.5% itself was established through systematic comparison**.
+
+Given our recent discussion about consistency, I think the discrepancy between discards and melds is worth revisiting. Both are lying flat on the same table, so ideally they should convey a similar viewing angle. The challenge is preserving the readability of densely packed discard rows.
+
+</details>
+
+*編集注　変更前の側面の高さは[調査記録](../research/tile-rendering.md#ベース麻雀での採用方針)によると牌の短辺の7.5%だった。*
 
 <a name="turn-131"></a>
 
@@ -23,6 +47,42 @@
 **開発者**
 
 > そうだね。また調査をお願い。河でも他と同じ形にしているソフトが多いんじゃないかな。
+
+**Codex の回答要旨**　雀魂、麻雀一番街、天鳳、麻雀雷神の画面では、捨て牌と副露牌の側面が似ていた。月影麻雀でも副露牌と同じ24度の傾きを使い、奥の牌の側面を手前の牌で隠す案を出した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Your intuition is supported by the examples I checked. **Several major mahjong games give discards and exposed melds very similar three-dimensional appearances.**
+
+| Game | Observations |
+|---|---|
+| [Mahjong Soul](https://assets.st-note.com/production/uploads/images/141408817/picture_pc_7b5316407aa45d3da511547c2ba46e1a.png?width=1200) | Both show ivory sides and red backs. The melds appear slightly larger. |
+| [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | Both have substantial ivory sides and yellow backs, with consistent perspective. |
+| [Tenhou](https://s3-ap-northeast-1.amazonaws.com/img.mj-news.net/wp-content/uploads/2017/01/25203902/IMG_1093.png) | Discards and melds have very similar gray sidewalls. |
+| Mahjong Raijin HD | Your earlier screenshots show similar shading and depth on both. |
+
+I couldn't establish whether they use identical underlying models or projection angles.
+
+#### The important finding
+
+In these games, **the front row naturally conceals the thickness of the row behind it**. This allows substantial tile thickness without wasting space between rows.
+
+#### My recommendation
+
+For Tsukikage Mahjong, I would prototype the following.
+
+- Use the same 24° projection and physical thickness as opponents’ melds.
+- Give discards the same ivory sides and amber backs.
+- Allow adjacent rows to conceal each other's sidewalls while keeping every engraved face visible.
+- Preserve fixed discard positions, the three-row layout and the largest practical tile size.
+- Keep sideways riichi tiles geometrically consistent.
+
+This would increase the exposed edge from approximately 7.5% to 29% of tile width. I would compare the results visually before adopting it.
+
+I've recorded the findings in the [research notes](../research/tile-rendering.md). The game remains unchanged.
+
+</details>
 
 *編集注　[雀魂、麻雀一番街、天鳳、雷神の比較](../research/tile-rendering.md#河と副露牌)では、手前に別の牌がない位置で側面の向きと色を確認した。他作品の投影角や寸法までは特定していない。*
 
@@ -33,6 +93,35 @@
 **開発者**
 
 > そうだね。狭い画面ではまたチャレンジになりそうだけど、やってみて。
+
+**Codex の回答要旨**　河にも副露牌と同じ24度の傾きと丸み、竹色の背を使った。iPhone SE では牌幅を18pxに保ち、奥の牌の側面を手前の牌で隠した。打牌後の位置は固定した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented. Discards now use the same 24° projection, rounded bodies, and amber backs as exposed melds.
+
+**Before — iPhone SE layout**
+
+![Previous river](../design/river-depth-original.webp)
+
+**After**
+
+![Updated river](../design/river-depth-new.webp)
+
+The front tiles naturally conceal the edges behind them. Discard positions remain fixed throughout play.
+
+| Screen | Previous tile width | New tile width |
+|---|---:|---:|
+| iPhone SE | 18 px | 18 px |
+| iPad | 38 px | 39 px |
+| Desktop | 37 px | 38 px |
+
+All 72 unit tests passed, along with layout checks across 36 screen sizes in Chromium, Firefox, and WebKit.
+
+I've also updated the design guide and comparison research. The changes are local and haven't been published yet.
+
+</details>
 
 *編集注　[設計ガイド](../mahjong-game-design.md#河と副露牌の投影)に残る WebKit、375 × 515 CSS px での[変更前](../design/river-depth-original.webp)と[変更後](../design/river-depth-new.webp)。月影麻雀では他家の副露牌と同じ24度を採用した。*
 

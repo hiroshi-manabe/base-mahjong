@@ -8,21 +8,78 @@
 
 <a name="turn-227"></a>
 
-## 227　位置の調整
+## 227　iPhone SE 3相当の画面で測った回転前後の移動量
 
 **開発者**
 
 > ところで、牌を倒す前後に位置を調整するというのは、具体的にどういう感じかな。SE 3とかで実際の動きを見せてくれるかな。
 
-**編集注**　この項と次の項は返信原文を確認できなかった。
+**Codex の回答要旨**　WebKitでiPhone SE 3相当の画面を再現した。この局面では上家の手牌が回転前に右へ21.7 CSS px、牌1枚の幅を超えて動いた。位置調整は各105ミリ秒、回転は335ミリ秒だった。
+
+<details>
+<summary>Codex の返信原文（英語）　·　動画は未収録</summary>
+
+I captured the published game in WebKit at the **iPhone SE 3 viewport size of 375 × 502 CSS pixels**, with a 2× pixel density. This is browser emulation, not a physical iPhone recording.
+
+#### Normal speed
+
+SE 3 full-table animation
+
+#### Quarter speed with magnified details
+
+SE 3 position adjustments
+
+The position adjustments are quite noticeable in this particular hand.
+
+| Seat | Before rotation | After rotation |
+|---|---|---|
+| Opposite · Tenpai | None | ↑ 9.7 px |
+| Left · Noten | → 21.7 px | None |
+| You · Noten | ↑ 5.1 px | Upward adjustment and camera change |
+| Right · Tenpai | None | → 10.6 px |
+
+Each adjustment lasts 105 ms, and the rotation itself lasts 335 ms.
+
+#### Your hand — noten and tenpai
+
+Player hand comparison
+
+Honestly, the **21.7 px movement of the left opponent’s hand** is larger than I would like. It exceeds one tile width. The pivot remains fixed during rotation, but the preparatory slide itself looks somewhat unnatural.
+
+I think this deserves another look. No changes made yet.
+
+</details>
 
 <a name="turn-228"></a>
 
-## 228　最初の姿勢
+## 228　回転の最初のフレームで牌の上面が消える
 
 **開発者**
 
 > 最初はどっちも立ってる状態であるべきだよね。倒れてる状態が最初になってない？
+
+**Codex の回答要旨**　立っている手牌では上面が見えたのに、回転の最初のフレームで下面が見えていた。通常の表示は視点が＋20度相当で、携帯端末の演出は−15度から始まっていた。支点の検査だけではこの切り替わりを検出できなかった。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Yes, you spotted a real problem.
+
+**Left — before the animation · Center — first animation frame · Right — final frame**
+
+![Comparison of standing, first animation frame, and final position](images/turn-228-1.webp)
+
+The upper row is noten and the lower row is tenpai.
+
+Both hands initially show their upper edges correctly. However, at the first animation frame, the visible edge suddenly switches to the bottom.
+
+I found the cause. The mobile animation assumes an initial viewing angle of **−15°**, whereas the actual standing hand uses the same upper-edge appearance as the desktop version, corresponding to **+20°**.
+
+The rotation mathematically starts at zero, but the visual starting pose is wrong. My previous tests missed this because they checked the pivot without checking continuity with the preceding frame.
+
+I would treat **the first animation frame must match the preceding standing pose** as another invariant.
+
+</details>
 
 <a name="turn-229"></a>
 
@@ -310,13 +367,33 @@ No changes or publication were necessary.
 
 <a name="turn-236"></a>
 
-## 236　条件の明文化と公開依頼
+## 236　暗槓の赤五の条件を明記し、光沢と倒牌の動きを公開する
 
 **開発者**
 
 > じゃあ、コードはそのままでいいけど、書いてなかったら条件に加えておいて。で、光沢とかアニメーションとか含めて公開までお願い。
 
-**編集注**　暗槓の処理は変更せず、[表示テスト](../../tests/meld-layout.mjs)に確認項目を追加した。光沢の指定はなかったため、234で提案したB案を選んだ。
+**Codex の回答要旨**　竹色の背に細い反射を入れるB案と、3Dを基準に調整した流局時の動きを公開した。暗槓の処理は維持し、赤五を見せる条件を文書に残して144通りのテストを加えた。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published and verified on GitHub Pages.
+
+**[Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)**
+
+- Applied gloss option **B**, with narrow reflections on the bamboo backs.
+- Improved tenpai and noten animations using the 3D reference.
+- Added the concealed-kan red-five visibility invariant and 144 regression cases. The existing kan logic remains unchanged.
+- Updated the design guide, research notes and [development archive](https://hiroshi-manabe.github.io/base-mahjong/conversations/#ch-34).
+
+The full test suite passed, and I verified both reveal outcomes on the live site.
+
+[Latest commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/75dd443) · [Successful deployment](https://github.com/hiroshi-manabe/tsukikage-mahjong/actions/runs/50569569789)
+
+</details>
+
+**編集注**　暗槓の処理は変更せず、[表示テスト](../../tests/meld-layout.mjs)に確認項目を追加した。光沢の指定はなかったため、[234](#turn-234)で提案したB案を選んだ。後に[第36章](036-reveal-center.md#turn-246)で倒牌の支点を再検討した。
 
 ---
 

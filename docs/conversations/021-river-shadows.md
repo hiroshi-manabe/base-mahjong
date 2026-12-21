@@ -53,7 +53,28 @@ I’ve only investigated and tested the proposed correction. The game and publis
 
 > じゃあ、それで最後までお願い。
 
-*編集注　この章は実装と公開の依頼までを収録した。[河の影を分離した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/7ac074ed14071af3e52146da24c413b866d8ad1f)の後、[副露牌の試作](022-meld-layout.md#turn-148)でも同じ高さの牌に影が落ちるという指摘があった。*
+**Codex の回答要旨**　角の丸みによる陰影を残し、牌が落とす影は卓布の上だけに描くようにした。四席の打牌中にも適用し、描画結果を比較するテストを加えて公開した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and [published to 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/).
+
+| Before | After |
+|---|---|
+| ![Before](images/river-shadow-current.webp) | ![After](images/turn-145-2.webp) |
+
+Shadows now fall on the felt, preserving the natural shading of rounded tile edges. The correction applies to all four seats, including during discard animations.
+
+I added the new invariant to the design guide and `AGENTS.md`, updated the conversation archive, and added automated visual regression tests.
+
+All 73 unit tests and cross-browser checks passed. The live deployment is verified.
+
+[Design guide](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md#河の牌面と卓上の影) · [Commit 7ac074e](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/7ac074e)
+
+</details>
+
+*編集注　[河の影を分離した変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/7ac074ed14071af3e52146da24c413b866d8ad1f)の後、[副露牌の試作](022-meld-layout.md#turn-148)でも同じ高さの牌に影が落ちるという指摘があった。*
 
 ---
 

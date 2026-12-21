@@ -134,7 +134,26 @@ The published game remains unchanged.
 
 > いい感じだね。じゃあ、このやり方で本家に実装して、公開までお願い。牌を倒すときに下を支点にするというのも知見として追加しておいて。
 
-**編集注**　この項は依頼までを収録した。[当時の実装](https://github.com/hiroshi-manabe/base-mahjong/commit/8464805d3aa5a2a7473471014495ba91b6e586a7)では牌体を一枚単位で再利用し、影は各席の手牌をまとめてから描く。[回転中の支点の検査](https://github.com/hiroshi-manabe/base-mahjong/blob/8464805d3aa5a2a7473471014495ba91b6e586a7/tests/reveal.test.js)と[四席のブラウザテスト](../../tests/meld-layout.mjs)を追加した。後に[回転前後の手牌の移動量](036-reveal-center.md#turn-246)を測り、下端を固定する条件を見直した。
+**Codex の回答要旨**　四家とも下端を支点に、テンパイでは卓の中央へ、ノーテンでは自分の側へ倒す動きを公開した。場所が足りないときは回転前後に手牌の位置を調整し、副露は動かさない。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and published on [GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
+
+- All four seats now use the approved pseudo-3D animation with a fixed lower-edge pivot.
+- **Tenpai** falls toward the table center. **Noten** falls toward the owner.
+- On constrained layouts, the hand briefly adjusts its position before or after rotation. Existing melds remain fixed.
+
+All automated checks passed, and both reveal directions were verified on the live site.
+
+The pivot principle is now documented as a design invariant.
+
+[Design guide](https://github.com/hiroshi-manabe/base-mahjong/blob/8464805d3aa5a2a7473471014495ba91b6e586a7/docs/mahjong-game-design.md#流局時に牌を倒す支点) · [Development record](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-224) · [Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/8464805)
+
+</details>
+
+**編集注**　[当時の実装](https://github.com/hiroshi-manabe/base-mahjong/commit/8464805d3aa5a2a7473471014495ba91b6e586a7)では牌体を一枚単位で再利用し、影は各席の手牌をまとめてから描く。[回転中の支点の検査](https://github.com/hiroshi-manabe/base-mahjong/blob/8464805d3aa5a2a7473471014495ba91b6e586a7/tests/reveal.test.js)と[四席のブラウザテスト](../../tests/meld-layout.mjs)を追加した。公開後に[上家の手牌が回転前に動く距離](034-backs.md#turn-227)と[自分の牌の最初の姿勢](034-backs.md#turn-228)を確認した。後に[回転前後の手牌の移動量](036-reveal-center.md#turn-246)を測り、下端を固定する条件を見直した。
 
 ---
 

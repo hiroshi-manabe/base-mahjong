@@ -61,13 +61,36 @@ The research is recorded locally in the research index and design guide. I made 
 
 <a name="turn-155"></a>
 
-## 155　流局、和了、局面ごとの演出をまとめて依頼
+## 155　流局、和了、局面ごとの演出を公開
 
 **開発者**
 
 > じゃあ、その3つとも、その方針で実装してみて。公開までお願い。
 
-*編集注　「3つ」は、流局時に発声中の席と各家の宣言を示すこと、和了牌の位置で手の価値や局面に応じた演出を出すこと、通常時・立直・追っかけ立直・オーラス・精算で音楽や画面に変化を付けること。この章は実装と公開の依頼までを収録した。[ベース麻雀での採用方針](../research/presentation-effects.md#ベース麻雀での採用方針)を参照。*
+**Codex の回答要旨**　流局では発声中の席を照らし、テンパイを金、ノーテンを青で精算まで表示した。ロンでは和了牌に雷を落とし、ツモでは月の光輪を出した。オーラスや立直、精算に合わせて曲と卓の色を変え、追っかけ立直では拍を保ったまま曲の別の部分に移るようにして公開した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+All three improvements are implemented, published, and verified on the live site.
+
+**[Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)**
+
+| Scene | Changes |
+|---|---|
+| Exhaustive draw | Gold テンパイ, blue ノーテン, illuminated speaker portraits, and persistent declarations through settlement. |
+| Winning hand | Lightning strikes the winning discard, while tsumo produces a lunar halo. Effect intensity varies with hand value and circumstances. |
+| Match progression | Distinct music and subtle table colors for all-last, riichi, competing riichi, and settlement. |
+
+The second riichi switches musical passages while preserving the beat. The additional audio adds approximately 884 KB to the optional preload.
+
+All 83 unit tests passed. Browser tests passed in Chromium, Firefox, and WebKit, and I verified the deployed game using saved matches.
+
+[Draw preview](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/design/draw-focus.webp) · [Ron preview](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/design/ron-focus.webp) · [Tsumo preview](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/design/tsumo-focus.webp) · [Research and design decisions](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/research/presentation-effects.md)
+
+</details>
+
+*編集注　[三つの演出を加えた変更](https://github.com/hiroshi-manabe/base-mahjong/commit/fdde0fb266db2f805256b3066f839df3ab18a52a)と[比較調査の採用方針](../research/presentation-effects.md#ベース麻雀での採用方針)を参照。*
 
 ---
 

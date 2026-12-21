@@ -14,7 +14,21 @@
 
 > 他家の手牌、新しいやつになってる？
 
-*編集注　200・201の返信原文は確認できなかった。*
+**Codex の回答要旨**　公開版の三家の手牌には新しい画像を使っていた。対面の立てた牌は従来の高さと24度の傾きを保ち、41度に変えたのは副露と倒した手牌だった。左右の手牌も3Dの試作より傾きが緩かった。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Yes. I verified the [live game](https://hiroshi-manabe.github.io/base-mahjong/) at desktop, iPad and iPhone sizes. All three opponents’ concealed tiles use the new artwork.
+
+However, the geometry is only partly updated.
+
+- **Opposite player:** The standing tiles retain their previous height and 24° angle. The new 41° angle applies only to melds and revealed hands.
+- **Left and right players:** The material and visible backing have changed, but the rack perspective remains gentler than in the full 3D reference.
+
+So if they still look similar to the previous version, that may explain why.
+
+</details>
 
 <a name="turn-201"></a>
 
@@ -23,6 +37,34 @@
 **開発者**
 
 > そこはまた調整したほうがいいかもしれない。あと、天鳳を参考にしたからかどうかわからないけど、他家の手牌が不自然に後ろにある気がする。というのは、天鳳は山牌があるけど、うちでは山牌は置かない選択をしているからね。角度についても、もう少しゆるくしたバージョンも、まずはモックで作ってみてくれるかな。3Dを一度経由したうえで。あと、今後こういう調整は増えるかもしれないから、3Dから疑似3Dへの忠実な移行をサポートするプログラム等があってもいいかもしれない。まあ、実装は君に任せるんだけど。今回は作業しないでいい。
+
+**Codex の回答要旨**　山牌を描かない卓では他家と河の間に余白が残る。手牌の位置と視点を変えた4案を同じ局面で比較し、共通の設定から3Dと疑似3Dの画像を作って差を測れるようにする案を出した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I think the missing wall is an important observation. Tenhou’s opponent positions make sense because the wall occupies the space between their hands and the rivers. In our game, that space can feel unnecessarily empty.
+
+For the next mockup, I’d compare four configurations:
+
+| Version | Opponent position | Perspective |
+|---|---|---|
+| A | Current | Current |
+| B | Closer to the rivers | Current |
+| C | Closer to the rivers | Gentler |
+| D | Closer still | Nearly overhead |
+
+I’d render each in true 3D first, including standing hands, melds and rivers, using the same game situation.
+
+I also think it’s worth developing a **reusable 3D-to-pseudo-3D conversion tool**. Ideally, it would generate the tile artwork, projection parameters and placement coordinates from a shared scene definition, then automatically compare the resulting browser screenshots against the 3D reference.
+
+That would make future adjustments much more systematic and reduce the discrepancies we’ve encountered between prototypes and implementation.
+
+My preliminary preference is **C**, but I’d reserve judgment until we see the comparisons.
+
+No work done this time.
+
+</details>
 
 <a name="turn-202"></a>
 
@@ -73,6 +115,8 @@
 
 > いい感じだね。じゃあ、C案でデスクトップ版に実装してみて。公開までお願い。返事は英語で。
 
+*編集注　実装中に[204](#turn-204)と[205](#turn-205)で横長の画面について補足があり、公開後の返信を205に収録した。*
+
 <a name="turn-204"></a>
 
 ## 204　横長の画面で左右の手牌と河の間隔を保つ
@@ -80,6 +124,8 @@
 **開発者**
 
 > あと、画面の幅がいくら広くても、上家と下家の手牌を河からあんまり離さないようにしてね。対面とのバランスが悪くなるから。
+
+*編集注　[205](#turn-205)の返信には横長の画面での確認結果と画像がある。*
 
 <a name="turn-205"></a>
 
@@ -89,7 +135,27 @@
 
 > すごく横幅が広いディスプレイで麻雀ゲームをプレイする人も、すごく横幅が広いテーブルでプレイするキャラクターたちを見たいわけじゃないからね。ここの区別は注意するべきところだと思う。
 
-*編集注　この章は実装中の指摘までを収録した。[比較用ツール](../../scripts/rack-study/README.md)と同じ東三局を本体で表示した例を下に示す。本体では、1人27枚の捨て牌と複数の槓を置けるように手牌の位置を調整する。*
+**Codex の回答要旨**　[203](#turn-203)で選んだC案をデスクトップ版に採用し、左右の手牌の傾きを約6.2度にした。1人27枚の捨て牌と複数の槓の場所を残し、画面幅を5,120画素まで広げても左右の手牌が河から離れないことを公開版で確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+**Option C is implemented and live.** [Play Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
+
+- Gentler perspective, with side hands tilted approximately 6.2°.
+- Opponent hands positioned closer to their rivers, allowing room for 27 discards and multiple kans.
+- Ultrawide displays keep the table centered, with additional space outside the playing area.
+- Mobile layouts remain unchanged.
+
+[Desktop screenshot](../design/desktop-c.webp) · [Ultrawide screenshot](images/turn-205-2.webp)
+
+All automated tests passed. I verified the public game at widths up to 5120 pixels and confirmed that widening the display no longer moves the side hands farther away.
+
+The design decisions and reusable 3D comparison tools are also published on [GitHub](https://github.com/hiroshi-manabe/tsukikage-mahjong).
+
+</details>
+
+*編集注　[C案を適用した版](https://github.com/hiroshi-manabe/base-mahjong/commit/8f121fa55e3bc7aa085569833d8ff0067f08a363)で、[比較用ツール](../../scripts/rack-study/README.md)と同じ東三局を本体で表示した例を下に示す。本体では、1人27枚の捨て牌と複数の槓を置けるように手牌の位置を調整する。*
 
 ![C案を適用したデスクトップ版の東三局。上家のチー、対面のポンとチー、下家の大明槓](../design/desktop-c.webp)
 

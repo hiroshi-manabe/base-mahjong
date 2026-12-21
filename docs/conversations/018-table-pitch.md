@@ -147,7 +147,24 @@ I think this is a useful general design principle worth documenting. **In a pseu
 
 > じゃあ、そのあたりの記録と公開をお願い。
 
-*編集注　この章は記録と公開の依頼までを収録した。*
+**Codex の回答要旨**　真上に近い視点の卓で副露牌だけが厚く見えた理由と、45度の設定が残っていた経緯を記録した。修正を公開し、配信されたスタイルシートが検証時のものと一致することを確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published and verified.
+
+- [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
+- [Chapter 18 — Table perspective and tile thickness](https://hiroshi-manabe.github.io/base-mahjong/conversations/#ch-18)
+- [Updated design guide](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md#画面寸法による副露牌の見かけの厚み)
+
+The documentation now records your observation about the overhead table perspective, the history of the 45° angle, and the new consistency requirement.
+
+All automated checks passed. I also confirmed that the live stylesheet matches the tested build.
+
+</details>
+
+*編集注　[副露牌の見かけの厚みをそろえた変更](https://github.com/hiroshi-manabe/base-mahjong/commit/b9e8c71d027cdb4a0068268313cd60930a5c4339)と[設計ガイド](../mahjong-game-design.md#画面寸法による副露牌の見かけの厚み)を参照。*
 
 ---
 

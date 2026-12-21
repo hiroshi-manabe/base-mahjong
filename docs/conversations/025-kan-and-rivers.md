@@ -271,7 +271,24 @@ I would keep the current layout for now. No changes have been made.
 
 > まあ、それはあきらめようかな。実際のところ、カンが2回入る局は相当まれだし、副露の順番がわかるようになっていなければならないというのは、ぼく個人の考えでは、不変条件ではないと思う。とりあえず、この決定を意図的なものとして記録して、公開までお願い。
 
-*編集注　この章は方針の記録と公開の依頼までを収録した。槓が2回入る局の頻度は開発者の実感による。卓上での配置と「捨て牌」画面で確認できる順序の違いを[設計ガイド](../mahjong-game-design.md#二段配置と副露の順序)に記した。*
+**Codex の回答要旨**　卓上では牌面の見やすさ、通常の槓の形、一度置いた副露牌の位置を優先し、鳴いた順序は「捨て牌」画面で確認する方針を記録して公開した。ゲームの動作は変えていない。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published to GitHub and GitHub Pages.
+
+The decision is now explicit. **Inferring the exact meld order from the table layout is not an invariant.** Tile visibility, conventional kan shapes and stable positions take priority. The discard viewer retains the original meld order.
+
+- [Design guide](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/mahjong-game-design.md#二段配置と副露の順序)
+- [Comparison and verification](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/research/mobile-kan.md#二段配置での宣言順の確認)
+- [Development archive with screenshots](https://hiroshi-manabe.github.io/base-mahjong/conversations/#turn-163)
+
+All tests passed, and I verified the live deployment. Gameplay remains unchanged.
+
+</details>
+
+*編集注　槓が2回入る局の頻度は開発者の実感による。卓上での配置と「捨て牌」画面で確認できる順序の違いを[設計ガイド](../mahjong-game-design.md#二段配置と副露の順序)に[記録した](https://github.com/hiroshi-manabe/base-mahjong/commit/3782d279aecc66053d24542fbf09fdbfc6fa8663)。*
 
 ---
 

@@ -2,7 +2,7 @@
 
 2026年12月19日（日本時間）　·　[← 前章](030-rack-perspective.md)　·　[会話の目次](README.md)　·　[次章 →](032-dora.md)
 
-[前章](030-rack-perspective.md#turn-205)で画面の幅と卓の幅を分けて考えた。今回は左右に木枠を描いたときの印象を、同じ東三局の画面で比べた。
+[前章](030-rack-perspective.md#turn-205)で画面の幅と卓の幅を分けて考えた。左右に木枠を描いたときの印象を、同じ東三局の画面で比べた。木枠を採用した後、画面幅によって河と手牌の遠近感がそろわない問題を調べた。
 
 関連資料　[変更前](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/a8997a4d351a36ce5b4dd7db84d09091f102b3e9)・[卓枠の見せ方と表示領域](../research/table-rails.md)・[デスクトップの木枠](../mahjong-game-design.md#デスクトップの木枠)
 
@@ -170,9 +170,24 @@ These are visual prototypes. The live game remains unchanged.
 
 > ぼくの好みはAだな。あまり主張しない感じで。それで公開までお願い。
 
-*編集注　208は依頼までを収録した。下はA案を本体に組み込んだ画面。手牌の位置を先に決め、狭い場合は木枠の幅を抑える。*
+**Codex の回答要旨**　A案を採用し、デスクトップ版の卓の左右に角を丸めた暗い木枠を付けた。幅が足りないときは牌の大きさと位置を保って枠を細くする。携帯端末の配置は変えていない。
 
-![左右に暗い木枠を置いた東三局](../design/desktop-rails.webp)
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and published **Option A**.
+
+The desktop table now has understated dark wooden side rails with softly rounded edges. They narrow when space is limited, preserving tile sizes and positions. Mobile layouts remain unchanged.
+
+![Updated desktop table](../design/desktop-rails.webp)
+
+All tests passed, including layout checks at 41 viewport sizes across Chromium, Firefox, and WebKit. The live deployment has also been verified.
+
+[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/) · [GitHub commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/1be405d45daded4f0bbb6a68b010461c317120f7)
+
+</details>
+
+*編集注　返信中の画像はA案を本体に組み込んだ東三局の画面。手牌の位置を先に決め、狭い場合は木枠の幅を抑える。*
 
 <a name="turn-209"></a>
 
@@ -232,7 +247,32 @@ No changes have been made yet.
 
 > じゃあ、その方針で。不変条件を追加して、公開までお願い。
 
-*編集注　210は依頼までを収録した。[投影の切り替え条件](../mahjong-game-design.md#卓全体の投影の切り替え)と[同じ局面でのリサイズ試験](../../tests/desktop-layout.mjs)を追加した。*
+**Codex の回答要旨**　他家の手牌、副露、河、中央の点数表示、立直棒と木枠の投影を一斉に切り替えるようにした。遠近感を付ける卓の最小幅を1,000から800画素に下げ、3種類のブラウザで画面を変えながら45通りの寸法で牌の並びを検査した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented, published, and verified on the live site.
+
+**The entire table now switches projection together.** This invariant covers opponent hands, melds, rivers, score panel, riichi sticks, and wooden rails.
+
+I also lowered the minimum playing-area width for perspective from 1,000 to 800 px.
+
+| Browser size | Result |
+|---|---|
+| 999 × 680 | Perspective |
+| 900 × 620 | Perspective |
+| 800 × 620 | Perspective |
+| 799 × 620 | Parallel |
+| 1253 × 523 | Parallel |
+
+The regression tests now measure actual tile alignment during resizing. All 45 layout sizes passed across Chromium, Firefox, and WebKit.
+
+[Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/) · [Design invariant](https://github.com/hiroshi-manabe/base-mahjong/blob/59df168db04859cfd2fb9b9e7402ec2db5552e07/docs/mahjong-game-design.md#卓全体の投影の切り替え) · [Commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/59df168db04859cfd2fb9b9e7402ec2db5552e07)
+
+</details>
+
+*編集注　[投影の切り替え条件](../mahjong-game-design.md#卓全体の投影の切り替え)と[同じ局面でのリサイズ試験](../../tests/desktop-layout.mjs)を追加した。*
 
 ![800 × 620の透視投影](../design/projection-800.webp)
 

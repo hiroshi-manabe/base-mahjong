@@ -2,7 +2,7 @@
 
 2026年12月20日（日本時間）　·　[← 前章](035-base-mahjong.md)　·　[会話の目次](README.md)　·　[次章 →](037-free-play.md)
 
-[第33章](033-reveal.md#turn-226)で牌の下端を支点にすることにしたが、画面によっては手牌が回転の前や着地の後に前後に滑っていた。他作品の流局映像を確認し、支点を変えた試作と、着地の直前だけを遅くした試作を順に比較した。
+[第33章](033-reveal.md#turn-226)で牌の下端を支点にすることにしたが、画面によっては手牌が回転の前や着地の後に前後に滑っていた。他作品の流局映像を確認し、支点を変えた試作と、着地の直前だけを遅くした試作を順に比較した。牌の中心を基準に回し、最後の55 ms を100 ms に延ばす案を採用した。
 
 関連資料　[変更前の実装](https://github.com/hiroshi-manabe/base-mahjong/blob/20ddfd78b00918c9d62538b38285cff8c4ec59c1/src/reveal.js)・[5製品の流局映像の比較](../research/draw-reveal-motion.md)・[流局時に牌を倒す支点](../mahjong-game-design.md#流局時に牌を倒す支点)・[姿勢と時間配分の検査](../../tests/reveal.test.js)
 
@@ -166,7 +166,22 @@ The published game remains unchanged.
 
 > +45msでお願い。じゃあ、公開までお願い。
 
-**編集注**　この章は公開の依頼までを収録した。選んだ案では、最初の165 ms に続く区間を55 ms から100 ms に延ばす。倒牌全体の所要時間は1席あたり265 ms となる。
+**Codex の回答要旨**　B案の最初の165 ms は保ち、最後の55 ms を100 ms に延ばして公開した。1席の倒牌にかかる時間は計265 ms。テンパイとノーテンの両方を公開版で確認した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published [Base Mahjong](https://hiroshi-manabe.github.io/base-mahjong/) with **option B, +45 ms**.
+
+- First 165 ms unchanged, final 55 ms extended to 100 ms.
+- Total animation duration of **265 ms** for all four seats.
+- No separate sliding before or after rotation.
+
+All 101 unit tests and GitHub Actions checks passed. I also verified both tenpai and noten on the live site.
+
+[Commit](https://github.com/hiroshi-manabe/base-mahjong/commit/e98a6e877785d8db38da47f31616d3e1d74a0457) · [Updated design notes](https://hiroshi-manabe.github.io/base-mahjong/conversations/#ch-36)
+
+</details>
 
 ---
 

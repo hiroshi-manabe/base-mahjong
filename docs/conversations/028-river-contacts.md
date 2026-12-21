@@ -1,8 +1,8 @@
 # 第28章　上家の二筒の欠けと、隣り合う捨て牌の陰影
 
-2026年12月17〜18日（日本時間）　·　[← 前章](027-tile-sides.md)　·　[会話の目次](README.md)　·　[次章 →](029-tile-rendering.md)
+2026年12月18日（日本時間）　·　[← 前章](027-tile-sides.md)　·　[会話の目次](README.md)　·　[次章 →](029-tile-rendering.md)
 
-[前章](027-tile-sides.md#turn-175)で牌の側面を付けた卓を実際に使うと、参考にした天鳳とはまだ印象が違った。牌の丸みや光の当たり方を変えた試作では、上家の二筒の左下が欠けて見えた。そこで、隣の牌に隠れない四家の第一打を先に比較し、次に複数の牌が接する部分を調べた。
+[前章](027-tile-sides.md#turn-175)で牌の側面を付けた卓を実際に使うと、参考にした天鳳とはまだ印象が違った。牌の丸みや光の当たり方を変えた試作では、上家の二筒の左下が欠けて見えた。そこで、隣の牌に隠れない四家の第一打を先に比較し、次に複数の牌が接する部分を調べた。河と副露に適用する段階で、竹色の背や副露牌の厚みも見直した。
 
 関連資料　[卓の位置に応じて側面を描いた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/209016fe045cd3efa7797a08ec281ed6025a63e6)・[天鳳の河の牌の重なりと影](../research/desktop-perspective.md#天鳳の河の牌の重なりと影)・[河の牌面と卓上の影](../mahjong-game-design.md#河の牌面と卓上の影)・[対面の捨て牌に影が落ちた例](021-river-shadows.md#turn-144)
 
@@ -14,7 +14,29 @@
 
 > やってみた感じ、やっぱり天鳳とは全然違うな。まずは、天鳳とほぼドット単位で同じ結果になるようなやり方を試して、そこから独自にずらすのはどうかな。今回は作業しないでいい。
 
-*編集注　176〜178の返信原文は確認できなかった。この章の試作画像は12月18日に保存された。*
+**Codex の回答要旨**　天鳳の画面から牌の寸法や消失点を測り、卓全体を一つの視点で説明できるかを調べる案を出した。月影麻雀の牌画と操作画面で試作し、位置の差を測ってから一項目ずつ変える。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I think that would be a much better approach than continuing to adjust individual parameters by eye.
+
+The current implementation has accumulated many reasonable decisions individually, but their combination may be producing an unnatural overall perspective.
+
+I would approach the next iteration in four stages.
+
+1. **Measure Tenhou precisely.** Collect screenshots at several resolutions and measure tile dimensions, projected angles, spacing, vanishing points, visible thickness, and the relative positions of all four seats.
+2. **Reconstruct the camera geometry.** Determine whether a single perspective projection explains the observed layout or whether different parts of the table use independent projections.
+3. **Build a comparison prototype.** Use our own tiles, artwork and interface, aiming for pixel-level accuracy in the measured geometry. Compare corresponding positions with overlays and numerical error measurements.
+4. **Introduce deliberate differences.** Adjust readability, tile sizes, spacing and visual character one parameter at a time, so we understand exactly what each departure achieves.
+
+I would also be willing to revisit some of our existing layout assumptions if the measurements reveal better solutions.
+
+**The important thing is to establish a coherent geometric baseline before making further aesthetic decisions.** I suspect that will be considerably more productive than another round of incremental adjustments.
+
+No changes this time.
+
+</details>
 
 <a name="turn-177"></a>
 
@@ -24,6 +46,31 @@
 
 > ジオメトリもあるかもしれないけど、牌の感じも大きい。丸みとかの微妙な質感。もちろん、牌の模様は今のやつを使うし、そこは問題ないんだけど、それ以外について、まずは天鳳を再現したい。今回は作業しないでいい。
 
+**Codex の回答要旨**　視点に気を取られ、牌自体の質感を見落としていた。模様のない白で角の丸み、牌面から側面へのつながり、光沢や厚みを比べ、次に牌を並べたときの継ぎ目と卓全体を確認する案を出した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+That makes sense. I may have been concentrating too much on perspective and overlooking the **material qualities of the tiles themselves**.
+
+For the next prototype, I would use Tenhou as the visual benchmark and examine these details in particular.
+
+- **Corner curvature** — both the silhouette and the three-dimensional rounding where surfaces meet.
+- **Edge transitions** — how gradually the face curves into the sides.
+- **Material** — ivory color, warmth, gloss and subtle surface shading.
+- **Lighting** — highlight width, intensity and direction.
+- **Thickness** — the proportions of the ivory and colored layers.
+- **Contact between tiles** — the appearance of seams when identical tiles are placed together.
+- **Rasterization** — how all these details survive at actual playing sizes.
+
+I would start with **白**, since its blank surface makes these differences easiest to isolate. Then I would compare complete rows of tiles, followed by a full table.
+
+We would retain our existing engraved tile markings and independently construct the tile bodies, aiming for a very close visual match in material and dimensional qualities. Once that baseline looks convincing, we can decide where to introduce our own aesthetic preferences.
+
+No work this time.
+
+</details>
+
 <a name="turn-178"></a>
 
 ## 178　同じ東三局で牌の質感を変えてみる
@@ -32,7 +79,24 @@
 
 > じゃあ、その方針でお願い。
 
-*編集注　月影麻雀の比較画面から自家の河を抜き出した。中央の白では、手前の縁に沿う光の幅や、胴から背にかけての色の違いが分かる。試作の背の色については[183](#turn-183)で改めて指摘があった。*
+**Codex の回答要旨**　天鳳 Windows 版の牌譜画面を参考に、角を丸くし、牌面の明るさを抑え、背を濃紺にした。カメラ、牌の位置、彫りのある牌画はそのままで、白と縁を拡大して比較できるようにした。
+
+<details>
+<summary>Codex の返信原文（英語）　·　比較画面は静止画を収録</summary>
+
+I’ve built a desktop prototype using [Tenhou’s Windows replay](https://cdn.tenhou.net/img/shot2f.jpg) as the visual reference, retaining our existing engraved tile markings.
+
+The main changes are softer three-dimensional edges, subdued ivory surfaces, deep indigo backs, and more realistic lighting on standing tiles.
+
+Switch between **試作** (prototype) and **現行** (current), or select **白と縁** to inspect the finish closely.
+
+I verified that tile positions and markings remain unchanged across Chromium, WebKit, and Firefox. The camera and table geometry are deliberately unchanged for this comparison.
+
+This is still a prototype. The published game remains unchanged.
+
+</details>
+
+*編集注　12月18日に保存した月影麻雀の比較画面から自家の河を抜き出した。中央の白では、手前の縁に沿う光の幅や、胴から背にかけての色の違いが分かる。試作の背の色については[183](#turn-183)で改めて指摘があった。*
 
 | 当時の公開版 | 試作 |
 | --- | --- |
@@ -49,7 +113,7 @@
 **Codex の回答要旨**　四家が第一打に南を切った四風連打の場面を使った。各席の牌に合わせて試作した結果、左右の輪郭位置の差は平均約0.14画素だった。別に、上家の二筒の欠けが描画順によって生じることを確認した。
 
 <details>
-<summary>Codex の返信（英語、記録に残る引用）</summary>
+<summary>Codex の返信原文（英語）</summary>
 
 I found a particularly useful [Tenhou screenshot](https://hagurin-tenhou.up.seesaa.net/image/60630.jpg) in a [four-wind draw report](https://hagurin-tenhou.seesaa.net/article/483139011.html). All four players discarded 南, leaving every tile completely unobstructed.
 
@@ -61,7 +125,7 @@ I also confirmed that the 二筒 problem was a drawing-order defect. The second 
 
 </details>
 
-*編集注　原画像は1,024 × 768。輪郭の差は、水平に走査して左右の外縁の位置を明るさから推定し、元画像と試作の差の絶対値を平均したもの。この4枚の形に合わせたときの値である。比較画面のもう一方のタブにあった、月影麻雀の二筒と三萬を以下に載せた。牌の位置と厚みを保ち、描画順だけを変えた。*
+*編集注　当初は引用で残っていた返信を掲載した。後に原文と照合し、本文が一致することを確認した。原画像は1,024 × 768。輪郭の差は、水平に走査して左右の外縁の位置を明るさから推定し、元画像と試作の差の絶対値を平均したもの。この4枚の形に合わせたときの値である。比較画面のもう一方のタブにあった、月影麻雀の二筒と三萬を以下に載せた。牌の位置と厚みを保ち、描画順だけを変えた。*
 
 | 最初の試作 | 描画順を変更 |
 | --- | --- |
@@ -110,6 +174,8 @@ The published game remains unchanged.
 
 > いい感じだね。じゃあ、このやり方でデスクトップ版の河の牌を実装してみて。公開までお願い。
 
+*編集注　[188](#turn-188)までが一連の実装中のやり取りで、公開後の返信を同項に収録した。*
+
 <a name="turn-182"></a>
 
 ## 182　副露牌にも同じ描き方を適用する
@@ -118,7 +184,7 @@ The published game remains unchanged.
 
 > 副露も同じようにお願い。
 
-*編集注　河の実装中に副露牌も対象に加わった。*
+*編集注　河の実装中に副露牌も対象に加わった。対応結果は[188](#turn-188)を参照。*
 
 <a name="turn-183"></a>
 
@@ -128,7 +194,7 @@ The published game remains unchanged.
 
 > 途中で文句をつけるけど、天鳳の真似をする際に、牌の裏側の色も真似をしなかったかな。紺色というか。もちろん、すべての牌は同じ裏側を持たないといけない。標準的な竹色。あと、他家の副露が薄く見えるけど、気のせいかな。
 
-*編集注　[最初の実装](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/18f21c3e6e5d623de1bf3292ecd2866b03cc0c35)では、河と副露で表向きに置いた牌の下端に濃紺の帯があり、立てた手牌や伏せた牌の竹色と一致していなかった。厚みにも投影上の差があった。投影前の短辺を基準にすると、画面上の側面の高さは卓の中央に換算した河で49%、対面の副露牌で約29%、上家・下家の副露牌で約28%だった。[設計ガイド](../mahjong-game-design.md#デスクトップの河と副露牌の縁)に変更後の卓と検証方法を記載した。この版の公開処理は配信前に停止した。*
+*編集注　[最初の実装](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/18f21c3e6e5d623de1bf3292ecd2866b03cc0c35)では、河と副露で表向きに置いた牌の下端に濃紺の帯があり、立てた手牌や伏せた牌の竹色と一致していなかった。厚みにも投影上の差があった。投影前の短辺を基準にすると、画面上の側面の高さは卓の中央に換算した河で49%、対面の副露牌で約29%、上家・下家の副露牌で約28%だった。[設計ガイド](../mahjong-game-design.md#デスクトップの河と副露牌の縁)に変更後の卓と検証方法を記載した。この版の公開処理は配信前に停止した。[188](#turn-188)は調整後の公開報告。*
 
 <a name="turn-184"></a>
 
@@ -138,6 +204,8 @@ The published game remains unchanged.
 
 > あと、試作では、自分の牌も立っている感じ（牌の上面が見える感じ）になってたけど、それがいいと思う。質感が出るからね。
 
+*編集注　この案は[188](#turn-188)で公開した版に含まれる。*
+
 <a name="turn-185"></a>
 
 ## 185　竹色の明るさを調整する
@@ -146,7 +214,7 @@ The published game remains unchanged.
 
 > 竹色の調整もいるな。明るすぎるところが多い。
 
-*編集注　同じ竹色でそろえた後、立った牌の背や手牌の上端が明るく見えたため、[竹色の明度と反射の強さを調整した](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b0cd062c178717908a8f28ce2cc6ee720573d0be)。*
+*編集注　同じ竹色でそろえた後、立った牌の背や手牌の上端が明るく見えたため、[竹色の明度と反射の強さを調整した](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/b0cd062c178717908a8f28ce2cc6ee720573d0be)。その後の副露牌の調整を含めた返信は[188](#turn-188)を参照。*
 
 <a name="turn-186"></a>
 
@@ -156,7 +224,7 @@ The published game remains unchanged.
 
 > 将来的には、試しに3Dでいい感じの設定で牌をレンダリングしてみて、その結果に合わせて疑似3Dの外見を調整するとかやってもいいかもしれない。まあ、アイデア段階だけど。
 
-*編集注　別にレンダリングした牌を比較の基準にする案は、[次章の189](029-tile-rendering.md#turn-189)で実際に試した。*
+*編集注　[188](#turn-188)の公開後、別にレンダリングした牌を比較の基準にする案を[次章の189](029-tile-rendering.md#turn-189)で実際に試した。*
 
 <a name="turn-187"></a>
 
@@ -166,15 +234,39 @@ The published game remains unchanged.
 
 > 副露牌についても、できるだけ真面目に外見の調整をお願い。今のところ、河よりも丸み感が少なく見える。
 
+*編集注　丸みの調整結果は[次の指摘への返信](#turn-188)に併せて収録した。*
+
 <a name="turn-188"></a>
 
 ## 188　下家の發の縁から光が伸びている
 
-*編集注　[竹色を調整したときの卓](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/b0cd062c178717908a8f28ce2cc6ee720573d0be/docs/design/desktop-river-contacts.webp)では、下家の發の手前の縁に沿う光が、卓の中央を向く側面まで伸びていた。副露牌の画像を事前に生成する際に、丸い角の各点で面の向きに応じて反射の強さを求めるようにした。[設計ガイド](../mahjong-game-design.md#デスクトップの河と副露牌の縁)に修正前後の比較を載せた。*
-
 **開発者**
 
 > それに、下家の発はなんか変な光が伸びてる感じがあるな。
+
+**Codex の回答要旨**　[181](#turn-181)からの実装で、他家の副露牌の厚みを河に合わせ、角を丸くして發の縁の反射を直した。牌の背を落ち着いた竹色で統一し、立てた自分の手牌は上面が見えるようにして公開した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published and verified on [GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
+
+- Rounded the meld tiles and corrected the unnatural highlight on 發.
+- Matched opponents’ meld thickness to the desktop discards.
+- Unified all tile backs in a darker bamboo color.
+- Restored the visible top surface of your standing hand.
+
+**發 before and after**
+
+![Before and after](images/turn-188-1.webp)
+
+All 83 unit tests and the Chromium, Firefox, and WebKit rendering checks passed. I also verified gameplay on the live site.
+
+[Latest commit](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/092e9c008bf51feaac86d0b76bf9732cbae3e579) · [Updated design guide](https://github.com/hiroshi-manabe/base-mahjong/blob/092e9c008bf51feaac86d0b76bf9732cbae3e579/docs/mahjong-game-design.md#デスクトップの河と副露牌の縁)
+
+</details>
+
+*編集注　[竹色を調整したときの卓](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/b0cd062c178717908a8f28ce2cc6ee720573d0be/docs/design/desktop-river-contacts.webp)では、下家の發の手前の縁に沿う光が、卓の中央を向く側面まで伸びていた。副露牌の画像を事前に生成する際に、丸い角の各点で面の向きに応じて反射の強さを求めるようにした。[設計ガイド](../mahjong-game-design.md#デスクトップの河と副露牌の縁)に修正前後の比較を載せた。*
 
 ---
 
