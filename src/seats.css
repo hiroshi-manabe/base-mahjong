@@ -494,17 +494,36 @@
   #felt[data-rack-layout="compact"] .table-counters .stick { display: none; }
 }
 
-@container (min-aspect-ratio: 2/1) and (min-width: 550px) and (250px <= height < 325px) {
-  #felt[data-rack-layout="short"]:not([data-seat-strip]) .nameplate.seat-2 {
-    --inset: 4px;
+#felt[data-perspective][data-rack-layout="short"] {
+  & .nameplate.seat-2 {
+    right: 4px;
     width: 110px;
     height: 38px;
+    & .portrait { width: 38px; }
+    @container (width < 400px) {
+      width: 90px;
+      & .portrait { width: 28px; }
+    }
+    &:has(.seat-declaration,.riichi-pin) .seat-name { display: none; }
   }
-  /* Earlier saves use two-character names written vertically. */
-  #felt[data-side-seats="middle"] .nameplate:is(.seat-1,.seat-3):not(:has(.numbered)) {
+  & .nameplate:is(.seat-1,.seat-3) {
     font-size: 10px;
-    & .portrait { height: 36%; }
-    & .seat-text { gap: 2px; padding-bottom: 0; }
-    & .seat-name { font-size: 12px; letter-spacing: 0; }
+    & .seat-role > span:last-child { display: none; }
+    & :is(.riichi-pin,.seat-declaration) { writing-mode: vertical-rl; min-width: 0; }
+    /* Earlier saves use two-character names written vertically. */
+    &:not(:has(.numbered)) {
+      & .portrait { height: 36%; }
+      & .seat-text { gap: 2px; padding-bottom: 0; }
+      & .seat-name { font-size: 12px; letter-spacing: 0; }
+    }
+  }
+  @container (height < 225px) {
+    & .nameplate:is(.seat-1,.seat-3) .seat-declaration {
+      writing-mode: horizontal-tb;
+      font-size: 9px;
+      width: 100%;
+      white-space: normal;
+      padding: 1px;
+    }
   }
 }

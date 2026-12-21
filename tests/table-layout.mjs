@@ -15,7 +15,7 @@ const sizes = [
   [1440, 900], [1280, 720], [1231, 715], [1172, 660], [928, 522], [900, 780], [768, 1024], [820, 1012],
   [799, 620], [800, 620], [900, 620], [999, 680], [1000, 680], [1180, 820], [1550, 1160], [3440, 1080],
   [390, 844], [320, 568], [667, 375], [844, 390], [932, 430], [568, 320], [568, 430], [667, 500],
-  [1253, 523], [609, 499], [661, 525], [768, 850], [840, 940],
+  [502, 375], [440, 350], [720, 710], [1080, 925], [1253, 523], [609, 499], [661, 525], [768, 850], [840, 940],
 ];
 
 async function mount() {
@@ -361,14 +361,16 @@ async function checkShortLandscape(page, label) {
     const rail = document.querySelector('#game-rail');
     const rect = rail.getBoundingClientRect();
     const buttons = [...rail.querySelectorAll('button')].filter(b => b.offsetWidth);
-    return rect.left >= document.querySelector('#felt').getBoundingClientRect().right - 1 &&
+    const table = document.querySelector('#felt').getBoundingClientRect();
+    const side = innerWidth >= 560 && innerWidth / innerHeight >= 1.7;
+    return (side ? rect.left >= table.right - 1 : rect.bottom <= table.top + 1) &&
       buttons.length >= 5 && buttons.every(b => {
         const r = b.getBoundingClientRect();
-        return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth &&
+        return r.top >= 0 && r.bottom <= (side ? innerHeight : table.top + 1) && r.right <= innerWidth &&
           b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
       });
   });
-  assert(usable, label + ' keeps the side toolbar clear of the table and tappable');
+  assert(usable, label + ' keeps the toolbar clear of the table and tappable');
 }
 
 async function checkShortPortrait(page, name, width, height) {
@@ -423,7 +425,7 @@ async function checkPhoneToolbarResize(browser, url) {
       assert.deepEqual(await page.evaluate(checkGeometry, true), [], 'iPhone SE WebKit 2× height ' + height);
     }
     // The same hand keeps the native controls when the short edge is vertical.
-    for (const [width, height] of [[667, 375], [844, 390], [932, 430], [375, 667]]) {
+    for (const [width, height] of [[502, 375], [667, 375], [844, 390], [932, 430], [375, 667]]) {
       await resizeTable(page, width, height, host);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.locator('#felt').evaluate(f => f.hasAttribute('data-perspective')), width > height);
@@ -471,6 +473,8 @@ try {
         await page.evaluate(() => window.checkTurnSizes()).catch(cause => {
           throw Error(`${name} ${width}×${height} during draw and discard`, { cause });
         });
+        assert.equal(await page.locator('#felt').evaluate(f => f.hasAttribute('data-perspective')), width > height,
+          `${name} ${width}×${height} uses the game viewport for projection`);
         assert.deepEqual(await page.evaluate(checkGeometry, compact), [], `${name} ${width}×${height} / four open kans`);
         if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
         if (height <= 390) await checkShortLandscape(page, name + ' ' + width + '×' + height);

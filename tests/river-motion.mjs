@@ -232,7 +232,7 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(setup);
-      for (const [width, height] of [[820, 1021], [375, 502], [1231, 715]]) {
+      for (const [width, height] of [[820, 1021], [375, 502], [502, 375], [1231, 715]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
         await page.evaluate(() => {

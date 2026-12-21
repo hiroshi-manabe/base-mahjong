@@ -744,7 +744,7 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
 /* The rail moves to the right in compact landscape. Stay centered on the table. */
 @media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
   #dialog[data-board-draw]:not([data-draw-details]) {
-    right: calc(98px + env(safe-area-inset-right));
+    right: var(--toolbar-width);
     bottom: 19dvh;
   }
 }

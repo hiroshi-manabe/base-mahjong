@@ -111,6 +111,7 @@ let observer;
 let rackObserver;
 let lastWidth;
 let lastHeight;
+let lastLandscape;
 
 // With a second full kan behind the first, the widest combination is
 // ONE direct kan and three pons (or added kans). Even four direct kans
@@ -223,7 +224,7 @@ function largestRivers(bounds) {
 
 function portraitSize(w, h, layout) {
   if (layout === 'short-lanes') {
-    const width = Math.min(42, Math.floor(.052 * w));
+    const width = Math.max(26, Math.min(42, Math.floor(.052 * w)));
     return { inset: 4, width, height: Math.round(2.45 * width) };
   }
   const inset = Math.round(Math.min(16, Math.max(5, w * .01)));
@@ -421,7 +422,10 @@ function placeSeats(felt, bounds, best, rack) {
 
 function updateLayout(felt) {
   const w = felt.clientWidth, h = felt.clientHeight;
-  if (!w || !h || (w === lastWidth && h === lastHeight)) return;
+  // Rotating can change the camera without changing the felt size when
+  // the toolbar or the hand uses the difference in viewport height.
+  const landscape = matchMedia('(orientation: landscape)').matches;
+  if (!w || !h || (w === lastWidth && h === lastHeight && landscape === lastLandscape)) return;
   felt.removeAttribute('data-seat-strip');
   felt.style.removeProperty('--side-along');
   const rack = measureTable(felt);
@@ -538,6 +542,7 @@ function updateLayout(felt) {
   }
   lastWidth = w;
   lastHeight = h;
+  lastLandscape = landscape;
 }
 
 const rowCounts = [[6, 6, 6, 6, 3], [6, 6, 6, 6, 3]];
@@ -566,6 +571,7 @@ export function prepareRivers() {
     lastWidth = lastHeight = undefined;
     observer = new ResizeObserver(() => updateLayout(felt));
     observer.observe(felt);
+    observer.observe(felt.closest('#table'));
     // A new round or call replaces the felt contents without necessarily
     // changing its size. Ignore all mutations inside a rack or river.
     rackObserver = new MutationObserver(() => projectFarRack(felt, activeCamera));

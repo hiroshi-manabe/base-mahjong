@@ -93,7 +93,6 @@ async function checkDesktop(expected) {
     // narrower than Linux chromium's. Keep other cases in the native font.
     if (declaration === 5)
       for (const score of felt.querySelectorAll('.long-score')) score.style.fontFamily = 'Verdana, monospace';
-    expected ??= felt.clientWidth >= 800 && felt.clientHeight >= 410 && felt.clientWidth >= 1.7 * felt.clientHeight;
     if (felt.hasAttribute('data-perspective') !== expected)
       throw Error('Unexpected camera for felt ' + felt.clientWidth + '×' + felt.clientHeight);
 
@@ -168,7 +167,7 @@ async function checkDesktop(expected) {
   }
 }
 
-// Check an existing hand across both thresholds, including the former
+// Check an existing hand across orientation changes, including the former
 // 999px discontinuity. A camera flag alone cannot detect an independent
 // CSS tilt on the side racks.
 async function checkProjection(projected) {
@@ -221,13 +220,13 @@ try {
       const page = await browser.newPage();
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
-      for (const [width, height, expected] of [[1231, 715, true], [1440, 900, true], [1920, 1080, true],
-        [1024, 768], [1000, 800], [1000, 680, true], [999, 680, true], [900, 620, true],
-        [800, 620, true], [799, 620, false], [1180, 580, true], [1253, 523, true],
-        [820, 1021, false], [375, 502, false], [568, 320, false], [667, 375, true],
-        [844, 390, true], [932, 430, true], [928, 522, true], [720, 480, true]]) {
+      for (const [width, height] of [[1231, 715], [1440, 900], [1920, 1080],
+        [1024, 768], [1000, 800], [1000, 680], [999, 680], [900, 620],
+        [800, 620], [799, 620], [1180, 580], [1253, 523], [720, 710],
+        [820, 1021], [375, 502], [502, 375], [440, 350], [568, 320], [667, 375],
+        [844, 390], [932, 430], [928, 522], [720, 480]]) {
         await page.setViewportSize({ width, height });
-        try { await page.evaluate(checkDesktop, expected); }
+        try { await page.evaluate(checkDesktop, width > height); }
         catch (cause) { throw Error(name + ' at ' + width + '×' + height, { cause }); }
         if (width === 1920) {
           const reference = await page.evaluate(tableAtFixedHeight);
@@ -239,12 +238,13 @@ try {
           }
         }
       }
-      for (const [width, height, projected] of [[1000, 680, true], [999, 680, true],
-        [799, 620, false], [800, 620, true], [800, 600, true], [900, 620, true],
-        [1253, 523, true], [667, 375, true], [375, 667, false], [844, 390, true],
-        [1440, 900, true], [820, 1021, false]]) {
+      // Include a square viewport and switch orientation without changing
+      // the size of the felt (the player shelf compensates for 5px).
+      for (const [width, height] of [[1000, 680], [999, 680], [799, 620], [800, 620], [800, 600],
+        [900, 620], [1253, 523], [667, 375], [375, 667], [844, 390], [502, 502],
+        [502, 497], [502, 502], [502, 375], [375, 502], [1440, 900], [820, 1021]]) {
         await page.setViewportSize({ width, height });
-        await page.evaluate(checkProjection, projected);
+        await page.evaluate(checkProjection, width > height);
       }
       console.log(name + ' checked desktop perspective, score panel, tile variation and river clearance through 27 discards');
     } finally { await browser.close(); }

@@ -3,7 +3,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-const sizes = [[375, 502], [375, 495], [820, 1021], [621, 720], [1231, 715], [1440, 900], [1280, 720], [900, 780], [768, 1024], [500, 690],
+const sizes = [[375, 502], [502, 375], [375, 495], [820, 1021], [621, 720], [1231, 715], [1440, 900], [1280, 720], [900, 780], [768, 1024], [500, 690],
   [390, 844], [320, 568], [375, 515], [844, 390], [568, 320]];
 
 async function checkRivers(resize = false) {

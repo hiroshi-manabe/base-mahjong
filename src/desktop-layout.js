@@ -18,10 +18,9 @@ export const farLift = riverLift / Math.cos(farPitch * Math.PI / 180);
 export function desktopLayout(w, h, rack, portrait) {
   const short = rack.layout === 'short-lanes';
   if (!short && rack.layout !== 'side-lanes') return;
-  // Narrower screens need a wider ratio to fit both slanted hands.
-  // Test the felt after the controls and player's rack have been laid out.
+  // CSS selects the camera from the game orientation. Fit the actual
+  // felt after reserving the toolbar and the player’s rack.
   const shallow = h < 410;
-  if ((w < 800 || shallow) && w < 2 * h) return;
   const { inset, width: badge, height } = portrait;
   const { tile, reach, center, hubW, hubH, near, farAxis, across } = rack;
   // Keep the lens tied to the playing area after tile sizes reach
@@ -56,7 +55,7 @@ export function desktopLayout(w, h, rack, portrait) {
     const rim = lift / scale;
     const span = n => (n - 1) * t + long;
     const padding = .045 * t;
-    const edge = hubH / 2 + .24 * t + lift / 2;
+    const edge = hubH / 2 + Math.max(4, .24 * t) + lift / 2;
     const start = Math.ceil(edge / (scale * (1 - edge / distance)));
     const x = -Math.round(3.18 * t);
     // On the short rack, start nearer the adjacent river to leave
@@ -72,7 +71,7 @@ export function desktopLayout(w, h, rack, portrait) {
     const horizontal = [...bank(x, start, [6, 6, 6]), ...continuation(x, start, 3)];
     const end = horizontal[2].y2 + padding;
     // The panel rim and sticks have fixed pixel widths even on phones.
-    const sideGap = shallow ? 9 : .25 * t;
+    const sideGap = short ? 8 : Math.max(9, .25 * t);
     const side = Math.ceil(Math.max(3.56 * t, (hubW / 2 + sideGap) * (1 - convergence * end)));
     const main = bank(first, side, [6, 6, 6]);
 
@@ -86,7 +85,15 @@ export function desktopLayout(w, h, rack, portrait) {
       const vertical = main.concat(extra);
       const radius = r => Math.max(-r.x1, r.x1 + span(r.count)) + padding;
       const limit = Math.max(end, ...vertical.map(radius));
-      const minY = far + lift / 2 - project(-limit);
+      let minY = far + lift / 2 - project(-limit);
+      // The side rivers can extend past the far rack into the corners.
+      // Keep those rows below the indicators and opposite nameplate.
+      if (short) {
+        for (const r of vertical) {
+          if (r.y2 + padding > rack.farSpan / 2)
+            minY = Math.max(minY, 44 + lift / 2 - project(-radius(r)));
+        }
+      }
       const maxY = h - near + lift / 2 - project(limit + rim);
       if (minY > maxY) continue;
       const cy = Math.max(minY, Math.min(maxY, .545 * h));

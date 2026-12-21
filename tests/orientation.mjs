@@ -59,10 +59,17 @@ async function play(browser, url) {
     save: localStorage.getItem('tsukikage.v1.checkpoint'),
   }));
   const initial = await snapshot();
-  async function view(width, height, perspective) {
-    await game.waitForFunction(([w, h, project]) => innerWidth === w && innerHeight === h &&
-      document.querySelector('#felt').hasAttribute('data-perspective') === project &&
-      Math.abs(document.querySelector('#table').offsetHeight - h) < 1, [width, height, perspective]);
+  // The orientation of the game after rotation and safe-area removal
+  // determines the camera, even when the device stays upright.
+  async function view(width, height) {
+    await game.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h &&
+      document.querySelector('#felt').hasAttribute('data-perspective') === (w > h) &&
+      Math.abs(document.querySelector('#table').offsetHeight - h) < 1, [width, height]);
+    const lean = await game.evaluate(() => {
+      const transform = getComputedStyle(document.querySelector('.compass-ring'), '::before').transform;
+      return transform === 'none' ? 0 : new DOMMatrix(transform).c;
+    });
+    assert.equal(Math.abs(lean) > .001, width > height, `Score panel projection at ${width}×${height}`);
     const missed = await game.evaluate(() => [...document.querySelectorAll('#game-rail button,.hand-tile,.call-actions button')]
       .filter(el => {
         const r = el.getBoundingClientRect();
@@ -80,7 +87,15 @@ async function play(browser, url) {
     const [left, top] = angle === 90 ? [box.width - y, x] : angle === -90 ? [y, box.height - x] : [x, y];
     await page.touchscreen.tap(box.x + left, box.y + top);
   }
-  await view(375, 502, false);
+  async function checkScoreTaps(angle) {
+    for (let seat = 0; seat < 4; seat++) {
+      await tap(game.locator(`.center-seat[data-river-owner="${seat}"] .table-score`), angle);
+      await game.locator(`dialog[open] [data-seat="${seat}"][aria-pressed=true]`).waitFor();
+      await tap(game.locator('dialog [data-cmd="close"]'), angle);
+      await game.locator('dialog[open]').waitFor({ state: 'hidden' });
+    }
+  }
+  await view(375, 502);
   const drawn = game.locator('.hand-tile.drawn[data-preview]');
   const preview = game.locator('#wait-preview');
   await drawn.tap();
@@ -92,6 +107,15 @@ async function play(browser, url) {
   assert(await game.locator('.hand-tile.selected.drawn').isVisible());
   assert(await preview.isVisible(), 'Tapping the felt hid the selected discard preview');
   assert.equal(await preview.textContent(), waits);
+  // Rotate the browser first, then exercise the game's own rotation at
+  // the same size below. Only the latter requests fullscreen.
+  await page.setViewportSize({ width: 502, height: 375 });
+  await view(502, 375);
+  assert(await game.locator('.hand-tile.selected.drawn').isVisible());
+  assert(await preview.isVisible());
+  assert.equal(await preview.textContent(), waits);
+  await page.setViewportSize({ width: 375, height: 502 });
+  await view(375, 502);
   await tiles.first().tap();
   const chosen = game.locator('.hand-tile.selected');
   await chosen.waitFor();
@@ -99,22 +123,19 @@ async function play(browser, url) {
   const first = await chosen.getAttribute('data-hand');
   const rotate = game.locator('#game-rail [data-cmd="orient"]');
   await rotate.tap();
-  await view(502, 375, false);
+  await view(502, 375);
   const supported = await page.evaluate(() => !!document.documentElement.requestFullscreen);
   assert.deepEqual(await page.evaluate(() => requests), supported ? ['full', 'landscape'] : ['landscape']);
   assert.equal(await chosen.getAttribute('data-hand'), first);
+  await checkScoreTaps(90);
+  assert.equal(await chosen.getAttribute('data-hand'), first);
   await tap(tiles.last(), 90);
   await game.locator('.hand-tile.selected.drawn').waitFor();
-  for (const [width, height, project] of [[375, 667, true], [667, 375, true], [844, 390, true], [932, 430, true], [375, 667, true]]) {
+  for (const [width, height] of [[375, 667], [667, 375], [844, 390], [932, 430], [375, 667]]) {
     await page.setViewportSize({ width, height });
-    await view(Math.max(width, height),Math.min(width, height), project);
+    await view(Math.max(width, height), Math.min(width, height));
   }
-  for (let seat = 0; seat < 4; seat++) {
-    await tap(game.locator(`.center-seat[data-river-owner="${seat}"] .table-score`), 90);
-    await game.locator(`dialog[open] [data-seat="${seat}"][aria-pressed=true]`).waitFor();
-    await tap(game.locator('dialog [data-cmd="close"]'), 90);
-    await game.locator('dialog[open]').waitFor({ state: 'hidden' });
-  }
+  await checkScoreTaps(90);
   await tap(game.locator('#game-rail [data-cmd="table-menu"]'), 90);
   const reverse = game.locator('[data-display="reverse"]');
   await reverse.waitFor();
@@ -124,19 +145,19 @@ async function play(browser, url) {
   await tap(tiles.first(), -90);
   await game.waitForFunction(value => document.querySelector('.hand-tile.selected')?.dataset.hand === value, first);
   await tap(rotate, -90);
-  await view(375, 667, false);
+  await view(375, 667);
   assert.equal(await page.evaluate(() => requests.at(-1)), 'unlock');
   assert.deepEqual(await snapshot(), initial);
   assert(await riichi.isVisible());
   // A camera cutout and home bar belong to physical edges even after rotation.
   await page.addStyleTag({ content: '#play-area { top: 42px; height: calc(100dvh - 67px); left: 5px; right: 5px; }' });
-  await view(365, 600, false);
+  await view(365, 600);
   await rotate.tap();
-  await view(600, 365, false);
+  await view(600, 365);
   await tap(tiles.last(), 90);
   await game.locator('.hand-tile.selected.drawn').waitFor();
   await tap(rotate, 90);
-  await view(365, 600, false);
+  await view(365, 600);
   assert(await preview.isVisible(), 'Changing orientation hid the selected discard preview');
   assert.equal(await preview.textContent(), waits);
   assert.deepEqual(await snapshot(), initial);
