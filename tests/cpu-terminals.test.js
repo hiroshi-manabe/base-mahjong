@@ -14,10 +14,10 @@ function reply(cpu, event) {
 }
 
 // North's first draw. Only the other players' public discards are known.
-function opening({
+function firstDraw(level, {
   hand = 'm1479p149s149z123', draw = 'p6', scores = [51000,26000,19000,4000],
   wind = 1, sticks = 0, honba = 0, discards = ['p2','s4','m8'], indicator = 'p3',
-  level = 'strong', rules = {}, enabled = true,
+  rules = {}, enabled = true,
 } = {}) {
   const cpu = new MatchPlayer(playersFor('base')[0], level)
   const rule = Majiang.rule({ ...coreRuleOptions({ length: 'south', ...rules }), '途中流局あり': enabled })
@@ -34,7 +34,13 @@ function opening({
   return { cpu, ...move }
 }
 
-test('nine types without a pair can justify a last-place comeback, not every large gap to first', () => {
+function eachLevel(name, check) {
+  for (const level of ['easy','normal','strong']) {
+    test(`${level} — ${name}`, () => check(options => firstDraw(level, options)))
+  }
+}
+
+eachLevel('nine types without a pair can justify a last-place comeback, not every large gap to first', opening => {
   const { cpu, dapai } = opening()
   assert.match(dapai, /^[mps][2-8]/)
   assert.equal(Majiang.Util.xiangting_guoshi(cpu.shoupai.clone().dapai(dapai)), 4)
@@ -42,18 +48,17 @@ test('nine types without a pair can justify a last-place comeback, not every lar
   assert(opening({ scores: [23000,26000,19000,32000] }).daopai)
   assert(opening({ wind: 0 }).daopai)
   assert(opening({ rules: { points: '25/25', uma: 'none' } }).daopai)
-  assert(opening({ level: 'normal' }).daopai)
   assert(opening({ wind: 0, enabled: false }).dapai)
 })
 
-test('North loses the tie for third after a mangan tsumo unless honba or deposits put it ahead', () => {
+eachLevel('North loses the tie for third after a mangan tsumo unless honba or deposits put it ahead', opening => {
   const scores = [46000,26000,19000,9000]
   assert(opening({ scores }).dapai)
   assert(opening({ scores, honba: 1 }).daopai)
   assert(opening({ scores: [45000,26000,19000,9000], sticks: 1 }).daopai)
 })
 
-test('missing White is a bottleneck for nine types and an exhausted route for twelve', () => {
+eachLevel('missing White is a bottleneck for nine types and an exhausted route for twelve', opening => {
   const discards = ['z5','z5','z5']
   assert(opening({ discards }).daopai)
   const twelve = { hand: 'm149p149s19z12346', draw: 'z7', discards }
@@ -73,7 +78,7 @@ test('missing White is a bottleneck for nine types and an exhausted route for tw
   assert(opening({ hand: 'm119p119s119z1123', draw: 'm4', discards, indicator: 'z5' }).dapai)
 })
 
-test('a live kokushi keeps its types and pair through discard and call decisions', () => {
+eachLevel('a live kokushi keeps its types and pair through discard and call decisions', opening => {
   const twoAway = opening({ hand: 'm569p19s1z1234677', draw: 'm4' })
   assert.match(twoAway.dapai, /^m[456]/)
   const { cpu, dapai } = opening({ hand: 'm129p1389z345677', draw: 'm4' })
@@ -85,9 +90,16 @@ test('a live kokushi keeps its types and pair through discard and call decisions
   assert.equal(kokushiPlan(new Position(cpu, true), cpu.shoupai).distance, 3)
 })
 
-test('a red dora can be discarded for the thirteen-sided wait and a completed hand always wins', () => {
+eachLevel('a legal concealed kan would break a one-shanten kokushi', opening => {
+  const { cpu, dapai } = opening({ hand: 'm1119p19s19z12345', draw: 'm1' })
+  assert.deepEqual(cpu.get_gang_mianzi(cpu.shoupai), ['m1111'])
+  assert.match(dapai, /^m1/)
+  assert.equal(Majiang.Util.xiangting_guoshi(cpu.shoupai.clone().dapai(dapai)), 1)
+})
+
+eachLevel('a red dora can be discarded for the thirteen-sided wait and a completed hand always wins', opening => {
   const wait = opening({ hand: 'm109p19s19z123456', draw: 'z7', indicator: 'm4' })
-  assert.equal(wait.dapai.slice(0,2), 'm0')
+  assert.equal(wait.dapai, 'm0') // already yakuman on every live wait
   assert.equal(Majiang.Util.tingpai(wait.cpu.shoupai.clone().dapai('m0')).length, 13)
   assert(opening({ hand: 'm19p19s19z1234567', draw: 'm1' }).hule)
 })

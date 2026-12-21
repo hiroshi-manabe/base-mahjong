@@ -193,12 +193,12 @@ export class Position {
     }
     const stillEligible = l => model.he[l]._pai.length &&
       model.he[l]._pai.every(p => isTerminalOrHonor(p) && !/[+=-]$/.test(p))
-    const lastTurn = this.remaining < 4 && this.rule['流し満貫あり']
+    const considerNagashi = this.remaining < 16 && this.rule['流し満貫あり']
+    const lastTurn = considerNagashi && this.remaining < 4
     const others = lastTurn && !this.remaining ? this.opponents.map(o => o.seat).filter(stillEligible) : []
     if (others.length) this.riverPayment = nagashiPayment(others)
     const noten = this.drawValue(false)
     this.drawGain = this.drawValue(true) - noten
-    const considerNagashi = lastTurn || (this.strong && this.remaining < 16 && this.rule['流し満貫あり'])
     if (considerNagashi && this.turn === this.seat && stillEligible(this.seat) &&
         (lastTurn || hasNagashiReserve(player.shoupai, this.remaining))) {
       const delta = nagashiPayment([...others, this.seat])

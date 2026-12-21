@@ -6,10 +6,14 @@ import { MatchPlayer } from '../src/engine/cpu/player.js'
 import { Position } from '../src/engine/cpu/position.js'
 import { playersFor } from '../src/games/players.js'
 
+function eachLevel(name, check) {
+  for (const level of ['easy','normal','strong']) test(`${level} – ${name}`, () => check(level))
+}
+
 // South can keep tenpai on 2/5s, or use White, White, 1m for
 // three consecutive discards. Replay public turns up to that choice.
-function deal({ rounds = 15, called = false, middle = false, enabled = true,
-  level = 'strong', scores, riichi = false } = {}) {
+function deal(level, { rounds = 15, called = false, middle = false, enabled = true,
+  scores, riichi = false } = {}) {
   const cpu = new MatchPlayer(playersFor('base')[0], level)
   const rule = Majiang.rule(coreRuleOptions({ length:'south', redFives:false,
     ...(scores ? {} : { points:'25/25', uma:'none' }) }))
@@ -42,8 +46,8 @@ function draw(cpu, tile = 's7') {
   return move
 }
 
-test('Strong can use the last three discards for nagashi without locking into riichi', () => {
-  const cpu = deal()
+eachLevel('the last three discards can secure nagashi without locking into riichi', level => {
+  const cpu = deal(level)
   assert.deepEqual(cpu.hulepai, ['s2','s5'])
   for (const [remaining, others, tile, expected] of [
     [8, [], 's7', 'z5'],
@@ -62,20 +66,22 @@ test('Strong can use the last three discards for nagashi without locking into ri
   }
 })
 
-test('nagashi needs an eligible river and enough reserve to cover the remaining draws', () => {
-  for (const options of [{ called:true }, { middle:true }, { enabled:false }, { rounds:14 }, { level:'normal' }]) {
-    const cpu = deal(options)
-    assert.equal(draw(cpu),'s7_', JSON.stringify(options))
-    assert.equal(new Position(cpu).nagashiGain, undefined)
+eachLevel('nagashi needs an eligible river and enough reserve to cover the remaining draws', level => {
+  for (const options of [{ called:true }, { middle:true }, { enabled:false }, { rounds:14 }]) {
+    const cpu = deal(level, options)
+    const context = JSON.stringify(options)
+    // All keep tenpai. Beginner and Standard may declare riichi here.
+    assert.match(draw(cpu), level === 'strong' ? /^s7_$/ : /^s7_\*?$/, context)
+    assert.equal(new Position(cpu).nagashiGain, undefined, context)
   }
 })
 
-test('South 4 compares nagashi with a live riichi and the risk of the remaining pushes', () => {
-  assert.equal(draw(deal({ scores:[20000,15000,41000,24000] })),'z5')
-  assert.equal(draw(deal({ scores:[41000,39000,12500,7500] })),'s7_*')
+eachLevel('South 4 compares nagashi with a live riichi and the risk of the remaining pushes', level => {
+  assert.equal(draw(deal(level, { scores:[20000,15000,41000,24000] })),'z5')
+  assert.equal(draw(deal(level, { scores:[41000,39000,12500,7500] })),'s7_*')
   const scores = [32000,39000,20000,9000]
-  assert.equal(draw(deal({ scores })),'z5')
-  const danger = deal({ scores, riichi:true })
+  assert.equal(draw(deal(level, { scores })),'z5')
+  const danger = deal(level, { scores, riichi:true })
   assert.equal(draw(danger),'s7_*')
   const pos = new Position(danger)
   assert.equal(pos.risk('s7'),0)

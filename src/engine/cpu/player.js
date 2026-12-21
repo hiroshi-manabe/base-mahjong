@@ -16,11 +16,6 @@ function kanValue(player, pos, hand, distance, kind) {
   const row = advance(player, pos, hand)
   if (row.distance > distance || !row.live || (row.potential && !row.potential.route)) return -Infinity
   if (open && !row.distance && !row.ron) return -Infinity
-  const danger = pos.threat
-  // Beginner and Standard use a simple defensive threshold. Strong
-  // evaluates split kans separately, including replacement wins.
-  if (!pos.strong && splitFourthKan(player))
-    return danger >= 0.85 && row.distance > 1 && pos.rank <= 2 ? 1500 : -Infinity
   const chance = Math.min(1, row.live / pos.unseen)
   const extraDraw = open && (pos.turn+1)%4 === pos.seat ? 0 : 1
   // Tenpai and one-shanten hands are most likely to use extra han/fu.
@@ -78,7 +73,6 @@ export class MatchPlayer extends ComputerPlayer {
 
   select_pingju() {
     if (!this.allow_pingju(this.shoupai)) return false
-    if (this.level !== 'strong') return shape(this.shoupai) >= 4
     return shouldAbortNine(this, new Position(this))
   }
 
@@ -100,9 +94,13 @@ export class MatchPlayer extends ComputerPlayer {
     if (!calls.length && !kan) return
     const { call, tactic } = this.style
     const strong = this.level === 'strong'
-    if (call === 1 && !strong) return
+    // Even a closed-hand specialist can call to end the hand. Keep
+    // the usual restriction on chi and pon when comparing that kan.
+    const closedStyle = call === 1 && !strong
+    const split = kan && splitFourthKan(this)
+    if (closedStyle && !split) return
     const pos = new Position(this, true)
-    if (strong && kokushiPlan(pos, this.shoupai)) return
+    if (kokushiPlan(pos, this.shoupai)) return
     const pass = advance(this, pos, this.shoupai, null, strong)
     const ready = pass.distance === 0 && pass.live && pass.ron
     if (ready && !kan) return
@@ -117,7 +115,7 @@ export class MatchPlayer extends ComputerPlayer {
     // A small negative cutoff leaves room for speculative calls. The
     // more aggressive candidate also dealt in more often in testing.
     let best = threshold, choice, bestVote = -0.15
-    for (const m of ready ? [] : calls) {
+    for (const m of ready || closedStyle ? [] : calls) {
       const hand = this.shoupai.clone().fulou(m)
       if (shape(hand) > pass.distance) continue
       const row = chooseDiscard(this, pos, hand, true)
@@ -138,7 +136,7 @@ export class MatchPlayer extends ComputerPlayer {
       }
       else if (value > best) { best = value; choice = m }
     }
-    if (kan && strong && splitFourthKan(this)) {
+    if (split) {
       const score = splitKanValue(this, pos, this.shoupai.clone().fulou(kan))
       return score > Math.max(best, pass.value) ? kan : choice
     }
@@ -154,8 +152,8 @@ export class MatchPlayer extends ComputerPlayer {
     const kans = this.get_gang_mianzi(this.shoupai)
     if (!kans.length) return
     const pos = new Position(this)
-    if (pos.strong && kokushiPlan(pos, this.shoupai)) return
-    const split = pos.strong && splitFourthKan(this)
+    if (kokushiPlan(pos, this.shoupai)) return
+    const split = splitFourthKan(this)
     if (this.shoupai.lizhi) {
       if (!split) return kans[0] // already checked for an unchanged wait
       const score = splitKanValue(this, pos, this.shoupai.clone().gang(kans[0]))

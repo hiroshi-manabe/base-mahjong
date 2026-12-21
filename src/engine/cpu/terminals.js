@@ -41,7 +41,7 @@ function hit(copies, unseen, draws) {
 // Reassess after every public event. Never lock the hand into a route
 // that has dried up or displaced a nearer ordinary or seven-pairs hand.
 export function kokushiPlan(pos, hand) {
-  if (!pos.strong || hand._fulou.length) return null
+  if (hand._fulou.length) return null
   let pair = false, singles = 0
   const missing = []
   for (const face of orphans) {

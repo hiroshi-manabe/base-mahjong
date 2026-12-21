@@ -299,16 +299,17 @@ function replaceWind(player, pos, row) {
 
 // Before North's turn the abort is only a possibility. Use this as a
 // tie-break between similarly valued cuts, never as a reason to lose
-// a step, live copies, dora or safety. Compare the search estimates
-// directly, before the ordinary learned preference for guest winds.
+// a step, live copies, dora or safety. Compare in point units before
+// Beginner's shanten preference or Strong's learned discard bias.
 function protectOpening(pos, rows) {
   const best = rows[0]
   const matches = r => pos.openingWinds.includes(tileFace(r.tile))
-  if (!matches(best) || best.distance > 1 || best.score <= Math.max(1800, pos.abortValue())) return best
+  const value = best.value + best.adjust
+  if (!matches(best) || best.distance > 1 || value <= Math.max(1800, pos.abortValue())) return best
   const bonus = bonusCount(best.tile.slice(0,2), pos.dora)
   return rows.find(r => !matches(r) && r.distance === best.distance && r.live >= best.live &&
     r.risk <= best.risk + 10 && bonusCount(r.tile.slice(0,2), pos.dora) <= bonus &&
-    r.score >= best.score * 0.97) ?? best
+    Number.isFinite(r.score) && r.value + r.adjust >= value * 0.97) ?? best
 }
 
 // These two steps are shared with the offline trainer. The network
@@ -338,11 +339,11 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
   // The fourth wind cannot actually take us to tenpai. Compare the
   // redeal with the best *playable* distance, including a temporary
   // step back followed by releasing the wind on a later turn.
-  const avoidWind = strong && !calling && pos.fourthWind
+  const avoidWind = !calling && pos.fourthWind
   const min = avoidWind ? Math.min(...rows.filter(r => tileFace(r.tile) !== avoidWind)
     .map(r => r.distance)) : nearest
   const safe = Math.min(...rows.map(r => r.risk))
-  const kokushi = strong && !calling && kokushiPlan(pos, hand)
+  const kokushi = !calling && kokushiPlan(pos, hand)
   // At tenpai rely on the actual payments and waits unless facing riichi.
   // Leave settlement decisions and compulsory draws entirely to search.
   const consult = player.advice && (min > 0 || pos.threat === 1) && !calling &&
@@ -385,10 +386,11 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
     evaluateRow(player, pos, row)
     if (avoidWind && !row.distance && !row.live && row.outs.includes(avoidWind))
       row.value = replaceWind(player, pos, row)
-    if (easy && row.distance > 0) {
-      row.value = 480 / row.distance + row.live * 2 + row.value * 0.06
-    }
-    if (skip) row.value *= min ? 0.15 : 0.32
+    // A redeal has a point value. Keep that comparison on the same
+    // scale even when Beginner normally ranks by shanten and outs.
+    let value = easy && !avoidWind && row.distance > 0
+      ? 480 / row.distance + row.live * 2 + row.value * 0.06 : row.value
+    if (skip) value *= min ? 0.15 : 0.32
     // When folding to a declaration with no safe tile, a pair that
     // gets through also buys a safe discard against that same player.
     const copies = hand._bingpai[tile[0]][+tile[1] || 5]
@@ -399,11 +401,13 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
     // At one shanten the follow-up search already scores the actual
     // yakuman waits. Reserve the estimate for more distant hands.
     if (kokushi && row.distance >= 2 && row.distance === kokushi.distance) row.adjust += kokushi.value
-    row.score = row.value + row.adjust
+    row.score = value + row.adjust
     if (prior) row.bias = scale * (prior[i] - bestLogit)
   }
   rows.sort(order)
-  if (strong && min <= 2 && pos.remaining >= 4) {
+  // A fourth wind can force a temporary step back. For kokushi one
+  // step away, price the actual yakuman waits at every difficulty.
+  if ((strong || avoidWind || kokushi?.distance === 1) && min <= 2 && pos.remaining >= 4) {
     const deep = rows.filter(r => r.potential && r.distance === min && min > 0)
     // Do not mix partially searched and unsearched candidates on equal
     // footing. Keep a fixed search width, independent of wall-clock time.
@@ -415,7 +419,7 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
     }
     rows.sort(order)
   }
-  const best = strong && !calling && !avoidWind && pos.openingWinds?.length
+  const best = !calling && !avoidWind && pos.openingWinds?.length
     ? protectOpening(pos, rows) : rows[0]
   best.score -= safe * factor
   if (pos.nagashiGain && pos.remaining >= 4 && !calling && !pos.splitKans) {

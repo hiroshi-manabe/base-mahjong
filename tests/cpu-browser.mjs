@@ -15,14 +15,14 @@ async function simulate(src) {
   // Random matches rarely include these opening decisions. Run them
   // through the same action interface in Node and each browser engine.
   const openings = []
-  for (const game of ['base','tsukikage']) {
+  for (const game of ['base','tsukikage']) for (const level of ['easy','normal','strong']) {
     for (const [hand, p, first] of [
       ['m223344p23477s4z3','z5', []],
       ['m34p55z555666777','z4', ['z4','z4','z4']],
       ['m1479p149s149z123','p6', ['p2','s4','m8']],
       ['m149p149s19z12346','z7', ['z5','z5','z5']],
     ]) {
-      const cpu = new MatchPlayer(playersFor(game)[0], 'strong')
+      const cpu = new MatchPlayer(playersFor(game)[0], level)
       const seat = first.length
       const rule = M.rule(coreRuleOptions({ length:'south' }))
       cpu.kaiju({ id:seat ? 2 : 0, rule, qijia:0 })
@@ -87,8 +87,8 @@ async function simulate(src) {
 }
 
 const reference = await simulate(new URL('../src/', import.meta.url).href)
-assert.equal(reference.openings.length, 8)
-for (const i of [0,4]) {
+assert.equal(reference.openings.length, 24)
+for (let i = 0; i < reference.openings.length; i += 4) {
   const [dealer, dragons, nine, blocked] = reference.openings.slice(i,i+4)
   assert.equal(dealer.dapai,'z5_')
   assert.match(dragons.dapai,/^m[34]$/)

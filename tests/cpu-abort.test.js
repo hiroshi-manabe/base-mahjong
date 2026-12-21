@@ -7,8 +7,12 @@ import { Position } from '../src/engine/cpu/position.js'
 import { splitKanValue } from '../src/engine/cpu/abort.js'
 import { playersFor } from '../src/games/players.js'
 
-function south(hand, enabled = true, scores = [32000,37000,19000,12000]) {
-  const p = new MatchPlayer(playersFor('base')[0], 'strong')
+function eachLevel(name, check) {
+  for (const level of ['easy','normal','strong']) test(`${level} – ${name}`, () => check(level))
+}
+
+function south(level, hand, { enabled = true, scores = [32000,37000,19000,12000], profile = 0 } = {}) {
+  const p = new MatchPlayer(playersFor('base')[profile], level)
   const rule = Majiang.rule(coreRuleOptions({ length:'south', redFives:false }))
   rule['途中流局あり'] = enabled
   p.kaiju({id:0,rule,qijia:0})
@@ -29,9 +33,9 @@ function threeKans(p, first = 'p1111') {
   }
 }
 
-test('against dealer riichi the leader can force a redeal with a fourth kan or keep a live two-sided wait', () => {
-  function decide(hand, direct, enabled = true) {
-    const p = south(hand, enabled)
+eachLevel('against dealer riichi the leader can force a redeal with a fourth kan or keep a live two-sided wait', level => {
+  function decide(hand, direct, settings) {
+    const p = south(level, hand, settings)
     threeKans(p)
     const discard = {l:0,p:direct ? 'z5*' : 'z6*'}
     p.dapai(discard)
@@ -42,16 +46,20 @@ test('against dealer riichi the leader can force a redeal with a fourth kan or k
   }
   for (const direct of [false,true]) {
     assert.equal(decide('m147p258s146z5557',direct), direct ? 'z5555-' : 'z5555')
-    assert.equal(decide('m147p258s146z5557',direct,false),undefined)
+    // Without the redeal the beginner still makes the ordinary pon.
+    assert.equal(decide('m147p258s146z5557',direct,{ enabled:false }), level === 'easy' && direct ? 'z555-' : undefined)
     assert.equal(decide('m123p456s67z22555',direct),undefined)
   }
+  // The closed-hand style can still force a redeal with a direct kan.
+  assert.equal(decide('m147p258s146z5557',true,{ profile:2 }),'z5555-')
+  assert.equal(decide('m147p258s146z5557',true,{ profile:2, enabled:false }),undefined)
   assert.equal(decide('m147p258s146z7,z555-',false),'z555-5')
   assert.equal(decide('m123p456s67z22,z555-',false),undefined)
 })
 
-test('the fourth kan after riichi depends on the remaining copies of the locked wait', () => {
+eachLevel('the fourth kan after riichi depends on the remaining copies of the locked wait', level => {
   function decide(first, enabled = true) {
-    const p = south('m123p24s678z22555',enabled)
+    const p = south(level, 'm123p24s678z22555',{ enabled })
     p.zimo({l:1,p:'p7'})
     p.dapai({l:1,p:'p7_*'})
     threeKans(p,first)
@@ -67,8 +75,8 @@ test('the fourth kan after riichi depends on the remaining copies of the locked 
   assert.deepEqual(decide('p1111',false),{gang:'z5555'})
 })
 
-test('a safe discard after the fourth kan leaves only a possible rinshan win before the redeal', () => {
-  const p = south('m123p24s678z55566')
+eachLevel('a safe discard after the fourth kan leaves only a possible rinshan win before the redeal', level => {
+  const p = south(level, 'm123p24s678z55566')
   threeKans(p)
   p.dapai({l:0,p:'z6*'})
   p.zimo({l:1,p:'z5'})
@@ -84,8 +92,8 @@ test('a safe discard after the fourth kan leaves only a possible rinshan win bef
   assert(Math.abs(splitKanValue(p,pos,hand) - expected) < 1e-7)
 })
 
-test('four closed kans by one owner still play on for suukantsu', () => {
-  const p = south('m1111p2222s3333z5')
+eachLevel('four closed kans by one owner still play on for suukantsu', level => {
+  const p = south(level, 'm1111p2222s3333z5')
   p.zimo({l:1,p:'z7'})
   for (const m of ['m1111','p2222','s3333']) {
     p.gang({l:1,m})
@@ -101,9 +109,9 @@ test('four closed kans by one owner still play on for suukantsu', () => {
   assert(win.hupai.some(y => y.name === '四槓子'))
 })
 
-test('on South 4 the same wait can justify paying for a redeal or staying silent', () => {
+eachLevel('on South 4 the same wait can justify paying for a redeal or staying silent', level => {
   function decide(scores, enabled = true) {
-    const p = south('m123456p24s678z11',enabled,scores)
+    const p = south(level, 'm123456p24s678z11',{ enabled, scores })
     for (const [l,tile] of [[0,'p9'],[1,'s1_'],[2,'z4*'],[3,'m9*'],[0,'z5*']]) {
       p.zimo({l,p:l === 1 ? 's1' : ''})
       p.dapai({l,p:tile})

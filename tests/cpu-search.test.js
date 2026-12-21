@@ -34,6 +34,10 @@ function draw(cpu, p) {
   return move
 }
 
+function eachLevel(name, check) {
+  for (const level of ['easy','normal','strong']) test(`${level} – ${name}`, () => check(level))
+}
+
 test('cached shape search agrees with the referee on ordinary, special, open and fifth-copy hands', () => {
   const wall = new Majiang.Shan(Majiang.rule())._pai.sort()
   let seed = 345
@@ -96,8 +100,8 @@ test('cached shape search agrees with the referee on ordinary, special, open and
   }
 })
 
-test('only known copies affect acceptance, with a separate red-five weight', () => {
-  const cpu = deal('m3344p3388s1188p0', { rules:{redFives:true}, indicator:'p5' })
+eachLevel('only known copies affect acceptance, with a separate red-five weight', level => {
+  const cpu = deal('m3344p3388s1188p0', { level, rules:{redFives:true}, indicator:'p5' })
   const next = () => advance(cpu, new Position(cpu), cpu.shoupai)
   assert.deepEqual(next().outs, ['p5'])
   assert.deepEqual(liveCopies(new Position(cpu).pool, 'p5'), [['p5',2],['p0',0]])
@@ -107,7 +111,7 @@ test('only known copies affect acceptance, with a separate red-five weight', () 
   assert.equal(row.live, 0)
   assert.equal(row.probability, 0)
   assert.equal(draw(cpu,'z7').replace('*',''),'p0') // switch to a live Red Dragon wait
-  const fixed = deal('m123456789p24s22',{indicator:'p3'})
+  const fixed = deal('m123456789p24s22',{level,indicator:'p3'})
   for (const l of [0,2,3]) fixed.dapai({l,p:'p3'})
   assert(!draw(fixed,'z7').includes('*'))
 })
@@ -279,9 +283,9 @@ test('a direct hit can gain a place in South 4 when the same ron from second pla
   assert.equal(offered(3,{rules:{target:40000}}),'-') // still below the extension target
 })
 
-test('nine terminals can end a single-hand match in last place on the seat-order tiebreak', () => {
+eachLevel('nine terminals can end a single-hand match in last place on the seat-order tiebreak', level => {
   function abort(seat, options, hand = 'm1479p149s149z123') {
-    const cpu = deal(hand,{seat,round:0,rules:options})
+    const cpu = deal(hand,{level,seat,round:0,rules:options})
     cpu.zimo({l:seat,p:'p6'})
     assert(cpu.allow_pingju(cpu.shoupai))
     return cpu.select_pingju()
@@ -293,9 +297,9 @@ test('nine terminals can end a single-hand match in last place on the seat-order
   assert(!abort(0,{length:'single'},'m19p19s19z1234567'))
 })
 
-test('with equivalent West and White cuts, a strong dealer preempts four winds on the first discard', () => {
+eachLevel('with equivalent West and White cuts, the dealer preempts four winds on the first discard', level => {
   function first(hand, tile, indicator = 'p1', enabled = true) {
-    const p = deal(hand, {seat:0, indicator})
+    const p = deal(hand, {level,seat:0, indicator})
     p._rule['途中流局あり'] = enabled
     return draw(p,tile)
   }
@@ -309,16 +313,16 @@ test('with equivalent West and White cuts, a strong dealer preempts four winds o
   assert.equal(first('m111p222s333z1113','z5'), 'z5_') // concealed triplets
 })
 
-test('the opening precaution ends on a broken sequence, an interruption or a worse wait', () => {
+eachLevel('the opening precaution ends on a broken sequence, an interruption or a worse wait', level => {
   const south = indicator => {
-    const p = deal('m112233p123s456z3', {indicator})
+    const p = deal('m112233p123s456z3', {level,indicator})
     p.zimo({l:0,p:''})
     p.dapai({l:0,p:'z3_'})
     return draw(p,'z5')
   }
   assert.equal(south('z5'),'z5_*') // two each
   assert.equal(south('p1'),'z3*') // two Wests but three Whites
-  const p = deal('m223344p23477s4z3',{seat:2,indicator:'p1'})
+  const p = deal('m223344p23477s4z3',{level,seat:2,indicator:'p1'})
   p.zimo({l:0,p:''})
   p.dapai({l:0,p:'z3'})
   p.zimo({l:1,p:''})
@@ -329,9 +333,9 @@ test('the opening precaution ends on a broken sequence, an interruption or a wor
   assert(!new Position(p).openingWinds)
 })
 
-test('the fourth matching wind can end a poor wait without paying an unnecessary riichi stick', () => {
+eachLevel('the fourth matching wind can end a poor wait without paying an unnecessary riichi stick', level => {
   function decide(third, enabled = true) {
-    const p = deal('m123456p12s678z11', {seat:3})
+    const p = deal('m123456p12s678z11', {level,seat:3})
     p._rule['途中流局あり'] = enabled
     for (const l of [0,1,2]) {
       p.zimo({l,p:''})
@@ -344,9 +348,9 @@ test('the fourth matching wind can end a poor wait without paying an unnecessary
   assert.equal(decide('z4',false),'z4_*')
 })
 
-test('North can sacrifice immediate tenpai to keep a valuable hand and release the wind a turn later', () => {
+eachLevel('North can sacrifice immediate tenpai to keep a valuable hand and release the wind a turn later', level => {
   function opening(hand, tile, options = {}) {
-    const p = deal(hand,{seat:3,...options})
+    const p = deal(hand,{level,seat:3,...options})
     for (const l of [0,1,2]) {
       p.zimo({l,p:''})
       p.dapai({l,p:'z4_'})
@@ -375,9 +379,17 @@ test('North can sacrifice immediate tenpai to keep a valuable hand and release t
   assert.deepEqual(sets.hulepai,['p7'])
 })
 
-test('fourth riichi compares an abort with staying silent, including the new deposit', () => {
+eachLevel('a big or small three dragons wait can still benefit from riichi', level => {
+  const cpu = deal('m123p55z55666777',{level})
+  assert.deepEqual(cpu.hulepai,['p5','z5'])
+  const wait = evaluateWait(cpu,new Position(cpu),cpu.shoupai,cpu.hulepai,null)
+  assert.equal(wait.allYakuman,false)
+  assert.equal(draw(cpu,'s6'),level === 'easy' ? 's6_*' : 's6_')
+})
+
+eachLevel('fourth riichi compares an abort with staying silent, including the new deposit', level => {
   function decide(wait) {
-    const p = deal('m123456p' + wait + 's678z11')
+    const p = deal('m123456p' + wait + 's678z11',{level})
     for (const [l,tile] of [[0,'p9'],[1,'s1_'],[2,'z4*'],[3,'m9*'],[0,'z5*']]) {
       p.zimo({l,p:l === 1 ? 's1' : ''})
       p.dapai({l,p:tile})

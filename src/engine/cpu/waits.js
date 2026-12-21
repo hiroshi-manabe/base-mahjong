@@ -25,7 +25,8 @@ function payment(player, pos, hand, tile, riichi, last = false, indicators = [],
   const tsumo = Majiang.Util.hule(hand.clone().zimo(tile), null, param)
   if (last) param.hupai.haidi = 2
   const ron = Majiang.Util.hule(hand, tile + '+', param)
-  const result = { tsumo: tsumo?.defen ? pos.after(tsumo.fenpei) : null, ron: [], points: ron?.defen }
+  const result = { tsumo: tsumo?.defen ? pos.after(tsumo.fenpei) : null, ron: [],
+    points: ron?.defen, yakuman: !!ron?.damanguan }
   if (ron?.defen) {
     const pao = ron.hupai.some(y => y.baojia)
     for (const { seat } of pos.opponents) {
@@ -59,6 +60,7 @@ function declarationPayoff(player, pos, hand, tile, riichi, last) {
 export function evaluateWait(player, pos, hand, outs, discard, riichi = 0, afterDraw = 0, missed = false) {
   const furiten = outs.some(p => pos.river.find(p) || (discard && p === tileFace(discard)))
   let live = 0, mass = 0, gain = 0, ron = 0
+  let allYakuman = true
   const remaining = Math.max(0, pos.remaining - afterDraw)
   const turns = Math.ceil(remaining / 4)
   const from = !discard && !afterDraw ? pos.turn : pos.seat
@@ -82,6 +84,7 @@ export function evaluateWait(player, pos, hand, outs, discard, riichi = 0, after
       const final = remaining && remaining <= 4 ? (exactBonus ?
         declarationPayoff(player, pos, hand, tile, riichi, true) : payment(player, pos, hand, tile, riichi, true)) : null
       live += count
+      if (!win.yakuman) allYakuman = false
       const tsumo = (final && last === pos.seat ? final : win).tsumo
       if (tsumo != null) {
         mass += count * share(pos.seat)
@@ -121,7 +124,7 @@ export function evaluateWait(player, pos, hand, outs, discard, riichi = 0, after
   if (outs.length) value += (1-p) * pos.drawGain * draw
   const preference = (player.style.speed - player.style.value) * player.bias
   value += preference * p * 1450
-  return { value, live, ron, furiten, probability: p, riichi: !!riichi }
+  return { value, live, ron, furiten, probability: p, riichi: !!riichi, allYakuman: !!ron && allYakuman }
 }
 
 export function bestWait(player, pos, hand, outs, tile, canDeclare, afterDraw = 0) {
@@ -131,7 +134,9 @@ export function bestWait(player, pos, hand, outs, tile, canDeclare, afterDraw = 
     const value = pos.abortValue(true)
     return value > dama.value ? { ...dama, value, probability: 0, riichi: true } : dama
   }
-  if (!dama.live) return dama
+  // A declaration cannot increase a guaranteed yakuman. A mixed
+  // wait such as big/small three dragons still needs the comparison.
+  if (!dama.live || dama.allYakuman) return dama
   const level = !afterDraw && player._diyizimo ? 2 : 1
   const reach = evaluateWait(player, pos, hand, outs, tile, level, afterDraw)
   if (!reach.probability) return dama
