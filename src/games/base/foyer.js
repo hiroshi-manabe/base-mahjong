@@ -6,9 +6,9 @@ import { tile } from '../../tiles.js';
 import { gameLinks } from '../catalog.js';
 import { avatar, character } from '../content.js';
 import { roster } from './roster.js';
+import { profileHTML } from '../profile.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
-import './foyer.css';
 
 const rooms = [
   ['single','一局限り','p1'], ['east','基本四局','z1'], ['south','基本八局','z2'],
@@ -59,15 +59,6 @@ export function selectionHTML(rules, seats) {
       <p class="seat-tip">ランダムの席は対局開始時に決まります。起家は抽選です。</p>
       ${primary('sit','対局開始')}
     </section></div>`;
-}
-
-export function profileHTML(id) {
-  const person = character(id);
-  if (!person) return `<div class="base-profile random-profile">${icon('shuffle')}<p>着席時に、ほかの席と重複しない対局者を選びます。</p></div>`;
-  return `<div class="base-profile">${avatar(id)}
-    <div><strong>${id}　${person.style}</strong><p>${person.description}</p></div>
-    <dl>${['鳴き','打点','守備','立直','速さ'].map((label, i) =>
-      `<div><dt>${label}</dt><dd aria-label="${person.stats[i]} / 5"><i style="width:${person.stats[i] * 20}%"></i></dd></div>`).join('')}</dl></div>`;
 }
 
 export function pickerHTML(seat, seats, candidate) {

@@ -4,10 +4,10 @@ import { escape, lengths } from '../../table.js';
 import { gameLinks } from '../catalog.js';
 import { checkpointLabel, matchControls } from '../room.js';
 import { avatar, character, roster, illustration, poses } from '../content.js';
+import { tendencies } from '../profile.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
 import { auditions, lineClip } from '../dialogue.js';
-import './foyer.css';
 
 const root = import.meta.env.BASE_URL + 'art/';
 function header(back = false) {
@@ -80,18 +80,6 @@ export function selectionHTML(rules, seats) {
       ${primary('sit','対局開始')}
     </section>
   </div>`;
-}
-
-function tendencies(person) {
-  return `<dl>${['鳴き','打点','守備','立直','速さ'].map((label, i) =>
-    `<div><dt>${label}</dt><dd aria-label="${person.stats[i]} / 5"><i style="width:${person.stats[i] * 20}%"></i></dd></div>`).join('')}</dl>`;
-}
-
-export function profileHTML(id) {
-  const person = character(id);
-  if (!person) return '';
-  return `<div class="base-profile guest-stats">${avatar(id)}
-    <div><strong>${person.name}　${person.style}</strong><p>${person.description}</p></div>${tendencies(person)}</div>`;
 }
 
 // Prefer phrase boundaries on a narrow phone. Keep the original text for speech and options.

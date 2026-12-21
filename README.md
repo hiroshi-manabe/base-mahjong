@@ -168,13 +168,25 @@ npx playwright install chromium firefox webkit
 npm run test:browser
 ```
 
-Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed build. The Pages workflow builds and deploys `dist/` on a push to `main`.
+Set `BROWSERS=webkit` to select one engine for local browser tests. The full local run also includes the Chromium-only [Tsukikage media check](tests/tsukikage-media.mjs) when Chromium is enabled. To check a deployed build, run `SMOKE_URL=https://hiroshi-manabe.github.io/base-mahjong/ node tests/game-smoke.mjs`. It plays a Strong turn and reloads a version 2 checkpoint in both games in an isolated browser context.
 
-Run `node tests/cpu-browser.mjs` to replay the same Strong matches in Node.js and all three browsers. It checks every move, score and final placement. The [CPU experiments](scripts/cpu-lab/README.md) include a separate South 4 test that plays out both calling and passing on the same walls.
+### Testing a change
 
-The release runs four jobs in parallel. The game job builds the only Pages artifact and checks audio, loading, gameplay and presentation. Three layout jobs each run up to two browser processes concurrently with separate Vite caches. Each resize sequence stays in one page. All four jobs must pass before recording a tile update or deploying. The Actions summary lists elapsed seconds for each layout task. Concurrent timings overlap.
+```sh
+npm run test:plan
+npm run test:changed
+npm run test:plan -- --base a798dd4 --head fcee854 --audit
+```
 
-To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`. These commands always cover all three browsers. Use `BROWSERS=webkit node tests/kan-layout.mjs` for an isolated run.
+The [selector](scripts/test-plan.mjs) compares the working tree with the local `origin/main` ref by default. It includes staged, unstaged and untracked files. Fetch first if that ref is out of date, or pass `--base HEAD^` to include the last commit. The third example replays the cloth URL fix and shows which checks a full audit would ordinarily skip. Only the preview command accepts `--head`.
+
+`test:changed` runs all Node tests, builds the game and conversation reader and runs the selected suites with the Pages browser settings. Pass `--audit` after `--` to run every release check. Local `BROWSERS` and `SMOKE_URL` overrides do not change release coverage. For the complete local browser sweep use `npm run test:browser`.
+
+The [Pages workflow](.github/workflows/pages.yml) compares each push to the last successful push to main. The game job always builds the only Pages artifact. Documentation-only changes avoid installing browsers. Game changes include the two-game smoke check. CPU changes include [seeded Strong replays](tests/cpu-browser.mjs) comparing each move, score and placement in Node and three browser engines. The [CPU experiments](scripts/cpu-lab/README.md) separately compare calling and passing on identical walls.
+
+Shared rendering, dependencies, workflow changes, unknown paths, missing or divergent history and engraved tile candidates trigger all jobs. Each layout job runs up to two browser processes with separate Vite caches and keeps resize sequences intact. To reproduce one, run `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`. Each covers all three browsers. Every selected job must pass before publication.
+
+The Actions summary shows the plan and suite timings. The first rollout and pushes with the repository variable `TEST_PLAN_AUDIT=true` report proposed skips while running everything. Manual runs also run all checks. A weekly full run on Monday at 04:17 UTC verifies the default branch without deploying. When adding a browser test, register it in the [game inventory](scripts/test-plan.mjs) or the [layout groups](scripts/check-layout.mjs) and update the [selection tests](tests/test-plan.test.js).
 
 ## 牌画
 

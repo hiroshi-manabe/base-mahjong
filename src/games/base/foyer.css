@@ -1,13 +1,5 @@
-@font-face {
-  font-family: 'Tsukikage Brush';
-  src: url('/fonts/tsukikage-display.woff') format('woff');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-[hidden] {
-  display: none !important;
-}
+/* Restrict these rules to the title, seating and character picker. */
+:where(body[data-game="base"]:is([data-screen="title"], [data-screen="select"])) {
 .base-home {
   --accent: #076654;
   --line: #cdd4cf;
@@ -54,14 +46,6 @@
 .home-actions { margin: clamp(22px,4svh,44px) 0; }
 .home-actions p { margin-top:12px; font-size:13px; }
 .home-themes h2 { margin-bottom:12px; font-size:14px; }
-.theme-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-.theme-row button {
-  display:grid; gap:5px; justify-items:center; padding:4px 4px 7px; border:2px solid transparent;
-  border-radius:10px; font-size:13px; min-width:0;
-  & i { display:flex; align-items:center; justify-content:center; width:100%; height:44px; border-radius:6px; background:var(--cloth); }
-  & i::before { content:''; width:16px; height:21px; border-radius:2px; background:var(--sample); box-shadow:0 3px #faf5ea,0 5px 4px #0004; transform:rotate(12deg); }
-  &[aria-pressed=true] { border-color:currentColor; font-weight:bold; }
-}
 .base-home .theme-row button { display:grid; grid-template-columns:100%; color:var(--accent); }
 .free-room {
   width:min(100%,760px); margin:auto; padding-bottom:22px;
@@ -114,15 +98,6 @@
   & .portrait { width:clamp(32px,6svh,54px); height:auto; border-radius:50%; }
   & small { position:absolute; background:#082422; color:#ade2cf; font-size:10px; top:2px; left:2px; padding:0 3px; border-radius:4px; }
 }
-.base-profile {
-  display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:center; padding:12px 0 4px;
-  & .portrait { width:50px; height:50px; }
-  & p { margin:0; font-size:13px; }
-  & dl { grid-column:1/-1; display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:0; }
-  & dt { font-size:12px; margin-bottom:4px; }
-  & dd { margin:0; background:#425154; height:7px; mask:repeating-linear-gradient(90deg,black 0 calc(20% - 2px),transparent 0 20%); }
-  & i { display:block; height:100%; background:#8bd6bb; }
-}
 .random-profile { min-height:100px; }
 @media (max-width:580px), (max-height:640px) {
   .base-home { padding-block:8px; }
@@ -132,9 +107,6 @@
   .home-actions { margin:18px 0; }
   .base-home .salon-gold { min-height:46px; }
   .base-emblem { --tile-w:46px; margin:6px auto 14px; }
-  .theme-row { gap:3px; }
-  .theme-row button { font-size:12px; padding:3px; }
-  .theme-row button i { height:34px; }
   .base-home .base-bar { margin-bottom:8px; }
   .free-room h1 { margin-bottom:10px; }
   .base-rooms, .base-seats { gap:5px; margin:5px 0; }
@@ -148,31 +120,6 @@
   .room-options button { font-size:12px; }
   .free-room .salon-gold { margin-top:12px; }
   .choices button { font-size:10px; }
-}
-body[data-cloth] #felt, body[data-cloth] #round-intro { background:var(--cloth); }
-body[data-cloth] #rack { background:linear-gradient(#051117a8,#081218cd),var(--cloth); }
-body[data-cloth] #game-rail { background:linear-gradient(#0a141bca,#091318db),var(--cloth); }
-body[data-cloth] .rail-name h1 { font-family:var(--sans); font-weight:700; font-size:20px; }
-.settings-list .theme-row button { width:100%; grid-template-columns:100%; }
-
-.table-exit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--gold);
-  font-size: 14px;
-  border-bottom: 1px solid #8e80612e;
-  padding: 8px 0;
-}
-.result-choices {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-.salon-form .gold-btn {
-  width: 100%;
 }
 
 /* Fit all 16 candidates and the selected style without a floating footer. */
@@ -191,9 +138,6 @@ body[data-cloth] .rail-name h1 { font-family:var(--sans); font-weight:700; font-
   .base-picker .choices { gap: 4px; }
   .choices button { padding: 2px 0; }
   .choices button .portrait { width: 30px; }
-  .base-profile { padding: 6px 0; gap: 3px 8px; }
-  .base-profile p { font-size: 12px; }
-  .base-profile .portrait { width: 36px; height: 36px; }
   .random-profile { min-height: 66px; }
   .base-picker > p { font-size: 11px; margin: 0; }
   .base-picker .btn { min-height: 36px; margin-top: 5px; padding: 4px; }
@@ -264,7 +208,6 @@ body[data-cloth] .rail-name h1 { font-family:var(--sans); font-weight:700; font-
   .home-actions p { margin: 6px 0 0; }
   .home-themes h2 { margin-bottom: 4px; }
   .base-home footer { margin-top: 4px; }
-  .theme-row button i { height: 27px; }
   .base-home:has(.free-room) { padding-inline: 2vw; }
   .free-room {
     width: min(100%, 880px);
@@ -298,4 +241,5 @@ body[data-cloth] .rail-name h1 { font-family:var(--sans); font-weight:700; font-
 @media (max-width: 559px) and (orientation: landscape) {
   .room-heading > div { gap: 8px; }
   .room-heading [data-shuffle] .icon { display: none; }
+}
 }

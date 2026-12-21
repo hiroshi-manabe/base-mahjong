@@ -1,6 +1,6 @@
 // Publish only the chapters listed in the edited Markdown index and the images they use.
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { posix as path } from 'node:path';
 import { marked } from 'marked';
 
@@ -35,6 +35,7 @@ function link(attr, url) {
     return attr + '="' + photos.get(target) + '" data-photo' + extra;
   }
   assert.equal(attr, 'href', 'Only repository images may be embedded');
+  assert(existsSync(target), 'Missing repository link ' + url);
   return 'href="' + repo + target + (fragment ? '#' + fragment : '') + '"';
 }
 

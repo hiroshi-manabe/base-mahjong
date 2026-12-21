@@ -1,6 +1,6 @@
 // node tests/dialogue.mjs
 import assert from 'node:assert/strict';
-import { chromium, webkit } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
@@ -136,6 +136,7 @@ async function verify(engine) {
   } finally { await browser.close(); }
 }
 try {
-  await verify(chromium);
-  await verify(webkit);
+  for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
+    await verify(({ chromium, firefox, webkit })[name.trim()]);
+  }
 } finally { await server.close(); }

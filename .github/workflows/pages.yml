@@ -2,6 +2,8 @@ name: Build and publish the table
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -14,15 +16,58 @@ permissions:
 
 concurrency:
   # A scheduled update must never replace a queued game push.
-  group: ${{ inputs.tile_revision && 'tile-build' || 'game-build' }}
+  group: ${{ inputs.tile_revision && 'tile-build' || github.event_name == 'schedule' && 'weekly-check' || 'game-build' }}
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      checks: ${{ steps.select.outputs.checks }}
+      browsers: ${{ steps.select.outputs.browsers }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Compare with the last successful main push
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          TILE: ${{ inputs.tile_revision }}
+          AUDIT: ${{ vars.TEST_PLAN_AUDIT }}
+        run: |
+          export BASE_SHA="" FULL_REASON=""
+          if [[ -n "$TILE" ]]; then
+            FULL_REASON="engraved tile candidate"
+          elif [[ "$EVENT" != push ]]; then
+            FULL_REASON="$EVENT"
+          else
+            BASE_SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty' || true)
+            if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              BASE_SHA=""
+              FULL_REASON="missing baseline"
+            elif [[ "$AUDIT" == true ]] || ! git cat-file -e "$BASE_SHA:scripts/test-plan.mjs"; then
+              FULL_REASON="audit"
+            fi
+          fi
+          echo "Baseline: ${BASE_SHA:-none}"
+          node scripts/test-plan.mjs --pages
   build:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        suite: [game, kans, rivers, table]
+        suite: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
@@ -42,13 +87,20 @@ jobs:
       - run: npm run build
         if: matrix.suite == 'game'
       - name: Ensure Ubuntu browser dependencies are available
+        if: matrix.suite != 'game' || needs.plan.outputs.browsers != ''
         run: |
           sudo apt-get update -qq
           if ! apt-cache show fonts-unifont >/dev/null 2>&1; then
             . /etc/os-release
             echo "deb https://archive.ubuntu.com/ubuntu ${VERSION_CODENAME} main universe" | sudo tee /etc/apt/sources.list.d/browser-dependencies.list
           fi
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install selected browsers
+        if: matrix.suite != 'game' || needs.plan.outputs.browsers != ''
+        env:
+          BROWSER_LIST: ${{ matrix.suite == 'game' && needs.plan.outputs.browsers || 'chromium firefox webkit' }}
+        run: |
+          read -ra browsers <<< "$BROWSER_LIST"
+          npx playwright install --with-deps "${browsers[@]}"
       - name: Compare changed faces at hand and discard sizes
         if: inputs.tile_revision && matrix.suite == 'game'
         run: |
@@ -61,8 +113,8 @@ jobs:
           name: tile-comparison-${{ inputs.tile_revision }}
           path: ${{ runner.temp }}/tiles.png
           if-no-files-found: error
-      - name: Verify music playback with a virtual audio output
-        if: matrix.suite == 'game'
+      - name: Start a virtual audio output
+        if: matrix.suite == 'game' && needs.plan.outputs.browsers != ''
         run: |
           if ! command -v pulseaudio >/dev/null; then
             sudo apt-get update -qq
@@ -71,32 +123,18 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=table_audio rate=48000
           pactl set-default-sink table_audio
-          node tests/music.mjs
-      - name: Verify cold loading, retries and checkpoint recovery
-        if: matrix.suite == 'game'
-        run: node tests/loading.mjs
+      - name: Verify game and record suite timings
+        if: matrix.suite == 'game' && needs.plan.outputs.browsers != ''
+        run: node scripts/verify.mjs --pages
         env:
-          BROWSERS: chromium
-      - name: Verify touch orientation and Home Screen assets in Chromium and WebKit
-        if: matrix.suite == 'game'
-        run: node tests/orientation.mjs
-      - name: Verify gameplay, seating and save recovery
-        if: matrix.suite == 'game'
-        run: node tests/browser-smoke.mjs && node tests/free-play.mjs && node tests/dialogue.mjs && node tests/tsukikage.mjs
-        env:
-          BROWSERS: chromium
-      - name: Verify riichi, winning hands and narration
-        if: matrix.suite == 'game'
-        run: node tests/presentation.mjs && node tests/table-pacing.mjs && node tests/win-source.mjs && node tests/win-show.mjs
-        env:
-          BROWSERS: chromium
+          GAME_CHECKS: ${{ needs.plan.outputs.checks }}
       - name: Verify layout across browsers
         if: matrix.suite != 'game'
         run: node scripts/check-layout.mjs ${{ matrix.suite }}
       - uses: actions/configure-pages@v5
-        if: matrix.suite == 'game'
+        if: matrix.suite == 'game' && (github.event_name != 'schedule' || inputs.tile_revision)
       - uses: actions/upload-pages-artifact@v4
-        if: matrix.suite == 'game'
+        if: matrix.suite == 'game' && (github.event_name != 'schedule' || inputs.tile_revision)
         with:
           path: dist
   record:
@@ -134,6 +172,7 @@ jobs:
     needs: [build, record]
     if: >-
       !cancelled() && needs.build.result == 'success' &&
+      (github.event_name != 'schedule' || inputs.tile_revision) &&
       (needs.record.result == 'success' || (!inputs.tile_revision && needs.record.result == 'skipped'))
     runs-on: ubuntu-latest
     concurrency: pages

@@ -66,7 +66,8 @@ assert(reference.draws && reference.hands >= 9)
 const server = await createServer({ logLevel:'error', server:{ host:'127.0.0.1', port:0, watch:null, hmr:false } })
 await server.listen()
 try {
-  for (const api of [chromium, webkit, firefox]) {
+  for (const name of (process.env.BROWSERS || 'chromium,webkit,firefox').split(',')) {
+    const api = ({ chromium, firefox, webkit })[name.trim()]
     const browser = await api.launch()
     try {
       const page = await browser.newPage()

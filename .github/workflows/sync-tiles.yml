@@ -67,6 +67,7 @@ jobs:
     with:
       tile_revision: ${{ needs.prepare.outputs.revision }}
     permissions:
+      actions: read
       contents: write
       pages: write
       id-token: write

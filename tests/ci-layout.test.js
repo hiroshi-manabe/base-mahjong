@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { select } from '../scripts/test-plan.mjs';
 import { check, groups, plan } from '../scripts/check-layout.mjs';
 
 test('Pages runs every layout suite once in each browser', () => {
   const suites = ['tile-art', 'meld-layout', 'meld-shadows', 'kan-layout', 'river-shadows',
     'river-motion', 'river-stability', 'desktop-layout', 'table-layout', 'seat-positions'];
   const workflow = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
-  const matrix = workflow.match(/suite: \[([^\]]+)\]/)[1].split(/,\s*/);
+  assert.match(workflow, /suite: .*fromJSON\(needs.plan.outputs.matrix\)/);
+  const { matrix } = select(['src/board.css']);
   assert.deepEqual(matrix.sort(), ['game', ...Object.keys(groups)].sort());
   const actual = Object.keys(groups).flatMap(plan).flatMap(({ suite, browsers }) =>
     browsers.split(',').map(browser => suite + '/' + browser));

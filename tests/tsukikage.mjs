@@ -1,10 +1,10 @@
-// Build first. SMOKE_URL may also point to a deployed /base-mahjong/ directory.
+// Build first. Run tsukikage-media.mjs separately to decode all guest media.
+// SMOKE_URL may also point to a deployed /base-mahjong/ directory.
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 import { games } from '../src/games/catalog.js';
-import { roster } from '../src/games/tsukikage/roster.js';
-import { lineClip, auditions } from '../src/games/tsukikage/speech.js';
+import { lineClip } from '../src/games/tsukikage/speech.js';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
 import { touchViewport } from './touch-viewport.mjs';
 
@@ -51,48 +51,6 @@ function assertPlayback(info, id, event) {
   assert.equal(info.file, clip.file);
   assert.equal(info.offset, clip.offset);
   if (clip.duration) assert.equal(info.duration, clip.duration);
-}
-
-// Check the bytes shipped to players, independently of which voices or
-// rare hands a single match happens to exercise.
-async function checkMedia(page) {
-  const files = {};
-  const poses = ['rest', 'riichi', 'call', 'win', 'yakuman'];
-  for (const person of roster) {
-    for (const pose of poses) {
-      for (const [, kind, choices] of auditions(person, pose)) {
-        for (const text of choices) {
-          const { file, offset, duration } = lineClip(person.id, kind, text);
-          (files[file] ??= []).push({ offset, duration, text });
-        }
-      }
-    }
-  }
-  const pictures = roster.flatMap(({ id }) => [...poses, 'face'].map(pose => id + '-' + pose));
-  const checked = await page.evaluate(async ({ files, pictures }) => {
-    const context = new OfflineAudioContext(1, 1, 24000);
-    let count = 0;
-    for (const [file, clips] of Object.entries(files)) {
-      const response = await fetch('audio/' + file + '.mp3');
-      const audio = await context.decodeAudioData(await response.arrayBuffer());
-      const samples = audio.getChannelData(0);
-      for (const { offset, duration, text } of clips) {
-        const end = duration ? offset + duration : audio.duration;
-        if (end > audio.duration + .005 || !samples.subarray(offset * audio.sampleRate, end * audio.sampleRate)
-          .some(sample => Math.abs(sample) > .05)) throw Error('Silent or incomplete ' + file + ' ' + text);
-        count++;
-      }
-    }
-    for (let i = 0; i < pictures.length; i += 6) {
-      await Promise.all(pictures.slice(i, i + 6).map(async picture => {
-        const image = new Image();
-        image.src = 'art/tsukikage/' + picture + '.webp';
-        await image.decode();
-      }));
-    }
-    return count;
-  }, { files, pictures });
-  assert.equal(checked, 624);
 }
 
 // A wrong path can still return 200 and the app's HTML in the preview
@@ -289,7 +247,6 @@ async function check(name, url) {
     await page.locator('.table-dialogue[data-trigger=riichi]').waitFor();
     assert(await page.evaluate(() => window.heard.some(e => e.group === 'voice' && e.offset === 3)));
     assert(!requests.some(req => req.includes('-dialogue.mp3')));
-    if (name === 'chromium' && !process.env.SMOKE_URL) await checkMedia(page);
     assert.deepEqual(errors, []);
     console.log(name + ': game switch, guest book, voice cues, style, save separation, CPU riichi, win and rankings passed');
   } catch (error) {

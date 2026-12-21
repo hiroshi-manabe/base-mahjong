@@ -69,3 +69,4 @@
 - 音声は [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) の9種類の音声ライブラリを使い、人物ごとに高さ、話速、抑揚などを設定して事前に合成した。[クレジットと利用条件](../third_party/audio.md)・[音源](../public/audio/tsukikage/voice/)
 - 再生成する場合は [Nemo Engine 0.26.0](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0) を `--host 127.0.0.1 --port 50237` で起動し、FFmpeg を実行できる環境でリポジトリ直下から `node scripts/render-tsukikage-voice.mjs` を実行する。[合成スクリプト](../scripts/render-tsukikage-voice.mjs)が発声と挨拶を `<id>.mp3`、対局中のセリフを `<id>-dialogue.mp3` にまとめ、[再生位置](../src/games/tsukikage/cues.js)と確認用の読み一覧 `test-results/moon/voice/readings.tsv` を出力する。表示文と読みを照合し、人名や多義語の読みと短い発声の語頭・語尾を試聴する。
 - `node --test tests/tsukikage.test.js` では配役、台本と音源の対応、同じ局面での打ち方の違いを確認する。`npm run build` の後に `node tests/tsukikage.mjs` を実行すると、作品の切り替え、試聴、中断局の復元、立直、和了、順位表示と消音の設定をブラウザで確認できる。
+- 公開用ビルドの音声と画像は `node tests/tsukikage-media.mjs` で検査する。Chromium で台本の624区間を復号し、各区間の長さと音量を調べる。16人の顔と各5場面の画像、計96枚も読み込む。
