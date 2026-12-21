@@ -95,6 +95,21 @@ async function checkMedia(page) {
   assert.equal(checked, 624);
 }
 
+// A wrong path can still return 200 and the app's HTML in the preview
+// server. Check the URL the stylesheet used and decode that exact response.
+async function checkCloth(page, selector, expected) {
+  const source = await page.locator(selector).evaluate(el => {
+    const image = getComputedStyle(el).backgroundImage;
+    return image.match(/url\("([^"]+)"\)/)?.[1] ?? image;
+  });
+  assert.equal(source, expected, 'Cloth URL for ' + selector);
+  await page.evaluate(async src => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+  }, source);
+}
+
 async function checkPlates(host, page) {
   for (const [width, height] of [[568,285], [900,630], [1280,800]]) {
     await host.setViewportSize({ width, height });
@@ -155,9 +170,14 @@ async function check(name, url) {
     await switchTo('tsukikage');
     assert.match(await host.title(), /月影麻雀/);
     assert.equal(await page.locator('[data-cmd=resume]').count(), 0);
-    for (const [cloth, finish] of [['autumn','vermilion'], ['vine','purple'], ['snow','ice'], ['lake','bamboo']]) {
+    const lake = new URL('art/brocade-table.webp', url).href;
+    for (const [cloth, finish, file] of [
+      ['autumn','vermilion','tsukikage/momiji'], ['vine','purple','tsukikage/fuji'],
+      ['snow','ice','tsukikage/yuki'], ['lake','bamboo','brocade-table'],
+    ]) {
       await click(`[data-theme="${cloth}"]`);
       await page.locator(`body[data-cloth="${cloth}"][data-finish="${finish}"]`).waitFor();
+      await checkCloth(page, `[data-theme="${cloth}"] i`, new URL('art/' + file + '.webp', url).href);
     }
     await command('settings');
     assert.deepEqual(await page.locator('[data-music-track] option').allTextContents(), ['Oboro', 'Shizima', 'Sakuya3']);
@@ -226,6 +246,8 @@ async function check(name, url) {
     await command('resume');
     const tile = page.locator('.hand-tile.drawn[data-action]:enabled');
     await tile.waitFor();
+    await checkCloth(page, '#felt', lake);
+    await checkCloth(page, '#rack', lake);
     for (const [seat, id] of lineup.entries()) {
       const img = page.locator(`.nameplate.seat-${seat} .guest-face`);
       assert((await img.getAttribute('src')).endsWith(id + '-face.webp'));

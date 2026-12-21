@@ -5,7 +5,10 @@ export const finishes = {
   purple: ['藤色', '#9472bd'],
   ice: ['浅葱', '#458fa3'],
 };
-const felt = (path, color) => `url('${import.meta.env.BASE_URL}art/${path}.webp') center/100% 100% no-repeat ${color}`;
+// CSS resolves a relative URL in --cloth against the consuming stylesheet,
+// which is in assets/ in a relative build. Anchor the art at the page instead.
+const art = new URL(import.meta.env.BASE_URL + 'art/', document.baseURI).href;
+const felt = (path, color) => `url('${art}${path}.webp') center/100% 100% no-repeat ${color}`;
 export const themes = [
   ['lake', '月夜', 'bamboo', felt('brocade-table', '#073336')],
   ['autumn', '紅葉', 'vermilion', felt('tsukikage/momiji', '#502625')],
