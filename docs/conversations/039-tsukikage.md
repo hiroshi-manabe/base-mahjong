@@ -1,6 +1,6 @@
 # 第39章　作品「月影」と湖畔の宿の十六人
 
-2026年12月21日（日本時間、発言時刻は不明）　·　[← 前章](038-dialogue-and-orientation.md)　·　[会話の目次](README.md)
+2026年12月21日（日本時間、発言時刻は不明）　·　[← 前章](038-dialogue-and-orientation.md)　·　[会話の目次](README.md)　·　[次章 →](040-cpu.md)
 
 [フリー対局を作ったとき](037-free-play.md#turn-271)は「月影」の人数が足りず、作品を「ベース」一つに絞った。紅狐、旅人、白鶴、夜梟の四人に十二人を加えて「月影」を戻すにあたり、一人の雀士の打ち方、口調、声をどう結びつけるかが課題になった。
 
@@ -24,4 +24,4 @@
 
 ---
 
-[← 前章](038-dialogue-and-orientation.md)　·　[会話の目次](README.md)
+[← 前章](038-dialogue-and-orientation.md)　·　[会話の目次](README.md)　·　[次章 →](040-cpu.md)
