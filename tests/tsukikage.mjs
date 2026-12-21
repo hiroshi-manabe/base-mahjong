@@ -213,6 +213,7 @@ async function check(name, url) {
     await command('choose');
     const sit = await page.locator('[data-cmd=sit]').boundingBox();
     assert(sit.y + sit.height <= 503, 'Start control below short portrait screen');
+    await page.getByLabel('CPUの強さ').selectOption('easy');
     await click('[data-shuffle]');
     assert.equal(new Set(await get(prefix + 'tsukikage.seats')).size, 4);
     await click('[data-randomize]');
@@ -228,6 +229,7 @@ async function check(name, url) {
     await checkPlates(host, page);
     const save = await get(prefix + 'checkpoint');
     assert.equal(save.gameId, 'tsukikage');
+    assert.equal(save.rules.level, 'easy');
     assert.deepEqual(save.lineup, lineup);
     assert.deepEqual(await get(games.base.prefix + 'checkpoint'), baseSave);
     await host.reload();

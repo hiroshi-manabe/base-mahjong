@@ -1,5 +1,8 @@
+import { scoringOptions, SCORE_PAIRS, UMA } from './scoring.js'
+
 export const DEFAULT_RULES = Object.freeze({
   length: 'east',
+  ...scoringOptions({}),
   redFives: true,
   openTanyao: true,
   doubleRon: true,
@@ -11,7 +14,7 @@ export const DEFAULT_RULES = Object.freeze({
 })
 
 export function rulesForMatch(settings = {}) {
-  const rules = { ...DEFAULT_RULES, ...settings }
+  const rules = { ...DEFAULT_RULES, ...settings, ...scoringOptions(settings) }
   const fullMatch = rules.length === 'south'
   rules.tenpaiRenchan = rules.length !== 'single' && (settings.tenpaiRenchan ?? fullMatch)
   rules.extension = rules.length !== 'single' && (settings.extension ?? fullMatch)
@@ -20,8 +23,13 @@ export function rulesForMatch(settings = {}) {
 
 export function coreRuleOptions(settings) {
   const rules = rulesForMatch(settings)
+  const [start, base] = SCORE_PAIRS[rules.points]
   const red = rules.redFives ? 1 : 0
   return {
+    '配給原点': start,
+    '返し点': base,
+    '順位点': UMA[rules.uma].map(n => n.toFixed(1)),
+    '終局点': rules.target,
     '場数': { single: 0, east: 1, south: 2 }[rules.length] ?? 1,
     '連荘方式': rules.length === 'single' ? 0 : rules.tenpaiRenchan ? 2 : 1,
     '延長戦方式': rules.extension ? 1 : 0,

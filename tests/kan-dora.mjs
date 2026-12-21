@@ -36,6 +36,7 @@ export async function fourKans(page, url) {
 
   const faces = locator => locator.evaluateAll(tiles => tiles.map(el => el.dataset.face));
   const kans = ['m1', 'z1', 's1', 'p1'];
+  const inspector = await page.waitForSelector('.dora-inspect');
   for (let count = 0; count <= 4; count++) {
     const shown = page.locator('.dora-line [data-face]');
     await shown.nth(count).waitFor();
@@ -44,8 +45,18 @@ export async function fourKans(page, url) {
     // The third kan reveals 9s, making the middle two faces of the 1s kan dora.
     assert.equal(await page.locator('.own-melds [data-face="s1"].hand-dora').count(), count >= 3 ? 2 : 0);
     assert.equal(await page.locator('.own-melds .face-down .hand-dora').count(), 0);
-    await page.locator('.dora-inspect').click();
-    const rows = page.locator('.dora-guide tbody tr');
+    assert(await inspector.evaluate(b => b === document.querySelector('.dora-inspect')),
+      'Replacing the dora inspector can cancel a press during a draw');
+    if (count === 1) {
+      // Start at the indicator and release only once the replacement
+      // draw is visible. The original button must receive the click.
+      await inspector.hover();
+      await page.mouse.down();
+      await page.locator('#rack .hand-tile[data-action]').first().waitFor();
+      await page.mouse.up();
+    } else await inspector.click();
+    const rows = page.locator('dialog[open] .dora-guide tbody tr');
+    await rows.first().waitFor();
     assert.equal(await rows.count(), count + 1);
     assert.equal(await rows.locator('.hand-dora').count(), count + 1);
     assert.equal(await rows.locator('.multi-dora').count(), count ? 2 : 0);

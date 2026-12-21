@@ -205,8 +205,7 @@ async function table(browser) {
     await panel.getByRole('button', { name: 'タイトルに戻る' }).click();
     assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);
 
-    // A failed song can only be bypassed by an explicit choice. Keep
-    // the worker blocked below so this path also tests cancellation.
+    // A failed song can only be bypassed by an explicit choice.
     gate = hold(/audio\/music\/table\.mp3$/);
     await cmd('resume').click();
     await gate.waitForRequest();
@@ -221,6 +220,19 @@ async function table(browser) {
     assert.equal(await stage.innerText(), '対局を再開します');
     assert.equal(await page.locator('#felt').getAttribute('aria-busy'), 'true');
     await gate.waitForRequest();
+    // Exercise the error before serving any successful worker script.
+    // WebKit may use a cancelled load's still-arriving 200 response for
+    // the next resume, in which case there is no second request to fail.
+    gate.release(503);
+    const retry = panel.getByRole('button', { name: 'もう一度試す' });
+    await retry.waitFor();
+    assert(!await silent.isVisible(), 'A worker failure cannot be bypassed by skipping music');
+    assert(await retry.evaluate(el => el === document.activeElement));
+    assert.equal(await page.locator('#felt').getAttribute('aria-busy'), null);
+    assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);
+    gate = hold(asset.worker);
+    await page.keyboard.press('Enter');
+    await gate.waitForRequest();
     // The worker cannot acknowledge suspend until its blocked script loads.
     const back = panel.getByRole('button', { name: 'タイトルに戻る' });
     await back.waitFor({ timeout: 12000 });
@@ -230,17 +242,7 @@ async function table(browser) {
     assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);
     gate.release();
 
-    gate = hold(asset.worker);
     await cmd('resume').click();
-    await gate.waitForRequest();
-    gate.release(503);
-    const retry = panel.getByRole('button', { name: 'もう一度試す' });
-    await retry.waitFor();
-    assert(!await silent.isVisible(), 'A worker failure cannot be bypassed by skipping music');
-    assert(await retry.evaluate(el => el === document.activeElement));
-    assert.equal(await page.locator('#felt').getAttribute('aria-busy'), null);
-    assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);
-    await page.keyboard.press('Enter');
     await page.locator('.table-score').first().waitFor();
     assert.equal(await panel.isVisible(), false);
     assert.equal(await page.locator('#felt').getAttribute('aria-busy'), null);

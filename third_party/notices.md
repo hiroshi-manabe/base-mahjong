@@ -38,6 +38,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Offline CPU training
+
+The Strong setting includes small models trained for Base Mahjong on decisions from simulated matches with [haor/Mortal-S42, S42.8k](https://huggingface.co/haor/Mortal-S42/tree/524981f21a929e3c3b269f65af79b84163bd02ca). The [model card](https://huggingface.co/haor/Mortal-S42#license) identifies the external weights as Apache-2.0 and the external [Mortal](https://github.com/Equim-chan/Mortal) runtime as AGPL-3.0-or-later. Neither the external weights nor the runtime are bundled with Base Mahjong.
+
 ## Interface icons
 
 The interface includes SVG icons from lucide-static 0.468.0. [Lucide](https://github.com/lucide-icons/lucide/tree/0.468.0)

@@ -63,21 +63,52 @@ async function check(name) {
     await command('choose');
     assert.match(await page.locator('[data-pick="3"]').innerText(), /鳴き速攻/);
     assert.equal((await storage('prefs')).back, 'jade');
+    const level = page.getByLabel('CPUの強さ');
+    assert.equal(await level.inputValue(), 'normal');
+    await level.selectOption('strong');
+    const field = name => page.locator('#rule-editor select[name="' + name + '"]');
+    await command('custom-rules');
+    await field('preset').selectOption({ label: '最高位戦式' });
+    assert.equal(await field('points').inputValue(), '30/30');
+    assert.match(await page.locator('#rule-editor output').innerText(), /オカ 0.*\+30.*\+10.*-10.*-30/);
+    await field('uma').selectOption('5-10');
+    assert.equal(await field('preset').inputValue(), '-1');
+    await field('target').selectOption('35000');
+    await command('apply-rules');
+    assert.match(await page.locator('#rule-summary').innerText(), /3万持ち 3万返し/);
+    await click('label:has(input[value=south])');
+    await command('custom-rules');
+    assert.equal(await field('points').inputValue(), '25/30');
+    assert.equal(await field('target').inputValue(), '30000');
+    await page.keyboard.press('Escape');
+    await click('label:has(input[value=east])');
+    assert.equal(await level.inputValue(), 'strong');
+    const configured = await page.locator('[data-cmd="sit"]').boundingBox();
+    assert(configured.y + configured.height <= 502, 'Configured SE start button below the fold');
     await command('sit');
     const hand = page.locator('.hand-tile:enabled, .call-btn:enabled').first();
     await hand.waitFor();
-    const { lineup } = await storage('checkpoint');
+    const { lineup, rules } = await storage('checkpoint');
+    assert.deepEqual([rules.level, rules.points, rules.uma, rules.target], ['strong','30/30','5-10',35000]);
     assert.equal(new Set(lineup).size, 4);
     assert.deepEqual([lineup[0], ...lineup.slice(2)], ['16','04','02']);
-    const verifySeats = async () => {
-      assert.deepEqual(await page.evaluate(() => [0,1,2,3].map(seat => {
+    const verifySeats = async (first = 0) => {
+      assert.deepEqual(await page.evaluate(start => [0,1,2,3].slice(start).map(seat => {
         const portrait = document.querySelector('.nameplate.seat-' + seat + ' .numbered');
         const bounds = portrait.getBoundingClientRect();
         if (getComputedStyle(portrait).transform !== 'none' || !bounds.width || !bounds.height) return null;
         return portrait.textContent.trim();
-      })), lineup);
+      }), first), lineup.slice(first));
     };
-    await verifySeats();
+    // On portrait screens an opening call replaces the player's badge.
+    // Decline it before measuring the four portraits at a regular turn.
+    const offered = await page.locator('#rack .call-btn:not([data-cmd=riichi])').count();
+    await verifySeats(offered ? 1 : 0);
+    while (await page.locator('#rack .call-btn.pass').isVisible()) {
+      await click('#rack .call-btn.pass');
+      await hand.waitFor();
+    }
+    if (offered && !await page.locator('#rack .call-btn:not([data-cmd=riichi])').count()) await verifySeats();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector('#felt[data-perspective]');
     await verifySeats();
@@ -89,6 +120,13 @@ async function check(name) {
     await hand.waitFor();
     await verifySeats();
     assert.deepEqual((await storage('checkpoint')).lineup, lineup);
+    assert.equal((await storage('checkpoint')).rules.level, 'strong');
+    await command('rules');
+    const table = await page.locator('.rule-table').innerText();
+    assert.match(table, /強い/);
+    assert.match(table, /30,000点 \/ 30,000点/);
+    assert.match(table, /35,000点/);
+    await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(async () => {
       const { illustration } = await import('/src/games/base/art.js');
       const { roster } = await import('/src/games/base/roster.js');

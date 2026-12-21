@@ -2,13 +2,17 @@ import ComputerPlayer from '@kobalab/majiang-ai'
 import Majiang from './core.js'
 import { bonusCount, bonusTile } from '../dora.js'
 
-// Preserve the stock player's information boundary: the seat's own hand and
-// observations maintained by its board. No referee model, wall or random rolls.
+export function playerStyle({ stats, tactic }) {
+  const [call, value, defense, riichi, speed] = stats
+  return { call, value, defense, riichi, speed, tactic }
+}
+
+// Version 1 save files contain human decisions but no CPU move log.
+// Retain their policy here for deterministic replay and comparison.
 export class StylePlayer extends ComputerPlayer {
-  constructor({ stats, tactic }) {
+  constructor(profile) {
     super()
-    const [call, value, defense, riichi, speed] = stats
-    this.style = { call, value, defense, riichi, speed, tactic }
+    this.style = playerStyle(profile)
   }
 
   // Weight terminal values in the AI's search tree. The referee still awards

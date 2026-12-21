@@ -71,6 +71,66 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.score-options {
+  min-inline-size: 0;
+  & label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  & select { min-height: 38px; width: 13em; }
+  & small { display: block; line-height: 1.6; margin-bottom: 10px; }
+  & output {
+    display: block;
+    background: #c7b88712;
+    color: var(--gold);
+    font-weight: 600;
+    font-size: 13px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.match-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.6vw, 18px);
+}
+.match-controls select {
+  cursor: pointer;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  font: 600 14px var(--sans);
+  padding: 0 .65em;
+  height: 40px;
+  background-color: var(--panel-deep);
+  color: var(--gold);
+}
+.base-home .match-controls select {
+  color: var(--accent);
+  background-color: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@media (max-width: 580px), (max-height: 470px) {
+  .match-controls select { font-size: 12px; height: 36px; padding-inline: 4px; }
+  .match-controls button .icon { display: none; }
+  #rule-summary { word-break: keep-all; }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  .match-controls { flex-direction: column; align-items: stretch; gap: 3px; }
+  .match-controls button { justify-content: center; }
+}
+@media (max-width: 410px) {
+  .score-options label { font-size: 12px; }
+}
 #rule-editor button {
   flex: none;
 }
@@ -144,7 +204,7 @@
   gap: 10px;
   padding: 9px 0;
 }
-.music-choice select {
+.music-choice select, .score-options select {
   max-width: 78%;
   padding: 6px;
   border: 1px solid var(--line);

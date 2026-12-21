@@ -5,7 +5,8 @@ import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
 import { lengths, switchRow } from './table.js';
-import { rulesForMatch } from './engine/rules.js';
+import { rulesForMatch, coreRuleOptions } from './engine/rules.js';
+import { LEVELS, SCORE_PAIRS, UMA, PRESETS, TARGETS, bonuses } from './engine/scoring.js';
 
 const ruleFields = [
   ['redFives', '赤ドラ', '萬子・筒子・索子に各1枚'],
@@ -15,7 +16,7 @@ const ruleFields = [
   ['uraDora', '裏ドラ', '立直で和了したときに表示'],
   ['kiriage', '切り上げ満貫', '30符4翻・60符3翻を満貫にする'],
   ['bustEnd', '飛び終了', '局終了時に持ち点が0点未満なら終局。なしの場合は1,000点未満でも立直可'],
-  ['agariYame', 'アガリ止め・聴牌止め', 'オーラスの親が連荘条件を満たし、30,000点以上の首位なら終局。聴牌止めはテンパイ連荘のときのみ'],
+  ['agariYame', 'アガリ止め・聴牌止め', 'オーラスの親が連荘条件を満たし、終局点以上の首位なら終局。聴牌止めはテンパイ連荘のときのみ'],
 ];
 
 function sharedFields(rules) {
@@ -36,21 +37,35 @@ export const dialogTitles = {
   error: '対局を再開',
 };
 
-function rulesTable(settings) {
+const pointsLabel = n => n.toLocaleString('ja-JP') + '点';
+const pairLabel = key => SCORE_PAIRS[key].map(pointsLabel).join(' / ');
+const umaLabel = key => key === 'none' ? 'なし' : key.replace('-', '・');
+const presetIndex = rules => PRESETS.findIndex(([,p,u]) => rules.points === p && rules.uma === u);
+
+function placementLabel(rules) {
+  const core = coreRuleOptions(rules);
+  const oka = 4 * (core['返し点'] - core['配給原点']) / 1000;
+  const signed = bonuses(core).map(n => n > 0 ? '+' + n : String(n));
+  return `オカ ${oka}　1位から ${signed.join(' / ')}`;
+}
+
+function rulesTable(settings, legacyCPU) {
   const rules = rulesForMatch(settings);
   const wind = rules.length === 'east' ? '南' : '西';
   const ending = {
     bustEnd: rules.bustEnd ? 'あり（0点未満で終了）' : 'なし（マイナスでも続行・立直可）',
-    agariYame: rules.agariYame ? 'あり（30,000点以上の首位親）' : 'なし',
+    agariYame: rules.agariYame ? `あり（${pointsLabel(rules.target)}以上の首位親）` : 'なし',
   };
   const rows = [
     ['対局形式', lengths[rules.length]],
+    ['CPUの強さ', legacyCPU ? '旧版（中断局）' : LEVELS[rules.level]],
     ['連荘', rules.length === 'single' ? 'なし（一局で終了）' : rules.tenpaiRenchan
       ? 'テンパイ連荘（親の和了または荒牌流局時の聴牌）' : 'アガリ連荘（荒牌流局は親聴牌でも親流れ）'],
-    ['延長', rules.extension ? `オーラスで親が流れ、首位が30,000点未満なら${wind}入。30,000点到達で終了、最長${wind}四局まで` : 'なし'],
+    ['延長', rules.extension ? `オーラスで親が流れ、首位が${pointsLabel(rules.target)}未満なら${wind}入。終局点に達した局で終了、最長${wind}四局まで` : 'なし'],
     ['途中流局', rules.length === 'single' ? '終了' : '連荘'],
-    ['配給原点 / 返し点', '25,000点 / 30,000点'],
-    ['順位ウマ', '10・20'],
+    ['配給原点 / 返し点', pairLabel(rules.points)],
+    ['順位ウマ', umaLabel(rules.uma)],
+    ['順位点合計', placementLabel(rules)],
     ['食い替え', '現物・筋ともに禁止'],
     ...sharedFields(rules).map(([key, label]) => [
       key === 'agariYame' && !rules.tenpaiRenchan ? 'アガリ止め' : label,
@@ -79,12 +94,41 @@ function roundOptions(rules) {
   return choice('tenpaiRenchan', '連荘', ['アガリ連荘', 'テンパイ連荘'],
     '親の和了と途中流局はどちらも連荘。荒牌流局で親が聴牌したときは、テンパイ連荘のみ親が続きます。')
     + choice('extension', '延長', ['延長なし', wind + '入あり'],
-      `延長ありの場合、オーラスで親が流れ、首位が30,000点未満なら${wind}入。誰かが30,000点に達した局で終了し、最長${wind}四局まで続きます。`);
+      `延長ありで首位が終局点未満の場合、オーラスの親が流れると${wind}入。終局点に達した局で終了し、最長${wind}四局まで続きます。`);
+}
+
+function scoreOptions(rules) {
+  function select(key, label, choices, selected) {
+    return `<label>${label}<select name="${key}">${choices.map(([v, text]) =>
+      `<option value="${v}" ${v === selected ? 'selected' : ''} ${v === -1 ? 'disabled' : ''}>${text}</option>`
+    ).join('')}</select></label>`;
+  }
+  return `<fieldset class="score-options"><legend>${lengths[rules.length]}の点数設定</legend>
+    ${select('preset', '精算の組み合わせ', [...PRESETS.map(([label], i) => [i,label]), [-1,'カスタム']], presetIndex(rules))}
+    ${select('points', '配給原点 / 返し点', Object.keys(SCORE_PAIRS).map(k => [k,pairLabel(k)]), rules.points)}
+    ${select('uma', '順位ウマ', Object.keys(UMA).map(k => [k,umaLabel(k)]), rules.uma)}
+    <output aria-live="polite">${placementLabel(rules)}</output>
+    <small class="form-note">持ち点と返し点の差からオカを計算し、1位に加算します。組み合わせで変わるのは配給原点・返し点・ウマだけです。</small>
+    ${rules.length === 'single' ? '' : select('target', '終局点', TARGETS.map(n => [n,pointsLabel(n)]), rules.target) +
+      '<small class="form-note">延長とオーラスの親の終局判定に使います。返し点とは独立です。</small>'}
+  </fieldset>`;
+}
+
+export function syncScoring(form, usePreset) {
+  const { preset, points, uma } = form.elements;
+  if (usePreset) {
+    const [,p,u] = PRESETS[preset.value];
+    points.value = p;
+    uma.value = u;
+  }
+  const settings = { points: points.value, uma: uma.value };
+  preset.value = presetIndex(settings);
+  form.querySelector('output').value = placementLabel(settings);
 }
 
 function ruleEditor(rules) {
   return `<form id="rule-editor" class="salon-form"><div class="rule-groups">
-    ${roundOptions(rules)}<fieldset><legend>共通ルール</legend>
+    ${roundOptions(rules)}${scoreOptions(rules)}<fieldset><legend>共通ルール</legend>
     ${sharedFields(rules).map(([key, label, desc]) => `<label class="switch-row"><span>${label}<small>${desc}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}
     </fieldset></div><button type="submit" data-cmd="apply-rules" class="btn gold-btn">このルールを使う</button></form>`;
 }
@@ -112,7 +156,7 @@ function settings(p) {
 
 export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'yaku' || name === 'help') return guideHTML(name, group);
-  if (name === 'rules') return rulesTable(rules);
+  if (name === 'rules') return rulesTable(rules, state?.legacyCPU);
   if (name === 'custom-rules') return ruleEditor(rules);
   if (name === 'replace')
     return '<p>この卓に着くと、中断中の対局は終了します。</p><div class="result-choices"><button class="btn" data-cmd="close" autofocus>卓選びに戻る</button><button class="btn gold-btn" data-cmd="replace">中断中の対局を終了して着席</button></div>';
@@ -122,7 +166,7 @@ export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">ベース麻雀 <span lang="en">Base Mahjong</span></p>
-    <p>作品　${moon ? '月影麻雀（Tsukikage）' : 'ベース麻雀（Base）'}<br>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
+    <p>作品　${moon ? '月影麻雀（Tsukikage）' : 'ベース麻雀（Base）'}<br>対局エンジン・思考ルーチンの基盤　電脳麻将 / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
     <p>対局BGM<br>「Oboro」　<a href="https://peritune.com/blog/2019/04/08/oboro/" target="_blank" rel="noreferrer">PeriTune（むつき醒）</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a><br>
     ${moon ? `<a href="https://peritune.com/blog/2017/08/28/shizima/" target="_blank" rel="noreferrer">Shizima</a>・<a href="https://peritune.com/blog/2016/10/18/sakuya3/" target="_blank" rel="noreferrer">Sakuya3</a>　PeriTune（むつき醒） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>（試聴用に抜粋・フェード・MP3再圧縮）` : `「Airport Lounge」　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806" target="_blank" rel="noreferrer">Kevin MacLeod</a>（MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>`}</p>
     <p>場面別の音楽　PeriTune（むつき醒）<br>
@@ -136,5 +180,8 @@ export function readRules(form) {
     ...Object.fromEntries(ruleFields.filter(([key]) => form.elements.namedItem(key)).map(([key]) => [key, data.has(key)])),
     tenpaiRenchan: data.get('tenpaiRenchan') === 'true',
     extension: data.get('extension') === 'true',
+    points: data.get('points'),
+    uma: data.get('uma'),
+    target: +(data.get('target') ?? 30000),
   };
 }

@@ -2,7 +2,7 @@ import { homeHelp, orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
 import { escape, lengths } from '../../table.js';
 import { gameLinks } from '../catalog.js';
-import { checkpointLabel, ruleSummary } from '../room.js';
+import { checkpointLabel, matchControls } from '../room.js';
 import { avatar, character, roster, illustration, poses } from '../content.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
@@ -72,8 +72,7 @@ export function selectionHTML(rules, seats) {
           <strong>${lengths[key]}</strong><small>${description}</small>${icon('check')}</label>`
         ).join('')}
       </fieldset>
-      <div class="moon-rules"><span id="rule-summary">${ruleSummary(rules)}</span>
-        <button data-cmd="custom-rules">${icon('sliders-horizontal')}卓のルール</button></div>
+      <div class="moon-rules">${matchControls(rules)}</div>
       <div class="moon-opponents"><h2>対局者</h2><button data-randomize>相手をランダムに</button>
         <button data-shuffle aria-label="対戦相手3人をシャッフル">${icon('shuffle')}シャッフル</button></div>
       <div class="moon-seats" data-lineup>${lineupHTML(seats)}</div>

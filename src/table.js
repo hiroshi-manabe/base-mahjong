@@ -158,7 +158,42 @@ function drawSeat(s, p, announced, speaker) {
   return { revealed, declaration: { ...drawLabel(revealed), active: p.id === speaker } };
 }
 
-export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, showCalledDiscards = false } = {}) {
+const doraLabel = s => `ドラ表示牌 ${s.dora.map(tileName).join('・')}。ドラを確認`;
+
+function doraContents(s) {
+  const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');
+  const closedSlots = '<span class="dora-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 5 - s.dora.length));
+  return `<div class="dora-line">${doraTiles}${closedSlots}</div>
+    <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet" aria-hidden="true"></i>${s.riichiSticks}</span></div>`;
+}
+
+export function feltHTML(s, last, options) {
+  return `${frame}
+    <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="${doraLabel(s)}">ドラ<span>表示牌</span>${icon('chevron-right')}</button>${doraContents(s)}</div>
+    ${piecesHTML(s, last, options)}`;
+}
+
+// A replacement draw can arrive between pointerdown and pointerup on
+// the dora inspector. Keep the actual button attached so the browser
+// can finish the click, even when the number of indicators has changed.
+export function renderFelt(felt, s, last, options) {
+  const panel = felt.querySelector(':scope > .dora');
+  if (!panel) {
+    felt.innerHTML = feltHTML(s, last, options);
+    return;
+  }
+  const pieces = piecesHTML(s, last, options);
+  const button = panel.querySelector('.dora-inspect');
+  button.setAttribute('aria-label', doraLabel(s));
+  function replaceAfter(node, markup) {
+    while (node.nextSibling) node.nextSibling.remove();
+    node.insertAdjacentHTML('afterend', markup);
+  }
+  replaceAfter(button, doraContents(s));
+  replaceAfter(panel, pieces);
+}
+
+function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, showCalledDiscards = false } = {}) {
   prepareRivers();
   const turn = s.result?.title === '流局' ? null : s.turn;
   const players = drawSettled && s.result?.title === '流局'
@@ -169,13 +204,8 @@ export function feltHTML(s, last, { announced = 0, drawSettled = false, drawSpea
       <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score${score.length > 6 ? ' long-score' : ''}">${score}</strong></button>`;
   }).join('');
   const bonuses = s.dora.map(bonusTile);
-  const doraTiles = s.dora.map(code => tile(code, { size: 'indicator' })).join('');
-  const closedSlots = '<span class="dora-slot" aria-hidden="true"></span>'.repeat(Math.max(0, 5 - s.dora.length));
   const rivers = players.map((p) => river(p, last, showCalledDiscards, bonuses));
-  return `${frame}
-    <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="ドラ表示牌 ${s.dora.map(tileName).join('・')}。ドラを確認">ドラ<span>表示牌</span>${icon('chevron-right')}</button><div class="dora-line">${doraTiles}${closedSlots}</div>
-    <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet" aria-hidden="true"></i>${s.riichiSticks}</span></div></div>
-    ${players
+  return `${players
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);

@@ -24,8 +24,8 @@ import { bonusTile } from './dora.js';
 import { tileName } from './tiles.js';
 import { waitPreviewHTML } from './wait-preview.js';
 import { icon } from './icons.js';
-import { feltHTML, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
-import { dialogBody, dialogTitles, readRules } from './dialogs.js';
+import { renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
+import { dialogBody, dialogTitles, readRules, syncScoring } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
 activateGame();
@@ -241,7 +241,7 @@ function renderTable() {
   $('.table-type').textContent = lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   syncDoraLight($('#felt'));
-  $('#felt').innerHTML = feltHTML(state, lastDiscard, {
+  renderFelt($('#felt'), state, lastDiscard, {
     announced: announcedSeats, drawSettled, drawSpeaker, showCalledDiscards: prefs.showCalledDiscards,
   });
   if (['draw', 'tsumo'].includes(state.event.type) && state.event.player !== 0) {
@@ -926,14 +926,23 @@ $('#dialog').addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'rule-editor') return;
   e.preventDefault();
-  const { tenpaiRenchan, extension, ...shared } = readRules(e.target);
+  const { tenpaiRenchan, extension, points, uma, target, ...shared } = readRules(e.target);
   Object.assign(draftRules, shared);
-  if (draftRules.length !== 'single') draftRounds[draftRules.length] = { tenpaiRenchan, extension };
+  draftRounds[draftRules.length] = { tenpaiRenchan, extension, points, uma, target };
   $('#rule-summary').textContent = ruleSummary(selectedRules());
   closeDialog();
   sound.menu('select');
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('#foyer select[name="level"]')) {
+    draftRules.level = e.target.value;
+    sound.menu('select');
+    return;
+  }
+  if (e.target.matches('#rule-editor select')) {
+    syncScoring(e.target.form, e.target.name === 'preset');
+    return;
+  }
   if (e.target.matches('[data-back]')) {
     prefs.back = e.target.value;
     store.write('prefs', prefs);

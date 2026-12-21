@@ -106,6 +106,7 @@ test('a selected lineup survives a human decision, CPU moves and checkpoint repl
   }
   const lineup = ['16', '08', '10', '04']
   const fresh = open({ lineup })
+  assert.equal(fresh.state.legacyCPU, false)
   assert.deepEqual(fresh.save.lineup, lineup)
   assert.deepEqual(fresh.state.players.map(p => p.characterId), lineup)
   assert.deepEqual(fresh.state.players.map(p => p.name), ['あなた', '08', '10', '04'])
@@ -113,6 +114,8 @@ test('a selected lineup survives a human decision, CPU moves and checkpoint repl
   const resume = checkpoint(['m123456789p34s22', 'm123p4678s34679z2', 'm24568p2679s468z3',
     'm13479p467s1358z4'], ['z1', 'z5', 'z6', 'z7', 's9'])
   const game = open({ resume: { ...resume, lineup } })
+  assert.equal(game.state.legacyCPU, true)
+  assert.equal(game.save.version, 1)
   const discard = game.state.actions.find(a => a.type === 'discard' && a.drawn)
   assert(game.match.act(discard.id))
   t.mock.timers.tick(0)

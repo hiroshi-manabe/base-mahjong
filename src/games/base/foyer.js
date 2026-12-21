@@ -1,6 +1,6 @@
 import { homeHelp, orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
-import { checkpointLabel, ruleSummary } from '../room.js';
+import { checkpointLabel, matchControls } from '../room.js';
 import { lengths } from '../../table.js';
 import { tile } from '../../tiles.js';
 import { gameLinks } from '../catalog.js';
@@ -53,7 +53,7 @@ export function selectionHTML(rules, seats) {
         `<label><input type="radio" name="length" value="${key}" aria-label="${lengths[key]}" ${rules.length === key ? 'checked' : ''}>
           <span class="room-art">${tile(code)}</span><strong>${lengths[key]}</strong><small>${span}</small></label>`
       ).join('')}</div></fieldset>
-      <div class="room-options"><span id="rule-summary">${ruleSummary(rules)}</span><button data-cmd="custom-rules">${icon('sliders-horizontal')}卓のルール</button></div>
+      <div class="room-options">${matchControls(rules)}</div>
       <div class="room-heading"><h2>対局者</h2><div><button data-randomize>相手をランダムに戻す</button><button data-shuffle title="対戦相手3人を抽選" aria-label="対戦相手3人をシャッフル">${icon('shuffle')}シャッフル</button></div></div>
       <div class="base-seats" data-lineup>${lineupHTML(seats)}</div>
       <p class="seat-tip">ランダムの席は対局開始時に決まります。起家は抽選です。</p>

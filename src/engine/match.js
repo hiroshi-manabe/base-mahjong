@@ -1,13 +1,15 @@
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
+import { MatchPlayer } from './cpu/player.js'
 import { StylePlayer } from './personality.js'
 import { playersFor } from '../games/players.js'
 import { coreRuleOptions, rulesForMatch } from './rules.js'
+import { scoringOptions, SCORE_PAIRS, settlement, endsMatch } from './scoring.js'
 import { legalActions } from './actions.js'
 import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
-const SAVE_VERSION = 1
+const SAVE_VERSION = 2
 function validLineup(ids, byCharacter) {
   return Array.isArray(ids) && ids.length === 4 && new Set(ids).size === 4
     && [...ids].every(id => byCharacter.has(id))
@@ -42,22 +44,23 @@ function snapshotRound(game, wall) {
 function readCheckpoint(saved, gameId, byCharacter) {
   if ((saved?.gameId ?? 'base') !== gameId) return null
   if (saved?.lineup !== undefined && !validLineup(saved.lineup, byCharacter)) return null
-  if (saved?.version !== SAVE_VERSION || !Array.isArray(saved.names) || saved.names.length !== 4
+  if (![1, SAVE_VERSION].includes(saved?.version) || !Array.isArray(saved.names) || saved.names.length !== 4
     || !saved.names.every(name => typeof name === 'string') || !Number.isInteger(saved.firstDealer)
     || saved.firstDealer < 0 || saved.firstDealer > 3 || !Array.isArray(saved.decisions)
     || saved.decisions.length > 200 || !saved.decisions.every(n => Number.isInteger(n) && n >= 0)) return null
 
   // Missing v1 fields mean the core defaults in force when that match began.
-  const rules = { bustEnd: true, agariYame: true, tenpaiRenchan: true, extension: true, ...saved.rules }
+  const rules = { ...scoringOptions({}), bustEnd: true, agariYame: true, tenpaiRenchan: true, extension: true, ...saved.rules }
   if (!['east', 'south', 'single'].includes(rules.length)
-    || Object.keys(rulesForMatch()).some(key => key !== 'length' && typeof rules[key] !== 'boolean')) return null
+    || Object.entries(rulesForMatch()).some(([k, v]) => typeof v === 'boolean' && typeof rules[k] !== 'boolean')
+    || Object.entries(scoringOptions(rules)).some(([k, v]) => rules[k] !== v)) return null
 
   const r = saved.round
   if (!r || !Array.isArray(r.wall) || r.wall.length !== 136 || !Array.isArray(r.defen)
     || r.defen.length !== 4 || ![r.zhuangfeng, r.jushu, r.changbang, r.lizhibang, r.maxHand,
       ...r.defen].every(Number.isInteger) || r.zhuangfeng < 0 || r.zhuangfeng > 3
     || r.jushu < 0 || r.jushu > 3 || r.changbang < 0 || r.lizhibang < 0
-    || r.defen.reduce((sum, n) => sum + n, 0) + r.lizhibang * 1000 !== 100000) return null
+    || r.defen.reduce((sum, n) => sum + n, 0) + r.lizhibang * 1000 !== 4 * SCORE_PAIRS[rules.points][0]) return null
 
   const wall = new Majiang.Shan(Majiang.rule(coreRuleOptions(rules)))
   return [...r.wall].sort().join() === [...wall._pai].sort().join() ? { ...saved, rules } : null
@@ -106,9 +109,28 @@ export class TableGame extends Majiang.Game {
   }
 
   last() {
-    // A practice hand ends on an exhaustive or abortive draw as well as a win.
-    if (this._rule['場数'] === 0) return this.jieju()
-    super.last()
+    const m = this.model
+    const hand = m.zhuangfeng * 4 + m.jushu
+    m.lunban = -1
+    this._view?.update()
+    if (endsMatch(this._rule, hand, m.defen, m.qijia, this._lianzhuang, this._no_game))
+      return this.delay(() => this.jieju(), 0)
+    if (!this._lianzhuang) {
+      m.jushu = (hand + 1) % 4
+      m.zhuangfeng = Math.floor((hand + 1) / 4)
+    }
+    this.delay(() => this.qipai(), 0)
+  }
+
+  jieju() {
+    const { defen, qijia, lizhibang } = this.model
+    const result = settlement(this._rule, defen, qijia, lizhibang)
+    this.model.defen = result.defen
+    Object.assign(this._paipu, result)
+    const messages = Array.from({ length: 4 }, () => ({ jieju: structuredClone(this._paipu) }))
+    this.call_players('jieju', messages, this._wait)
+    this._view?.summary(this._paipu)
+    this._handler?.()
   }
 }
 
@@ -116,6 +138,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   const gameId = options.gameId ?? options.resume?.gameId ?? 'base'
   const byCharacter = new Map(playersFor(gameId).map(profile => [profile.id, profile]))
   const previous = readCheckpoint(options.resume, gameId, byCharacter)
+  const version = previous?.version ?? SAVE_VERSION
   const rules = rulesForMatch(previous?.rules || options.rules)
   // Pre-roster saves must replay with the original CPU for the decisions
   // array to reconstruct the same turn. Never substitute a new random cast.
@@ -144,8 +167,11 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let standings = null
 
   const human = { action: receive }
-  const opponents = lineup ? lineup.slice(1).map(id => new StylePlayer(byCharacter.get(id)))
-    : Array.from({ length: 3 }, () => new ComputerPlayer())
+  const opponents = Array.from({ length: 3 }, (_, i) => {
+    const profile = lineup ? byCharacter.get(lineup[i+1]) : null
+    if (version === 1) return profile ? new StylePlayer(profile) : new ComputerPlayer()
+    return new MatchPlayer(profile ?? { stats: [3,3,3,3,3] }, rules.level)
+  })
   const game = new TableGame([human, ...opponents],
     () => {}, Majiang.rule(coreRuleOptions(rules)), 'リーチ麻雀')
   game.presentation = !!options.presentation
@@ -163,7 +189,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
 
   function checkpoint() {
     if (disposed || !round) return
-    save({ version: SAVE_VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history] })
+    save({ version, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history] })
   }
 
   function accept(index) {
@@ -248,6 +274,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       if (unpaidRiichi) table.players[unpaidRiichi.player].riichi = false
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
+        legacyCPU: version === 1,
         phase: standings ? 'finished' : result ? 'result' : 'playing',
         actions: pending.map(({ reply, ...action }) => action), standings, awaitingPresentation: !!hold,
       }

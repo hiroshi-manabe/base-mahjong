@@ -2,7 +2,7 @@
 
 [ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [開発者と Codex の対話](docs/conversations/README.md)
 
-ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを使い、独自の画面と操作、音声、演出を組み合わせています。三人のCPUと対局でき、アカウント登録は不要です。
+ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。三人のCPUと対局でき、アカウント登録は不要です。
 
 タイトルで「ベース」と「月影」を切り替えられます。各作品のフリー対局には打ち方の異なる16人がいます。自分の席を含めて一人ずつ指定することも、ランダムに決めることもできます。
 
@@ -24,7 +24,7 @@
 | 調べたいこと | 実装と確認方法 |
 | --- | --- |
 | 作品とテーマ | [作品別の画面](src/games/current.js)、[人物と打ち方](docs/base-cpu.md)、[卓布と牌背](src/games/themes.js)、[場面ごとの選曲](docs/base-music.md)を参照してください。 |
-| ルールとCPUの動作 | [卓の設定](src/engine/rules.js)と[対局の進行](src/engine/match.js)を参照してください。[待ち牌の判定](src/engine/core.js)など、このゲームで加えた処理もあります。 |
+| ルールとCPUの動作 | [卓の設定](src/engine/rules.js)、[精算と延長の条件](src/engine/scoring.js)、[対局の進行](src/engine/match.js)、[待ち牌の判定](src/engine/core.js)、[CPUの探索と対戦結果](docs/base-cpu.md)を参照してください。 |
 | 対局と画面の同期 | [画面からの操作](src/main.js)と[ワーカーとの通信](src/engine/index.js)を追うと、宣言や演出の完了後に対局を進める手順が分かります。[タイミングのテスト](tests/table-pacing.mjs)で確認できます。 |
 | 手牌・副露・河の配置 | [卓の描画](src/table.js)と[画面寸法ごとのテスト](tests/table-layout.mjs)、[河の位置のテスト](tests/river-stability.mjs)を照合できます。 |
 
@@ -39,6 +39,8 @@
 ![対局者の一覧と08の打ち方](docs/base-pick.webp)
 
 鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も各席の名札を押すと確認できます。
+
+フリー対局の「CPUの強さ」で、相手3人の強さを「入門」「標準」「強い」から選べます。初期設定は「標準」です。「強い」では、有効牌を引いた後の打牌や、誰から和了すれば順位が上がるかも検討します。全段階で、各自の手牌と公開情報だけを使います。対局速度は別に設定できます。[点差によって鳴きを変える例](docs/base-cpu.md#同じ手牌で選択が変わる例)・[CPU同士の対戦成績](docs/base-cpu.md#対戦成績)
 
 セリフが出るのは対戦相手の3人だけです。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。「月影」では「セリフの音声」だけを切ると、吹き出しと宣言の声を残せます。
 
@@ -106,13 +108,15 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 初期設定は東風戦、25,000点持ち、30,000点返し、順位ウマ10・20。現物・筋の食い替えを禁止します。和了時には手牌、役と翻、符、ドラ表示牌、得点の移動を表示します。
 
+「卓のルール」で対局形式ごとに持ち点・返し点の組み合わせと順位ウマを変更できます。オカとウマを合わせた各順位の加算分も確認できます。例えば初期設定は1位から +40、+10、−10、−20 です。点数設定の「Mリーグ式」などは精算項目だけを切り替えます。同点の順位はどの設定でも起家からの順で決めます。[点数設定の比較](docs/research/match-points.md)
+
 | 対局形式 | 連荘の初期設定 | 延長の初期設定 |
 | --- | --- | --- |
 | 一局戦 | なし | なし |
 | 東風戦 | アガリ連荘（荒牌流局なら親が聴牌でも親流れ） | なし |
 | 半荘戦 | テンパイ連荘（荒牌流局で親が聴牌なら連荘） | 西入あり |
 
-「卓のルール」で、東風戦と半荘戦それぞれの連荘方式と延長の有無を変更できます。どちらも親の和了と途中流局は連荘です。延長ありの場合、オーラスで親が流れ、精算後の首位が30,000点未満なら次の場に進みます。延長は誰かが30,000点以上になった局で終了し、東風戦は南四局、半荘戦は西四局が上限です。中断した対局は開始時のルールで再開します。[連荘・延長条件の比較](docs/research/round-rules.md)
+「卓のルール」で東風戦と半荘戦それぞれの連荘方式、延長の有無、終局点（初期値30,000点）を変更できます。どちらも親の和了と途中流局は連荘です。延長ありの場合、オーラスで親が流れ、残り供託を加える前の首位が終局点未満なら次の場に進みます。延長は誰かが終局点に達した局で終了し、東風戦は南四局、半荘戦は西四局が上限です。中断した対局は開始時のルールとCPUで再開します。[連荘・延長条件の比較](docs/research/round-rules.md)
 
 荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。発声中の席を明るくし、テンパイは金色、ノーテンは水色の文字で精算まで残します。四人の宣言がそろうと、席ごとに点棒の増減と精算前後の点数を表示します。「手牌・精算」ではテンパイ者の手牌を、ヒントが有効ならその待ち牌も確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[旧版の荒牌流局の精算画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
 
@@ -137,6 +141,8 @@ Base Mahjong is an independent, playable reference implementation of four-player
 The [loading screen](index.html) selects a game by URL or the last title opened, and the [catalog](src/games/catalog.js) supplies its name and storage keys. The interface and worker use the same [roster selection](src/games/players.js). See [Tsukikage](docs/tsukikage.md), the [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) in Japanese.
 
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
+
+Select **CPUの強さ** in free play for Beginner (入門), Standard (標準, the default) or Strong (強い). Each [CPU](src/engine/cpu/player.js) sees its own hand and public information. It uses the table's scoring settings to weigh hand value, risk and likely final placement. The [paired match runner](scripts/cpu-league.mjs) swaps the policies across seats on identical starting walls. Run `npm run benchmark:cpu -- strong normal 32 0 east 0 2` for a short comparison. See the [evaluation and limitations](docs/base-cpu.md) before interpreting small differences.
 
 On touch devices the rotation button switches between landscape and automatic orientation during play. The table menu also offers portrait and a 180° flip. The [display controller](src/display.js) can rotate the game inside the available area when fullscreen or orientation lock is unavailable. Launching the [web app](public/manifest.webmanifest) from the iPhone Home Screen removes the Safari toolbar. Its saves and preferences are separate from the browser tab. Run `node tests/orientation.mjs` after building to check rotation, hit testing and installation assets. Regenerate icons with `node scripts/render-app-icons.mjs` after changing the app mark.
 
@@ -164,6 +170,8 @@ npm run test:browser
 
 Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed build. The Pages workflow builds and deploys `dist/` on a push to `main`.
 
+Run `node tests/cpu-browser.mjs` to replay the same Strong matches in Node.js and all three browsers. It checks every move, score and final placement. The [CPU experiments](scripts/cpu-lab/README.md) include a separate South 4 test that plays out both calling and passing on the same walls.
+
 The release runs four jobs in parallel. The game job builds the only Pages artifact and checks audio, loading, gameplay and presentation. Three layout jobs each run up to two browser processes concurrently with separate Vite caches. Each resize sequence stays in one page. All four jobs must pass before recording a tile update or deploying. The Actions summary lists elapsed seconds for each layout task. Concurrent timings overlap.
 
 To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`. These commands always cover all three browsers. Use `BROWSERS=webkit node tests/kan-layout.mjs` for an isolated run.
@@ -181,6 +189,7 @@ To reproduce a layout job locally, run `node scripts/check-layout.mjs kans`, `no
 ## Credits
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
+- Strong uses a small local model fitted to choices from our simulations with [haor/Mortal-S42](https://huggingface.co/haor/Mortal-S42). The browser uses only our [search and fitted coefficients](src/engine/cpu). See the [training and evaluation procedure](scripts/cpu-lab/README.md).
 - Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
 - The four Base seat voices, the 16 Tsukikage character profiles and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Music uses “Oboro”, “Shizima”, “Sakuya3”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
