@@ -238,15 +238,27 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   }
   await resume(page, url);
   const discard = page.locator('.drawn[data-preview]');
-  await discard.hover();
+  await discard.waitFor();
+  // A pointer in the bottom strip must still hit the button after the tile rises.
+  const box = await discard.boundingBox();
+  const edge = { x: box.x + box.width / 2, y: box.y + box.height - 2 };
+  await page.mouse.move(edge.x, edge.y);
   const preview = page.locator('.wait-preview');
   await preview.waitFor();
+  assert(await discard.evaluate(async (button, { x, y }) => {
+    const lift = button.getAnimations({ subtree: true }).filter(a => a instanceof CSSTransition);
+    await Promise.all(lift.map(a => a.finished));
+    return button.contains(document.elementFromPoint(x, y));
+  }, edge), 'The lifted tile moved its hit area off a stationary pointer');
+  assert(await preview.isVisible());
   assert.deepEqual(await preview.locator('[data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)), ['p2','p5','p0']);
   assert.deepEqual(await preview.locator('.wait-face').allTextContents(), ['残り4枚','残り3枚','残り1枚']);
   const ron = preview.locator('.wait-ron td');
   const tsumoValues = preview.locator('.wait-tsumo td');
   assert.deepEqual(await ron.allTextContents(), ['11,600', '11,600', '12,000']);
   assert.deepEqual(await tsumoValues.allTextContents(), ['4,000オール', '4,000オール', '6,000オール']);
+  await page.mouse.move(1, 1);
+  assert(await preview.isHidden(), 'An unselected discard kept its preview after pointer exit');
 
   const riichi = page.locator('[data-cmd="riichi"]');
   await riichi.waitFor();

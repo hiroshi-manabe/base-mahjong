@@ -231,7 +231,7 @@ function renderRack() {
       confirm: prefs.confirm,
       showHints: prefs.showHints, announced: announcedSeats, drawSettled, drawSpeaker,
     });
-    if (inspectingWaits && state.waitPreview) previewDiscard();
+    if (selected !== null || (inspectingWaits && state.waitPreview)) previewDiscard();
     if (restoreFocus) $('#rack [data-cmd="waits"]')?.focus({ preventScroll: true });
   }
 }
@@ -690,7 +690,13 @@ document.addEventListener('keydown', (e) => {
 function previewDiscard(button) {
   const output = $('#wait-preview');
   if (!output) return;
-  const code = button?.dataset.preview;
+  // Hover and keyboard focus can preview another discard temporarily. A pending
+  // confirmation survives focus moving to the felt, menus or rotation controls.
+  let code = button?.dataset.preview;
+  if (!code && selected !== null) code = $('#rack .hand-tile.selected')?.dataset.preview;
+  // Avoid re-announcing the same live region on focus changes within this rack.
+  if (code && output.dataset.discard === code) return;
+  output.dataset.discard = code ?? '';
   const hint = code ? state?.previews?.[code] : inspectingWaits && state?.waitPreview;
   const toggle = $('#rack [data-cmd="waits"]');
   toggle?.setAttribute('aria-expanded', String(inspectingWaits));

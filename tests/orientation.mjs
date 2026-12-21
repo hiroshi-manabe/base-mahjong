@@ -81,9 +81,21 @@ async function play(browser, url) {
     await page.touchscreen.tap(box.x + left, box.y + top);
   }
   await view(375, 502, false);
+  const drawn = game.locator('.hand-tile.drawn[data-preview]');
+  const preview = game.locator('#wait-preview');
+  await drawn.tap();
+  await game.locator('.hand-tile.selected.drawn').waitFor();
+  assert(await preview.isVisible());
+  const waits = await preview.textContent();
+  assert.match(waits, /打 東 → 聴牌/);
+  await game.locator('#felt').tap({ position: { x: 125, y: 100 } });
+  assert(await game.locator('.hand-tile.selected.drawn').isVisible());
+  assert(await preview.isVisible(), 'Tapping the felt hid the selected discard preview');
+  assert.equal(await preview.textContent(), waits);
   await tiles.first().tap();
   const chosen = game.locator('.hand-tile.selected');
   await chosen.waitFor();
+  assert(await preview.isHidden(), 'A non-tenpai discard kept the previous waits');
   const first = await chosen.getAttribute('data-hand');
   const rotate = game.locator('#game-rail [data-cmd="orient"]');
   await rotate.tap();
@@ -125,7 +137,25 @@ async function play(browser, url) {
   await game.locator('.hand-tile.selected.drawn').waitFor();
   await tap(rotate, 90);
   await view(365, 600, false);
+  assert(await preview.isVisible(), 'Changing orientation hid the selected discard preview');
+  assert.equal(await preview.textContent(), waits);
   assert.deepEqual(await snapshot(), initial);
+  await riichi.tap();
+  const cancel = game.locator('[data-cmd="cancel-riichi"]');
+  await cancel.waitFor();
+  assert(await preview.isHidden());
+  await drawn.tap();
+  await preview.locator('.wait-title strong').waitFor();
+  assert.equal(await preview.locator('.wait-title strong').innerText(), '立直');
+  await cancel.tap();
+  await riichi.waitFor();
+  assert(await preview.isHidden());
+  await drawn.tap();
+  await game.locator('.hand-tile.selected.drawn').waitFor();
+  assert.equal(await preview.textContent(), waits);
+  await drawn.tap();
+  await game.locator('.river-anchor.seat-0 [data-face="z1"]').waitFor();
+  assert(await preview.isHidden());
   assert.deepEqual(errors, []);
   await page.close();
 }

@@ -443,12 +443,21 @@
   padding: 0;
   position: relative;
   cursor: pointer;
-  transition: transform .13s ease-out;
 }
 .hand-tile.drawn { margin-left: var(--draw-gap); }
-.hand-tile:focus-visible, .hand-tile.selected { z-index: 1; transform: translateY(-7px); outline: 2px solid #f7cb77; outline-offset: 1px; }
+/* Keep the button under a stationary pointer at the bottom of the rack. */
+.hand-tile > .mj-tile, .hand-tile[data-preview]::before {
+  translate: 0 var(--hand-lift, 0px);
+  transition: translate .13s ease-out;
+}
+.hand-tile:is(:focus-visible, .selected) {
+  z-index: 1;
+  --hand-lift: -7px;
+  outline: none;
+  & > .mj-tile { outline: 2px solid #f7cb77; outline-offset: 1px; }
+}
 @media (hover: hover) {
-  .hand-tile:not(:disabled):hover { z-index: 1; transform: translateY(-7px); filter: brightness(1.04); }
+  .hand-tile:not(:disabled):hover { z-index: 1; --hand-lift: -7px; filter: brightness(1.04); }
 }
 .hand:has(button:not(:disabled)) button:disabled { filter: brightness(.68); }
 .meld, .own-melds { display: inline-flex; align-items: flex-end; gap: 1px; }
@@ -491,7 +500,7 @@
   .rack { gap: 5px; padding: 5px 5px max(7px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hand-tile { transition: none; }
+  .hand-tile > .mj-tile, .hand-tile[data-preview]::before { transition: none; }
 }
 @container (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; }
