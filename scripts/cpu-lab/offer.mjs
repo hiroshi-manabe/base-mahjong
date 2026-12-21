@@ -8,6 +8,7 @@ import { TableGame } from '../../src/engine/match.js'
 import { coreRuleOptions } from '../../src/engine/rules.js'
 import { MatchPlayer } from '../../src/engine/cpu/player.js'
 import { playersFor } from '../../src/games/players.js'
+import { southFourWall } from './wall.mjs'
 
 const hand = 'm23467p23477s34z1'
 // Draws pop from the end. Reserve the indicator, one 5s in East's
@@ -16,27 +17,6 @@ const fixed = new Map([[4, 'z2'], [135, 's5']])
 for (const [i, p] of ['z4', 'z3', 'z5', 'z6'].entries()) fixed.set(83-i, p)
 const south = hand.match(/[mpsz]\d+/g).flatMap(g => [...g.slice(1)].map(n => g[0]+n))
 for (const [i, p] of south.entries()) fixed.set(122-i, p)
-
-function deal(wall, seed, first) {
-  const bag = wall._pai.sort()
-  if (first) for (const p of fixed.values()) {
-    const i = bag.indexOf(p)
-    assert(i >= 0)
-    bag.splice(i, 1)
-  }
-  let state = seed
-  for (let i = bag.length - 1; i > 0; i--) {
-    state = (state + 0x9e3779b9) | 0
-    let b = Math.imul(state ^ (state >>> 16), 0x21f0aaad)
-    b = Math.imul(b ^ (b >>> 15), 0x735a2d97)
-    const j = ((b ^ (b >>> 15)) >>> 0) % (i+1)
-    ;[bag[i], bag[j]] = [bag[j], bag[i]]
-  }
-  wall._pai = Array.from({length:136}, (_, i) => first && fixed.has(i) ? fixed.get(i) : bag.pop())
-  assert.equal(bag.length, 0)
-  wall._baopai = [wall._pai[4]]
-  wall._fubaopai = [wall._pai[9]]
-}
 
 class Seat extends MatchPlayer {
   opening = true
@@ -72,19 +52,7 @@ export function playOffer(seed, gap, call) {
   const rule = Majiang.rule(coreRuleOptions({ length: 'south', redFives: false }))
   const game = new TableGame(players, () => {}, rule, 'South 4')
   game.kaiju = () => TableGame.prototype.kaiju.call(game, 0)
-  const repeats = new Map()
-  game.onDeal = wall => {
-    const model = game.model
-    if (!repeats.size) {
-      model.zhuangfeng = 1
-      model.jushu = 3
-      model.defen = [30000, 22500-gap, 17500, 30000+gap]
-    }
-    const index = model.zhuangfeng * 4 + model.jushu
-    const n = repeats.get(index) ?? 0
-    deal(wall, Math.imul(seed+1, 0x43ab23b5) ^ (index << 16) ^ n, !repeats.size)
-    repeats.set(index, n+1)
-  }
+  game.onDeal = southFourWall(game, seed, fixed, [30000, 22500-gap, 17500, 30000+gap])
   game.do_sync()
   const { log, rank, point } = game._paipu
   assert(players[0].choice)

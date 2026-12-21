@@ -1,5 +1,6 @@
 import { bonuses, endsMatch, orderOf } from '../scoring.js'
 import { bonusTile, bonusCount } from '../../dora.js'
+import { hasNagashiReserve } from './nagashi.js'
 
 export function tileFace(p) { return p[0] + (+p[1] || 5) }
 
@@ -172,10 +173,18 @@ export class Position {
     this.risks = new Map()
     if (this.rule['途中流局あり']) {
       this.fourthRiichi = this.opponents.every(o => o.riichi)
-      if (this.turn === this.seat && this.seat === 3 && player._diyizimo) {
-        const first = model.he[0]._pai[0]?.slice(0,2)
-        if (/^z[1-4]$/.test(first) && model.he.slice(1,3).every(h => h._pai[0]?.startsWith(first)))
-          this.fourthWind = first
+      if (this.turn === this.seat && player._diyizimo && !player.shoupai._fulou.length && !this.river._pai.length) {
+        // The other seats must each have a copy available. Even one
+        // extra in our hand or among the indicators rules it out.
+        const earlier = model.he.slice(0, this.seat)
+        this.openingWinds = []
+        for (let n = 1; n <= 4; n++) {
+          const wind = 'z' + n
+          if (player.shoupai._bingpai.z[n] === 1 && this.pool.z[n] === 3 - this.seat &&
+              earlier.every(h => h._pai.length === 1 && h._pai[0].startsWith(wind)))
+            this.openingWinds.push(wind)
+        }
+        if (this.seat === 3) this.fourthWind = this.openingWinds[0]
       }
       if (player._n_gang === 4) {
         const owners = model.shoupai.filter(hand => hand._fulou.some(m => m.match(/\d/g).length === 4))
@@ -189,7 +198,9 @@ export class Position {
     if (others.length) this.riverPayment = nagashiPayment(others)
     const noten = this.drawValue(false)
     this.drawGain = this.drawValue(true) - noten
-    if (lastTurn && this.turn === this.seat && stillEligible(this.seat)) {
+    const considerNagashi = lastTurn || (this.strong && this.remaining < 16 && this.rule['流し満貫あり'])
+    if (considerNagashi && this.turn === this.seat && stillEligible(this.seat) &&
+        (lastTurn || hasNagashiReserve(player.shoupai, this.remaining))) {
       const delta = nagashiPayment([...others, this.seat])
       this.nagashiGain = [false, true].map(ready => this.drawValue(ready, delta) - noten)
     }

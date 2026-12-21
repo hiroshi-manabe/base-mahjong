@@ -12,6 +12,32 @@ async function simulate(src) {
   const { default: M } = await import(src + 'engine/core.js')
   const { coreRuleOptions } = await import(src + 'engine/rules.js')
   const { PRESETS } = await import(src + 'engine/scoring.js')
+  // Random matches rarely include these opening decisions. Run them
+  // through the same action interface in Node and each browser engine.
+  const openings = []
+  for (const game of ['base','tsukikage']) {
+    for (const [hand, p, first] of [
+      ['m223344p23477s4z3','z5', []],
+      ['m34p55z555666777','z4', ['z4','z4','z4']],
+      ['m1479p149s149z123','p6', ['p2','s4','m8']],
+      ['m149p149s19z12346','z7', ['z5','z5','z5']],
+    ]) {
+      const cpu = new MatchPlayer(playersFor(game)[0], 'strong')
+      const seat = first.length
+      const rule = M.rule(coreRuleOptions({ length:'south' }))
+      cpu.kaiju({ id:seat ? 2 : 0, rule, qijia:0 })
+      const shoupai = ['','','','']
+      shoupai[seat] = hand
+      cpu.qipai({ zhuangfeng:seat ? 1 : 0, jushu:seat, changbang:0, lizhibang:0, shoupai,
+        defen:seat ? [51000,26000,19000,4000] : [25000,25000,25000,25000],
+        baopai:seat ? (first[0] === 'z5' ? 'z5' : 'p3') : 'p1' })
+      for (const [l,tile] of first.entries()) {
+        cpu.zimo({ l, p:'' })
+        cpu.dapai({ l, p:tile+'_' })
+      }
+      cpu.action({ zimo:{l:seat,p} }, move => openings.push(move))
+    }
+  }
   const games = [], times = []
   for (let i = 0; i < 9; i++) {
     const [, points, uma] = PRESETS[i % PRESETS.length]
@@ -52,6 +78,7 @@ async function simulate(src) {
   }
   times.sort((a,b) => a-b)
   return {
+    openings,
     records: JSON.stringify(games),
     hands: games.reduce((n, g) => n + g.log.length, 0),
     draws: times.length,
@@ -60,6 +87,14 @@ async function simulate(src) {
 }
 
 const reference = await simulate(new URL('../src/', import.meta.url).href)
+assert.equal(reference.openings.length, 8)
+for (const i of [0,4]) {
+  const [dealer, dragons, nine, blocked] = reference.openings.slice(i,i+4)
+  assert.equal(dealer.dapai,'z5_')
+  assert.match(dragons.dapai,/^m[34]$/)
+  assert.match(nine.dapai,/^[mps][2-8]/)
+  assert(blocked.daopai)
+}
 const records = JSON.parse(reference.records)
 assert.equal(records.length, 9)
 assert(reference.draws && reference.hands >= 9)
@@ -77,6 +112,7 @@ try {
       await page.locator('#foyer button').first().waitFor()
       const result = await page.evaluate(simulate, '/src/')
       assert.deepEqual(errors, [])
+      assert.deepEqual(result.openings, reference.openings, api.name() + ' rare opening decisions')
       assert.equal(result.draws, reference.draws)
       const actual = JSON.parse(result.records)
       assert.equal(actual.length, records.length)

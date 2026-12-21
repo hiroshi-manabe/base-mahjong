@@ -104,8 +104,13 @@ async function check(name) {
     // Decline it before measuring the four portraits at a regular turn.
     const offered = await page.locator('#rack .call-btn:not([data-cmd=riichi])').count();
     await verifySeats(offered ? 1 : 0);
-    while (await page.locator('#rack .call-btn.pass').isVisible()) {
-      await click('#rack .call-btn.pass');
+    const pass = page.locator('#rack .call-btn.pass');
+    while (await pass.isVisible()) {
+      // A click posts to the worker. The old button can still satisfy
+      // hand.waitFor() until the reply arrives, even across two offers.
+      const id = await pass.getAttribute('data-action');
+      await pass.click();
+      await page.locator(`#rack [data-action="${id}"]`).waitFor({ state: 'detached' });
       await hand.waitFor();
     }
     if (offered && !await page.locator('#rack .call-btn:not([data-cmd=riichi])').count()) await verifySeats();

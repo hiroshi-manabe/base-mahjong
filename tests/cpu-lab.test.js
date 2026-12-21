@@ -3,7 +3,23 @@ import test from 'node:test'
 import Majiang from '../src/engine/core.js'
 import { coreRuleOptions } from '../src/engine/rules.js'
 import { playOffer } from '../scripts/cpu-lab/offer.mjs'
+import { playOpening } from '../scripts/cpu-lab/redeal.mjs'
 import { S42Seat, meld, tile } from '../scripts/cpu-lab/s42.mjs'
+
+test('paired South 4 openings reach the same fresh deal and hide the wall from North', () => {
+  const seed = 400000
+  const nine = playOpening(seed, 'nine', true)
+  const dragons = playOpening(seed, 'dragons', true)
+  assert(nine.repeat && dragons.repeat)
+  assert.equal(nine.rank, dragons.rank)
+  assert.equal(nine.point, dragons.point)
+  assert.match(nine.choice, /^[mps][2-8]/)
+  assert.equal(dragons.choice, 'm4')
+  const play = playOpening(seed+1, 'dragons', false)
+  assert(!play.repeat)
+  assert.equal(play.choice, dragons.choice)
+  assert.equal(playOpening(seed, 'blocked', false).choice, 'redeal')
+})
 
 test('the South 4 comparison changes only the chi response and respects competing calls', () => {
   const call = playOffer(0, 500, true)

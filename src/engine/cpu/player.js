@@ -4,6 +4,8 @@ import { shape } from './shape.js'
 import { Position, isValue } from './position.js'
 import { advance, chooseDiscard } from './search.js'
 import { passRon } from './waits.js'
+import { kokushiPlan, shouldAbortNine } from './terminals.js'
+import { lockedWaitValue, splitFourthKan, splitKanValue } from './abort.js'
 import { callAdvice } from './advice.js'
 
 // Estimate the incremental value of drawing from the dead wall and the
@@ -15,10 +17,9 @@ function kanValue(player, pos, hand, distance, kind) {
   if (row.distance > distance || !row.live || (row.potential && !row.potential.route)) return -Infinity
   if (open && !row.distance && !row.ron) return -Infinity
   const danger = pos.threat
-  // A fourth kan by two or more players causes an abortive draw after
-  // the replacement and discard. Do not break up a good hand for it.
-  const own = hand._fulou.filter(m => m.match(/\d/g).length === 4).length
-  if (player._n_gang === 3 && own < 4 && pos.rule['途中流局あり'])
+  // Beginner and Standard use a simple defensive threshold. Strong
+  // evaluates split kans separately, including replacement wins.
+  if (!pos.strong && splitFourthKan(player))
     return danger >= 0.85 && row.distance > 1 && pos.rank <= 2 ? 1500 : -Infinity
   const chance = Math.min(1, row.live / pos.unseen)
   const extraDraw = open && (pos.turn+1)%4 === pos.seat ? 0 : 1
@@ -76,15 +77,9 @@ export class MatchPlayer extends ComputerPlayer {
   }
 
   select_pingju() {
-    if (!this.allow_pingju(this.shoupai) || shape(this.shoupai) < 4) return false
-    // In a single-hand match nine terminals ends the match immediately.
-    // Do not volunteer for a negative placement award with no chance to recover.
-    if (this.level === 'strong' && !this._rule['場数']) {
-      const pos = new Position(this)
-      const average = pos.bonus.reduce((s,x) => s+x, 0) / 4
-      return pos.bonus[pos.rank-1] >= average
-    }
-    return true
+    if (!this.allow_pingju(this.shoupai)) return false
+    if (this.level !== 'strong') return shape(this.shoupai) >= 4
+    return shouldAbortNine(this, new Position(this))
   }
 
   select_hule(data, special) {
@@ -107,6 +102,7 @@ export class MatchPlayer extends ComputerPlayer {
     const strong = this.level === 'strong'
     if (call === 1 && !strong) return
     const pos = new Position(this, true)
+    if (strong && kokushiPlan(pos, this.shoupai)) return
     const pass = advance(this, pos, this.shoupai, null, strong)
     const ready = pass.distance === 0 && pass.live && pass.ron
     if (ready && !kan) return
@@ -142,6 +138,10 @@ export class MatchPlayer extends ComputerPlayer {
       }
       else if (value > best) { best = value; choice = m }
     }
+    if (kan && strong && splitFourthKan(this)) {
+      const score = splitKanValue(this, pos, this.shoupai.clone().fulou(kan))
+      return score > Math.max(best, pass.value) ? kan : choice
+    }
     if (kan && pass.distance <= 1 && (!this.shoupai.menqian || (honor && !ready))) {
       const hand = this.shoupai.clone().fulou(kan)
       const score = kanValue(this, pos, hand, pass.distance, 'direct')
@@ -154,7 +154,13 @@ export class MatchPlayer extends ComputerPlayer {
     const kans = this.get_gang_mianzi(this.shoupai)
     if (!kans.length) return
     const pos = new Position(this)
-    if (this.shoupai.lizhi) return kans[0] // already checked for an unchanged wait
+    if (pos.strong && kokushiPlan(pos, this.shoupai)) return
+    const split = pos.strong && splitFourthKan(this)
+    if (this.shoupai.lizhi) {
+      if (!split) return kans[0] // already checked for an unchanged wait
+      const score = splitKanValue(this, pos, this.shoupai.clone().gang(kans[0]))
+      return score > lockedWaitValue(this, pos) ? kans[0] : undefined
+    }
     const discard = chooseDiscard(this, pos)
     const distance = shape(this.shoupai)
     let best = discard.score, choice
@@ -163,8 +169,9 @@ export class MatchPlayer extends ComputerPlayer {
       const rob = added ? pos.risk(m[0] + m.at(-1)) : 0
       if (rob > 400) continue
       const after = this.shoupai.clone().gang(m)
-      const value = kanValue(this, pos, after, distance, added ? 'added' : 'closed') - rob
-      if (value > best) { best = value; choice = m }
+      const value = split ? splitKanValue(this, pos, after)
+        : kanValue(this, pos, after, distance, added ? 'added' : 'closed')
+      if (value - rob > best) { best = value - rob; choice = m }
     }
     return choice
   }

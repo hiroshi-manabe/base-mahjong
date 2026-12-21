@@ -43,7 +43,7 @@ function payment(player, pos, hand, tile, riichi, last = false, indicators = [],
 
 function declarationPayoff(player, pos, hand, tile, riichi, last) {
   const result = { tsumo: 0, ron: [0,0,0,0], points: 0 }
-  const firstTurn = pos.rule['一発あり'] ? Math.min(0.45, 0.7 / Math.min(6, pos.turns)) : 0
+  const firstTurn = !hand.lizhi && pos.rule['一発あり'] ? Math.min(0.45, 0.7 / Math.min(6, pos.turns)) : 0
   for (const { weight, indicators } of uraOutcomes(pos, hand, tile)) {
     for (const ippatsu of firstTurn ? [false, true] : [false]) {
       const chance = weight * (ippatsu ? firstTurn : 1 - firstTurn)
@@ -107,7 +107,7 @@ export function evaluateWait(player, pos, hand, outs, discard, riichi = 0, after
   const unseen = pos.unseen
   const p = Math.min(0.94, 1 - Math.exp(-mass * draws / unseen))
   let value = p * gain / (mass || 1)
-  if (riichi) {
+  if (riichi && !hand.lizhi) {
     const bonus = (pos.rule['一発あり'] ? 0.065 : 0)
       + (pos.rule['裏ドラあり'] ? 0.13 * player.shan.baopai.length : 0)
     if (!exactBonus) value += p * Math.min(8000, Math.max(0, gain / (mass || 1))) * bonus

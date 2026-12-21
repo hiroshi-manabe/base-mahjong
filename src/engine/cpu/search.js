@@ -4,6 +4,8 @@ import { tileFace, isValue, isTerminalOrHonor } from './position.js'
 import { liveCopies, bestWait, evaluateWait } from './waits.js'
 import { discardAdvice } from './advice.js'
 import { measurements } from './features.js'
+import { nagashiDiscard } from './nagashi.js'
+import { kokushiPlan } from './terminals.js'
 
 function countOuts(pos, outs) {
   let n = 0
@@ -274,6 +276,41 @@ function discardBias(player, pos, row, importance) {
   return adjust
 }
 
+// Four complete groups can leave the fourth wind as a dead single
+// wait. On our next turn *any* draw can replace it. Price the new
+// waits rather than treating this as a hand with no future draws.
+function replaceWind(player, pos, row) {
+  let value = 0
+  for (const [s, pool] of Object.entries(pos.pool)) for (let n = 1; n < pool.length; n++) {
+    for (const [draw, copies] of liveCopies(pos.pool, s+n)) {
+      if (!copies) continue
+      const next = row.hand.clone().zimo(draw).dapai(pos.fourthWind)
+      pool[n]--
+      if (draw[1] === '0') pool[0]--
+      const outs = shape(next, true).outs
+      const wait = evaluateWait(player, pos, next, outs, row.tile, 0, 4)
+      value += copies * wait.value
+      pool[n]++
+      if (draw[1] === '0') pool[0]++
+    }
+  }
+  return value / pos.unseen
+}
+
+// Before North's turn the abort is only a possibility. Use this as a
+// tie-break between similarly valued cuts, never as a reason to lose
+// a step, live copies, dora or safety. Compare the search estimates
+// directly, before the ordinary learned preference for guest winds.
+function protectOpening(pos, rows) {
+  const best = rows[0]
+  const matches = r => pos.openingWinds.includes(tileFace(r.tile))
+  if (!matches(best) || best.distance > 1 || best.score <= Math.max(1800, pos.abortValue())) return best
+  const bonus = bonusCount(best.tile.slice(0,2), pos.dora)
+  return rows.find(r => !matches(r) && r.distance === best.distance && r.live >= best.live &&
+    r.risk <= best.risk + 10 && bonusCount(r.tile.slice(0,2), pos.dora) <= bonus &&
+    r.score >= best.score * 0.97) ?? best
+}
+
 // These two steps are shared with the offline trainer. The network
 // never sees the seat's reply or the consequences of any actual move.
 export function discardCandidates(player, pos, hand) {
@@ -297,13 +334,20 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
   const easy = player.level === 'easy'
   const strong = player.level === 'strong'
   const importance = player._suanpai.make_paijia(hand)
-  const { rows, min } = discardCandidates(player, pos, hand)
+  const { rows, min: nearest } = discardCandidates(player, pos, hand)
+  // The fourth wind cannot actually take us to tenpai. Compare the
+  // redeal with the best *playable* distance, including a temporary
+  // step back followed by releasing the wind on a later turn.
+  const avoidWind = strong && !calling && pos.fourthWind
+  const min = avoidWind ? Math.min(...rows.filter(r => tileFace(r.tile) !== avoidWind)
+    .map(r => r.distance)) : nearest
   const safe = Math.min(...rows.map(r => r.risk))
+  const kokushi = strong && !calling && kokushiPlan(pos, hand)
   // At tenpai rely on the actual payments and waits unless facing riichi.
   // Leave settlement decisions and compulsory draws entirely to search.
   const consult = player.advice && (min > 0 || pos.threat === 1) && !calling &&
     (pos.left > 0 || min >= 2) && pos.remaining > 4 &&
-    !pos.nagashiGain && !pos.fourthWind && !pos.splitKans
+    !kokushi && !pos.nagashiGain && !pos.fourthWind && !pos.fourthRiichi && !pos.splitKans
   const prior = consult && discardAdvice(discardFeatures(player, pos, hand, rows, min, importance))
   const bestLogit = prior && Math.max(...prior)
   // Convert differences in the learned ranking into a preference between
@@ -326,7 +370,7 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
       row.score = pos.abortValue() - (risk - safe) * factor
       continue
     }
-    if (pos.nagashiGain && isTerminalOrHonor(tile)) {
+    if (pos.nagashiGain && pos.remaining < 4 && isTerminalOrHonor(tile)) {
       // On the last personal turn a subsequent call or win can still
       // prevent the payment. The final discard cannot be called.
       row.score = pos.nagashiGain[Number(row.distance === 0)] * 0.9 ** pos.remaining - (risk - safe) * factor
@@ -339,6 +383,8 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
       continue
     }
     evaluateRow(player, pos, row)
+    if (avoidWind && !row.distance && !row.live && row.outs.includes(avoidWind))
+      row.value = replaceWind(player, pos, row)
     if (easy && row.distance > 0) {
       row.value = 480 / row.distance + row.live * 2 + row.value * 0.06
     }
@@ -350,6 +396,9 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
       ? Math.min(2, copies - 1) * Math.min(safe, risk) * 0.22 : 0
     row.adjust = discardBias(player, pos, row, row.importance ?? importance(tile.slice(0,2))) -
       (risk - safe - fallback) * factor - (skip ? 45 * (row.distance - min) : 0)
+    // At one shanten the follow-up search already scores the actual
+    // yakuman waits. Reserve the estimate for more distant hands.
+    if (kokushi && row.distance >= 2 && row.distance === kokushi.distance) row.adjust += kokushi.value
     row.score = row.value + row.adjust
     if (prior) row.bias = scale * (prior[i] - bestLogit)
   }
@@ -366,7 +415,12 @@ export function chooseDiscard(player, pos, hand = player.shoupai, calling = fals
     }
     rows.sort(order)
   }
-  const best = rows[0]
+  const best = strong && !calling && !avoidWind && pos.openingWinds?.length
+    ? protectOpening(pos, rows) : rows[0]
   best.score -= safe * factor
+  if (pos.nagashiGain && pos.remaining >= 4 && !calling && !pos.splitKans) {
+    const river = nagashiDiscard(pos, rows, factor)
+    if (river && river.score > best.score + (best.bias ?? 0)) return river
+  }
   return best
 }

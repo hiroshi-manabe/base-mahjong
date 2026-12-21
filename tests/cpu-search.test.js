@@ -293,9 +293,45 @@ test('nine terminals can end a single-hand match in last place on the seat-order
   assert(!abort(0,{length:'single'},'m19p19s19z1234567'))
 })
 
-test('the fourth matching wind ends play without paying an unnecessary riichi stick', () => {
+test('with equivalent West and White cuts, a strong dealer preempts four winds on the first discard', () => {
+  function first(hand, tile, indicator = 'p1', enabled = true) {
+    const p = deal(hand, {seat:0, indicator})
+    p._rule['途中流局あり'] = enabled
+    return draw(p,tile)
+  }
+  const hand = 'm223344p23477s4z3'
+  assert.equal(first(hand,'z5'), 'z5_')
+  assert.equal(first('m223344p23477s4z5','z3'), 'z5') // identical 14 tiles
+  assert.equal(first(hand,'z5','p1',false), 'z3')
+  assert.equal(first(hand,'z5','z3'), 'z3') // indicator makes four Wests impossible
+  assert.equal(first(hand,'z5','z7'), 'z3') // preserve dora
+  assert.equal(first('m112233p123s456z3','z5'), 'z5_*') // double riichi on West
+  assert.equal(first('m111p222s333z1113','z5'), 'z5_') // concealed triplets
+})
+
+test('the opening precaution ends on a broken sequence, an interruption or a worse wait', () => {
+  const south = indicator => {
+    const p = deal('m112233p123s456z3', {indicator})
+    p.zimo({l:0,p:''})
+    p.dapai({l:0,p:'z3_'})
+    return draw(p,'z5')
+  }
+  assert.equal(south('z5'),'z5_*') // two each
+  assert.equal(south('p1'),'z3*') // two Wests but three Whites
+  const p = deal('m223344p23477s4z3',{seat:2,indicator:'p1'})
+  p.zimo({l:0,p:''})
+  p.dapai({l:0,p:'z3'})
+  p.zimo({l:1,p:''})
+  p.gang({l:1,m:'s9999'})
+  p.zimo({l:1,p:''},true)
+  p.dapai({l:1,p:'z3'})
+  p.zimo({l:2,p:'z5'})
+  assert(!new Position(p).openingWinds)
+})
+
+test('the fourth matching wind can end a poor wait without paying an unnecessary riichi stick', () => {
   function decide(third, enabled = true) {
-    const p = deal('m123456p45s678z11', {seat:3})
+    const p = deal('m123456p12s678z11', {seat:3})
     p._rule['途中流局あり'] = enabled
     for (const l of [0,1,2]) {
       p.zimo({l,p:''})
@@ -306,6 +342,37 @@ test('the fourth matching wind ends play without paying an unnecessary riichi st
   assert.equal(decide('z4'),'z4_')
   assert.equal(decide('z3'),'z4_*')
   assert.equal(decide('z4',false),'z4_*')
+})
+
+test('North can sacrifice immediate tenpai to keep a valuable hand and release the wind a turn later', () => {
+  function opening(hand, tile, options = {}) {
+    const p = deal(hand,{seat:3,...options})
+    for (const l of [0,1,2]) {
+      p.zimo({l,p:''})
+      p.dapai({l,p:'z4_'})
+    }
+    const cut = draw(p,tile)
+    assert(!cut.includes('*') && !cut.startsWith('z4'))
+    p.dapai({l:3,p:cut})
+    for (const [l,t] of ['m7','p8','z3'].entries()) {
+      p.zimo({l,p:''})
+      p.dapai({l,p:t})
+    }
+    return p
+  }
+  const ordinary = opening('m123456p45s678z11','z4')
+  assert.equal(shape(ordinary.shoupai),1)
+  const high = opening('m223344p23477s4z4','s3')
+  assert.equal(shape(high.shoupai),1)
+  const dragons = opening('m34p55z555666777','z4',
+    {wind:1,round:3,indicator:'p3',scores:[51000,26000,19000,4000]})
+  assert.deepEqual(dragons.shoupai._bingpai.z.slice(5),[3,3,3])
+  assert.equal(draw(dragons,'m6'),'z4')
+  const sets = opening('m111999p111s111z5','z4')
+  assert.deepEqual(sets.hulepai,['z4']) // dead tanki only until the next draw
+  assert.equal(draw(sets,'p7'),'z4')
+  sets.dapai({l:3,p:'z4'})
+  assert.deepEqual(sets.hulepai,['p7'])
 })
 
 test('fourth riichi compares an abort with staying silent, including the new deposit', () => {
