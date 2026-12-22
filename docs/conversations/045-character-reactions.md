@@ -1,6 +1,6 @@
 # 第45章　対局者の立ち絵と点棒移動の表情
 
-2026年12月22日（日本時間）　·　[← 前章](044-river-renderer.md)　·　[会話の目次](README.md)
+2026年12月22〜23日（日本時間）　·　[← 前章](044-river-renderer.md)　·　[会話の目次](README.md)　·　[次章 →](046-pao.md)
 
 [番号を付けた「ベース」の人物](037-free-play.md#turn-270)には、立直や和了の絵とは別に、対局中の名札に使う小さな肖像がある。PC-98版『麻雀大会』の記憶から、点棒を受け取った人や放銃した人の表情を変える案が出た。まず01で、顔の描き込みを増やさずに喜びと落胆を区別できるか試した。
 
@@ -182,14 +182,54 @@ The standing illustration was generated with imagegen, and the icons are SVGs. E
 
 <a name="turn-332"></a>
 
-## 332　「ベース」と「月影」の全員に適用する依頼
+## 332　「ベース」と「月影」の全員に適用
 
 **開発者**
 
 > いい感じだね。じゃあ、これを全員に対して作って適用して。あと、月影の全メンバーについてもお願い。こちらについては君に任せる。公開まで。
 
-**編集注**　この記録の作成時点では依頼までを収録した。返信は次回の更新時に確認する。
+**Codex の回答要旨**　両作品の各16人に立ち絵と3種類の肖像を用意した。点棒移動では和了者が喜び、放銃者が落胆する。最終成績では1位と4位の表情を順位に応じて選び直す。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Published and verified both games. All **32 characters** now have individual standing illustrations and three portrait states.
+
+- [Play Base Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?game=base)
+- [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage)
+
+###### Base
+
+![Base character gallery](images/portraits-base.webp)
+
+###### Tsukikage
+
+![Tsukikage character gallery](images/portraits-tsukikage.webp)
+
+I gave Tsukikage’s characters individual reactions that reflect their personalities.
+
+###### Score screens
+
+![Score screen comparison](images/portraits-scores.webp)
+
+| Situation | Portrait |
+|---|---|
+| Normal play | Neutral |
+| Winning a hand | Happy |
+| Dealing into a ron | Sad |
+| Paying for a tsumo or draw | Neutral |
+| Final standings | Happy for first, sad for fourth |
+
+Standing illustrations can be enlarged from character selection.
+
+All 249 unit tests passed, along with the browser and deployment checks. I verified the live site on desktop and an emulated iPhone SE viewport.
+
+[Release commit](https://github.com/hiroshi-manabe/base-mahjong/commit/ec8f35d60fdd059f628ba36ff37d781b1d4d5a8a) · [ImageGen artwork and prompts](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/character-art.md)
+
+</details>
+
+**編集注**　12月22日の依頼に対し、[両作品への適用](https://github.com/hiroshi-manabe/base-mahjong/commit/ec8f35d60fdd059f628ba36ff37d781b1d4d5a8a)を確認した返信は翌23日。放銃していない席が責任払いで失点した場合は、[次の調査](046-pao.md#turn-333)で取り上げた。
 
 ---
 
-[← 前章](044-river-renderer.md)　·　[会話の目次](README.md)
+[← 前章](044-river-renderer.md)　·　[会話の目次](README.md)　·　[次章 →](046-pao.md)

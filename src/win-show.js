@@ -97,12 +97,17 @@ function payments(s) {
   // includes the first payout. Reconstruct the pre-settlement balances
   // from the engine's transfers, keeping the deposit on just one win.
   const wins = draw ? [] : [...(r.previousWins ?? []), r];
+  const liabilities = wins.flatMap(w => w.yaku.filter(y => y.liable != null));
   const multiple = wins.length > 1 || r.moreWinners;
   if (!draw) {
     const deposits = wins.flatMap(w => w.deltas).reduce((sum, d) => sum + d, 0);
     const honba = wins.reduce((sum, w) => sum + w.deltas[w.winner] - w.points, 0) - deposits;
     if (multiple) extras.push(r.moreWinners ? 'ダブロン　1人目' : 'ダブロン合計');
     if (r.kind === 'ron') extras.push('放銃 ' + escape(s.players[r.loser].name));
+    for (const y of liabilities) {
+      const payer = s.players[y.liable];
+      extras.push(`<span class="pao-note">責任払い　${escape(payer.wind)}家 ${escape(payer.name)}（${escape(y.name)}）</span>`);
+    }
     if (honba > 0) extras.push('本場 ' + format(honba) + '点');
     if (deposits > 0) extras.push('供託 ' + format(deposits) + '点');
   } else {
@@ -114,13 +119,14 @@ function payments(s) {
   return `<section class="score-pay" aria-label="点棒移動"><div class="deltas">${players.map((p) => {
     const after = p.score + r.deltas[p.id];
     const d = draw ? r.deltas[p.id] : wins.reduce((sum, w) => sum + w.deltas[p.id], 0);
-    // React to the outcome at this seat. Tsumo payments and noten penalties
-    // also reduce a balance, but neither is a deal-in.
+    // A negative balance change alone (ordinary tsumo or noten) is neutral.
     const won = wins.some(w => w.winner === p.id);
     const dealtIn = r.kind === 'ron' && r.loser === p.id;
-    const mood = won ? 'happy' : dealtIn ? 'sad' : 'normal';
+    const liable = liabilities.some(y => y.liable === p.id);
+    const mood = won ? 'happy' : dealtIn || liable ? 'sad' : 'normal';
+    const badge = liable ? '<b class="pao-badge" title="責任払い">包</b>' : '';
     return `<div class="delta${won ? ' winner' : ''}" data-seat="${p.id}">
-      ${portrait(s.players, p.id, mood)}<span><b class="payment-wind">${escape(p.wind)}</b>${escape(p.name)}</span>
+      ${portrait(s.players, p.id, mood)}<span><b class="payment-wind">${escape(p.wind)}</b>${escape(p.name)}${badge}</span>
       <div class="payment-balance">${d ? `<span>${format(after - d)} ↓</span>` : ''}<small>${format(after)}<span class="score-unit"> 点</span></small></div>
       <strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">${signed(d)}</strong></div>`;
   }).join('')}</div>${extras.length ? '<div class="score-pay-title">' + extras.join('　') + '</div>' : ''}</section>`;

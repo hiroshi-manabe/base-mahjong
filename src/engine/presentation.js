@@ -1,6 +1,7 @@
 import Majiang from './core.js'
 
 export const WINDS = ['東', '南', '西', '北']
+const SOURCE_OFFSET = { '+': 1, '=': 2, '-': 3 }
 
 const DRAW_NAMES = {
   '荒牌平局': '流局',
@@ -33,7 +34,7 @@ export function meldInfo(code, ownerId) {
     digits.splice(1, 0, '0')
   }
   const calledIndex = source ? code.indexOf(source) - 2 : -1
-  const from = source ? (ownerId + { '+': 1, '=': 2, '-': 3 }[source]) % 4 : null
+  const from = source ? (ownerId + SOURCE_OFFSET[source]) % 4 : null
   return {
     kind, tiles: digits.map(n => suit + n), calledIndex, from, concealed: !source,
     added: /[+=-]\d$/.test(code) && kind === 'kan',
@@ -88,6 +89,9 @@ export function roundResult(model, msg) {
       name: y.name.replace(/^翻牌 /, '役牌 ').replaceAll('幺', '么'),
       han: typeof y.fanshu === 'number' ? y.fanshu : 0,
       yakuman: typeof y.fanshu === 'string' ? y.fanshu.length : 0,
+      // The win's baojia is the discarder seat. A yaku's baojia is a
+      // direction relative to the winner and applies just to this yakuman.
+      ...(y.baojia ? { liable: model.player_id[(score.l + SOURCE_OFFSET[y.baojia]) % 4] } : {}),
     })),
     hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, winner)),
     uraDora: score.fubaopai || [], deltas: orderedDeltas(model, score.fenpei),

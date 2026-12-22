@@ -211,6 +211,7 @@ async function checkWinProjection(page) {
 
 async function checkResultPortraits() {
   const { avatar, roster } = await import('/src/games/content.js');
+  const { roundResult } = await import('/src/engine/presentation.js');
   const { dialogBody } = await import('/src/dialogs.js');
   const { mountScoreShow } = await import('/src/win-show.js');
   const dialog = document.querySelector('#dialog');
@@ -233,11 +234,27 @@ async function checkResultPortraits() {
     await Promise.all([...dialog.querySelectorAll('img.portrait')].map(img =>
       img.decode().catch(cause => { throw Error('Invalid portrait ' + img.src, { cause }); })));
   }
-  async function settle(result, expected) {
+  async function settle(result, expected, liable = null, yakuman = '大三元') {
     state.result = result;
     await show('result');
     if (result.kind !== 'draw') expectPortrait(dialog.querySelector('.score-verdict'), result.winner, 'happy');
     expected.forEach((mood, seat) => expectPortrait(dialog.querySelector(`.delta[data-seat="${seat}"]`), seat, mood));
+    const badges = dialog.querySelectorAll('.pao-badge');
+    const notes = dialog.querySelectorAll('.pao-note');
+    if (badges.length !== Number(liable != null) || badges.length !== notes.length)
+      throw Error('Unexpected number of liability markers');
+    if (liable == null) return;
+    const payer = players[liable];
+    const row = badges[0].closest('.delta');
+    if (row.dataset.seat !== String(liable) || badges[0].textContent !== '包'
+      || notes[0].textContent !== `責任払い　${payer.wind}家 ${payer.name}（${yakuman}）`)
+      throw Error('Liability attached to the wrong seat or yakuman');
+    const seal = badges[0].getBoundingClientRect();
+    const balance = row.querySelector('.payment-balance').getBoundingClientRect();
+    const note = notes[0].getBoundingClientRect();
+    if (!seal.width || seal.right > balance.left + 1 || !note.width
+      || note.bottom > dialog.querySelector('.score-controls').getBoundingClientRect().top + 1)
+      throw Error('Liability marker or explanation is obscured');
   }
   for (let i = 0; i < roster.length; i += 4) {
     for (const p of players) {
@@ -269,6 +286,34 @@ async function checkResultPortraits() {
   // reactions still attach to seats, even when both use the same artwork.
   players[0].characterId = players[1].characterId;
   players[0].name = 'あなた';
+  const model = { player_id: [2, 3, 0, 1], defen: players.map(p => p.score) };
+  const dragons = { name: '大三元', fanshu: '*', baojia: '+' };
+  state.honba = 1;
+  state.dora = ['m7', 'p4', 's9', 'z2', 'm8'];
+  await settle(roundResult(model, { hule: {
+    l: 0, baojia: null, defen: 96000, damanguan: 2, shoupai: 'p2p2,z5555,z6666,z7777+,m1111=',
+    hupai: [dragons, { name: '四槓子', fanshu: '*' }], fenpei: [96300, -64100, -16100, -16100],
+  } }), ['normal', 'normal', 'happy', 'sad'], 3);
+  state.dora = ['m3'];
+  await settle(roundResult(model, { hule: {
+    l: 1, baojia: null, defen: 64000, damanguan: 2, shoupai: 'p9p9,z111-,z222-,z333=,z444+',
+    hupai: [{ name: '大四喜', fanshu: '**', baojia: '+' }], fenpei: [0, 64300, -64300, 0],
+  } }), ['sad', 'normal', 'normal', 'happy'], 0, '大四喜');
+  // South wins. West (the human) supplied the last dragon. A ron
+  // off East makes both pay, while a ron off West has only one payer.
+  const liableRon = { l: 1, defen: 32000, damanguan: 1, shoupai: 'm12s22m3,z555-,z666=,z777+', hupai: [dragons] };
+  await settle(roundResult(model, { hule: { ...liableRon, baojia: 2, fenpei: [0, 32300, -32300, 0] } }),
+    ['sad', 'normal', 'normal', 'happy'], 0);
+  const split = roundResult(model, { hule: { ...liableRon, baojia: 0, fenpei: [-16300, 32300, -16000, 0] } });
+  await settle({ ...split, moreWinners: true }, ['sad', 'normal', 'sad', 'happy'], 0);
+  players.forEach(p => { p.score += split.deltas[p.id]; });
+  await settle({ ...win, winner: 1, loser: 2, previousWins: [split], deltas: [0, 8000, -8000, 0],
+    hand: 'm4 m5 p3 p4 p5 p6 p6 s3 s4 s5 s6 s7 s8 m3'.split(' ') },
+    ['sad', 'happy', 'sad', 'happy'], 0);
+  const summary = dialog.querySelector('.score-pay-title').textContent;
+  for (const text of ['ダブロン合計', '放銃 ' + players[2].name, '本場 300点'])
+    if (!summary.includes(text)) throw Error('Missing ' + text + ' in ' + summary);
+  state.honba = 0;
   players.forEach((p, i) => { p.score = [56000, 12000, 30000, 2000][i]; });
   const first = { ...win, winner: 1, loser: 0, deltas: [-8000, 8000, 0, 0] };
   await settle({ ...first, moreWinners: true }, ['sad', 'happy', 'normal', 'normal']);
@@ -657,6 +702,7 @@ async function verify(browser, engine) {
   assert.equal(await page.locator('.standing').count(), 4);
   await snapshot('final');
   await page.evaluate(checkResultPortraits);
+  await page.setViewportSize({ width: 375, height: 515 });
   await page.goto(server.resolvedUrls.local[0] + '?game=tsukikage');
   await page.locator('body[data-game="tsukikage"][data-screen="title"] #foyer button').first().waitFor();
   await page.evaluate(checkResultPortraits);

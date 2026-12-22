@@ -138,5 +138,18 @@ test('replay persists the policy, nonstandard starting total and lineup through 
     assert.equal(invalid.log.save.rules.level, 'normal')
     assert.deepEqual(invalid.log.save.decisions, [])
     invalid.match.dispose()
+    // Invalid even with the correct total, or with valid denominations
+    // but an unfunded riichi deposit. Neither can resume the saved hand.
+    for (const [transfer, sticks] of [[150, 0], [0, 1]]) {
+      const round = structuredClone(log.save.round)
+      round.defen[0] -= transfer
+      round.defen[1] += transfer
+      round.lizhibang = sticks
+      const fresh = open({resume:{...log.save, round}})
+      assert.deepEqual(fresh.log.save.decisions, [])
+      assert.equal(fresh.log.save.round.lizhibang, 0)
+      assert.deepEqual(fresh.log.save.round.defen, Array(4).fill(25000))
+      fresh.match.dispose()
+    }
   }
 })

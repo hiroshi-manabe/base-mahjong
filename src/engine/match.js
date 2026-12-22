@@ -60,6 +60,7 @@ function readCheckpoint(saved, gameId, byCharacter) {
     || r.defen.length !== 4 || ![r.zhuangfeng, r.jushu, r.changbang, r.lizhibang, r.maxHand,
       ...r.defen].every(Number.isInteger) || r.zhuangfeng < 0 || r.zhuangfeng > 3
     || r.jushu < 0 || r.jushu > 3 || r.changbang < 0 || r.lizhibang < 0
+    || r.defen.some(n => n % 100 !== 0)
     || r.defen.reduce((sum, n) => sum + n, 0) + r.lizhibang * 1000 !== 4 * SCORE_PAIRS[rules.points][0]) return null
 
   const wall = new Majiang.Shan(Majiang.rule(coreRuleOptions(rules)))

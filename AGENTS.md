@@ -10,6 +10,12 @@ For requested implementation changes to this game, update the relevant documenta
 
 Use a [3D reference](docs/mahjong-game-design.md#疑似3dの基準となる3dモデル) when developing or revising pseudo-3D tile motion. Establish contact points, scale, camera, lighting and timing in 3D first. Inspect the motion from the playing angle and a diagnostic side view. Share pose and projection calculations with the browser where practical. Compare synchronized renders at normal and reduced speed, including adjacent frames at both endpoints, contact, changes of direction and occlusion. Document deliberate deviations for clearance, readability or performance and add regression checks. Keep offline rendering out of the game runtime.
 
+## Point transfers
+
+Keep [table points in units of 100](docs/mahjong-game-design.md#点棒の単位と総点) for every payment, including split liability and honba. At each settled step, the four balances plus 1,000 points per unclaimed riichi stick must equal four times the configured starting score. Count each deposit once, including across multiple ron and final settlement. Ranking points and uma are separate. Run `node --test tests/pao.test.js tests/settlement.test.js`.
+
+Use the [liability recorded for each yakuman](docs/mahjong-game-design.md#責任払いの表示) to identify the responsible player. Keep that role separate from the discarder and preserve it in a combined ron result. Check the payment labels and portraits in both games with `node tests/win-show.mjs`.
+
 ## Table layout
 
 Keep [cast shadows on the felt](docs/mahjong-game-design.md#河の牌面と卓上の影). Tiles at the same elevation must not cast shadows on one another's faces. Retain the shading of rounded edges. Run `node tests/river-shadows.mjs` to compare the painted seams and exposed felt at all four seats, and `node tests/river-motion.mjs` to verify that the shadow follows a moving discard.
