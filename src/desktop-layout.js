@@ -1,13 +1,19 @@
 // Camera C (scripts/rack-study/presets.json). A point (x, y) in
 // table coordinates projects to (x, scale*y) / (1 + convergence*y).
-const pitch = 26 * Math.PI / 180;
+export const pitch = 26 * Math.PI / 180;
 export const scale = Math.cos(pitch);
+const sin = Math.sin(pitch);
 const focal = 2050 / 1440;
 const sideAxis = 449 / 1440;
 export const thickness = 16.5 / 21;
+export const aspect = 1.345;
+// Centre spacing from the Natural reference. Staggering is local to each
+// slot. Reserve the turned tile only once, including any continuation.
+const columnGap = .065;
+const rowGap = .075;
 // Apparent height of a laid tile's rim in short tile widths at centre.
 // Undo each rack's vertical compression when preparing the local image.
-export const riverLift = thickness * Math.sin(pitch);
+export const riverLift = thickness * sin;
 export const sideLift = riverLift / .88;
 export const sideWall = sideAxis / (focal * scale);
 // The top of a laid tile foreshortens towards the far edge. The height
@@ -30,11 +36,12 @@ export function desktopLayout(w, h, rack, portrait) {
   const target = sideAxis * Math.min(w, 1440 * h / 659, 1440 * tile / 36);
   // The ends can lean beyond the portrait. Keep even the standing crowns
   // clear at the lower edge of the badge, including the declaration label.
-  const convergence = -Math.sin(pitch) / (focal * viewWidth);
+  const f = focal * viewWidth;
+  const convergence = -sin / f;
   const distance = -scale / convergence;
-  const lean = sideAxis * viewWidth / (distance - (1.34 - thickness) * tile / Math.sin(pitch));
+  const lean = sideAxis * viewWidth / (distance - (1.34 - thickness) * tile / sin);
   const outside = Math.ceil(inset + badge + tile + lean * (height / 2 + 28) + 5);
-  const project = y => y * scale / (1 + convergence * y);
+  const project = (y, z) => (y * scale - z * sin) / (1 + convergence * y - z * scale / f);
   // Use the actual back edge of the deepest legal far rack. The general
   // CSS reservation also includes padding for the parallel layouts.
   const cosFar = Math.cos(farPitch * Math.PI / 180);
@@ -50,20 +57,25 @@ export function desktopLayout(w, h, rack, portrait) {
   const largest = shallow ? Math.round(h * .08) : Math.min(Math.round(tile / .77), Math.round(h * .069));
   let smallest = 1;
   for (let t = largest; t >= smallest; t--) {
-    const long = Math.round(1.34 * t);
+    const long = aspect * t;
     const lift = riverLift * t;
+    const half = thickness * t / 2;
     const rim = lift / scale;
-    const span = n => (n - 1) * t + long;
-    const padding = .045 * t;
-    const edge = hubH / 2 + Math.max(4, .24 * t) + lift / 2;
-    const start = Math.ceil(edge / (scale * (1 - edge / distance)));
-    const x = -Math.round(3.18 * t);
-    // On the short rack, start nearer the adjacent river to leave
-    // room for one extra discard beyond the six-tile row.
-    const first = -Math.floor(start - rim - (short ? .15 : .25) * t);
-    const block = Math.ceil(6 * t + .12 * t);
+    const span = n => (n - 1) * (1 + columnGap) * t + long;
+    // The corners of a 1.85° tile plus its maximum displacement extend
+    // by less than .047 widths beyond its nominal footprint on either axis.
+    const padding = .047 * t;
+    const edge = hubH / 2 + Math.max(4, .22 * t);
+    // The near edge of the far river is its foot, closer to the hub than
+    // the raised surface. Invert that point's projection to find the row.
+    const start = (edge * (1 + half * scale / f) + lift / 2) / (scale + edge * convergence) + padding;
+    const x = -span(6) / 2;
+    // Leave space below the corner where the continuation meets a side river.
+    const first = -start + rim + .25 * t;
+    const block = (6 * (1 + columnGap) + .12) * t;
     const row = (count, x1, y1) => ({ count, x1, y1, y2: y1 + long });
-    const bank = (x, y, counts) => counts.map((n, i) => row(n, x, y + i * long));
+    const stride = long + rowGap * t;
+    const bank = (x, y, counts) => counts.map((n, i) => row(n, x, y + i * stride));
     // A player can declare only once. Reserve one sideways tile across
     // both banks. Their first 18 positions never depend on later play.
     const continuation = (origin, depth, count, after = 18) => bank(origin + block, depth, [count, count, count])
@@ -71,30 +83,34 @@ export function desktopLayout(w, h, rack, portrait) {
     const horizontal = [...bank(x, start, [6, 6, 6]), ...continuation(x, start, 3)];
     const end = horizontal[2].y2 + padding;
     // The panel rim and sticks have fixed pixel widths even on phones.
-    const sideGap = short ? 8 : Math.max(9, .25 * t);
-    const side = Math.ceil(Math.max(3.56 * t, (hubW / 2 + sideGap) * (1 - convergence * end)));
+    const skew = hubW * (.96 * hubH / 2) / (2 * distance + lift);
+    const sideGap = Math.max(7 + skew, .25 * t);
+    // The outer edge of the compass is widest near its bottom, while
+    // the river appears closest to the compass at the far, lower rim.
+    const insetX = (hubW / 2 + sideGap) * (1 + half / (scale * f)) / (1 - edge / distance);
+    const side = Math.max(3.70 * t, insetX) + padding;
     const main = bank(first, side, [6, 6, 6]);
 
     // Extra discards may extend toward the owner's right or toward the
     // rack. Try the narrowest formation first at the same tile size.
     for (const extra of [
       continuation(first, side, 3),
-      [row(6, first, side + 3 * long), ...continuation(first, side, 1, 24)],
-      bank(first, side + 3 * long, [6, 3]),
+      [row(6, first, side + 3 * stride), ...continuation(first, side, 1, 24)],
+      bank(first, side + 3 * stride, [6, 3]),
     ]) {
       const vertical = main.concat(extra);
       const radius = r => Math.max(-r.x1, r.x1 + span(r.count)) + padding;
       const limit = Math.max(end, ...vertical.map(radius));
-      let minY = far + lift / 2 - project(-limit);
+      let minY = far - project(-limit, half);
       // The side rivers can extend past the far rack into the corners.
       // Keep those rows below the indicators and opposite nameplate.
       if (short) {
         for (const r of vertical) {
           if (r.y2 + padding > rack.farSpan / 2)
-            minY = Math.max(minY, 44 + lift / 2 - project(-radius(r)));
+            minY = Math.max(minY, 44 - project(-radius(r), half));
         }
       }
-      const maxY = h - near + lift / 2 - project(limit + rim);
+      const maxY = h - near - project(limit, -half);
       if (minY > maxY) continue;
       const cy = Math.max(minY, Math.min(maxY, .545 * h));
 
@@ -103,13 +119,13 @@ export function desktopLayout(w, h, rack, portrait) {
       // kan, its projected side and the outermost discard's rim.
       let axis = w / 2 - target;
       for (const r of vertical) {
-        const extent = radius(r) + rim;
+        const extent = radius(r);
         for (const y of [-extent, extent]) {
-          const screenY = cy - lift / 2 + project(y);
-          const screenX = (r.y2 + padding) / (1 + convergence * y);
+          const screenY = cy + project(y, half);
+          const screenX = (r.y2 + padding) / (1 + convergence * y - half * scale / f);
           // A full-depth rack can run alongside the entire exposed rim.
           // Use its inward end over that height, including the near bank.
-          axis = Math.min(axis, w / 2 - screenX - reach + lean * (screenY - lift - center) - sideWall * tile - 4);
+          axis = Math.min(axis, w / 2 - screenX - reach + lean * (screenY - center) - sideWall * tile - (short ? 2 : 4));
         }
       }
       if (axis < outside) continue;
@@ -117,10 +133,15 @@ export function desktopLayout(w, h, rack, portrait) {
       // by an entire extra row for the last three possible discards.
       const shift = Math.floor(axis) - rack.axis;
       if (!best) smallest = shallow ? t : Math.ceil(.92 * t);
-      if (best && shift - best.shift <= (best.width - t) * .6 * tile) break;
+      // On a roomy table restore the preferred inset if one pixel per
+      // discard brings both side racks back in from the frame.
+      const insetGoal = .145 * w;
+      const restoresInset = best && t === best.width - 1 && rack.axis + best.shift < insetGoal
+        && rack.axis + shift >= insetGoal;
+      if (best && !restoresInset && shift - best.shift <= (best.width - t) * .6 * tile) break;
       // The far row can move towards the third discard row up to the
       // clearance reserved for a second kan or a stacked added tile.
-      const farDown = Math.max(0, Math.min(cy - minY, cy - lift / 2 + project(-end) - 20 * h / 659 - front));
+      const farDown = Math.max(0, Math.min(cy - minY, cy + project(-end, half) - 20 * h / 659 - front));
       best = { width: t, height: long, horizontal, vertical, scale, convergence, lift, distance,
         cy, shift, lean, farDown };
       break;
@@ -165,65 +186,41 @@ export function projectFarRack(felt, camera) {
   pieces.forEach((piece, i) => { piece.style.cssText = views[i]; });
 }
 
-// The WebKit screenshot renderer paints a flattened matrix3d even though
-// its hit tests follow the perspective. Use the tangent plane at each
-// face centre instead. Project the centre exactly, then apply the local
-// scale and shear to the whole tile, its rim and its shadow together.
-export function projectDiscard(camera, seat, index, declaration) {
-  if (!camera) return '';
-  const { width, height, convergence } = camera;
-  const side = seat % 2;
-  const sideways = index === declaration;
-  const length = sideways ? height : width;
-  const depth = sideways ? width : height;
-  let start = 0;
-  for (const row of side ? camera.vertical : camera.horizontal) {
-    if (index >= start + row.count) {
-      start += row.count;
-      continue;
+function sample(seed) {
+  let x = Math.imul(seed, 0x9e3779b1);
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+  return ((x ^ (x >>> 16)) >>> 0) / 0x80000000 - 1;
+}
+
+// All slots are specified in table units before projecting. The basis
+// points right and down from the seat owner's view. An earlier declaration
+// affects only the rest of its row and the block to the right of that bank.
+export function riverPieces(camera, seat, declaration = -1) {
+  const { width, height } = camera;
+  const ux = [1, 0, -1, 0][seat], uy = [0, -1, 0, 1][seat];
+  const delta = height - width;
+  const pieces = [];
+  for (const row of seat % 2 ? camera.vertical : camera.horizontal) {
+    let left = row.x1 + (declaration >= 0 && declaration < row.after ? delta : 0);
+    for (let i = 0; i < row.count; i++) {
+      const index = pieces.length;
+      const sideways = index === declaration;
+      const span = sideways ? height : width;
+      const depth = sideways ? width : height;
+      const seed = (seat * 27 + index) * 3 + 5;
+      const angle = sideways ? 0 : 1.85 * sample(seed);
+      const along = left + span / 2 + (sideways ? 0 : .012 * width * sample(seed + 1));
+      const across = row.y2 - depth / 2 + (sideways ? 0 : .03 * width * sample(seed + 2));
+      const a = angle * Math.PI / 180;
+      const x = sideways ? uy : ux * Math.cos(a) - uy * Math.sin(a);
+      const y = sideways ? -ux : uy * Math.cos(a) + ux * Math.sin(a);
+      pieces.push({
+        center: [ux * along - uy * across, uy * along + ux * across, 0],
+        width, u: [x, y, 0], v: [-y, x, 0], w: [0, 0, 1], raised: 0,
+        type: 'river', seat, index, sideways, angle,
+      });
+      left += span + columnGap * width;
     }
-    // The pose belongs to the visible slot. Only an earlier sideways
-    // declaration in this row contributes an extra length.
-    const extra = declaration >= start && declaration < index ? height - width : 0;
-    // The continuation begins after six ordinary tiles unless one of
-    // the earlier rows already contains a sideways declaration.
-    const advance = row.after && declaration >= 0 && declaration < row.after ? height - width : 0;
-    const along = row.x1 + advance + (index - start) * width + extra + length / 2;
-    const across = row.y2 - depth / 2;
-    // Hold the small cross-row shift for the whole lane and keep the
-    // rotation just above a quarter degree at its most pronounced.
-    const lane = index - start;
-    const seed = (seat * 27 + index + 1) * 0x9e3779b1 | 0;
-    const bits = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
-    const angle = sideways ? 0 : .335 * Math.tanh(((bits & 255) - 128) / 49);
-    const offset = !sideways && ((lane + 2*seat) % 6 === 3 || (lane + 2*seat) % 6 === 4)
-      ? (seat < 2 ? -1 : 1) * .0075 * width : 0;
-    const x = [along, across, -along, -across][seat] + (side ? offset : 0);
-    const y = [across, -along, -across, along][seat] + (side ? 0 : offset);
-    const k = 1 / (1 + convergence * y);
-    const matrix = [k, 0, -convergence * x * k * k, k * k, x * (k - 1), y * (k - 1)];
-    // Sort on the lowest projected face corner. The shared scaleY is
-    // applied afterwards, including during the discard animation.
-    const a = angle * Math.PI / 180;
-    const [w, h] = side ? [depth, length] : [length, depth];
-    const bottom = y * k + k * k * (w * Math.abs(Math.sin(a)) + h * Math.cos(a)) / 2;
-    // The foot leans toward the centre. Undo the shear that the common
-    // transform would otherwise apply to a vertical rim, and account for
-    // the small yaw of this tile. Riichi changes the face, not the camera.
-    const rim = camera.lift / scale / width;
-    const projected = -x * k * thickness / (camera.distance * Math.sin(pitch)) + Math.sin(a) * rim;
-    // The inside shoulder is rounded on both edges. Leave four CSS
-    // pixels for the side wall so it survives 1× rasterization.
-    const wall = side ? Math.sign(projected) * Math.max(Math.abs(projected), 4 / width) : projected;
-    // A wall extends down AND inwards. Across a common baseline the
-    // inner tile hides the outer one's flank, independent of tilt or
-    // insertion order. The top surfaces still use their actual depth.
-    const bodyDepth = Math.round(y + h / 2 - Math.abs(x) / 2);
-    const gap = advance && !lane ? `margin-${['left', 'bottom', 'right', 'top'][seat]}:${advance}px;` : '';
-    return gap + `${wallPose(wall)};--wall-row:${(seat === 2 ? 5 : seat === 0 ? 7 : 0) + Number(w > h)};`
-      + `--body-depth:${bodyDepth};`
-      + `--tilt:${angle.toFixed(3)}deg;--nudge:${offset.toFixed(3)}px;`
-      + `--projection:matrix(${matrix.map(n => n.toFixed(6))});--projected-depth:${Math.round(bottom)}`;
   }
-  return '';
+  return pieces;
 }

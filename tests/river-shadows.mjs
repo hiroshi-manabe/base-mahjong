@@ -79,15 +79,17 @@ async function compare([painted, control, stepped]) {
       corner.style.cssText = 'position:absolute;top:100%;left:' + edge;
       const foot = document.createElement('i');
       foot.style.cssText = `position:absolute;top:calc(100% + var(--river-rim));
-        left:calc(${edge} + var(--wall-width) * var(--wall-sign))`;
+        left:calc(${edge} + var(--foot-x))`;
       face.append(corner, foot);
       const { x, y } = corner.getBoundingClientRect(), bottom = foot.getBoundingClientRect();
       const inward = seat === 3 ? 1 : -1;
       const middle = x + inward * face.getBoundingClientRect().width / 2;
       const lift = bottom.y - y;
       // Compare the ivory lip with and without its neighbour. Stay clear
-      // of the antialiased outermost pixel and the rounded base.
-      for (let dx = Math.max(1.75, 2.25 / d); dx <= 3.5; dx += 1 / d) {
+      // of the antialiased outermost pixel and the rounded base. The
+      // selected view can displace the outer edge by half a grid step.
+      const tolerance = .019 * 16.5 / 21 * face.getBoundingClientRect().height;
+      for (let dx = Math.max(1.75 + tolerance, 2.25 / d); dx <= 3.5; dx += 1 / d) {
         for (let dy = 1.5; dy < lift * .48; dy += 1 / d) {
           const u = x + (bottom.x - x) * dy / lift + inward * dx, v = y + dy;
           const before = green(single, u, v), after = green(b, u, v);
@@ -134,13 +136,13 @@ async function compare([painted, control, stepped]) {
         const sign = seat === 1 ? -1 : 1;
         for (const face of faces.slice(0, 6)) {
           const slot = face.parentElement.style;
-          const shift = Number(slot.getPropertyValue('--wall-view')) * .04;
-          if (shift < .06 || Number(slot.getPropertyValue('--wall-sign')) !== sign)
+          const shift = parseFloat(slot.getPropertyValue('--foot-x'));
+          if (!(shift * sign > 0))
             throw Error(label + ' side wall does not face the centre');
           for (let i = 2; i <= 8; i++) {
             const sample = document.createElement('i');
             sample.style.cssText = `position:absolute;width:0;height:0;
-              left:calc(${seat === 1 ? 0 : 100}% + var(--wall-width) * ${sign * .5});
+              left:calc(${seat === 1 ? 0 : 100}% + var(--foot-x) * .5);
               top:calc(${i * 10}% + var(--river-rim) * .5)`;
             face.append(sample);
             probes.push(sample);
@@ -149,13 +151,12 @@ async function compare([painted, control, stepped]) {
         for (const probe of probes) {
           const { x, y } = probe.getBoundingClientRect();
           const k = index(x, y);
-          // At 1x the outer pixel can blend into the felt. The next
-          // pixel must then be the shaded side, not the white top.
-          // Firefox blends a few cool pixels into the grey wall at the
-          // bamboo boundary (131,137,135 at 2x). Felt is much greener.
+          // The nearest baked direction differs by up to .019 widths
+          // per unit height. Sample up to one CSS pixel toward the face
+          // to include the antialiased edge, still rejecting white tops.
           const wall = i => b[i] >= 100 && b[i] < 222 && Math.max(b[i + 1], b[i + 2]) <= b[i] + 8;
-          if (!wall(k) && !(d === 1 && wall(k - sign * 4)))
-            throw Error(label + ' missing side wall at ' + [x, y] + ' red channel ' + b[k]);
+          if (![0, 1, d].some(delta => wall(k - sign * delta * 4)))
+            throw Error(label + ' missing side wall at ' + [x, y] + ' RGB ' + b.slice(k-8,k+12));
         }
       }
       // Look just beyond the silhouette of the whole bank, tilt included.

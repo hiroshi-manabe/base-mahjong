@@ -30,7 +30,7 @@ On the perspective table, [show the side walls facing the centre](docs/mahjong-g
 
 Use [one backing color per theme or override](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁) throughout a set, including the exposed band of face-up tiles. Check the standing hand's top edge at the start of tenpai and noten reveals. On the perspective table, compare the three opponents' projected meld thickness with a discard at table centre using the same nominal short edge. Check the visible wall as a fraction of the painted tile height on the far rack, both upright and sideways. Run `node tests/meld-layout.mjs`, `node tests/meld-shadows.mjs` and `node tests/river-shadows.mjs`.
 
-Regenerate the seven tile sheets with `node scripts/render-tiles.mjs` when changing the material or projection. Keep the [winning tile glow](docs/mahjong-game-design.md#和了演出の視点) attached to the projected outline including the bamboo band. Run `node tests/win-show.mjs` to check both ends of the row.
+Regenerate the general tile sheets with `node scripts/render-tiles.mjs` and the perspective river sheet with `node scripts/render-river.mjs` when changing the material or projection. Check the Natural placement, projected bodies and paint order with `node --test tests/river-*.test.js`. Keep the variation confined to ordinary perspective discards. Keep the [winning tile glow](docs/mahjong-game-design.md#和了演出の視点) attached to the projected outline including the bamboo band. Run `node tests/win-show.mjs` to check both ends of the row.
 
 Match the first animation frame to the preceding pose and the last frame to the settled pose. Compare position, size, visible edges and ink at all four seats, including the portrait touch layout.
 
@@ -75,6 +75,8 @@ When a comparison with another game informs a design decision, add or revise the
 
 ## Maintaining the conversation archive
 
+Only include exchanges from the main Base Mahjong development thread. Confirm the source thread against the last published exchanges before collecting any new material. Use that same thread for every request and reply, including gap recovery. A shared working directory, repository, topic or date does not establish that two conversations belong together. Keep separate threads and any exchanges the user asks to omit out of the archive. If the source is uncertain, leave the material out pending verification.
+
 At a significant release or design decision, prepare a chapter for the [development conversation archive](docs/conversations/README.md) when the discussion explains how the project reached that point. Group related exchanges in chronological order. Skip routine status updates.
 
 - Follow the archive’s editing policy. Preserve the developer’s wording, informal exchanges, disagreements, failed attempts and changes of direction. Include Japanese summaries and the original completed replies in collapsible sections. Mark gaps in the available record.
@@ -82,3 +84,10 @@ At a significant release or design decision, prepare a chapter for the [developm
 - Continue the chapter numbers and `turn-NNN` anchors from the last published entry. Keep existing links stable. Update the index, dates, counts and adjacent chapter links.
 - Review the text, links, images and metadata before publication. Exclude raw logs, private details, credentials, local paths, internal instructions and tool output. Use only media cleared for redistribution.
 - Edit the Markdown source. Run `npm run build` and check the new entries, search, links and images in the generated reader. Publish only the reviewed material when authorized.
+
+### Recovering original replies
+
+1. Use the Codex app’s `read_thread` on the verified main thread, even when the visible history contains only the developer’s messages. Pass the same `threadId`, `includeOutputs: false` and `maxOutputCharsPerItem: 20000` on every call. Scan with `turnLimit: 10` and `itemLimit: 1`. Follow `page.nextCursor` as `cursor` from newest to oldest through the period being archived. Recheck any pending reply at the end of the previous chapter.
+2. For each relevant turn, keep the initial items and follow its `nextItemCursor` as `itemCursor` with `itemLimit: 100` until exhausted. Verify the returned `turnId` and prepend each older batch. A turn’s last item can be a tool event. Match `userMessage` text, surrounding exchanges and dates in Japan time to the archive entries. Thread positions and `turn-NNN` numbers can differ.
+3. For a `completed` turn, take the last `agentMessage` with `phase: "final_answer"` in chronological order. Preserve its `text` in the original language under `返信原文`. If several requests share one reply, include and count it once under the last request and link earlier entries to it, as in [181–188](docs/conversations/028-river-contacts.md#turn-181).
+4. Compare the edited reply with the source, allowing only the [archive’s editorial changes](docs/conversations/README.md#収録と編集の方針). Flag unavailable, interrupted or truncated replies for later review. Never reconstruct their wording from summaries or commits. Treat missing previews separately and retain verified text. Keep thread identifiers, cursors and raw exports out of the repository.

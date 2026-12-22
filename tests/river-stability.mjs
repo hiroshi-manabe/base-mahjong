@@ -35,15 +35,38 @@ async function checkRivers(resize = false) {
     // number and order of row elements used by the layout.
     const se = innerWidth === 375 && [495, 502, 515].includes(innerHeight);
     const ipad = innerWidth === 820 && innerHeight === 1021;
-    const desktop = (innerWidth === 1231 && innerHeight === 715) || (innerWidth === 1440 && innerHeight === 900);
     const side = seat % 2 === 1;
-    // Desktop side seats can fit nine, six or zero more discards below
-    // the first three rows. Any remainder goes to a bank on the right.
-    let bank = 18;
-    if (perspective && side && faces[18] && aligned(faces[18].start, faces[0].start))
-      bank = faces[24] && aligned(faces[24].start, faces[0].start) ? 27 : 24;
-    let columns = side && (se || ipad) ? 3 : !side && desktop ? 6 : 0;
-    if (perspective) columns = (27 - bank) / 3;
+    if (perspective) {
+      // Check the physical slots before projection. Compare like columns
+      // using the Natural pitch and both neighbours' maximum offsets.
+      const w = parseFloat(felt.style.getPropertyValue('--discard-width'));
+      const along = .024 * w + .06, across = .06 * w + .06;
+      const same = (a, b) => Math.abs(a - b) <= across;
+      const bank = side && faces[18] && !same(faces[18].outer, faces[0].outer)
+        ? faces[24] && !same(faces[24].outer, faces[0].outer) ? 27 : 24
+        : 18;
+      const count = (27 - bank) / 3;
+      for (const [i, face] of faces.entries()) {
+        const col = i < bank ? i % 6 : (i - bank) % count;
+        const row = i < bank ? Math.floor(i / 6) : Math.floor((i - bank) / count);
+        const label = 'seat ' + seat + ' projected slot ' + i;
+        if (!same(face.outer, faces[0].outer + row * 1.42 * w))
+          throw Error(label + ' wrong baseline');
+        if (col) {
+          if (Math.abs(face.start - faces[i-1].end - .065 * w) > along)
+            throw Error(label + ' wrong column spacing');
+        } else if (Math.abs(face.start - faces[i < bank ? 0 : bank].start) > along)
+          throw Error(label + ' staggered start');
+        if (i >= bank) {
+          const gap = face.start - faces[row * 6 + 5].end;
+          if (gap <= 0 || (!col && gap > .57 * w + .06))
+            throw Error(label + ' misplaced continuation');
+        }
+      }
+      return;
+    }
+    const bank = 18;
+    const columns = side && (se || ipad) ? 3 : 0;
     let rowStart;
     for (const [i, face] of faces.entries()) {
       const { start, outer, inner, end } = face;
@@ -100,14 +123,6 @@ async function checkRivers(resize = false) {
     // stability using the real projected, individually rotated discards.
     // desktop-layout.mjs also checks the projected corners for collisions.
     const perspective = felt.hasAttribute('data-perspective');
-    const slots = new Map();
-    if (perspective) {
-      const flat = document.createElement('style');
-      flat.textContent = '.river-plane { transform: none !important } .river-slot { inset: auto !important }';
-      document.head.append(flat);
-      for (const node of felt.querySelectorAll('.river-slot')) slots.set(node, node.getBoundingClientRect());
-      flat.remove();
-    }
     const board = felt.getBoundingClientRect();
     const occupied = players.every(p => p.discards.length === 27) ? [felt.querySelector('.compass').getBoundingClientRect()] : null;
     for (const player of players) {
@@ -140,11 +155,11 @@ async function checkRivers(resize = false) {
         // Measure the outer edge in the seat's own frame. A sideways riichi
         // tile is wider and shorter but shares the other tiles' baseline.
         // Undo the shared 24° projection to check integer slots and gaps.
-        const rect = perspective ? slots.get(tile.parentElement) : screen;
+        const rect = perspective ? tile.parentElement.getBoundingClientRect() : screen;
         const scale = perspective ? 1 : Math.cos(24 * Math.PI / 180);
         const start = [rect.left, -rect.bottom / scale, -rect.right, rect.top / scale][player.id];
         const outer = [rect.bottom / scale, rect.right, -rect.top / scale, -rect.left][player.id];
-        if ([rect.width, rect.height / scale].some(n => Math.abs(n - Math.round(n)) > .03))
+        if (!perspective && [rect.width, rect.height / scale].some(n => Math.abs(n - Math.round(n)) > .03))
           throw Error('Seat/discard ' + key + ' has fractional tile dimensions');
         const length = player.id % 2 ? rect.height / scale : rect.width;
         const depth = player.id % 2 ? rect.width : rect.height / scale;

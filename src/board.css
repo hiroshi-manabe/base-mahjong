@@ -957,14 +957,14 @@
   & .rack-anchor:is(.seat-1,.seat-3) .opponent-hand {
     transform: translate(-50%, -50%) matrix(calc(-.88 * var(--rack-lean)), var(--along), var(--across), 0, 0, 0);
   }
-  & .river-slot { top: var(--nudge); }
-  & :is(.seat-1,.seat-3) .river-slot {
-    top: 0;
-    left: var(--nudge);
-  }
+  /* Positions in the table plane are independent of the DOM row
+     breaks. The face matrix includes foreshortening and camera lift. */
+  & .river-plane { transform: none; }
+  & .river-row { display: contents; }
+  & .river-slot { position: absolute; }
   & .river-slot > :is(.mj-tile, .river-shadow) {
-    transform: var(--projection) rotate(var(--tilt));
+    transform-origin: 0 0;
+    transform: var(--projection);
   }
   & .river-slot > .mj-tile { z-index: calc(100000 + var(--projected-depth)); }
-  & .river-shadow { transform-origin: 50% calc(50% - var(--river-rim) / 2); }
 }

@@ -2,7 +2,7 @@
 // dimensions change. The game only needs the pre-rendered bodies.
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
-import { farLift, riverLift, scale, sideLift, sideWall, thickness as THICK } from '../src/desktop-layout.js';
+import { farLift, sideLift, sideWall, thickness as THICK } from '../src/desktop-layout.js';
 
 // Dimensions in tile widths, material orientation and projection of a unit
 // of height onto the table. Angled hands use the rack's local coordinates.
@@ -47,15 +47,9 @@ const ramp = (lo, hi, t) => {
 };
 const views = Array.from({ length: 7 }, (_, i) => 0.04 * i);
 const desktop = [
-  [1, 1.34, 0.72, 'river'],
-  [1.34, 1, 0.72, 'river'],
   [1, 1.34, 0.72, 'up'],
   [1.34, 1, 0.72, 'up'],
   [1, 1.34, 0.72, 'down'],
-  [1, 1.34, 0.72, 'distant'],
-  [1.34, 1, 0.72, 'distant'],
-  [1, 1.34, 0.72, 'near'],
-  [1.34, 1, 0.72, 'near'],
 ].flatMap(pose => views.map(dx => [...pose, dx]));
 const offset = (v, h) => v - max(-h, min(h, v));
 const liner = [224, 225, 212],
@@ -162,7 +156,7 @@ function profile(w, d, kind, height, dx, dy, sx, sy, fill = 0, view = null) {
           : (reverse ? t : 1 - t) * height < band;
     if (view) return laidFinish(x, y, W, D, nx, ny, nz, t, back, view, fill);
     const foot = ramp(0.15, 0, 1 - t);
-    const vertical = pow(top, kind === 'river' ? 1.53 : 1.72);
+    const vertical = pow(top, 1.72);
     const faceShade = 1 - 0.004 * (x / W) ** 2 - 0.004 * (y / D) ** 2;
     const edgeTone = 1 - 0.067 * pow(abs((x / W) * (y / D)), 8) * (1 - top);
     // An extended strip above the face leaves a narrow reflection
@@ -171,7 +165,7 @@ function profile(w, d, kind, height, dx, dy, sx, sy, fill = 0, view = null) {
     const gloss = bell((gap - 0.059) / 0.023) * ramp(0.3, 0.9, top) * ramp(0.92, 0.18, side);
     const light = kind === 'far' || kind === 'own' || kind === 'end' ? 0 : 1;
     const highlight = (y > 0 ? 34 : 11) * gloss + 10 * bell((side - 0.51) / 0.23) * top * bell(ny / 0.39);
-    const ambient = (1 - (kind === 'river' ? 0.042 : 0.065) * side) * edgeTone * faceShade;
+    const ambient = (1 - 0.065 * side) * edgeTone * faceShade;
     const sideFade = 1 - 0.13 * foot - 0.1 * max(0, -nz);
     const blend = vertical;
     const brightness = rack ? 1.075 : 1;
@@ -248,9 +242,6 @@ function shade([w, d, h, pose, dx, dy], u, v) {
   return fit(w, d, pose === 'standing' ? 'far' : pose, 0, dy * h, u, v, fill);
 }
 function shadeDesktop([w, d, h, pose, shift], u, v) {
-  if (pose === 'distant') return fit(w, d, 'river', shift, (riverLift / scale) * 1.114, u, v);
-  if (pose === 'near') return fit(w, d, 'river', shift, (riverLift / scale) * 0.944, u, v);
-  if (pose === 'river') return fit(w, d, 'river', shift, riverLift / scale, u, v);
   // The far rack turns away from the viewer. Tilt the face and the
   // wall separately. The foot always converges towards the centre.
   // The rack bounds already include the rolled shoulders. Fit the

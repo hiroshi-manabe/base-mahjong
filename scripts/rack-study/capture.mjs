@@ -112,7 +112,7 @@ async function ready() {
       '#rack .hand-tile>.mj-tile',
       getComputedStyle(q('#rack .hand-tile>.mj-tile')).backgroundImage === 'none' ? '::before' : null,
     ],
-    ['#felt .river .mj-tile', '::before'],
+    ['#felt .river .river-shadow', '::before'],
     ['.rack-anchor.seat-1 .opponent-hand .tile-solid'],
   ];
   await Promise.all(
@@ -204,7 +204,7 @@ function measure() {
     sideLift: val('side-lift'),
     farLift: val('far-lift'),
     screenX: felt.cx,
-    screenY: felt.y + val('camera-y') - val('river-lift') / 2,
+    screenY: felt.y + val('camera-y'),
   };
   const tiles = [],
     counts = {};
@@ -240,10 +240,11 @@ function measure() {
     let extra = 0,
       offset = 0,
       extend = 0;
+    const shift = css(t, 'foot-x') || 0;
     if (type === 'river') {
-      extra = view * 0.04 * camera.riverWidth;
-      offset = sign < 0 ? -extra : 0;
-      extend = camera.rim;
+      extra = Math.abs(shift);
+      offset = Math.min(0, shift);
+      extend = css(t, 'river-rim');
     }
     if (type === 'hand') {
       offset = parseFloat(getComputedStyle(t, '::before').left);
@@ -252,8 +253,7 @@ function measure() {
     const bodyCorners = points(solid, extra, offset, 0, extend).slice(0, 4),
       body = bounds(bodyCorners);
     const footCorners =
-      type === 'river' ? points(t, 0, offset, camera.rim).slice(0, 4) : points(tileRoot).slice(0, 4);
-    if (type === 'river' && sign > 0) footCorners.forEach(p => (p[0] += extra));
+      type === 'river' ? points(t, 0, shift, extend).slice(0, 4) : points(tileRoot).slice(0, 4);
     const group = t.closest('.meld');
     const record = {
       seat,
@@ -279,11 +279,9 @@ function measure() {
     };
     if (group) record.meld = [...group.parentElement.querySelectorAll('.meld')].indexOf(group);
     if (type === 'river') {
-      // Undo perspective once. Both renderers consume the same plane coords.
-      const sx = center[0] - camera.screenX,
-        sy = center[1] - camera.screenY;
-      const y = sy / (camera.scale - camera.convergence * sy);
-      record.plane = [sx * (1 + camera.convergence * y), y];
+      // The slot stays in table coordinates. Only its children are projected.
+      const slot = box(tileRoot), origin = box(t.closest('.river-anchor'));
+      record.plane = [slot.cx - origin.x, slot.cy - origin.y];
     }
     if (ink && ink.querySelector('use').getAttribute('href') !== '#' + code) throw new Error('wrong face');
     if (!ink && code !== 'z5' && code !== '_') throw new Error('missing ink ' + code);

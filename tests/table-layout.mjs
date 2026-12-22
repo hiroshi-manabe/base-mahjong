@@ -315,10 +315,26 @@ function checkGeometry(compact = false) {
       for (const [kind, rect] of [['body', body], ['face', face]]) {
         const planeHeight = rect.height;
         const size = horizontal ? [planeHeight, rect.width] : [rect.width, planeHeight];
-        const rim = kind === 'face' ? parseFloat(getComputedStyle(tile, '::before').height) - planeHeight : 0;
-        const projection = perspective ? 16.5 / 21 * Math.tan(26 * Math.PI / 180) : .72 * Math.tan(24 * Math.PI / 180);
-        if (kind === 'face' && Math.abs(rim - size[0] * projection) > .15)
-          return ['Incorrect projected river thickness at seat ' + seat];
+        if (kind === 'face') {
+          // With perspective, the visible wall varies with the eye vector.
+          // Undo that effect by projecting the centre of the base to the face.
+          const css = getComputedStyle(tile);
+          if (perspective) {
+            const f = 2050 / 1440 * Math.min(felt.width, 48 * shortEdges[0]);
+            const c = Math.sin(26 * Math.PI / 180), s = Math.cos(26 * Math.PI / 180);
+            const y = body.y + body.height / 2 - felt.y - parseFloat(css.getPropertyValue('--camera-y'));
+            const half = size[0] * (16.5 / 21) / 2;
+            const a = parseFloat(css.getPropertyValue('--tilt')) * Math.PI / 180;
+            const projected = Math.sin(a) * parseFloat(css.getPropertyValue('--foot-x'))
+              + Math.cos(a) * parseFloat(css.getPropertyValue('--river-rim'));
+            const expected = 2 * half * (c*f - y) / (s*f - half) * (f - c*y - s*half) / (f - c*y + s*half);
+            if (!(Math.abs(projected - expected) < .15)) return ['Incorrect perspective rim at seat ' + seat];
+          } else {
+            const rim = parseFloat(getComputedStyle(tile, '::before').height) - planeHeight;
+            if (Math.abs(rim - size[0] * .72 * Math.tan(24 * Math.PI / 180)) > .15)
+              return ['Incorrect parallel river thickness at seat ' + seat];
+          }
+        }
         if (size[0] >= size[1]) return [`Seat ${seat} discard ${kind} has the wrong orientation`];
         if (!reference.has(kind)) reference.set(kind, size);
         const expected = reference.get(kind);

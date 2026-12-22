@@ -19,7 +19,7 @@
 | [卓の配置と表示領域](table-layout.md) | スマートフォンの手牌、四席共通の捨て牌寸法、河の3段と[19〜27枚目の方向](../mahjong-game-design.md#牌の寸法と各段の開始位置)、持ち点、山とドラ表示牌 |
 | [スマートフォンの縦横表示と全画面](mobile-orientation.md) | 雀魂の読み込み画面の回転、MJと雀奏の対局中の切り替え、[縦向きに固定した端末での横表示と横画面の透視投影](../mahjong-game-design.md#スマートフォンの縦横表示と全画面) |
 | [卓枠の見せ方と表示領域](table-rails.md) | 左右の枠と卓外の余白、紫煙の卓と天鳳のブラウザ版での寸法変更、[木枠の幅の決め方](../mahjong-game-design.md#デスクトップの木枠) |
-| [デスクトップの遠近感と河の間隔](desktop-perspective.md) | 雀魂、麻雀一番街、天鳳、雷神の手牌と河の傾き、手前と奥の牌幅の比、四隅の余白、[山牌を描かない卓の手牌位置](desktop-perspective.md#山牌を描かない卓の手牌位置)、[捨て牌を少しずらす条件](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)、[牌の側面と点数表示](../mahjong-game-design.md#卓上の位置による牌の側面と点数表示の傾き)、[天鳳の河の牌の重なりと影](desktop-perspective.md#天鳳の河の牌の重なりと影)、[牌背の質感](desktop-perspective.md#牌背の質感) |
+| [デスクトップの遠近感と河の間隔](desktop-perspective.md) | 雀魂、麻雀一番街、天鳳、雷神の手牌と河の傾き、手前と奥の牌幅の比、四隅の余白、[山牌を描かない卓の手牌位置](desktop-perspective.md#山牌を描かない卓の手牌位置)、[雀魂の河の位置と回転](desktop-perspective.md#雀魂の河の位置と回転)、[6製品の副露牌の位置と回転](desktop-perspective.md#副露牌の位置と回転)、[捨て牌を少しずらす条件](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)、[牌の側面と点数表示](../mahjong-game-design.md#卓上の位置による牌の側面と点数表示の傾き)、[天鳳の河の牌の重なりと影](desktop-perspective.md#天鳳の河の牌の重なりと影)、[牌背の質感](desktop-perspective.md#牌背の質感) |
 | [手牌の大きさと副露の配置](hand-and-meld-size.md) | [自分と他家で異なる手牌と副露の寸法](hand-and-meld-size.md#同じ席の手牌と副露牌の比較)、自分の打牌対象を大きくする理由、流局時の寸法 |
 | [狭い画面での大明槓と加槓の表示](mobile-kan.md) | 天鳳と雀魂の牌譜例、[通常配置と別段配置の併用試験](mobile-kan.md#大明槓の配置を混在させた場合)、[4枚一列を保つ二段配置](mobile-kan.md#槓を一組ずつ二段に置く場合)と河に使える幅、[ポンを挟んだ場合の宣言順](mobile-kan.md#二段配置での宣言順の確認) |
 | [対局中の座席、名前、自風の対応](seat-identity.md) | 対面と左右の名札を手牌に対応付ける配置、親と手番の区別、変更前の6通りの表示領域での計測 |

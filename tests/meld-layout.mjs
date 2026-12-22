@@ -432,10 +432,11 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     // Rasterization can darken a shared bevel. Check physical contact
     // independently of whether that bevel crosses the colour threshold.
     if (touching && document.querySelector('#felt[data-perspective]')) {
-      // The perspective layout has a small allowance for individual yaw.
-      // Check the projected pitch and reject wide strips of exposed felt.
-      if (tiles.slice(1).some((t, i) => Math.abs((t.x - tiles[i].x) * scale - pitch) > .04 * pitch)
-          || seams.some(s => s.width > .08 * pitch + scale))
+      // Natural spacing is 6.5% plus at most 2.4% between neighbouring
+      // centres. Measure from the whole row so a single gap cannot bias it.
+      const mean = (tiles.at(-1).x - x) * scale / (count - 1);
+      if (tiles.slice(1).some((t, i) => Math.abs((t.x - tiles[i].x) * scale - mean) > .035 * mean)
+          || seams.some(s => s.width > Math.ceil(.09 * mean) + scale))
         throw Error(selector + ' uneven projected spacing: ' + JSON.stringify(seams));
       return;
     }
@@ -497,7 +498,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       const sign = Number(style.getPropertyValue('--wall-sign'));
       const paint = getComputedStyle(piece.querySelector('.tile-solid'), '::before');
       if (!(wall > 0 && sign === Math.sign(innerWidth / 2 - face.x)) || paint.backgroundImage === 'none'
-          || Number(paint.getPropertyValue('--wall-row')) !== (piece.matches('.sideways') ? 3 : 2))
+          || Number(paint.getPropertyValue('--wall-row')) !== (piece.matches('.sideways') ? 1 : 0))
         throw Error('Missing inward-facing wall on far meld at ' + face.x);
       // Camera C at 1440 × 900, 2×. The ray-traced far pon has 33 pixels
       // of wall and bamboo in 120 upright pixels or 98 sideways pixels.

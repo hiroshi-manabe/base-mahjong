@@ -78,6 +78,7 @@
   display: flex;
   flex: none;
 }
+.river-cap { display: none; }
 .river-shadow {
   position: absolute;
   inset: 0 0 calc(-1 * var(--river-rim));
@@ -181,7 +182,7 @@
   & .hand-tile .mj-tile__face { inset: 17% 0 0; }
 }
 
-/* Seven lateral views, five orientations, with a 2% gutter all around.
+/* Seven lateral views, three orientations, with a 2% gutter all around.
    Keep the marks and their hit targets on the original face. */
 #felt[data-perspective] {
   /* A single silhouette casts onto the felt. Individual drop shadows
@@ -196,42 +197,58 @@
     filter: drop-shadow(0 calc(var(--river-rim) * .32) calc(var(--river-rim) * .24)
       var(--river-shadow-color, #010a137d));
   }
-  & .river-slot {
-    --wall-width: calc(var(--tile-w) * var(--wall-view, 0) * .04);
-  }
-  & .river .mj-tile::before, & .river-shadow::before, & .opponent-hand.seat-2 .meld-piece > .tile-solid::before {
+  & .opponent-hand.seat-2 .meld-piece > .tile-solid::before {
     content: '';
     position: absolute;
     pointer-events: none;
     inset: 0 auto auto 0;
     height: 100%;
-    width: calc(100% + var(--wall-width));
+    width: 200%;
     border-radius: 0;
     background: var(--skin-desktop-tiles) no-repeat;
-    background-size: 728% 936%;
+    background-size: 728% 312%;
     background-position: calc((2% + 104% * var(--wall-view, 0)) / 6.28)
-                         calc((2% + 104% * var(--wall-row)) / 8.36);
-    transform: translateX(calc((var(--wall-sign, 1) - 1) * var(--wall-width) / 2)) scaleX(var(--wall-sign, 1));
+                         calc((2% + 104% * var(--wall-row)) / 2.12);
+    transform: translateX(-25%) scaleX(var(--wall-sign, 1));
   }
-  /* The full body moves with its contact shadow on the lower plane.
-     Repeat only the top on the face plane, so no protruding rim can
-     cover the face next to it, even during a discard or highlight. */
+  /* The complete blanks are sorted by their separating planes. A single
+     drop shadow on their combined silhouette falls on exposed felt only. */
   & .river-shadow {
     z-index: calc(-100000 + var(--body-depth));
     box-shadow: none;
   }
-  & .river .mj-tile { --mj-radius: calc(var(--mj-width) * .083); }
+  & .river-shadow::before, & .river-cap::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: 0 auto auto 0;
+    width: var(--blank-w);
+    height: var(--blank-h);
+    background: var(--skin-river) var(--blank-position) no-repeat;
+    transform-origin: 0 0;
+    transform: var(--body-matrix);
+  }
+  & .river .mj-tile::before { content: none; }
   & .river .mj-tile__ink {
-    scale: none;
-    top: 48.8%;
-    transform: translate(-50%, -50%) scale(.965) rotate(var(--turn)) rotate(var(--called-turn, 0deg));
+    inset: 0 auto auto 0;
+    width: 240px;
+    height: 320px;
+    transform-origin: 0 0;
+    transform: var(--ink-matrix);
   }
-  & .river-anchor.seat-2 .mj-tile__ink { top: 47.25%; }
-  & .river .mj-tile::before {
-    height: calc(100% + var(--river-rim));
-    clip-path: inset(0 var(--wall-width) var(--river-rim) 0 round var(--mj-radius));
+  /* In flight a discard can cross a settled face. Repeat the face on
+     the moving depth plane so only ink and ivory can overlap other faces. */
+  & .river-plane.crossing .river-cap {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
   }
-  &.shade-discards .river-shadow:has(+ .tsumogiri)::before { filter: brightness(.83); }
+  &.shade-discards :is(.river-shadow:has(+ .tsumogiri), .tsumogiri .river-cap)::before {
+    filter: brightness(.83);
+  }
   & .opponent-hand.seat-2 {
     /* On the far rack the visible wall points inward. Paint the
        outer bodies first, then the inner row and all the engravings. */
@@ -243,15 +260,11 @@
     & .stacked-kan > .meld-piece:last-child .tile-solid,
     & [data-upper-kan] .tile-solid { z-index: 0; }
     & .tile-solid {
-      --wall-row: 2;
+      --wall-row: 0;
       background: none;
     }
-    & .sideways .tile-solid { --wall-row: 3; }
-    & .face-down .tile-solid { --wall-row: 4; }
-    & .meld-piece > .tile-solid::before {
-      width: 200%;
-      transform: translateX(-25%) scaleX(var(--wall-sign, 1));
-    }
+    & .sideways .tile-solid { --wall-row: 1; }
+    & .face-down .tile-solid { --wall-row: 2; }
     & .meld-piece .mj-tile__ink {
       transform: skewX(atan(-.04 * var(--wall-view, 0) * var(--wall-sign, 1) / 1.34));
     }

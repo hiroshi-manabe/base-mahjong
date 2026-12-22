@@ -1,6 +1,6 @@
 # 第42章　四風連打を避ける第一打と九種九牌
 
-2026年12月21日（日本時間、発言時刻は不明）　·　[← 前章](040-cpu.md)　·　[会話の目次](README.md)
+2026年12月21日（日本時間、発言時刻は不明）　·　[← 前章](040-cpu.md)　·　[会話の目次](README.md)　·　[次章 →](043-waits-and-landscape.md)
 
 [第40章](040-cpu.md)で実装したCPUについて、後で手牌を公開した場合に理由の分かる打ち方を検討した。公開時の検査時間を先に見直し、その後に四風連打と九種九牌の判断に戻った。当初は「強い」だけに適用したが、打ち方の納得感と強さは別という指摘を受け、他の段階にも広げた。
 
@@ -378,4 +378,4 @@ The conversation archive update remains a local draft because its preceding chap
 
 ---
 
-[← 前章](040-cpu.md)　·　[会話の目次](README.md)
+[← 前章](040-cpu.md)　·　[会話の目次](README.md)　·　[次章 →](043-waits-and-landscape.md)

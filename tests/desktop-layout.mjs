@@ -23,7 +23,7 @@ async function checkDesktop(expected) {
   // transform. Axis-aligned bounding boxes overlap even for separate tiles.
   function corners(tile) {
     const slot = tile.parentElement.style;
-    const dx = Number(slot.getPropertyValue('--wall-view')) * .04 * Number(slot.getPropertyValue('--wall-sign'));
+    const dx = parseFloat(slot.getPropertyValue('--foot-x')) || 0;
     const points = [[0, 0], [1, 0]];
     if (dx) points.push(dx > 0 ? [1, 0, true] : [1, 1]);
     points.push([1, 1, true], [0, 1, true]);
@@ -32,7 +32,7 @@ async function checkDesktop(expected) {
       const point = document.createElement('i');
       const left = x * 100 + '%', top = y * 100 + '%';
       point.style.cssText = 'position:absolute;width:0;height:0;left:'
-        + (foot ? `calc(${left} + var(--wall-width) * var(--wall-sign))` : left)
+        + (foot ? `calc(${left} + var(--foot-x))` : left)
         + ';top:' + (foot ? `calc(${top} + var(--river-rim))` : top);
       tile.append(point);
       return point;
@@ -102,21 +102,19 @@ async function checkDesktop(expected) {
     const width = parseFloat(getComputedStyle(felt).getPropertyValue('--discard-width'));
     for (const [seat, tiles] of rivers.entries()) {
       if (tiles.length !== 27) throw Error('Missing continuation at seat ' + seat);
-      const turns = [], offsets = [];
+      const turns = [];
       for (const [index, item] of tiles.entries()) {
-        // Both entries in the lower row contain the same camera scale.
-        // Taking their ratio recovers the local tilt despite the shear.
+        // The ratio recovers yaw from the projected matrix despite the shear.
         const transform = getComputedStyle(item.tile).transform;
         const matrix = transform === 'none' ? new DOMMatrix() : new DOMMatrix(transform);
         const angle = Math.atan2(matrix.b, matrix.d) * 180 / Math.PI;
-        const slot = getComputedStyle(item.tile.parentElement);
-        const offset = Math.hypot(parseFloat(slot.left) || 0, parseFloat(slot.top) || 0);
-        if (Math.abs(angle) > .8 || offset > .008 * width + .03 ||
-            ((!expected || index === declaration) && (angle || offset)))
-          throw Error('Excessive or unexpected variation at ' + seat + '/' + index + ': ' + angle + '°, ' + offset + 'px');
-        turns.push(angle);
-        offsets.push(offset);
+        const turned = index === declaration;
+        const variation = expected && !turned;
+        if (item.tile.classList.contains('mj-tile--sideways') !== turned ||
+            Math.abs(angle) > (variation ? 1.851 : .001))
+          throw Error('Unexpected angle at ' + seat + '/' + index + ': ' + angle + '°');
         if (!expected) continue;
+        if (!turned) turns.push(Math.abs(angle));
         item.body = item.points.map(point => point.getBoundingClientRect());
         if (!(separation(item.body, hub) > 0)) throw Error('Discard covers compass at ' + seat + '/' + index);
         for (let other = 0; other < seat; other++) {
@@ -130,7 +128,7 @@ async function checkDesktop(expected) {
           }
         }
       }
-      if (expected && (Math.min(...turns) > -.25 || Math.max(...turns) < .25 || Math.max(...offsets) < .005 * width))
+      if (expected && (Math.max(...turns) < 1.5 || Math.min(...turns) > .45))
         throw Error('Missing slight variation at seat ' + seat);
     }
     if (!expected) break;
@@ -201,8 +199,9 @@ async function tableAtFixedHeight() {
   const bounds = selector => document.querySelector(selector).getBoundingClientRect();
   const gaps = [1, 3].map(seat => {
     const hand = bounds('.opponent-hand.seat-' + seat + ' .concealed');
-    const river = bounds('.river-anchor.seat-' + seat + ' .river-row:nth-child(3)');
-    return seat === 1 ? hand.left - river.right : river.left - hand.right;
+    const row = [...document.querySelectorAll('.river-anchor.seat-' + seat + ' .river-row:nth-child(3) .mj-tile')]
+      .map(tile => tile.getBoundingClientRect());
+    return seat === 1 ? hand.left - Math.max(...row.map(t => t.right)) : Math.min(...row.map(t => t.left)) - hand.right;
   });
   const hud = ['#game-rail', '#rack', '.dora', '.nameplate.seat-1', '.nameplate.seat-3'];
   return [...gaps, ...hud.flatMap(selector => {

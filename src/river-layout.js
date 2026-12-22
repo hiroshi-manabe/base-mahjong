@@ -1,4 +1,6 @@
-import { desktopLayout, farLift, farPitch, projectDiscard, projectFarRack, sideLift, sideWall, thickness } from './desktop-layout.js';
+import { desktopLayout, farLift, farPitch, projectFarRack, sideLift, sideWall, thickness } from './desktop-layout.js';
+
+import { riverStyles } from './river-renderer.js';
 
 // Lay out opposite seats as a pair reflected through the centre of the felt.
 // Same face and side projection as a laid opponent tile. The whole
@@ -102,8 +104,13 @@ function pack(space, width) {
 
 let activeCamera;
 
-export function discardPose(seat, index, declaration) {
-  return projectDiscard(activeCamera, seat, index, declaration);
+// A declaration changes only later slots. Keep a single plan per seat.
+const plans = [];
+export function discardStyles(seat, declaration) {
+  if (!activeCamera) return [];
+  if (plans[seat]?.declaration !== declaration)
+    plans[seat] = { declaration, styles: riverStyles(activeCamera, seat, declaration) };
+  return plans[seat].styles;
 }
 
 let observed;
@@ -533,11 +540,13 @@ function updateLayout(felt) {
   }
   if (camera || activeCamera) {
     activeCamera = camera;
+    plans.length = 0;
     projectFarRack(felt, camera);
     for (let seat = 0; seat < 4; seat++) {
       const slots = [...felt.querySelectorAll('.river-anchor.seat-' + seat + ' .river-slot')];
       const declaration = slots.findIndex(s => s.querySelector('.mj-tile--sideways'));
-      slots.forEach((slot, i) => { slot.style.cssText = discardPose(seat, i, declaration); });
+      const styles = discardStyles(seat, declaration);
+      slots.forEach((slot, i) => { slot.style.cssText = styles[i] ?? ''; });
     }
   }
   lastWidth = w;

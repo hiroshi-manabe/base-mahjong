@@ -77,14 +77,15 @@ function animateDiscard(id, origin, dwell, dora) {
   if (!target) return;
   const rect = target.getBoundingClientRect();
   const delta = new DOMPoint(origin.x - rect.left - rect.width / 2, origin.y - rect.top - rect.height / 2, 0, 0);
-  // All rivers share the same vertically foreshortened plane.
+  // Parallel rivers share a foreshortened plane. Perspective rivers
+  // include the full projection in each tile's own matrix.
   // Transform a direction (w = 0) so a table translation cannot offset it.
   const matrixOf = el => {
     const css = getComputedStyle(el).transform;
     return new DOMMatrix(css === 'none' ? undefined : css);
   };
-  const projection = matrixOf(anchor.closest('.ground'))
-    .multiply(matrixOf(anchor.closest('.river-plane')));
+  const plane = anchor.closest('.river-plane');
+  const projection = matrixOf(anchor.closest('.ground')).multiply(matrixOf(plane));
   const { x, y } = projection.inverse().transformPoint(delta);
   // Use the same easing for position and depth, including the final frame.
   // y is already in the unprojected coordinates used by the river rows.
@@ -99,6 +100,11 @@ function animateDiscard(id, origin, dwell, dora) {
     { ...start, zIndex: depth + Math.round(y) },
     { ...end, zIndex: depth },
   ], timing);
+  if (anchor.closest('[data-perspective]')) {
+    plane.classList.add('crossing');
+    const release = () => plane.classList.remove('crossing');
+    tile.finished.then(release, release);
+  }
   return { tile, shadow };
 }
 

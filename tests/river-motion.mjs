@@ -31,7 +31,7 @@ async function setup() {
     const bottom = rim ? 'calc(100% + var(--river-rim))' : '100%';
     const probes = [['0', '0'], ['100%', '0'], ['100%', bottom], ['0', bottom]].map(([x, y]) => {
       const p = document.createElement('i');
-      const left = y === bottom ? `calc(${x} + var(--wall-width) * var(--wall-sign))` : x;
+      const left = y === bottom ? `calc(${x} + var(--foot-x))` : x;
       p.style.cssText = `position:absolute;width:0;height:0;pointer-events:none;left:${left};top:${y}`;
       node.append(p);
       return p;
@@ -134,9 +134,8 @@ async function setup() {
     const landingDepth = Number(getComputedStyle(moving).zIndex);
     const scale = parseFloat(getComputedStyle(felt).getPropertyValue('--river-scale'));
     const perspective = felt.hasAttribute('data-perspective');
-    // Each desktop face is already projected in its own transform.
-    // Only the vertical scale remains common to all four rivers.
-    const depth = rect => rect.bottom / scale;
+    // The perspective plane already includes the vertical scale on each face.
+    const depth = rect => perspective ? rect.bottom : rect.bottom / scale;
     // Continuations can start on an earlier baseline. Compare with the
     // first face, including the turn allowance, before checking the flight.
     const first = moving.closest('.river').querySelector('.mj-tile');
@@ -164,6 +163,15 @@ async function setup() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (Boolean(animation) === reduced) throw Error('Unexpected motion state: ' + type);
     if (Boolean(flight) !== (!reduced && type !== 'ron')) throw Error('Unexpected shadow motion: ' + type);
+    // The temporary upper layer protects both the moving face and
+    // every face it crosses. Hit testing cannot detect this layer.
+    for (const tile of [moving, old[0].tile]) {
+      const cap = tile.querySelector('.river-cap');
+      const visible = cap && getComputedStyle(cap).display === 'block' &&
+        getComputedStyle(cap, '::before').backgroundImage !== 'none';
+      if (Boolean(visible) !== (perspective && !!flight))
+        throw Error('Incorrect temporary river face layer for ' + type);
+    }
     animation?.pause();
     flight?.pause();
     let checked = 0;
