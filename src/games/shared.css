@@ -43,6 +43,62 @@
   .base-profile .portrait { width: 36px; height: 36px; }
 }
 
+/* Reserve the standing portrait and the three icon crops before decoding. */
+.character-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  gap: 0;
+  height: 100%;
+  align-items: center;
+  padding: 0;
+  & .standing-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  & .portrait-info { padding: 0 4cqw; }
+  & h3 { font: 700 clamp(18px, 7cqw, 36px)/1.2 var(--sans); margin: 0; }
+  & h3 small { font-size: .63em; margin-left: .65em; }
+  & .portrait-faces { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2cqw; margin-top: 4cqw; }
+  & figure { margin: 0; display: grid; grid-template-columns: 100%; justify-items: center; gap: 4px; }
+  & figure .portrait { width: 100%; max-width: 84px; height: auto; aspect-ratio: 1; }
+  & figcaption { font-size: clamp(10px, 3cqw, 14px); line-height: 1.25; white-space: nowrap; }
+}
+#dialog .standing-open {
+  position: relative;
+  align-self: stretch;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  cursor: zoom-in;
+  outline-offset: -3px;
+}
+.standing-view {
+  background: #182527;
+  padding: 0;
+  border: 1px solid #ceb47a;
+  border-radius: 5px;
+  &::backdrop { background: #040e11ea; }
+  & button { display: block; padding: 0; cursor: zoom-out; }
+  & .standing-art { display: block; height: min(90dvh, 174vw, 800px); width: auto; }
+  & .icon { position: fixed; top: 2dvh; right: 2vw; }
+}
+.standing-open .icon, .standing-view .icon {
+  padding: 5px;
+  background: #071517bc;
+  border-radius: 50%;
+  color: white;
+  width: 32px;
+  height: 32px;
+}
+/* Put the zoom control in the title margin, clear of the figure's feet. */
+.standing-open .icon {
+  position: absolute;
+  top: 4px;
+  left: calc(100cqw - 29px);
+  width: 25px;
+  height: 25px;
+  pointer-events: auto;
+}
+
 body[data-cloth] #felt, body[data-cloth] #round-intro { background:var(--cloth); }
 body[data-cloth] #rack { background:linear-gradient(#051117a8,#081218cd),var(--cloth); }
 body[data-cloth] #game-rail { background:linear-gradient(#0a141bca,#091318db),var(--cloth); }

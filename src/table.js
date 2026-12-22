@@ -28,8 +28,11 @@ export const escape = (value) =>
     /[&<>"']/g,
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
   );
-export const portrait = (players, id) =>
-  character(players[id]?.characterId) ? avatar(players[id].characterId) : `<img class="portrait" draggable="false" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
+export function portrait(players, id, mood = 'normal') {
+  const person = character(players[id]?.characterId);
+  if (person) return avatar(person.id, 'portrait', mood);
+  return `<img class="portrait" draggable="false" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
+}
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 

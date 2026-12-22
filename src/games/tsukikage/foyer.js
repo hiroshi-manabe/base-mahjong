@@ -4,7 +4,7 @@ import { escape, lengths } from '../../table.js';
 import { gameLinks } from '../catalog.js';
 import { checkpointLabel, matchControls } from '../room.js';
 import { avatar, character, roster, illustration, poses } from '../content.js';
-import { tendencies } from '../profile.js';
+import { characterCard, installPortraitView, tendencies } from '../profile.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
 import { auditions, lineClip } from '../dialogue.js';
@@ -87,17 +87,18 @@ function quoteHTML(line) {
   return escape(line).replace(/([、。！？を]　?)(?=.)/gu, '$1<wbr>');
 }
 
-function portraitPanel(id, pose = 'rest') {
+function portraitPanel(id, pose = 'standing') {
   const person = character(id);
   if (!person) return `<div class="moon-random">${icon('shuffle')}<strong>ランダム</strong>
     <p>対局開始時に、ほかの席と重複しない雀士を選びます。</p></div>`;
-  const groups = auditions(person, pose);
+  const profile = pose === 'standing';
+  const groups = auditions(person, profile ? 'rest' : pose);
   const options = groups.map(([label, kind, variants]) =>
     `<optgroup label="${label}">` + variants.map(text =>
       `<option data-kind="${kind}">${escape(text)}</option>`).join('') + '</optgroup>').join('');
   return `<div class="moon-portrait" data-guest="${id}">
-    <div class="guest-picture">${illustration(id, 'guest-print', pose)}</div>
-    <nav aria-label="場面">${Object.entries(poses).map(([key, label]) =>
+    <div class="guest-picture">${profile ? characterCard(person) : illustration(id, 'guest-print', pose)}</div>
+    <nav aria-label="場面">${Object.entries({ standing: '立ち絵', ...poses }).map(([key, label]) =>
       `<button data-guest-pose="${key}" aria-pressed="${key === pose}">${label}</button>`).join('')}</nav>
     <div class="moon-quote">
       <label><q>${quoteHTML(groups[0][2][0])}</q>${icon('chevron-right')}
@@ -105,8 +106,8 @@ function portraitPanel(id, pose = 'rest') {
       <button data-voice-line aria-pressed="false">${icon('volume-2')}試聴</button>
     </div>
     <p class="guest-message" role="status"></p>
-    <div class="guest-bio"><h3>${person.name}<small>${person.reading}</small></h3>
-      <span>${person.role}</span><p>${person.story}</p></div>
+    <div class="guest-bio">${profile ? '' : `<h3>${person.name}<small>${person.reading}</small></h3>
+      <span>${person.role}</span>`}<p>${person.story}</p></div>
     <div class="guest-stats base-profile"><p><strong>${person.style}</strong>${person.description}</p>${tendencies(person)}</div>
   </div>`;
 }
@@ -139,6 +140,7 @@ export function pickerHTML(seat, seats, candidate) {
 // The guest book and seat picker share the same previews. Each audition
 // belongs to a single portrait, pose and dialog lifetime.
 export function installBook(dialog, sound) {
+  installPortraitView(dialog);
   let audition;
   function stop() {
     audition?.abort();

@@ -20,7 +20,8 @@ async function checkMedia(page) {
       }
     }
   }
-  const pictures = roster.flatMap(({ id }) => [...poses, 'face'].map(pose => id + '-' + pose));
+  const pictures = roster.flatMap(({ id }) =>
+    [...poses, 'face', 'happy', 'sad', 'standing'].map(pose => id + '-' + pose));
   const checked = await page.evaluate(async ({ files, pictures }) => {
     const context = new OfflineAudioContext(1, 1, 24000);
     let count = 0;
@@ -41,12 +42,16 @@ async function checkMedia(page) {
         const image = new Image();
         image.src = 'art/tsukikage/' + picture + '.webp';
         await image.decode().catch(cause => { throw Error('Could not decode ' + image.src, { cause }); });
+        if (picture.endsWith('-standing') && image.naturalHeight !== 2 * image.naturalWidth)
+          throw Error('Standing artwork must fit a 1:2 frame: ' + picture);
+        if (/-(happy|sad)$/.test(picture) && image.naturalHeight !== image.naturalWidth)
+          throw Error('Reaction portrait must be square: ' + picture);
       }));
     }
     return count;
   }, { files, pictures });
   assert.equal(checked, 624);
-  assert.equal(pictures.length, 96);
+  assert.equal(pictures.length, 144);
   console.log('chromium: decoded ' + checked + ' Tsukikage clips and ' + pictures.length + ' images');
 }
 

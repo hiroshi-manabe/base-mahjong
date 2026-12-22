@@ -48,10 +48,10 @@ test('Tsukikage has sixteen independently selectable guests with distinct playin
   }
 });
 
-test('each guest has a portrait, a thumbnail, and four separate cut-ins', () => {
+test('each guest has standing art, three faces, a resting pose and four separate cut-ins', () => {
   const images = new Set();
   for (const id of ids) {
-    for (const pose of ['rest', 'face', 'call', 'riichi', 'win', 'yakuman']) {
+    for (const pose of ['standing', 'face', 'happy', 'sad', 'rest', 'call', 'riichi', 'win', 'yakuman']) {
       const path = `public/art/tsukikage/${id}-${pose}.webp`;
       const image = readFileSync(path);
       assert.equal(image.toString('ascii', 8, 12), 'WEBP', path);
@@ -59,7 +59,7 @@ test('each guest has a portrait, a thumbnail, and four separate cut-ins', () => 
       images.add(createHash('sha256').update(image).digest('hex'));
     }
   }
-  assert.equal(images.size, 16 * 6);
+  assert.equal(images.size, 16 * 9);
 });
 
 test('every caption selects a matching non-overlapping phrase, without a fallback speaker', () => {

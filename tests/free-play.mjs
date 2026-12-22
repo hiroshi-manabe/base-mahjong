@@ -42,6 +42,22 @@ async function check(name) {
           const confirm = document.querySelector('[data-confirm-pick]').getBoundingClientRect();
           return chart.bottom < innerHeight && (chart.bottom <= confirm.top || chart.right <= confirm.left);
         }), 'Style hidden under confirm or outside screen');
+        assert.deepEqual(await page.locator('.portrait-faces text').allTextContents(), [id, id, id]);
+        const art = page.locator('.standing-open .standing-art');
+        assert((await art.getAttribute('src')).endsWith(id + '-standing.webp'));
+        if (id === '16') {
+          assert.deepEqual(await page.locator('.portrait-faces figcaption').allTextContents(), ['通常', 'うれしい', '悲しい']);
+          const small = await art.boundingBox();
+          await click('.standing-open .icon');
+          const full = page.locator('.standing-view .standing-art');
+          await full.evaluate(img => img.decode());
+          assert.equal(await full.getAttribute('src'), await art.getAttribute('src'));
+          const large = await full.boundingBox();
+          assert(large.height > small.height && large.y >= 0 && large.y + large.height <= 502);
+          await page.keyboard.press('Escape');
+          await full.waitFor({ state: 'detached' });
+          assert(await page.locator('.standing-open').evaluate(el => el === document.activeElement));
+        }
       }
       await click('[data-confirm-pick]');
     };
@@ -133,9 +149,18 @@ async function check(name) {
     assert.match(table, /35,000点/);
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(async () => {
-      const { illustration } = await import('/src/games/base/art.js');
+      const { illustration, standing } = await import('/src/games/base/art.js');
       const { roster } = await import('/src/games/base/roster.js');
       const holder = document.createElement('div');
+      const portraits = new Set();
+      for (const { id } of roster) {
+        holder.innerHTML = standing(id);
+        const img = holder.querySelector('img');
+        await img.decode();
+        if (img.naturalWidth !== 400 || img.naturalHeight !== 800) return 0;
+        portraits.add(img.src);
+      }
+      if (portraits.size !== roster.length) return 0;
       const poses = new Set();
       for (const variant of ['riichi','call','win','yakuman']) {
         for (const { id } of roster) {

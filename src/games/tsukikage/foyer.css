@@ -340,6 +340,7 @@
   & .icon { width: 56px; height: 56px; color: var(--gold); }
 }
 .guest-picture {
+  container-type: size;
   height: min(33dvh,295px);
   min-height: 167px;
   background: #04151a;
@@ -348,11 +349,23 @@
   & .guest-print { width: 100%; height: 100%; }
   & [data-pose=riichi] { background-size: contain; }
   & [data-pose=riichi] img { object-fit: contain; object-position: center; background: #041317; }
+  & .character-card {
+    container-type: size;
+    grid-template-columns: min(41%, 50cqh) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    background: radial-gradient(ellipse at bottom right, #263c3a, #04151a 84%);
+    & .standing-art { object-position: center; }
+    & h3 { font: 600 min(8cqw, 19cqh)/1.15 var(--serif); }
+    & h3 span { margin-left: .65em; color: #ced6cc; font: 400 clamp(10px, 3cqw, 13px) var(--sans); }
+    & h3 small { display: block; color: var(--gold); font-size: clamp(11px, 4cqw, 17px); margin: .4em 0 0; }
+    & .portrait-faces { margin: min(6cqh, 4cqw) 0 0; }
+    & .portrait { width: min(100%, 33cqh); border-color: #b4955a; }
+  }
 }
 .moon-portrait {
   & nav, & .moon-quote { display: flex; align-items: center; gap: 6px; }
   & nav { margin-top: 6px; }
-  & nav button { flex: 1; }
+  & nav button { flex: 1; white-space: nowrap; }
   & .moon-quote { margin-top: 8px; justify-content: space-between; color: #ffebc7; }
   & .moon-quote label {
     flex: 1; position: relative; display: flex; align-items: center; justify-content: space-between;
@@ -579,6 +592,9 @@
 }
 
 @media (max-width: 570px) and (orientation: landscape) {
+  .moon-portrait nav { gap: 2px; }
+  .moon-portrait nav button { font-size: 12px; }
+  .moon-portrait .moon-quote q { font-size: 12px; }
   .moon-invite .moon-book-link img:nth-child(n+3) { display: none; }
   .moon-invite .moon-book-link { gap: 3px; justify-content: space-evenly; }
   .moon-title:has(.moon-resume) .moon-resume { min-height: 29px; font-size: 10px; }

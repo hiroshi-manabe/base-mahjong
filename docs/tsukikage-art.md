@@ -1,6 +1,6 @@
 # Tsukikage illustration notes
 
-[Cast and playback](tsukikage.md) · [Published WebP files](../public/art/tsukikage/) · [Earlier illustrations](artwork.md)
+[Standing artwork and reactions](character-art.md) · [Cast and playback](tsukikage.md) · [Published WebP files](../public/art/tsukikage/) · [Earlier illustrations](artwork.md)
 
 The built-in ImageGen tool produced 16 four-panel sheets, four sheets of riichi strips and three table surfaces. The references below are existing illustrations from this project. The source prompts are recorded here for future adjustments. Image generation is stochastic. Keep the shipped images when exact reproduction matters.
 

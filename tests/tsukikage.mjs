@@ -152,6 +152,17 @@ async function check(name, url) {
     await click('[data-candidate=crane]');
     assert.equal(await page.locator('.guest-head small:visible').innerText(), 'ダマテン');
     await page.waitForFunction(() => window.heard[0].ended);
+    assert.equal(await page.locator('[data-guest-pose=standing]').getAttribute('aria-pressed'), 'true');
+    const faces = await page.locator('.portrait-faces img').evaluateAll(images =>
+      Promise.all(images.map(async img => { await img.decode(); return img.src.split('/').pop(); })));
+    assert.deepEqual(faces, ['crane-face.webp', 'crane-happy.webp', 'crane-sad.webp']);
+    await click('.standing-open');
+    const full = page.locator('.standing-view .standing-art');
+    assert((await full.getAttribute('src')).endsWith('crane-standing.webp'));
+    await full.evaluate(img => img.decode());
+    await full.click();
+    await full.waitFor({ state: 'detached' });
+    assert(await page.locator('.standing-open').evaluate(el => el === document.activeElement));
     for (const pose of ['call', 'riichi', 'win', 'yakuman', 'rest']) {
       await click(`[data-guest-pose="${pose}"]`);
       const art = page.locator('.guest-picture img');

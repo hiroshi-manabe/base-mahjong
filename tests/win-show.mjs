@@ -209,6 +209,79 @@ async function checkWinProjection(page) {
   }
 }
 
+async function checkResultPortraits() {
+  const { avatar, roster } = await import('/src/games/content.js');
+  const { dialogBody } = await import('/src/dialogs.js');
+  const { mountScoreShow } = await import('/src/win-show.js');
+  const dialog = document.querySelector('#dialog');
+  const players = [...'西北東南'].map((wind, id) => ({ id, wind, score: 25000 }));
+  const state = { players, roundWind: '東', handNumber: 3, honba: 0, actions: [], dora: ['m3'] };
+  const win = { kind: 'ron', hand: 'm2 m3 m4 p2 p3 p4 p5 p5 s2 s3 s4 s6 s7 s8'.split(' '), melds: [],
+    han: 5, fu: 30, points: 8000, yaku: [{ name: '平和', han: 1 }, { name: '断么九', han: 1 },
+      { name: '三色同順', han: 2 }, { name: 'ドラ', han: 1 }] };
+  const template = document.createElement('template');
+  function expectPortrait(row, id, mood) {
+    const node = row.querySelector('.portrait');
+    template.innerHTML = avatar(players[id].characterId, 'portrait', mood);
+    if (!node?.isEqualNode(template.content.firstElementChild) || !node.getBoundingClientRect().width)
+      throw Error(`Expected ${mood} portrait of seat ${id} in ${row.className}`);
+  }
+  async function show(name) {
+    dialog.querySelector('.dialog-body').innerHTML = dialogBody(name, { state, rules: {} });
+    if (!dialog.open) dialog.showModal();
+    mountScoreShow(dialog, name, state, { autoplay: false });
+    await Promise.all([...dialog.querySelectorAll('img.portrait')].map(img =>
+      img.decode().catch(cause => { throw Error('Invalid portrait ' + img.src, { cause }); })));
+  }
+  async function settle(result, expected) {
+    state.result = result;
+    await show('result');
+    if (result.kind !== 'draw') expectPortrait(dialog.querySelector('.score-verdict'), result.winner, 'happy');
+    expected.forEach((mood, seat) => expectPortrait(dialog.querySelector(`.delta[data-seat="${seat}"]`), seat, mood));
+  }
+  for (let i = 0; i < roster.length; i += 4) {
+    for (const p of players) {
+      const { id, name } = roster[i + p.id];
+      p.characterId = id;
+      p.name = name;
+      if (new Set([avatar(id), avatar(id, 'portrait', 'happy'), avatar(id, 'portrait', 'sad')]).size !== 3)
+        throw Error('Missing expression for ' + id);
+    }
+    for (const { id, wind } of players) {
+      const loser = (id + 1) % 4;
+      const points = wind === '東' ? 12000 : 8000;
+      const deltas = [0, 0, 0, 0], moods = Array(4).fill('normal');
+      deltas[id] = points;
+      deltas[loser] = -points;
+      moods[id] = 'happy';
+      moods[loser] = 'sad';
+      await settle({ ...win, winner: id, loser, points, deltas }, moods);
+    }
+  }
+  state.dora = ['m8'];
+  await settle({ ...win, kind: 'tsumo', winner: 1, loser: null, deltas: [-2000, 8000, -4000, -2000],
+    fu: 20, yaku: [...win.yaku.slice(0, -1), { name: '門前清自摸和', han: 1 }] },
+    ['normal', 'happy', 'normal', 'normal']);
+  state.dora = ['m3'];
+  await settle({ kind: 'draw', title: '流局', revealed: [{ id: 3, hand: win.hand.slice(0, 13), melds: [] }],
+    deltas: [-1000, -1000, -1000, 3000] }, Array(4).fill('normal'));
+  // The picker enforces distinct IDs. A synthetic duplicate checks that
+  // reactions still attach to seats, even when both use the same artwork.
+  players[0].characterId = players[1].characterId;
+  players[0].name = 'あなた';
+  players.forEach((p, i) => { p.score = [56000, 12000, 30000, 2000][i]; });
+  const first = { ...win, winner: 1, loser: 0, deltas: [-8000, 8000, 0, 0] };
+  await settle({ ...first, moreWinners: true }, ['sad', 'happy', 'normal', 'normal']);
+  players.forEach(p => { p.score += first.deltas[p.id]; });
+  await settle({ ...win, winner: 3, loser: 0, previousWins: [first], deltas: [-8000, 0, 0, 8000] },
+    ['sad', 'happy', 'normal', 'happy']);
+  // The last hand's discarder still finishes first. Recompute from rank.
+  state.standings = [0, 2, 1, 3].map((id, i) => ({ id, rank: i + 1, score: 40000 - i * 10000, points: 15 - 10 * i }));
+  await show('final');
+  const rows = dialog.querySelectorAll('.standing');
+  ['happy', 'normal', 'normal', 'sad'].forEach((mood, i) => expectPortrait(rows[i], state.standings[i].id, mood));
+}
+
 async function verify(browser, engine) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
@@ -293,6 +366,8 @@ async function verify(browser, engine) {
   assert(await page.locator('.score-verdict').isVisible());
   assert((await page.evaluate(() => window.voices.at(-1))).aborted);
   await snapshot('settled');
+  assert.match(await page.locator('.score-verdict .portrait').getAttribute('src'), /\/art\/player-1\.webp$/,
+    'A result saved before the roster update keeps its original fox portrait');
   assert.match(await page.locator('.score-pay-title').innerText(), /本場 300点.*供託 1,000点/);
   assert.equal(await page.locator('.win-hand .mj-tile').count(), 14);
   assert.equal(await page.locator('.yaku-lines dt').count(), 4);
@@ -581,6 +656,10 @@ async function verify(browser, engine) {
   await page.evaluate(() => window.present('final'));
   assert.equal(await page.locator('.standing').count(), 4);
   await snapshot('final');
+  await page.evaluate(checkResultPortraits);
+  await page.goto(server.resolvedUrls.local[0] + '?game=tsukikage');
+  await page.locator('body[data-game="tsukikage"][data-screen="title"] #foyer button').first().waitFor();
+  await page.evaluate(checkResultPortraits);
   assert.deepEqual(errors, []);
   await page.close();
 }

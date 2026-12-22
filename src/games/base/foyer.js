@@ -6,9 +6,11 @@ import { tile } from '../../tiles.js';
 import { gameLinks } from '../catalog.js';
 import { avatar, character } from '../content.js';
 import { roster } from './roster.js';
-import { profileHTML } from '../profile.js';
+import { characterCard, profileHTML } from '../profile.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
+
+export { installPortraitView as installBook } from '../profile.js';
 
 const rooms = [
   ['single','一局限り','p1'], ['east','基本四局','z1'], ['south','基本八局','z2'],
@@ -62,6 +64,7 @@ export function selectionHTML(rules, seats) {
 }
 
 export function pickerHTML(seat, seats, candidate) {
+  const person = character(candidate);
   const owner = seats.indexOf(candidate);
   const swap = candidate && owner >= 0 && seat !== owner;
   return `<div class="base-picker">
@@ -72,8 +75,8 @@ export function pickerHTML(seat, seats, candidate) {
       return `<button data-candidate="${id}" aria-label="${id} ${style}" aria-pressed="${id === candidate}">
         ${avatar(id)}<span>${style}</span>${index >= 0 ? `<small>${positions[index]}</small>` : ''}</button>`;
     }).join('')}</div>
-    <div aria-live="polite">${profileHTML(candidate)}</div>
-    <p>グラフはCPUの打ち方の目安です。自分の打牌は自由です。</p>
+    <div class="picker-profile" aria-live="polite">${person ? characterCard(person) : profileHTML(candidate)}</div>
+    <p>グラフはCPUの傾向です。自分の打牌は自由です。</p>
     <button data-confirm-pick class="btn gold-btn">${swap ? positions[owner] + 'と入れ替える' : candidate ? candidate + ' に決定' : 'ランダムに決定'}</button>
   </div>`;
 }

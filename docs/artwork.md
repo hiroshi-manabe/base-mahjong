@@ -1,12 +1,14 @@
 # Original artwork
 
+[Standing artwork and reactions for both casts, including prompts](character-art.md)
+
 ## Base
 
-The [title](base-title.webp) uses three of the installed tiles. Each player has a gray SVG avatar numbered 01–16. ImageGen supplied four original illustrations, one each for [riichi](../src/games/base/art/riichi.webp), [calling](../src/games/base/art/call.webp), [winning](../src/games/base/art/win.webp) and [yakuman](../src/games/base/art/yakuman.webp). [The renderer](../src/games/base/art.js) positions the player number in the same coordinate system as the drawing. This gives all 16 players a consistent appearance across five scenes.
+The [title](base-title.webp) uses three of the installed tiles. Each player has a gray SVG avatar numbered 01–16. ImageGen supplied four original illustrations, one each for [riichi](../src/games/base/art/riichi.webp), [calling](../src/games/base/art/call.webp), [winning](../src/games/base/art/win.webp) and [yakuman](../src/games/base/art/yakuman.webp). [The renderer](../src/games/base/art.js) positions the player number in the same coordinate system as the drawing. The [character picker](base-portraits.webp) pairs each of the [16 full-length drawings](../public/art/base/) with three numbered SVG portraits. Raised arms and a bowed head distinguish the two reactions without adding facial features.
 
 ## Tsukikage
 
-The [new title](tsukikage-title.webp) uses the existing fox host, room prints and lake landscape. The [guest book](tsukikage-book.webp) shows all 16 people at the inn. Each has five original illustrations for idle play, riichi, calls, wins and yakuman. The [renderer](../src/games/tsukikage/art.js) also uses a small portrait when larger art is still loading. Three seasonal table prints accompany the original green brocade.
+The [new title](tsukikage-title.webp) uses the existing fox host, room prints and lake landscape. The [guest book](tsukikage-portraits.webp) shows all 16 people at the inn. Each has a full-length painting, three portraits and five scene illustrations for idle play, riichi, calls, wins and yakuman. The [renderer](../src/games/tsukikage/art.js) also uses a small portrait when larger art is still loading. Three seasonal table prints accompany the original green brocade.
 
 [ImageGen prompts and reference order](tsukikage-art.md) · [WebP artwork](../public/art/tsukikage/) · [Guest profiles](tsukikage.md)
 

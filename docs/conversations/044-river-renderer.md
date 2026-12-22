@@ -1,6 +1,6 @@
 # 第44章　河のずれと牌の描画方法
 
-2026年12月22日（日本時間）　·　[← 前章](043-waits-and-landscape.md)　·　[会話の目次](README.md)
+2026年12月22日（日本時間）　·　[← 前章](043-waits-and-landscape.md)　·　[会話の目次](README.md)　·　[次章 →](045-character-reactions.md)
 
 [以前の比較](026-desktop-perspective.md#turn-169)で河を少しずらすことにしたが、[実際にはずれが目に付かない](038-dialogue-and-orientation.md#turn-283)という指摘があった。雀魂の画像で位置と角度を測り、牌の向きに応じた側面や隣の牌との重なりを WebGL 2 と CSS で試した。最後に、ずれを付ける範囲を河と副露に分けて検討した。
 
@@ -780,6 +780,36 @@ I recorded the findings in the [research notes](../research/desktop-perspective.
 
 関連資料　[副露牌の位置と回転を調べた画像と測定方法](../research/desktop-perspective.md#副露牌の位置と回転)
 
+<a name="turn-329"></a>
+
+## 329　遠近表示の河に「自然」を適用して公開
+
+**開発者**
+
+> なるほど、ありがとう。じゃあ、河だけ「自然」のずらし方で、新しいエンジンを使ったやつでリリースまでお願い。テストも必要に応じて見直して、必要なくなったものがあったら適宜削除して。
+
+**Codex の回答要旨**　通常の捨て牌を最大で左右各1.85度傾けた。平行表示の河と副露、手牌はそろえたままにした。横幅502 CSS ピクセルの試験では、牌同士の干渉を避けるため捨て牌の幅を1 CSS ピクセル小さくした。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Released and verified on [GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/).
+
+- **Perspective rivers** use the new renderer with the Natural preset, including rotations of up to ±1.85°.
+- **Parallel rivers, melds and hands** remain aligned. Riichi declarations stay exactly sideways.
+- Existing discards remain stationary, with space reserved for all 27 positions.
+- Updated the design guide and regression tests, and removed obsolete rendering code and artwork.
+
+All 248 unit tests and [GitHub Actions checks](https://github.com/hiroshi-manabe/base-mahjong/actions/runs/51057802142) passed. Both games were also verified on the live site in Chromium and WebKit.
+
+[Desktop screenshot](images/natural-1440.webp) · [Phone landscape](images/natural-502.webp) · [Phone portrait](images/natural-375.webp)
+
+The phone checks used browser emulation. The compact landscape layout sacrifices one CSS pixel of discard width to accommodate the variation.
+
+</details>
+
+関連する変更　[遠近表示の河の描画と配置](https://github.com/hiroshi-manabe/base-mahjong/commit/17b4b7cf1d48f4431c2316964965be56c11e9922)・[卓の色に依存しない側面の検査](https://github.com/hiroshi-manabe/base-mahjong/commit/ac64eb7bcc66ade83463e33f8217296d67b917a4)
+
 ---
 
-[← 前章](043-waits-and-landscape.md)　·　[会話の目次](README.md)
+[← 前章](043-waits-and-landscape.md)　·　[会話の目次](README.md)　·　[次章 →](045-character-reactions.md)

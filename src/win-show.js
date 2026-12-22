@@ -114,8 +114,13 @@ function payments(s) {
   return `<section class="score-pay" aria-label="点棒移動"><div class="deltas">${players.map((p) => {
     const after = p.score + r.deltas[p.id];
     const d = draw ? r.deltas[p.id] : wins.reduce((sum, w) => sum + w.deltas[p.id], 0);
-    return `<div class="delta${wins.some(w => w.winner === p.id) ? ' winner' : ''}" data-seat="${p.id}">
-      ${portrait(s.players, p.id)}<span><b class="payment-wind">${escape(p.wind)}</b>${escape(p.name)}</span>
+    // React to the outcome at this seat. Tsumo payments and noten penalties
+    // also reduce a balance, but neither is a deal-in.
+    const won = wins.some(w => w.winner === p.id);
+    const dealtIn = r.kind === 'ron' && r.loser === p.id;
+    const mood = won ? 'happy' : dealtIn ? 'sad' : 'normal';
+    return `<div class="delta${won ? ' winner' : ''}" data-seat="${p.id}">
+      ${portrait(s.players, p.id, mood)}<span><b class="payment-wind">${escape(p.wind)}</b>${escape(p.name)}</span>
       <div class="payment-balance">${d ? `<span>${format(after - d)} ↓</span>` : ''}<small>${format(after)}<span class="score-unit"> 点</span></small></div>
       <strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">${signed(d)}</strong></div>`;
   }).join('')}</div>${extras.length ? '<div class="score-pay-title">' + extras.join('　') + '</div>' : ''}</section>`;
@@ -144,7 +149,7 @@ function winScene(s, rules) {
       <div class="score-reading-track" aria-hidden="true">${r.yaku.map(() => '<i></i>').join('')}</div>
     </div>
     <div class="score-scroll">
-      <div class="score-verdict total">${portrait(s.players, r.winner)}
+      <div class="score-verdict total">${portrait(s.players, r.winner, 'happy')}
         <div class="score-nameplate">${roundName(s)} ${escape(winner.wind)}家${s.honba ? ` <span>${s.honba}本場</span>` : ''}<br>${escape(winner.name)}　${stamp}</div>
         <div class="score-award" style="--figures:${limit.length + points.length * .7}">${limit} <strong>${points}</strong> <span>点</span></div>
       </div>
@@ -256,7 +261,11 @@ export function finalHTML(s) {
     <div class="score-player">首位　${escape(s.players[champion.id].name)}</div>
     <div class="score-final-title"><span>あなたの順位</span><h3 class="score-brush">${inkDigits[self.rank]}位</h3></div>
     </div><div class="score-details standings"><div class="score-standing-label"><h4>最終順位</h4><span>持ち点 ／ 成績</span></div>
-      ${s.standings.map((p) => `<div class="standing ${p.id === 0 ? 'self' : ''}"><b>${p.rank}<small>位</small></b>${portrait(s.players, p.id)}<span>${escape(s.players[p.id].name)}</span><span class="standing-score">${format(p.score)}<small> 点</small></span><strong>${p.points > 0 ? '+' : ''}${p.points.toFixed(1)}</strong></div>`).join('')}
+      ${s.standings.map((p) => {
+        const mood = p.rank === 1 ? 'happy' : p.rank === 4 ? 'sad' : 'normal';
+        return `<div class="standing ${p.id === 0 ? 'self' : ''}"><b>${p.rank}<small>位</small></b>${portrait(s.players, p.id, mood)}
+          <span>${escape(s.players[p.id].name)}</span><span class="standing-score">${format(p.score)}<small> 点</small></span><strong>${p.points > 0 ? '+' : ''}${p.points.toFixed(1)}</strong></div>`;
+      }).join('')}
     </div></div><div class="score-controls"><button data-cmd="title">${icon('door-open')}タイトルへ</button><button data-cmd="choose" class="score-primary">次の対局を選ぶ${icon('chevron-right')}</button></div></article>`;
 }
 

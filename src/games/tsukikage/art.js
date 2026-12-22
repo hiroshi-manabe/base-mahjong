@@ -5,9 +5,15 @@ export const poses = { rest: '通常', riichi: '立直', call: '鳴き', win: '�
 export const character = id => roster.find(person => person.id === id);
 const src = (id, pose) => root + id + '-' + pose + '.webp';
 
-export function avatar(id, cls = 'portrait') {
+export function standing(id) {
   if (!character(id)) return '';
-  return `<img class="${cls} guest-face" src="${src(id, 'face')}" width="216" height="144" draggable="false" alt="">`;
+  return `<img class="standing-art" src="${src(id, 'standing')}" width="400" height="800" draggable="false" alt="">`;
+}
+
+export function avatar(id, cls = 'portrait', mood = 'normal') {
+  if (!character(id)) return '';
+  const face = mood === 'happy' || mood === 'sad' ? mood : 'face';
+  return `<img class="${cls} guest-face" src="${src(id, face)}" width="216" height="${face === 'face' ? 144 : 216}" draggable="false" alt="">`;
 }
 
 export function illustration(id, sceneClass, variant, seat) {
@@ -21,7 +27,7 @@ export function illustration(id, sceneClass, variant, seat) {
 let seated = [];
 export function prepareArt(ids) {
   seated = [];
-  for (const pose of ['face', ...Object.keys(poses)]) {
+  for (const pose of ['face', ...Object.keys(poses), 'happy', 'sad']) {
     for (const id of ids || []) {
       if (!character(id)) continue;
       const image = new Image();
