@@ -188,6 +188,9 @@ async function newPlayer(page, url) {
   await page.keyboard.press('Escape');
   await command(page, 'help').click();
   await page.locator('dialog[open] .guide-entry').first().waitFor();
+  await page.getByRole('button', { name: '点数・流局', exact: true }).click();
+  const pao = page.locator('dialog[open] .guide-entry').filter({ hasText: '包（責任払い）' });
+  assert.match(await pao.innerText(), /四槓子や大明槓による嶺上開花には責任払いを適用しません。/);
   await page.keyboard.press('Escape');
   await command(page, 'settings').click();
   await page.getByRole('switch', { name: /日本語の発声/ }).click();
