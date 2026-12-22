@@ -27,7 +27,7 @@ async function mount(contacts = false) {
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 }
 
-async function compare([painted, control, stepped]) {
+async function compare([painted, control, stepped, black, white]) {
   async function pixels(png) {
     const img = new Image();
     img.src = 'data:image/png;base64,' + png;
@@ -40,6 +40,9 @@ async function compare([painted, control, stepped]) {
     return ctx.getImageData(0, 0, img.width, img.height).data;
   }
   const a = await pixels(painted), b = await pixels(control);
+  const dark = black && await pixels(black), light = white && await pixels(white);
+  if (dark && !dark.some((value, i) => light[i] - value > 245))
+    throw Error('Control backgrounds do not reach the exposed felt');
   const d = devicePixelRatio;
   const index = (x, y) => 4 * (Math.floor(y * d) * innerWidth * d + Math.floor(x * d));
   const green = (image, x, y) => image[index(x, y) + 1];
@@ -151,12 +154,22 @@ async function compare([painted, control, stepped]) {
         for (const probe of probes) {
           const { x, y } = probe.getBoundingClientRect();
           const k = index(x, y);
-          // The nearest baked direction differs by up to .019 widths
-          // per unit height. Sample up to one CSS pixel toward the face
-          // to include the antialiased edge, still rejecting white tops.
-          const wall = i => b[i] >= 100 && b[i] < 222 && Math.max(b[i + 1], b[i + 2]) <= b[i] + 8;
+          // Compare black and white backdrops to recover coverage even
+          // when the felt tints the rounded edge. At least 3/4 of one
+          // pixel must be wall, not the bright face or exposed felt.
+          // Allow one CSS pixel inward for quantization of the view.
+          const wall = i => {
+            const coverage = 1 - (light[i] - dark[i]) / 255;
+            if (coverage < .75) return false;
+            const red = dark[i] / coverage;
+            return red >= 100 && red < 222;
+          };
           if (![0, 1, d].some(delta => wall(k - sign * delta * 4)))
-            throw Error(label + ' missing side wall at ' + [x, y] + ' RGB ' + b.slice(k-8,k+12));
+            throw Error(label + ' missing side wall at ' + [x, y] + ' red on black/white ' +
+              [0, 1, d].map(delta => {
+                const i = k - sign * delta * 4;
+                return dark[i] + '/' + light[i];
+              }));
         }
       }
       // Look just beyond the silhouette of the whole bank, tilt included.
@@ -236,7 +249,19 @@ try {
           .river-plane { --river-shadow-color: transparent }
           .river-shadow, .river .mj-tile, .river .mj-tile::before { box-shadow:none !important }
         ` });
-        await page.evaluate(compare, [painted, await capture()]);
+        const control = await capture();
+        let black, white;
+        if (width >= 1000) {
+          const backdrop = await page.addStyleTag({ content: `
+            #felt .ground::before { content:''; position:absolute; inset:-50vmax;
+              z-index:-1; background:var(--test-backdrop,black) }
+          ` });
+          black = await capture();
+          await backdrop.evaluate(s => { s.textContent += '#felt { --test-backdrop: white }'; });
+          white = await capture();
+          await backdrop.evaluate(s => s.remove());
+        }
+        await page.evaluate(compare, [painted, control, null, black, white]);
         if (width >= 1000) {
           await lightsOff.evaluate(style => style.remove());
           await page.evaluate(mount, true);
