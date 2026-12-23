@@ -484,9 +484,9 @@
   .moon-title:has(.moon-resume) .moon-welcome { padding-bottom: 2.7dvh; }
   .moon-wordmark { font-size: min(19vw,11.9dvh); margin-bottom: 2.4dvh; }
   .moon-title:has(.moon-resume) .moon-wordmark { font-size: min(18.5vw,10.5dvh); }
-  .moon-title:has([data-cmd="last-result"]) footer nav { gap: 8px; }
-  .moon-title:has([data-cmd="last-result"]) footer button { font-size: 11px; }
-  .moon-title:has([data-cmd="last-result"]) footer button .icon { display: none; }
+  .moon-title:has([data-cmd="stats"]) footer nav { gap: 8px; }
+  .moon-title:has([data-cmd="stats"]) footer button { font-size: 11px; }
+  .moon-title:has([data-cmd="stats"]) footer button .icon { display: none; }
   .moon-invite .moon-book-link { justify-content: center; gap: 5%; }
   .moon-seating { padding-bottom: 0; }
   .moon-seating fieldset { gap: 6px; }

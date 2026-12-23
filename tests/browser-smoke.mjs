@@ -472,6 +472,9 @@ async function returningPlayer(page, url) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert.equal(await command(page, 'resume').count(), 0);
+  await command(page, 'stats').click();
+  await page.locator('.stats .stat-hero').waitFor();
+  assert.match(await page.locator('.stat-body').innerText(), /全1戦/);
   await command(page, 'last-result').click();
   await standings.first().waitFor();
   assert.deepEqual(await standings.allInnerTexts(), ranks, 'Finished standings changed after reload');

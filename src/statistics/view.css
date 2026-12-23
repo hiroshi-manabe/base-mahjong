@@ -1,0 +1,80 @@
+#dialog:has(.stats) {
+  width:min(790px,97vw);
+  --ink:#19352e; --paper:#f4f5ee; --card:#fff; --accent:#106757; --rule:#cddbd4; --soft:#50675f;
+  background:var(--paper); color:var(--ink); border:1px solid var(--rule);
+}
+body[data-game=tsukikage] #dialog:has(.stats) {
+  --ink:#fff4d8; --paper:#0c2026; --card:#142e34; --accent:#f6cc80; --rule:#465456; --soft:#c1cecc;
+  background:radial-gradient(ellipse at top right,#264348,transparent 65%),var(--paper);
+}
+#dialog:has(.stats) .dialog-title { padding:10px 18px; background:var(--card); color:var(--ink); border-color:var(--rule) }
+#dialog:has(.stats) .dialog-body { padding:0 16px 16px }
+.stats {
+  color:var(--ink); font: 14px/1.6 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  & button, & select { color:var(--accent); background:var(--card); border:1px solid var(--rule); padding:.5em; font:inherit; font-weight:600; border-radius:6px; cursor:pointer }
+  & button:hover, & select:hover { border-color:var(--accent) }
+  & .stat-head, & summary, & dl div, & .yaku-book div { display:flex; align-items:center; justify-content:space-between; gap:6px }
+  & .stat-head { padding:9px 0; font-family:var(--serif); color:var(--accent); font-size:17px }
+  & .stat-head button { font:600 13px system-ui; padding:6px 12px }
+  & nav, & .stat-filters, & .stat-pair, & .yaku-book, & .stat-hero dl, & .stat-four dl { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  & nav { grid-template-columns:repeat(5,1fr); position:sticky; top:0; z-index:2; padding:6px 0; background:var(--paper) }
+  & nav button { white-space:nowrap; padding:10px 0 }
+  & button[aria-pressed=true] { color:var(--paper); background:var(--accent); border-color:var(--accent) }
+  & .stat-filters, & .stat-four dl { grid-template-columns:repeat(4,minmax(0,1fr)); margin:6px 0 }
+  & select { width:100%; color:var(--ink); font-weight:500 }
+  & section, & details, & .stat-four { background:var(--card); padding:14px 18px; margin-bottom:9px; border-radius:10px; border:1px solid var(--rule); min-width:0 }
+  & h3, & h4 { margin:0 0 10px; font:700 17px var(--serif); color:var(--accent) }
+  & p, & small, & dt { color:var(--soft) }
+  & p { margin:8px 0 }
+  & dl, & dd { margin:0 }
+  & dl div { border-bottom:1px solid var(--rule); padding:6px 0 }
+  & dl div:last-child { border:none }
+  & dd { font-weight:700; font-size:16px }
+  & .stat-hero { color:var(--paper); background:var(--accent); border-radius:10px; margin-bottom:10px; padding:10px }
+  & .stat-hero dl { grid-template-columns:repeat(3,1fr) }
+  & .stat-hero dt { color:inherit }
+  & :is(.stat-hero,.stat-four) dl div { display:block; text-align:center; border:none }
+  & .stat-hero dd { font-size:clamp(17px,4vw,26px); overflow-wrap:anywhere }
+  & .stat-four dd { color:var(--accent); font-size:clamp(15px,3vw,21px) }
+  & .rank-bar { display:grid; grid-template-columns:2.3em 1fr 4em 3.5em; gap:6px; align-items:center; text-align:right; padding:6px 0 }
+  & .rank-bar i { background:var(--rule); border-radius:4px; overflow:hidden }
+  & .rank-bar em { display:block; height:11px; background:var(--accent) }
+  & svg { display:block; margin:auto; width:100%; max-width:640px; overflow:visible }
+  & .style-chart { max-width:296px }
+  & polygon, & path { stroke:var(--rule); fill:none }
+  & polygon.shape { stroke:var(--accent); fill:color-mix(in srgb,var(--accent) 22%,transparent); stroke-width:2 }
+  & svg text { text-anchor:middle; fill:var(--ink); font-size:15px }
+  & circle { fill:var(--accent) }
+  & polyline { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round }
+  & .yaku-book div { border-bottom:1px solid var(--rule); color:var(--soft); padding:5px 0 }
+  & .yaku-book b { margin-left:auto }
+  & .earned b { color:var(--accent) }
+  & .yaku-book small { min-width:4em; text-align:right }
+  & .trophy, & .hand-log { border-top:1px solid var(--rule); padding:10px 0; overflow-wrap:anywhere }
+  & .trophy b, & .hand-log b { float:right; color:var(--accent) }
+  & .stat-tiles { display:flex; gap:4px; margin:7px 0; clear:both; flex-wrap:wrap; --tile-w:min(4.8vw,30px) }
+  & .stat-tiles > span { display:flex }
+  & summary { cursor:pointer; color:var(--accent); font-weight:600; list-style:none }
+  & summary::after { content:'＋' }
+  & details[open]>summary::after { content:'−' }
+  & summary small { display:block }
+  & .stat-help { background:transparent; font-size:13px; margin-top:10px }
+}
+#dialog button[data-opponent] { color:inherit; font:inherit; padding:2px 5px; text-decoration:underline; text-underline-offset:3px; background:none; border:none }
+@media(max-width:620px) {
+  #dialog:has(.stats) .dialog-body { padding:0 8px 10px }
+  .stats {
+    font-size:13px;
+    & nav { gap:2px }
+    & nav button { font-size:clamp(11px,3.25vw,14px) }
+    & .stat-filters { grid-template-columns:repeat(2,1fr); gap:5px }
+    & .stat-pair, & .yaku-book { grid-template-columns:1fr; gap:0 }
+    & section, & details, & .stat-four { padding:11px 10px }
+    & .stat-four dl { gap:2px }
+    & .style-chart { max-width:248px }
+    & .match-row summary { font-size:12px; gap:3px; flex-wrap:wrap }
+    & .match-row summary span:first-child { width:100% }
+    & summary small { display:inline; margin-left:6px }
+    & .trend text { font-size:18px }
+  }
+}

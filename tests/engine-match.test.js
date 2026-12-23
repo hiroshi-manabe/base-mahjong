@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { parseBackup } from '../src/statistics/storage.js'
 import { createLocalMatch } from '../src/engine/match.js'
 
 function automaticMove(state) {
@@ -58,6 +59,9 @@ test('three computer players finish a one-hand match and settle the accounts', {
     if (s.phase === 'result' && s.actions.length) { results++; result = s.result }
     return s.phase === 'finished'
   })
+  assert.equal(state.record.hands.length, 1)
+  assert.equal(state.record.hands[0].wind, '西')
+  assert.deepEqual(parseBackup(JSON.stringify({ version: 1, game: 'base', matches: [state.record] }), 'base', []), [state.record])
   // A double ron produces two separately acknowledged score sheets.
   assert(results === 1 || results === 2)
   assert(['ron', 'tsumo', 'draw'].includes(result.kind))
@@ -124,4 +128,26 @@ test('an incompatible or malformed save falls back to a fresh playable round', a
     assert.equal(state.handNumber, 1)
     assert.equal(save.round.wall.length, 136)
   }
+})
+
+test('a checkpoint carries settled hands without counting the replay twice', {timeout:20000}, async () => {
+  const { checkpoint } = await import('./fixtures/pacing.mjs')
+  const resume = checkpoint(['m123456789p34s22', 'm123p4678s34679z2', 'm24568p2679s468z3',
+    'm13479p467s1358z4'], ['p2'])
+  resume.rules.length = 'east'
+  resume.round.maxHand = 3
+  resume.record = { id: 'my-game', hands: [], partial: false }
+  let won = false
+  const { save } = await runUntil({resume}, s => {
+    if (s.phase === 'result') won = true
+    return won && s.phase === 'playing' && s.actions.length > 0
+  })
+  assert.deepEqual(resume.record.hands, [])
+  assert.equal(save.record.id, 'my-game')
+  assert.equal(save.record.hands.length, 1)
+  const first = save.record.hands[0]
+  assert.equal(first.wins[0].winner, 0)
+  assert.equal(first.delta, save.round.defen[0] - 25000)
+  const replay = await runUntil({resume:save}, s => s.actions.length > 0)
+  assert.deepEqual(replay.save.record, save.record)
 })

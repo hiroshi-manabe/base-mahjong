@@ -25,6 +25,7 @@ import { tileName } from './tiles.js';
 import { waitPreviewHTML } from './wait-preview.js';
 import { icon } from './icons.js';
 import { renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
+import { records, mountStats } from './statistics/view.js';
 import { dialogBody, dialogTitles, readRules, syncScoring } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -96,6 +97,9 @@ const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リ
 let rules = rulesForMatch();
 let match;
 let state;
+// Retry a write interrupted by a reload during IDB commit.
+const recent = completedMatch()?.record;
+if (recent?.gameId === gameId) records.save(recent);
 let journal = store.read('log');
 if (!Array.isArray(journal)) journal = [];
 let scoreTab = 'scores';
@@ -267,12 +271,12 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   group = selectedGroup;
   const dialog = $('#dialog');
   if (!dialog.open) dialogOpener = opener || document.activeElement;
-  const label = name === 'picker' && picking === null ? '雀士帖' : menuTitles[name] || dialogTitles[name];
+  const label = name === 'stats' ? '成績' : name === 'picker' && picking === null ? '雀士帖' : menuTitles[name] || dialogTitles[name];
   stopScoreShow();
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =
     `<h2>${label}</h2><button class="icon-btn" data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
-  $('.dialog-body').innerHTML = name === 'picker' ? pickerHTML(picking, seats, candidate) : menuTitles[name]
+  $('.dialog-body').innerHTML = name === 'stats' ? '<div class="stats"></div>' : name === 'picker' ? pickerHTML(picking, seats, candidate) : menuTitles[name]
     ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
     : dialogBody(name, {
         state: dialogState,
@@ -280,6 +284,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
         prefs,
         group,
       });
+  if (name === 'stats') void mountStats(dialog.querySelector('.stats'), opener?.dataset.opponent, !!completedMatch());
   if (name === 'settings' || name === 'table-menu') syncDisplay();
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
@@ -383,7 +388,10 @@ function tableReceiver(signal) {
   let tail = Promise.resolve();
   return next => {
     // The worker retires the checkpoint as soon as it hands us the standings.
-    if (next.phase === 'finished') store.write('final', next);
+    if (next.phase === 'finished') {
+      store.write('final', next);
+      if (next.record) records.save(next.record);
+    }
     tail = tail.then(() => receive(next, signal)).catch(error => {
       if (signal.aborted) return;
       console.error(error);
@@ -841,6 +849,7 @@ document.addEventListener('click', (e) => {
       if (store.read('checkpoint')) showDialog('replace', undefined, b);
       else sitDown();
     } else if (cmd === 'replace') sitDown();
+    else if (cmd === 'stats') showDialog('stats', undefined, b);
     else if (cmd === 'last-result') showDialog('final', undefined, b);
     else if (cmd === 'mute') changePref('muted');
     else if (cmd === 'expand') setDisplay('expand');

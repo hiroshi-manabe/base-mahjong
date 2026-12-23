@@ -1,0 +1,160 @@
+import './view.css'
+import { roster } from '../games/content.js'
+import { game, gameId } from '../games/catalog.js'
+import { LEVELS } from '../engine/scoring.js'
+import { escape, lengths } from '../table.js'
+import { tile } from '../tiles.js'
+import { yakuNames } from '../guide.js'
+import { select, summarize, me, mean, rate, win, lost, level } from './summary.js'
+import { styleChart, trend } from './charts.js'
+import { archive, parseBackup } from './storage.js'
+
+export const records = archive(gameId)
+const tabs = ['総合成績','詳細成績','成績推移','役別記録','対局履歴']
+const levels = {...LEVELS, legacy:'旧版'}
+const n = v => v == null ? '—' : v.toLocaleString('ja-JP')
+const decimal = (v,p=1) => v == null ? '—' : v.toFixed(p)
+const percent = v => v == null ? '—' : (v*100).toFixed(1)+'%'
+const ratio = (list,fn) => percent(rate(list,fn))
+const signed = v => (v>0?'+':'')+n(v)
+const date = m => new Date(m.date).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+const panel = (name,body) => `<section><h3>${name}</h3>${body}</section>`
+const rows = data => `<dl>${Object.entries(data).map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`
+const highest = (items,fn) => items.reduce((best,item)=>Math.max(best,fn(item)), -Infinity)
+
+function overview(s) {
+  const bars = s.ranks.map((count,i)=>{
+    const fraction = s.results.length ? count/s.results.length : null
+    return `<div class="rank-bar"><b>${i+1}位</b><i><em style="width:${fraction*100}%"></em></i><span>${percent(fraction)}</span><small>${count}戦</small></div>`
+  }).join('')
+  return `<div class="stat-hero">${rows({'平均順位':decimal(s.avgRank,2),'平均得点':decimal(s.avgScore),'累計得点':signed(s.cumulative.at(-1))})}</div>
+    <div class="stat-pair">${panel('順位分布',bars+rows({'連対率':ratio(s.results,p=>p.rank<=2),'ラス回避率':ratio(s.results,p=>p.rank<4),'飛び率':ratio(s.results,p=>p.score<0)}))}
+    ${panel('打ち筋',styleChart(s))}</div>
+    <div class="stat-four">${rows({'和了率':percent(s.winRate),'放銃率':percent(s.lossRate),'副露率':ratio(s.hands,h=>h.open),'立直率':ratio(s.hands,h=>h.riichi)})}</div>`
+}
+
+function details(s) {
+  const {hands,wins,deals,ready,calls,draws,normal} = s
+  const decision = list => ({'和了率':ratio(list,win),'放銃率':ratio(list,lost)})
+  return `<div class="stat-pair">` + [
+    panel('和了　'+wins.length+'回',rows({'平均和了点':s.avgWin===null?'—':n(Math.round(s.avgWin)),'ツモ率':ratio(wins,w=>w.loser===null),'ロン率':ratio(wins,w=>w.loser!==null),'平均和了巡目':decimal(s.avgTurn),'満貫以上率':ratio(hands.filter(win),h=>win(h).points >= (h.wind==='東'?12000:8000))})),
+    panel('収支・放銃',rows({'平均局収支':signed(Math.round(mean(hands,h=>h.delta))),'平均持ち点':n(Math.round(mean(s.results,p=>p.score))),'放銃回数':deals.length,'平均放銃点':s.avgLoss===null?'—':n(Math.round(s.avgLoss)),'責任払い':hands.filter(h=>h.wins.some(w=>w.yaku.some(y=>y.liable===0))).length+'回'})),
+    panel('立直　'+ready.length+'局',rows({...decision(ready),'平均立直巡目':decimal(mean(ready,h=>h.riichi))})),
+    panel('副露　'+calls.length+'局',rows({...decision(calls),'門前和了率':ratio(hands.filter(h=>!h.open),win)})),
+    panel('流局',rows({'荒牌流局率':ratio(hands,h=>h.draw==='流局'),'流局時聴牌率':ratio(draws,h=>h.tenpai),'途中流局':hands.filter(h=>h.draw && !['流局','流し満貫'].includes(h.draw)).length+'局'})),
+    panel('打点',rows({'平均翻数':decimal(mean(normal,w=>w.han),2),'平均ドラ枚数':decimal(s.avgDora,2),'役満・数え役満':wins.filter(w=>w.yakuman||w.han>=13).length+'回'}))
+  ].join('')+'</div>'
+}
+
+function handTiles(code) {
+  const parts = code.split(',').map(part=>Array.from(part.matchAll(/([mpsz])(\d[\d+=-]*)/g))
+    .flatMap(([,suit,ranks])=>[...ranks.replace(/\D/g,'')].map(d=>suit+d)))
+  const drawn = parts[0].pop()
+  return `<div class="stat-tiles">${[...parts,[drawn]].map(group=>`<span>${group.filter(Boolean).map(t=>tile(t,{size:'mini'})).join('')}</span>`).join('')}</div>`
+}
+
+function trophy(m,h) {
+  const w = win(h)
+  return `<div class="trophy"><small>${date(m)}　${escape(h.round)} ${h.honba}本場</small>
+    <b>${w.loser===null?'ツモ':'ロン'}　${n(w.points)}点</b>${handTiles(w.code)}
+    ${w.yaku.map(y=>escape(y.name)).join('・')}</div>`
+}
+
+function collection(matches,s) {
+  const won = matches.flatMap(m=>m.hands.filter(win).map(h=>[m,h])).reverse()
+  const best = won.reduce((a,b)=>!a || win(b[1]).points>win(a[1]).points?b:a,null)
+  const yaks = won.filter(([,h])=>win(h).yakuman || win(h).han>=13)
+  return panel('自己記録',rows({'最高持ち点':s.results.length?n(highest(s.results,p=>p.score)):'—','連続トップ':s.firstRun+'戦','連続連対':s.pairRun+'戦'})+(best?'<h4>最高和了点</h4>'+trophy(...best):''))+
+    panel('役満の記録　'+yaks.length+'回',yaks.map(pair=>trophy(...pair)).join('')||'<small>役満・数え役満で和了すると、ここに牌姿が残ります。</small>')+
+    panel('達成した役　'+yakuNames.filter(name=>s.counts.has(name)&&s.counts.get(name)).length+' / '+yakuNames.length,
+      '<div class="yaku-book">'+yakuNames.map(name=>{
+        const count=s.counts.get(name)||0
+        return `<div class="${count?'earned':''}">${name}<b>${count}回</b><small>${name==='流し満貫'?'':percent(s.wins.length?count/s.wins.length:null)}</small></div>`
+      }).join('')+'</div>')
+}
+
+function history(matches,limit) {
+  return matches.slice(-limit).reverse().map(m=>{
+    const r=m.rules, p=me(m)
+    return `<details class="match-row"><summary><span>${date(m)}<small>${lengths[r.length]}　${levels[level(m)]}</small></span>
+      <b>${p.rank}位</b><span>${n(p.score)}点</span><strong>${signed(p.points)}</strong></summary>
+      <p>持ち／返し ${r.points} 千点　ウマ ${r.uma==='none'?'なし':r.uma}　延長基準 ${escape(String(r.target))}点<br>
+      ${[['redFives','赤'],['openTanyao','喰いタン'],['ippatsu','一発'],['uraDora','裏ドラ'],['doubleRon','ダブロン'],['kiriage','切り上げ'],['bustEnd','飛び'],['agariYame','アガリ止め'],['tenpaiRenchan','聴牌連荘'],['extension','延長']].map(([key,label])=>label+(r[key]?'○':'×')).join('　')}</p>
+      ${rows(Object.fromEntries(m.standings.map(q=>[q.rank+'位　'+escape(m.names[q.id]),n(q.score)+'点　'+signed(q.points)])))}
+      <h4>局ごとの記録　／　あなたの増減</h4>
+      ${m.hands.map(h=>`<div class="hand-log"><small>${escape(h.round)} ${h.honba}本場　${escape(h.wind)}家 ${h.riichi?'立直':h.open?'副露':''}</small><b>${signed(h.delta)}</b>
+      <div>${escape(h.draw)}${h.tenpai?'・聴牌':''}${h.wins.map(w=>escape(m.names[w.winner])+(w.loser===null?' ツモ':' ロン（放銃 '+escape(m.names[w.loser])+'）')+' '+n(w.points)+'点<br>'+w.yaku.map(y=>escape(y.name)+(y.liable!=null?'（包 '+escape(m.names[y.liable])+'）':'')).join('・')).join('<br>')}</div>
+      ${win(h)?handTiles(win(h).code):''}</div>`).join('')}</details>`
+  }).join('')+(matches.length>limit?'<button data-more>さらに20戦を表示</button>':'')
+}
+
+function filter(key,values) {
+  return `<select data-filter="${key}" aria-label="${({format:'対局形式',strength:'強さ',opponent:'対戦相手',recent:'期間'})[key]}">${(Array.isArray(values)?values:Object.entries(values)).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`
+}
+
+const help = `<details class="stat-help"><summary>集計方法と指標の見方</summary>
+<p>終局した対局のみ。標準は東風戦＋半荘戦です。絞り込んだ後に直近の対局を選びます。対戦相手はその人と同卓したときのあなたの成績です。得点は各卓のオカ・ウマ込み。連対は2位以内、飛びは終了時に持ち点がマイナスの対局です。</p>
+<p>和了・放銃・副露・立直・荒牌流局率は途中流局を含む全配牌が分母。暗槓のみは門前。立直は成立時に数えます。ダブロンの放銃は1回、金額は本場を含めて合算。包だけの支払いは放銃に含めません。局収支は立直棒の出入りを含み、終局後の残供託は除きます。</p>
+<p>ツモ・ロン・満貫以上・各役の割合は自分の和了が分母。和了点は本場・供託を除きます。翻数とドラ枚数は役満を除外。順目は自分の打牌回数を基準に数えます。流局時聴牌は荒牌流局のみ。役牌は複数あっても1回、特殊待ちの役満は基本の役に含めます。流し満貫は流局扱いで別集計。牌姿は副露を含め右端に和了牌を表示します。</p>
+<p>打ち筋は目安です。外側ほど平均打点が高い（12,000点）、和了が早い（20→4巡）、放銃が少ない（30→0%）、和了が多い（40%）、門前が多い（100%）ことを示します。分母が0の項目は「—」です。</p></details>`
+
+export async function mountStats(host, opponent, last) {
+  host.innerHTML = '<p>成績を読み込んでいます…</p>'
+  let data = await records.read()
+  if (!host.isConnected) return
+  let tab=0, limit=20
+  host.innerHTML = `<div class="stat-head"><b>${game.title}</b>${last?'<button data-cmd="last-result">前回の成績 ›</button>':''}</div>
+    <nav>${tabs.map((name,i)=>`<button data-stat="${i}">${name}</button>`).join('')}</nav>
+    <div class="stat-filters">${filter('format',{regular:'東風＋半荘',...lengths,'':'全形式'})}
+    ${filter('strength',{'':'全レベル',...levels})}
+    ${filter('opponent',[['','全対戦相手'],...roster.map(p=>[p.id,p.name])])}
+    ${filter('recent',{0:'通算',10:'直近10戦',50:'直近50戦',100:'直近100戦'})}</div>
+    <div class="stat-body"></div>${help}
+    <details class="stat-help"><summary>成績の保存・復元</summary>
+    <p>このブラウザに保存します。書き出しは絞り込みにかかわらず、この作品の全対局が対象です。同じ作品のファイルから未登録の対局だけを追加できます。</p>
+    <button data-export>書き出す</button> <button data-import>読み込む</button><input type="file" accept=".json" hidden>
+    <div role="status"></div></details>`
+  const find = q=>host.querySelector(q)
+  const filters = [...host.querySelectorAll('select')]
+  find('[data-filter=opponent]').value = opponent || ''
+  if (opponent || !select(data.matches).length) filters[0].value = ''
+  function render() {
+    const matches=select(data.matches,Object.fromEntries(filters.map(f=>[f.dataset.filter,f.value])))
+    const s=summarize(matches)
+    host.querySelectorAll('[data-stat]').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
+    const note = data.temporary ? '<p>端末に保存できません。成績を書き出してください。</p>' : ''
+    const partial = matches.some(m=>m.partial)?'<p>旧版からの再開分は記録のある局だけを集計しています。</p>':''
+    const views=[()=>overview(s),()=>details(s),()=>panel('順位推移',trend(s.results.map(p=>p.rank),true))+panel('累計得点',trend(s.cumulative,false)),()=>collection(matches,s),()=>history(matches,limit)]
+    find('.stat-body').innerHTML = note+`<p>${matches.length}戦　${s.hands.length}局　／　全${data.matches.length}戦</p>`+partial+
+      (matches.length ? views[tab]() : panel(tabs[tab],data.matches.length?'この条件の対局はありません。':'まだ記録がありません。対局を最後まで終えると、ここに成績が残ります。')+(tab===0||tab===3?views[tab]() : ''))
+  }
+  render()
+  for (const f of filters) f.onchange=()=>{ limit=20; render() }
+  host.onclick = e=>{
+    const b=e.target.closest('button')
+    if (!b) return
+    if (b.hasAttribute('data-stat')) { tab=+b.dataset.stat; render() }
+    if (b.hasAttribute('data-more')) { limit+=20; render() }
+    if (b.hasAttribute('data-export')) {
+      const blob=new Blob([JSON.stringify({version:1,game:gameId,matches:data.matches.slice().sort((a,b)=>a.date-b.date)})],{type:'application/json'})
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(blob)
+      a.download=gameId+'-stats-'+new Date().toISOString().slice(0,10)+'.json'
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    }
+    if (b.hasAttribute('data-import')) find('input').click()
+  }
+  find('input').onchange=async e=>{
+    const file=e.target.files[0]
+    if (!file) return
+    try {
+      const matches=parseBackup(await file.text(),gameId,roster.map(p=>p.id))
+      const added=await records.merge(matches)
+      data=await records.read()
+      render()
+      find('[role=status]').textContent=added+'戦を追加しました。'
+    } catch { find('[role=status]').textContent='読み込めません。この作品の成績ファイルと空き容量を確認してください。' }
+    e.target.value=''
+  }
+}

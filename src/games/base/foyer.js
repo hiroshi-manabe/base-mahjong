@@ -36,7 +36,7 @@ export function titleHTML(checkpoint, hasFinal, prefs) {
     </section>
     <footer><nav><button data-cmd="help">${icon('circle-help')}遊び方</button>
         <button data-cmd="yaku">${icon('book-open')}役一覧</button>
-        ${hasFinal ? `<button data-cmd="last-result">${icon('history')}前回の成績</button>` : ''}
+        <button data-cmd="stats">${icon('history')}成績</button>
     </nav><button data-cmd="credits">クレジット</button></footer>${homeHelp()}</div>`;
 }
 export function lineupHTML(seats) {
@@ -76,7 +76,7 @@ export function pickerHTML(seat, seats, candidate) {
         ${avatar(id)}<span>${style}</span>${index >= 0 ? `<small>${positions[index]}</small>` : ''}</button>`;
     }).join('')}</div>
     <div class="picker-profile" aria-live="polite">${person ? characterCard(person) : profileHTML(candidate)}</div>
-    <p>グラフはCPUの傾向です。自分の打牌は自由です。</p>
+    <p>グラフはCPUの傾向です。${person ? `<button data-cmd="stats" data-opponent="${person.id}">同卓成績</button>` : ''}</p>
     <button data-confirm-pick class="btn gold-btn">${swap ? positions[owner] + 'と入れ替える' : candidate ? candidate + ' に決定' : 'ランダムに決定'}</button>
   </div>`;
 }

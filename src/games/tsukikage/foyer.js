@@ -43,7 +43,7 @@ export function titleHTML(checkpoint, hasFinal, prefs) {
     <footer><nav>
       <button data-cmd="help">${icon('circle-help')}遊び方</button>
       <button data-cmd="yaku">${icon('book-open')}役一覧</button>
-      ${hasFinal ? `<button data-cmd="last-result">${icon('history')}前回の成績</button>` : ''}
+      <button data-cmd="stats">${icon('history')}成績</button>
     </nav><button data-cmd="credits">クレジット</button></footer>${homeHelp()}
   </div>`;
 }
@@ -108,7 +108,7 @@ function portraitPanel(id, pose = 'standing') {
     <p class="guest-message" role="status"></p>
     <div class="guest-bio">${profile ? '' : `<h3>${person.name}<small>${person.reading}</small></h3>
       <span>${person.role}</span>`}<p>${person.story}</p></div>
-    <div class="guest-stats base-profile"><p><strong>${person.style}</strong>${person.description}</p>${tendencies(person)}</div>
+    <div class="guest-stats base-profile"><p><strong>${person.style}</strong>${person.description} <button data-cmd="stats" data-opponent="${id}">同卓成績</button></p>${tendencies(person)}</div>
   </div>`;
 }
 

@@ -124,3 +124,6 @@ export function guideHTML(tab, group) {
   const buttons = groups.map(([key, name]) => `<button type="button" class="guide-group" data-group="${key}" aria-pressed="${key === selected}">${name}</button>`).join('');
   return `<div class="mj-guide"><div class="guide-groups" role="group" aria-label="${isYaku ? '役の分類' : '遊び方の分類'}">${buttons}</div>${isYaku ? yakuList(selected) : helpList(selected)}</div>`;
 }
+
+// The collection follows the in-game reference, excluding bonus indicators.
+export const yakuNames = Object.values(yaku).flat().map(([name]) => name).filter(name => !name.endsWith('ドラ'));

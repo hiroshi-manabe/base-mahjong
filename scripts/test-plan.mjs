@@ -12,6 +12,7 @@ export const coverage = {
   'cpu-browser': all,
   music: all,
   loading: ['chromium'],
+  statistics: ['chromium', 'webkit'],
   orientation: ['chromium', 'webkit'],
   'browser-smoke': ['chromium'],
   'free-play': ['chromium'],
@@ -28,7 +29,7 @@ const game = Object.keys(coverage);
 const layouts = Object.keys(groups);
 const cpu = ['cpu-browser', 'free-play', 'tsukikage'];
 const playback = ['music', 'browser-smoke', 'loading', 'free-play', 'tsukikage', 'presentation', 'table-pacing'];
-const results = ['browser-smoke', 'presentation', 'table-pacing', 'win-source', 'win-show'];
+const results = ['statistics', 'browser-smoke', 'presentation', 'table-pacing', 'win-source', 'win-show'];
 const guest = ['tsukikage', 'tsukikage-media'];
 
 // Opt in to narrower coverage only for known inputs. Shared table code, styles,
@@ -56,7 +57,7 @@ function affected(file) {
   if (/^public\/art\/tsukikage\//.test(file) || file === 'src/games/tsukikage/art.js')
     return [...guest, 'loading', 'presentation', 'win-show'];
   if (/^src\/games\/(?:base|tsukikage)\/(?:themes\.js|foyer\.(?:css|js))$/.test(file))
-    return ['free-play', 'tsukikage', 'browser-smoke', 'loading', 'orientation'];
+    return ['free-play', 'tsukikage', 'browser-smoke', 'loading', 'orientation', 'statistics'];
 
   if (/^tests\/cpu-[\w-]+\.test\.js$/.test(file) || file === 'tests/base-cpu.test.js') return cpu;
   const spec = /^tests\/([\w-]+)\.mjs$/.exec(file)?.[1];

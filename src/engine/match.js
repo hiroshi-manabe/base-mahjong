@@ -1,3 +1,4 @@
+import { handRecord } from './records.js'
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { MatchPlayer } from './cpu/player.js'
@@ -149,6 +150,15 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   const names = lineup ? lineup.map((id, seat) => seat ? byCharacter.get(id).name : 'あなた')
     : [...(previous?.names || options.names || DEFAULT_NAMES)]
   const firstDealer = previous?.firstDealer ?? options.firstDealer ?? Math.floor(Math.random() * 4)
+  // Pre-statistics saves have no earlier hands. Keep them playable and flag
+  // partial records so we never fabricate missing hands.
+  const savedRecord = previous?.record
+  const record = typeof savedRecord?.id === 'string' && Array.isArray(savedRecord.hands)
+    ? { ...savedRecord, hands: [...savedRecord.hands] } : {
+    id: previous ? 'old-' + previous.round.wall.reduce((n, t) => Math.imul(n ^ (t.charCodeAt(0) * 16 + +t[1]), 16777619) >>> 0, 1)
+      : crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+    partial: !!previous, hands: [],
+  }
   const history = []
   const replay = [...(previous?.decisions || [])]
   let round = null
@@ -178,6 +188,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   game.presentation = !!options.presentation
   game.model.player = names
   game.onDeal = wall => {
+    if (round) record.hands.push(handRecord(game.model, game._paipu.log.at(-1)))
     if (!round && previous) restoreRound(game, wall, previous.round)
     round = snapshotRound(game, wall)
     history.length = 0
@@ -190,7 +201,8 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
 
   function checkpoint() {
     if (disposed || !round) return
-    save({ version, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history] })
+    save({ version, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history],
+      ...(!previous || previous.record || record.hands.length ? { record: { ...record, hands: [...record.hands] } } : {}) })
   }
 
   function accept(index) {
@@ -276,6 +288,8 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         legacyCPU: version === 1,
+        ...(standings ? { record: { ...record, hands: [...record.hands, handRecord(game.model, game._paipu.log.at(-1))],
+          gameId, rules, lineup: lineup || [], standings, names, date: Date.now(), legacy: version === 1 } } : {}),
         phase: standings ? 'finished' : result ? 'result' : 'playing',
         actions: pending.map(({ reply, ...action }) => action), standings, awaitingPresentation: !!hold,
       }
