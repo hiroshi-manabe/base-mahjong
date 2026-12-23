@@ -312,7 +312,7 @@
   & nav { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; }
   & nav button { background: #26363b; font-size: 13px; min-height: 36px; }
   & .picker-profile { flex: 1; margin: 0; display: grid; position: relative; }
-  & .character-card[inert] { visibility: hidden; }
+  & .character-card:has(+ .gallery-print) { visibility: hidden; }
   & .gallery-print { position: absolute; inset: 0; background: #182929; border-radius: 6px; overflow: hidden; align-content: center; }
   & .gallery-print svg { width: auto; max-width: 100%; height: auto; max-height: 100%; margin: auto; }
   & .gallery-links { display: flex; align-items: center; gap: 8px; color: #a5e5cc; font-size: 13px; }

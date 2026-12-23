@@ -81,9 +81,23 @@ async function check(engine,width,height){
       await $('[data-filter=opponent]').selectOption(playersFor(id)[0].id)
       assert.equal(await $('.match-row').count(),0)
       await f.locator('#dialog [data-cmd=close]').click()
+      // Both games expose the same read-only roster, distinct from seating.
+      await f.locator('#foyer [data-guest-book]').click()
+      const opponent = playersFor(id)[1].id
+      assert.deepEqual(await f.locator('[data-candidate]').evaluateAll(nodes=>nodes.map(n=>n.dataset.candidate)),
+        playersFor(id).map(p=>p.id))
+      assert.equal(await f.locator('[data-confirm-pick]').count(),0)
+      await f.locator('[data-guest-pose=call]').click()
+      await f.locator('[data-candidate="'+opponent+'"]').click()
+      assert.equal(await f.locator('[data-guest-pose=standing]').getAttribute('aria-pressed'),'true')
+      assert.equal(await f.locator('[data-voice-line]').count(),id==='tsukikage'?1:0)
+      await f.locator('[data-guest-pose=win]').click()
+      assert.equal(await f.locator('[data-quote] option:checked').getAttribute('data-kind'),'win')
+      await f.locator('[data-opponent="'+opponent+'"]').click()
+      assert.equal(await $('[data-filter=opponent]').inputValue(),opponent)
+      await f.locator('#dialog [data-cmd=close]').click()
       await f.locator('#foyer [data-cmd=choose]').click()
       await f.locator('[data-pick="1"]').click()
-      const opponent = playersFor(id)[1].id
       await f.locator('[data-candidate="'+opponent+'"]').click()
       await f.locator('[data-opponent="'+opponent+'"]').click()
       assert.equal(await $('[data-filter=opponent]').inputValue(),opponent)

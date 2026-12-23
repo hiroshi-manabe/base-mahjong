@@ -10,18 +10,18 @@ export function tendencies(person) {
 
 // Show the artwork only for the selected candidate. The sixteen roster
 // buttons and the in-game river viewer keep their small neutral portraits.
-export function characterCard(person) {
+export function characterCard(person, inlineStats) {
   const { id, name, style, role, description } = person;
   const faces = [['normal', '通常'], ['happy', 'うれしい'], ['sad', '悲しい']];
-  return `<div class="character-card${moon ? '' : ' base-profile'}">
+  return `<div class="character-card${inlineStats ? ' base-profile' : ''}">
     <button class="standing-open" aria-haspopup="dialog" aria-label="${name}の立ち絵を拡大">
       ${standing(id)}${icon('maximize')}
     </button>
     <div class="portrait-info">
-      <h3>${name}${moon ? `<span>${person.reading}</span>` : ''}<small>${role || style}</small></h3>
+      <h3>${name}${person.reading ? `<span>${person.reading}</span>` : ''}<small>${role || style}</small></h3>
       <div class="portrait-faces">${faces.map(([mood, label]) =>
         `<figure>${avatar(id, 'portrait', mood)}<figcaption>${label}</figcaption></figure>`).join('')}</div>
-      ${moon ? '' : `<p>${description}</p>${tendencies(person)}`}
+      ${inlineStats ? `<p>${description}</p>${tendencies(person)}` : ''}
     </div>
   </div>`;
 }

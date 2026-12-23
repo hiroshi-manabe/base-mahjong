@@ -1,15 +1,13 @@
 import { homeHelp, orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
 import { checkpointLabel, matchControls } from '../room.js';
-import { escape, lengths } from '../../table.js';
+import { lengths } from '../../table.js';
 import { tile } from '../../tiles.js';
 import { gameLinks } from '../catalog.js';
-import { avatar, character, illustration } from '../content.js';
-import { roster } from './roster.js';
-import { characterCard, installPortraitView, profileHTML } from '../profile.js';
+import { avatar, character } from '../content.js';
+import { profileHTML } from '../profile.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
-
 import { lines } from '../dialogue.js';
 
 const rooms = [
@@ -64,60 +62,36 @@ export function selectionHTML(rules, seats) {
     </section></div>`;
 }
 
-export function pickerHTML(seat, seats, candidate) {
-  const person = character(candidate);
-  const gallery = seat === null;
-  const owner = seats.indexOf(candidate);
-  const swap = candidate && owner >= 0 && seat !== owner;
-  return `<div class="base-picker">
-    ${gallery ? '' : `<div class="picker-head"><strong>${positions[seat]}の対局者</strong>
-    <button data-candidate="" aria-pressed="${!candidate}">${icon('shuffle')}ランダム</button></div>`}
-    <div class="choices">${roster.map(({id, style}) => {
-      const index = seats.indexOf(id);
-      return `<button data-candidate="${id}" aria-label="${id} ${style}" aria-pressed="${id === candidate}">
-        ${avatar(id)}<span>${style}</span>${!gallery && index >= 0 ? `<small>${positions[index]}</small>` : ''}</button>`;
-    }).join('')}</div>
-    ${gallery ? galleryPanel(person) : `<div class="picker-profile" aria-live="polite">${person ? characterCard(person) : profileHTML(candidate)}</div>
-    <p>グラフはCPUの傾向です。${person ? `<button data-cmd="stats" data-opponent="${person.id}">同卓成績</button>` : ''}</p>
-    <button data-confirm-pick class="btn gold-btn">${swap ? positions[owner] + 'と入れ替える' : candidate ? candidate + ' に決定' : 'ランダムに決定'}</button>`}
-  </div>`;
-}
-
-const scenes = { idle: '人物', riichi: '立直', call: '鳴き', win: '和了', yakuman: '役満' };
-
-function galleryPanel(person) {
-  return `<div class="base-gallery" data-guest="${person.id}">
-    <nav aria-label="場面">${Object.entries(scenes).map(([key, label]) =>
-      `<button data-scene="${key}" aria-pressed="${key === 'idle'}">${label}</button>`).join('')}</nav>
-    <div class="picker-profile" aria-live="polite">${characterCard(person)}</div>
-    <div class="gallery-links">
-      <select aria-label="セリフ">${quotes(person.id, 'idle')}</select>
-      <button data-cmd="stats" data-opponent="${person.id}">同卓成績</button>
-    </div>
-  </div>`;
-}
-
-function quotes(id, scene) {
-  const groups = scene === 'idle' ? { idle: '通常', stall: '手が進まないとき', dora: 'ドラ切り' }
-    : { [scene]: scenes[scene] };
-  return Object.entries(groups).map(([kind, label]) => `<optgroup label="${label}">${lines[id][kind]
-    .map(text => `<option>${escape(text)}</option>`).join('')}</optgroup>`).join('');
-}
-
-export function installBook(dialog) {
-  installPortraitView(dialog);
-  dialog.addEventListener('click', event => {
-    const button = event.target.closest('.base-gallery [data-scene]');
-    if (!button) return;
-    const panel = button.closest('.base-gallery');
-    const id = panel.dataset.guest;
-    const scene = button.dataset.scene;
-    panel.querySelectorAll('[data-scene]').forEach(b => b.setAttribute('aria-pressed', b === button));
-    // Keep the profile in layout so switching art cannot move the scene buttons.
-    const profile = panel.querySelector('.picker-profile');
-    profile.querySelector('.gallery-print')?.remove();
-    profile.querySelector('.character-card').inert = scene !== 'idle';
-    if (scene !== 'idle') profile.insertAdjacentHTML('beforeend', illustration(id, 'gallery-print', scene, 0));
-    panel.querySelector('select').innerHTML = quotes(id, scene);
-  });
-}
+export const book = {
+  panelClass: 'base-gallery',
+  artClass: 'gallery-print',
+  confirmClass: 'btn gold-btn',
+  caption: person => `<span>${person.style}</span>`,
+  randomProfile: () => `<div class="picker-profile" aria-live="polite">${profileHTML(null)}</div>
+    <p>グラフはCPUの傾向です。</p>`,
+  inlineStats: true,
+  scenes: { standing: '人物', riichi: '立直', call: '鳴き', win: '和了', yakuman: '役満' },
+  dialogue({ id }, pose) {
+    const labels = pose === 'standing' ? { idle: '通常', stall: '手が進まないとき', dora: 'ドラ切り' }
+      : { [pose]: this.scenes[pose] };
+    return Object.entries(labels).map(([kind, label]) => [label, kind, lines[id][kind]]);
+  },
+  // Reserve the profile height when showing a wide illustration.
+  reserveCard: true,
+  panel({ nav, card, art, menu, stats }) {
+    return `${nav}
+      <div class="picker-profile" aria-live="polite">${card}${art}</div>
+      <div class="gallery-links">${menu}${stats}</div>`;
+  },
+  compactProfile(card, stats) {
+    return `<div class="picker-profile" aria-live="polite">${card}</div>
+      <p>グラフはCPUの傾向です。${stats}</p>`;
+  },
+  layout({ gallery, seatName, list, random, detail, confirm }) {
+    return `<div class="base-picker">
+      ${gallery ? '' : `<div class="picker-head"><strong>${seatName}の対局者</strong>${random}</div>`}
+      <div class="choices">${list}</div>
+      ${detail}${confirm}
+    </div>`;
+  },
+};

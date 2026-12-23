@@ -3,8 +3,8 @@ import { icon } from '../../icons.js';
 import { escape, lengths } from '../../table.js';
 import { gameLinks } from '../catalog.js';
 import { checkpointLabel, matchControls } from '../room.js';
-import { avatar, character, roster, illustration, poses } from '../content.js';
-import { characterCard, installPortraitView, tendencies } from '../profile.js';
+import { avatar, character, poses } from '../content.js';
+import { tendencies } from '../profile.js';
 import { positions } from '../players.js';
 import { themeButtons } from '../themes.js';
 import { auditions, lineClip } from '../dialogue.js';
@@ -87,105 +87,41 @@ function quoteHTML(line) {
   return escape(line).replace(/([、。！？を]　?)(?=.)/gu, '$1<wbr>');
 }
 
-function portraitPanel(id, pose = 'standing') {
-  const person = character(id);
-  if (!person) return `<div class="moon-random">${icon('shuffle')}<strong>ランダム</strong>
-    <p>対局開始時に、ほかの席と重複しない雀士を選びます。</p></div>`;
-  const profile = pose === 'standing';
-  const groups = auditions(person, profile ? 'rest' : pose);
-  const options = groups.map(([label, kind, variants]) =>
-    `<optgroup label="${label}">` + variants.map(text =>
-      `<option data-kind="${kind}">${escape(text)}</option>`).join('') + '</optgroup>').join('');
-  return `<div class="moon-portrait" data-guest="${id}">
-    <div class="guest-picture">${profile ? characterCard(person) : illustration(id, 'guest-print', pose)}</div>
-    <nav aria-label="場面">${Object.entries({ standing: '立ち絵', ...poses }).map(([key, label]) =>
-      `<button data-guest-pose="${key}" aria-pressed="${key === pose}">${label}</button>`).join('')}</nav>
-    <div class="moon-quote">
-      <label><q>${quoteHTML(groups[0][2][0])}</q>${icon('chevron-right')}
-        <select data-quote aria-label="台詞を選ぶ">${options}</select></label>
-      <button data-voice-line aria-pressed="false">${icon('volume-2')}試聴</button>
-    </div>
-    <p class="guest-message" role="status"></p>
-    <div class="guest-bio">${profile ? '' : `<h3>${person.name}<small>${person.reading}</small></h3>
-      <span>${person.role}</span>`}<p>${person.story}</p></div>
-    <div class="guest-stats base-profile"><p><strong>${person.style}</strong>${person.description} <button data-cmd="stats" data-opponent="${id}">同卓成績</button></p>${tendencies(person)}</div>
-  </div>`;
-}
-
-export function pickerHTML(seat, seats, candidate) {
-  const gallery = seat === null;
-  const owner = seats.indexOf(candidate);
-  const swap = candidate && owner >= 0 && seat !== owner;
-  const person = character(candidate);
-  const selection = person?.name || 'ランダム';
-  return `<div class="guest-book">
-    <div class="guest-index">
-      <div class="guest-head">
-        <strong>${gallery ? '月影の十六人' : positions[seat] + '<span>の雀士</span>'}</strong>
-        ${person ? `<small>${person.style}</small>` : ''}
-        ${gallery ? '' : `<button data-candidate="" aria-pressed="${!candidate}">${icon('shuffle')}ランダム</button>`}
+export const book = {
+  panelClass: 'moon-portrait',
+  artClass: 'guest-print',
+  confirmClass: 'moon-primary',
+  confirmIcon: icon('check'),
+  caption: person => `<b>${person.name}</b>`,
+  randomProfile: () => `<div class="moon-random">${icon('shuffle')}<strong>ランダム</strong>
+    <p>対局開始時に、ほかの席と重複しない雀士を選びます。</p></div>`,
+  scenes: { standing: '立ち絵', ...poses },
+  dialogue: (person, pose) => auditions(person, pose === 'standing' ? 'rest' : pose),
+  voice: { lineClip, quoteHTML },
+  panel({ person, profile, card, art, nav, firstLine, menu, stats }) {
+    return `<div class="guest-picture">${card || art}</div>
+      ${nav}
+      <div class="moon-quote">
+        <label><q>${quoteHTML(firstLine)}</q>${icon('chevron-right')}${menu}</label>
+        <button data-voice-line aria-pressed="false">${icon('volume-2')}試聴</button>
       </div>
-      <div class="guest-list">${roster.map(({id, name, style}) => {
-        const i = seats.indexOf(id);
-        return `<button data-candidate="${id}" aria-label="${name}　${style}" aria-pressed="${id === candidate}">
-          ${avatar(id)}<b>${name}</b>${!gallery && i >= 0 ? `<small>${positions[i]}</small>` : ''}</button>`;
-      }).join('')}</div>
-      <p>グラフはCPUの打ち方の目安です。</p>
-    </div>
-    <div class="guest-detail" aria-live="polite">${portraitPanel(candidate)}</div>
-    ${gallery ? '' : `<div class="guest-confirm"><button data-confirm-pick class="moon-primary">${swap ? positions[owner] + 'と入れ替える' : selection + ' に決定'}${icon('check')}</button></div>`}
-  </div>`;
-}
-
-// The guest book and seat picker share the same previews. Each audition
-// belongs to a single portrait, pose and dialog lifetime.
-export function installBook(dialog, sound) {
-  installPortraitView(dialog);
-  let audition;
-  function stop() {
-    audition?.abort();
-    audition = undefined;
-    const button = dialog.querySelector('[data-voice-line][aria-pressed="true"]');
-    if (button) {
-      button.setAttribute('aria-pressed', 'false');
-      button.innerHTML = icon('volume-2') + '試聴';
-    }
-  }
-  dialog.addEventListener('close', stop);
-  dialog.addEventListener('change', event => {
-    const select = event.target.closest('[data-quote]');
-    if (!select) return;
-    stop();
-    select.closest('label').querySelector('q').innerHTML = quoteHTML(select.value);
-    dialog.querySelector('.guest-message').textContent = '';
-  });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  dialog.addEventListener('click', async event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    const playing = !!audition;
-    stop();
-    const panel = dialog.querySelector('.moon-portrait');
-    if (!panel) return;
-    const id = panel.dataset.guest;
-    if (button.dataset.guestPose) {
-      const target = button.dataset.guestPose;
-      panel.parentNode.innerHTML = portraitPanel(id, target);
-      dialog.querySelector('[data-guest-pose][aria-pressed=true]').focus({ preventScroll: true });
-      return;
-    }
-    if (!button.hasAttribute('data-voice-line') || playing) return;
-    const choice = panel.querySelector('[data-quote]').selectedOptions[0];
-    const clip = lineClip(id, choice.dataset.kind, choice.textContent);
-    const current = audition = new AbortController();
-    const message = panel.querySelector('.guest-message');
-    message.textContent = '';
-    button.setAttribute('aria-pressed', 'true');
-    button.textContent = '読込中';
-    const error = await sound.previewVoice(clip, current.signal, () => { button.textContent = '停止'; })
-      .catch(() => '音声を再生できませんでした。');
-    if (current !== audition) return;
-    message.textContent = error || '';
-    stop();
-  });
-}
+      <p class="guest-message" role="status"></p>
+      <div class="guest-bio">${profile ? '' : `<h3>${person.name}<small>${person.reading}</small></h3>
+        <span>${person.role}</span>`}<p>${person.story}</p></div>
+      <div class="guest-stats base-profile"><p><strong>${person.style}</strong>${person.description} ${stats}</p>${tendencies(person)}</div>`;
+  },
+  layout({ gallery, person, seatName, list, random, detail, confirm }) {
+    return `<div class="guest-book">
+      <div class="guest-index">
+        <div class="guest-head">
+          <strong>${gallery ? '月影の十六人' : seatName + '<span>の雀士</span>'}</strong>
+          ${person ? `<small>${person.style}</small>` : ''}${random}
+        </div>
+        <div class="guest-list">${list}</div>
+        <p>グラフはCPUの打ち方の目安です。</p>
+      </div>
+      <div class="guest-detail" aria-live="polite">${detail}</div>
+      ${confirm ? `<div class="guest-confirm">${confirm}</div>` : ''}
+    </div>`;
+  },
+};

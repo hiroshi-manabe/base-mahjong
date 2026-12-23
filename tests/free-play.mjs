@@ -29,7 +29,7 @@ async function check(name) {
       const nav = book.locator('nav');
       const start = await nav.boundingBox();
       for (const scene of ['call','riichi','win','yakuman']) {
-        await click('[data-scene="' + scene + '"]');
+        await click('[data-guest-pose="' + scene + '"]');
         const art = book.locator('[data-pose="' + scene + '"] svg');
         assert.equal(await art.locator('text').textContent(), '16');
         assert.equal(await book.locator('option').count(), 4);
@@ -39,7 +39,7 @@ async function check(name) {
           return r.width > 100 && r.top >= 0 && r.bottom <= innerHeight;
         }));
       }
-      await click('[data-scene="idle"]');
+      await click('[data-guest-pose="standing"]');
       assert(await book.locator('.standing-open').isVisible());
       await click('[data-opponent="16"]');
       assert.equal(await page.locator('[data-filter=opponent]').inputValue(), '16');

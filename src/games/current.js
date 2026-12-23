@@ -1,8 +1,11 @@
+import { createBook } from './book.js';
 import { moon } from './catalog.js';
 import * as base from './base/foyer.js';
 import * as tsukikage from './tsukikage/foyer.js';
 
-export const { installBook, titleHTML, selectionHTML, pickerHTML, lineupHTML } = moon ? tsukikage : base;
+const foyer = moon ? tsukikage : base;
+export const { titleHTML, selectionHTML, lineupHTML } = foyer;
+export const { pickerHTML, installBook } = createBook(foyer.book);
 export { profileHTML } from './profile.js';
 export { ruleSummary } from './room.js';
 export { validSeats, drawSeats } from './content.js';
