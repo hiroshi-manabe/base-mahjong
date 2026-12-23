@@ -271,7 +271,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   group = selectedGroup;
   const dialog = $('#dialog');
   if (!dialog.open) dialogOpener = opener || document.activeElement;
-  const label = name === 'stats' ? '成績' : name === 'picker' && picking === null ? '雀士帖' : menuTitles[name] || dialogTitles[name];
+  const label = name === 'stats' ? '成績' : name === 'picker' && picking === null ? game.rosterTitle : menuTitles[name] || dialogTitles[name];
   stopScoreShow();
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =

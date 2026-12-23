@@ -16,6 +16,37 @@ async function check(name) {
     const command = cmd => click('[data-cmd="' + cmd + '"]:visible');
     const storage = key => page.evaluate(k => JSON.parse(localStorage.getItem('tsukikage.v1.' + k)), key);
     await page.goto(server.resolvedUrls.local[0]);
+    const savedSeats = await storage('base.seats');
+    for (const [width, height] of [[1000,670],[502,375],[375,502]]) {
+      await page.setViewportSize({width,height});
+      await click('[data-guest-book]');
+      const book = page.getByRole('dialog', {name:'雀士一覧'});
+      assert.equal(await book.locator('[data-candidate]').count(), 16);
+      assert.equal(await book.locator('[data-confirm-pick],[data-candidate=""],.choices small').count(), 0);
+      await click('[data-candidate="16"]');
+      assert.equal(await book.locator('.base-profile dd').count(), 5);
+      assert.equal(await book.locator('option').count(), 12);
+      const nav = book.locator('nav');
+      const start = await nav.boundingBox();
+      for (const scene of ['call','riichi','win','yakuman']) {
+        await click('[data-scene="' + scene + '"]');
+        const art = book.locator('[data-pose="' + scene + '"] svg');
+        assert.equal(await art.locator('text').textContent(), '16');
+        assert.equal(await book.locator('option').count(), 4);
+        assert.deepEqual(await nav.boundingBox(), start);
+        assert(await art.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 100 && r.top >= 0 && r.bottom <= innerHeight;
+        }));
+      }
+      await click('[data-scene="idle"]');
+      assert(await book.locator('.standing-open').isVisible());
+      await click('[data-opponent="16"]');
+      assert.equal(await page.locator('[data-filter=opponent]').inputValue(), '16');
+      await page.keyboard.press('Escape');
+      await page.locator('#dialog').waitFor({state:'hidden'});
+    }
+    assert.deepEqual(await storage('base.seats'), savedSeats);
     await command('mute');
     assert.equal(await page.locator('.theme-row [data-theme]').count(), 4);
     for (const [theme, finish] of [['ink','jade'], ['violet','plum'], ['green','bamboo'], ['blue','sky']]) {

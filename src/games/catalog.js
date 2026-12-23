@@ -1,7 +1,7 @@
 const key = 'base-mahjong.game';
 export const games = {
-  base: { label: 'ベース', title: 'ベース麻雀', mark: 'base', prefix: 'tsukikage.v1.' },
-  tsukikage: { label: '月影', title: '月影麻雀', mark: 'moon', prefix: 'base-mahjong.tsukikage.v1.' },
+  base: { label: 'ベース', rosterTitle: '雀士一覧', title: 'ベース麻雀', mark: 'base', prefix: 'tsukikage.v1.' },
+  tsukikage: { label: '月影', rosterTitle: '雀士帖', title: '月影麻雀', mark: 'moon', prefix: 'base-mahjong.tsukikage.v1.' },
 };
 
 const host = typeof window === 'undefined' ? null : window.frameElement?.id === 'play-viewport' ? parent : window;
