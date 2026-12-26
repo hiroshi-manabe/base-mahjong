@@ -7,6 +7,12 @@
   }
 }
 
+/* Keep the nearest wall above the player's North row. Allow for the
+   compact count's 2px padding on both edges, the frame and a gap. */
+.table-surface:has(> #felt[data-sanma]) {
+  --north-room: calc(1.5 * var(--north-width) + 12px);
+}
+
 /* Use the empty far edge for the five indicator positions. The planner
    reads these insets before dealing, even if no North is ever extracted. */
 #felt[data-sanma] {
@@ -60,6 +66,32 @@
     & .nuki-row.seat-1 { right: 7px; }
     & .nuki-confirmed .mj-tile ~ .mj-tile { display: none; }
     & .nuki-confirmed { padding: 2px 4px 2px 2px; border-radius: 3px; background: #07191def; }
+    &:has(~ .tiles-wall) {
+      & .nuki-row.seat-0 { bottom: 4px; }
+      & .nuki-row:is(.seat-1,.seat-3) { top: 4px; }
+      /* Portrait badges can use the same upper corners as North counts.
+         Keep a second line above the side racks in those layouts. */
+      &[data-seat-strip="outside"] .nameplate:is(.seat-1,.seat-3) { top: var(--north-room); }
+      /* On nearly square phones the hand starts just below the count.
+         Put the two side by side at the top, clear of the first tile. */
+      @container (max-height: 330px) {
+        &[data-seat-strip="outside"] {
+          & .nameplate:is(.seat-1,.seat-3) { top: 3px; height: min(48px, 18cqh); }
+          & .nuki-row.seat-3 { left: calc(8cqw + 2px); }
+          & .nuki-row.seat-1 { right: calc(8cqw + 2px); }
+          & .seat-role span:last-child { display: none; }
+          @container (max-width: 360px) {
+            & .nuki-confirmed + .claim-tile { margin-left: 1px; }
+          }
+        }
+      }
+      &[data-seat-strip="header"] .nuki-row:is(.seat-1,.seat-3) {
+        top: 32px;
+        @container (min-width: 761px) and (min-height: 621px) {
+          top: calc(min(7.3cqh, 62px) + 2cqh);
+        }
+      }
+    }
   }
   &[data-north-row] {
     & .nuki-row, & .nuki-confirmed { flex-direction: row-reverse; }
@@ -137,5 +169,8 @@
     & .board-label, & .table-counters span { font-size: 10px; }
     & .table-counters .stick { width: 12px; }
     & .dora-line { --tile-w: 5.6cqw; }
+    @container (max-height: 330px) {
+      &[data-seat-strip="outside"]:has(~ .tiles-wall) .dora-line { --tile-w: 14px; }
+    }
   }
 }

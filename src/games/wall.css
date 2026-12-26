@@ -3,7 +3,7 @@
 .tiles-wall { container-type: size; position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .table-surface:has(> .tiles-wall) :is(#felt .ground, [data-run]) {
   --wall-far-inset: calc(18cqh + 6px);
-  --wall-near-inset: max(4px, 1.3cqh);
+  --wall-near-inset: max(var(--north-room, 0px), 4px, 1.3cqh);
   --wall-side-inset: max(22cqw, 13.2cqw + 13cqh);
   --wall-unit: round(down, min(4.45cqh, 2.8cqw, 44px), 1px);
   --wall-lift: calc(.72 * sin(24deg) * var(--wall-unit));
@@ -24,7 +24,7 @@
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 540px) {
   #table[data-wall-insets] :is(#felt .ground, .tiles-wall [data-run]) {
     --wall-far-inset: min(var(--wall-top), 24cqh);
-    --wall-near-inset: min(var(--wall-bottom), 8cqh);
+    --wall-near-inset: max(var(--north-room, 0px), min(var(--wall-bottom), 8cqh));
     --wall-side-inset: min(var(--wall-side), 27cqw);
   }
   #table[data-wall-unit] :is(#felt .ground, .tiles-wall [data-run]) {
@@ -33,6 +33,22 @@
     --wall-limit: calc((100cqh - var(--wall-far-inset) + var(--wall-near-inset) - 10px)
       / (17 * cos(24deg) + 1.44 * sin(24deg)));
     --wall-unit: min(var(--wall-size), 5.4cqh, 3.2cqw, var(--wall-limit));
+  }
+}
+/* Three seats leave only the indicator strip beyond the far wall.
+   Reserve it even while the compact controls hide the indicators. */
+@media (orientation: landscape) {
+  #table[data-tiles-wall] #felt[data-sanma] .ground {
+    @container (max-height: 390px) {
+      --hub-width: min(var(--work-hub-width, 150px), clamp(108px, 44cqh, 150px));
+    }
+    @container (max-height: 220px) {
+      --hub-width: 102px;
+      --hub-height: 52px;
+    }
+  }
+  #table[data-tiles-wall] .table-surface:has(> #felt[data-sanma]) :is(.ground, [data-run]) {
+    --wall-far-inset: max(clamp(34px, 10.5cqh + 13px, 86px), min(var(--wall-top, 0px), 24cqh));
   }
 }
 @media (orientation: portrait) {
@@ -44,7 +60,7 @@
        Give more depth to the rivers as the visible height increases. */
     @container (355px <= width <= 395px) and (height <= 400px) {
       --wall-far-inset: calc(34px + 16.6cqw);
-      --wall-near-inset: 4px;
+      --wall-near-inset: max(var(--north-room, 0px), 4px);
       --wall-side-inset: clamp(16cqw, 51cqw - 35cqh, 18cqw);
       --wall-unit: 9px;
       --hub-height: 66px;
@@ -57,6 +73,12 @@
   .table-surface:has(> .tiles-wall):has(> #felt:not([data-pair-kans-sides])) :is(#felt .ground, [data-run]) {
     @container (max-width: 760px) {
       --wall-side-inset: calc(10.5cqw + 5px);
+    }
+  }
+  #table[data-tiles-wall] .table-surface:has(> #felt[data-sanma]) :is(.ground, [data-run]) {
+    @container (max-height: 330px) {
+      --wall-far-inset: 46px;
+      --wall-unit: min(3cqh, 9px);
     }
   }
   /* Portrait badges normally sit outside the two racks. With the wall

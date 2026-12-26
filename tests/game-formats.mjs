@@ -174,13 +174,50 @@ async function checkWall(browser, url, gameId, projection) {
   } finally { await page.close(); }
 }
 
+// Returning to the title removes the wall but keeps the same felt. A reload
+// or resize would discard the cached projection and mask a failed remount.
+async function checkWallResume(browser, url, players, width, height) {
+  const page = await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror', e=>errors.push(e.message));
+  page.on('console', m=>{ if (/Physical table unavailable|Missing physical wall/.test(m.text())) errors.push(m.text()); });
+  const command = name=>page.locator('[data-cmd="'+name+'"]:visible').first().click();
+  async function snapshot() {
+    await page.locator('.hand-tile[data-action]:enabled').first().waitFor();
+    assert.deepEqual(errors,[]);
+    assert.equal(await page.locator('#felt[data-perspective] .ground[data-physical] canvas.physical-river').count(),1);
+    assert.equal(await page.locator('.center-seat').count(),players);
+    const stacks = page.locator('.tiles-wall[data-projected] [data-run] > div');
+    assert.equal(await stacks.count(),68);
+    return stacks.evaluateAll(nodes=>nodes.map(node=>{
+      const {x,y,width,height} = node.getBoundingClientRect();
+      return [x,y,width,height,node.firstChild.hidden,node.lastChild.hidden,node.lastChild.dataset.indicator];
+    }));
+  }
+  try {
+    await humanDealer(page);
+    await page.goto(url+'?game=plain-plus');
+    await command('choose');
+    await page.locator('[name=players][value="'+players+'"]').click();
+    await command('sit');
+    const before = await snapshot();
+    await command('table-menu');
+    await page.locator('dialog [data-cmd=title]').click();
+    await command('resume');
+    assert.deepEqual(await snapshot(),before);
+  } finally { await page.close(); }
+}
+
 const walls = { 'plain-table':'parallel', 'plain-plus':'perspective' };
 await withGames(async url=>{
   for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser = await ({chromium,webkit})[name].launch();
     try {
       for (const [id,projection] of Object.entries(walls)) await checkWall(browser,url,id,projection);
-      console.log(name+' sanma rule labels and both ends of the wall passed');
+      await checkWallResume(browser,url,3,1209,656);
+      await checkWallResume(browser,url,4,1259,617);
+      console.log(name+' sanma rule labels, both ends of the wall and same-size physical wall resume passed');
     } finally { await browser.close(); }
   }
 },()=>{
@@ -190,6 +227,9 @@ await withGames(async url=>{
     game.formats = {sanma:{}};
     game.table = {projection, wall:'tiles', wallOptions:{start:0}, layout:{labels:'hub',scores:'seat',hub:[202,142]}};
   }
+  const physical = registry.games['plain-plus'];
+  physical.formats.yonma = {};
+  physical.table.rendering = {mode:'physical'};
   return registry;
 });
 

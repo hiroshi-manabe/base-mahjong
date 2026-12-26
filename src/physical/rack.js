@@ -53,14 +53,14 @@ export function rackFrame(layout, model) {
   let U = nominal;
   const farReach = rack.across.pair ? 1.5*A + 2/rack.tile : 2 - A/2;
   if (wall) {
-    U = Math.min(U, (left-(17+A)*wall.unit*scale/2-4*scale)/reach,
-      (wall.y*scale-plane-3*scale)/farReach);
+    U = Math.min(U, (left-(17+A)*wall.unit*scale/2-4*scale)/reach);
+    if (!rack.sanma) U = Math.min(U, (wall.y*scale-plane-3*scale)/farReach);
   }
   // Preserve clearance for the highest crown and the lower corners
   // throughout a reveal. Solve for the shared short edge once.
   for (let n=0; n<4; n++) {
-    U = Math.min(U, (worldY(bottom) - worldY(top, U*A))/(2*halfLength),
-      (plane-worldY(4*scale, U*A))/(A/2),
+    U = Math.min(U, (worldY(bottom) - worldY(top, U*A))/(2*halfLength));
+    if (!rack.sanma) U = Math.min(U, (plane-worldY(4*scale, U*A))/(A/2),
       rack.farSpan*scale*(1-(c*(plane+U*farReach)+s*(U*A-zOrigin))/f)/(2*halfAcross));
   }
   U = Math.max(.5*nominal,U);

@@ -18,6 +18,8 @@ Use the [liability recorded for each yakuman](docs/mahjong-game-design.md#責任
 
 ## Table layout
 
+Keep the [wall clear of hands, melds, rivers and extracted North tiles](docs/mahjong-game-design.md#山牌と手牌の間隔と対局再開) at every seat, including a pending North claim. Reserve the space before the first draw. Recompute the projection when the table or its wall is replaced even if its dimensions have not changed. Saving to the title and resuming in the same tab must preserve the renderer, projection and stack positions without a resize. Run `node tests/sanma-wall-layout.mjs` and `node tests/game-formats.mjs` for both player counts.
+
 Keep [cast shadows on the felt](docs/mahjong-game-design.md#河の牌面と卓上の影). Tiles at the same elevation must not cast shadows on one another's faces. Retain the shading of rounded edges. Run `node tests/river-shadows.mjs` to compare the painted seams and exposed felt at all four seats, and `node tests/river-motion.mjs` to verify that the shadow follows a moving discard.
 
 Preserve [tile visibility throughout motion and highlights](docs/mahjong-game-design.md#打牌中と和了時の河の描画順). A rear tile’s lower rim must never cover a nearer tile’s face, including during discard, riichi, and ron. A drawn tile must clear exposed melds throughout its animation. Check intermediate frames on all four seats with `node tests/river-motion.mjs` and `node tests/kan-layout.mjs` in addition to the settled state.

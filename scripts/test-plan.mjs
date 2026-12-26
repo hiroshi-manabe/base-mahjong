@@ -13,6 +13,7 @@ export const coverage = {
   'game-formats': ['chromium','webkit'],
   'sanma-ui': ['chromium','webkit'],
   'sanma-layout': all,
+  'sanma-wall-layout': all,
   gallery: ['chromium','webkit'],
   'challenge-play': ['chromium','webkit'],
   'cpu-policy': ['chromium','webkit'],
@@ -68,12 +69,13 @@ const guest = ['tsukikage', 'tsukikage-media'];
 function affected(file) {
   if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
-  if (file === 'tests/table-layout.mjs') return ['table','game-table','sanma-layout'];
+  if (file === 'tests/table-layout.mjs') return ['table','game-table','sanma-layout','sanma-wall-layout'];
   if (file === 'tests/journey-scenes.mjs') return ['game-modes'];
   if (/^tests\/transitions[.-]/.test(file)) return ['game-transitions'];
   if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];
   if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
     return ['game-formats','game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
+      ...(/^tests\/games\/(plain-table|plain-plus)\//.test(file) || file === 'tests/framework-server.mjs' ? ['sanma-wall-layout'] : []),
       ...(/^tests\/games\/atelier\//.test(file) || file === 'tests/framework-server.mjs' ? ['level1-assists','level1-effects','stage-effects'] : []),
       ...(file.startsWith('tests/games/triad/') ? ['level1-assists'] : []),
       ...(/^tests\/games\/(slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'] : []),

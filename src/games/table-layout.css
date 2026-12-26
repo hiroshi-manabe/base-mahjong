@@ -13,12 +13,18 @@
     --hub-width: var(--work-hub-width);
     --hub-height: var(--work-hub-height);
   }
+  /* Authored dimensions are upper bounds on shallow, walled tables.
+     Keep room for three banks on either side before choosing a lens. */
+  #table[data-work-hub][data-tiles-wall] #felt .ground {
+    --hub-width: min(var(--work-hub-width), max(150px, 40cqh));
+    --hub-height: min(var(--work-hub-height), max(96px, 26cqh));
+  }
   #table[data-work-hub] #felt {
-    & .table-score { font-size: clamp(11px, calc(var(--work-hub-width) / 12), 20px); }
+    & .table-score { font-size: clamp(11px, calc(var(--hub-width) / 12), 20px); }
     & .center-seat:is(.seat-1,.seat-3) .table-score.long-score {
-      font-size: clamp(10px, calc(var(--work-hub-width) / 15), 17px);
+      font-size: clamp(10px, calc(var(--hub-width) / 15), 17px);
     }
-    & .round-display strong { font-size: min(23px, calc(var(--work-hub-height) / 4)); }
+    & .round-display strong { font-size: min(23px, calc(var(--hub-height) / 4)); }
   }
   #table[data-work-edge] #felt .ground { --edge-gap: var(--work-edge); --min-camera-gap: var(--work-edge); }
   #match-screen #table[data-floating-actions] #rack {

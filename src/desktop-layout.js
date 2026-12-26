@@ -57,6 +57,12 @@ export function desktopLayout(w, h, rack, portrait, rendering) {
   // footprints remain disjoint.
   const deep = rack.wall?.deep;
   const solidWall = rack.wall && rendering?.mode === 'physical';
+  // In sanma the far inset already starts below the indicators.
+  // rack.far includes a whole wall stack for the *parallel* rivers.
+  // The perspective fitter places that stack itself.
+  const cosFar = Math.cos(farPitch * Math.PI / 180);
+  const rackEnd = rack.sanma ? rack.wall?.top ?? rack.far : farAxis + across.reach * cosFar + 4;
+  if (rack.wall) rack.wall.top = Math.max(rack.wall.top, rackEnd);
   // On short felt the square wall would otherwise leave almost no
   // space beside the hub. Compress all projected tiles together.
   let stretchY = deep ? .80 : 1;
@@ -66,6 +72,15 @@ export function desktopLayout(w, h, rack, portrait, rendering) {
   if (!rack.wall && rendering?.mode === 'physical') stretchY = rendering.camera.verticalScale ?? 1;
   if (solidWall && !deep) {
     const span = 17 + aspect;
+    // On wide, shallow tables a square sized from the flat wall strips
+    // leaves little room beside the centre panel. Let all projected
+    // tiles share a modest vertical compression before giving up width.
+    if (rack.wall.autoUnit) {
+      const room = rack.wall.bottom - rack.wall.top;
+      const compression = Math.max(.60, Math.min(.82, room / 300));
+      const target = room / (compression * (span * scale + 2 * thickness * sin));
+      rack.wall.unit = Math.max(rack.wall.unit, Math.min(44, target));
+    }
     const unit = Math.min(rack.wall.unit, (w - 2 * rack.wall.x) / span);
     const fullHeight = (span * scale + 2 * thickness * sin) * unit;
     stretchY = Math.max(.60, Math.min(1, (rack.wall.bottom - rack.wall.top) / fullHeight));
@@ -79,12 +94,6 @@ export function desktopLayout(w, h, rack, portrait, rendering) {
   const lean = sideAxis * viewWidth / (distance - (1.34 - thickness) * tile / sin);
   const outside = Math.ceil(inset + badge + tile + lean * (height / 2 + 28) + 5);
   const project = (y, z) => stretchY * (y * scale - z * sin) / (1 + convergence * y - z * scale / f);
-  // Use the actual back edge of the deepest legal far rack. The general
-  // CSS reservation also includes padding for the parallel layouts.
-  const cosFar = Math.cos(farPitch * Math.PI / 180);
-  // The far rack can hold two rows of kans even with a shallow author inset.
-  const rackEnd = rack.sanma ? rack.far : farAxis + across.reach * cosFar + 4;
-  if (rack.wall) rack.wall.top = Math.max(rack.wall.top, rackEnd);
   const view = {distance, focal:f, lift:farLift * (deep ? 1.04 : 1), thickness, scale, aspect, stretchY};
   const available = y => w / 2 - outside + lean * (y-center) - reach - tile * sideWall - 5;
   const envelope = rack.wall && !solidWall && wallPlane(w, rack.wall, {...view, cy:rack.wall.mid});
