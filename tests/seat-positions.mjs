@@ -257,9 +257,27 @@ async function checkPlateNames() {
           throw Error('Playing style unnecessarily removed from a large plaque');
         if (side && innerWidth <= 844 && style?.offsetWidth)
           throw Error('A short plaque should omit the playing style first');
-        if (side && (innerWidth >= 844 || short && innerWidth >= 502) &&
-            (!name.offsetWidth || name.scrollHeight > name.clientHeight + 1))
-          throw Error(`${p.name} truncated at ${innerWidth}×${innerHeight} (${players.length} seats, ${phase}, ${name.scrollHeight}/${name.clientHeight}px)`);
+        if (side && (innerWidth >= 844 || short && innerWidth >= 502)) {
+          const checkFit = () => {
+            if (!name.offsetWidth || name.scrollHeight > name.clientHeight + 1)
+              throw Error(`${p.name} truncated at ${innerWidth}×${innerHeight} (${players.length} seats, ${phase}, ${name.scrollHeight}/${name.clientHeight}px)`);
+          };
+          checkFit();
+          // Exercise the Linux fallback's 99px / 4 glyphs at 20.7px on
+          // systems whose default Japanese face has a shorter advance.
+          const css = getComputedStyle(name);
+          if (expected === 'カワセミ' && css.writingMode === 'vertical-rl') {
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            const advance = range.getBoundingClientRect().height / 4;
+            const extra = 1.2 * parseFloat(css.fontSize) - advance;
+            if (extra > 0) {
+              name.style.letterSpacing = (parseFloat(css.letterSpacing) + extra) + 'px';
+              checkFit();
+              name.style.removeProperty('letter-spacing');
+            }
+          }
+        }
         for (const el of [name, style]) {
           if (!el?.offsetWidth) continue;
           const r = el.getBoundingClientRect();

@@ -568,13 +568,15 @@
     padding: 0;
   }
   & .seat-name {
-    /* Keep the vertical advance of one CJK character at one em, even
-       if the system fallback has larger vertical metrics. */
+    /* The fallback used for kana can differ from the font whose ic
+       metric the browser reports. Linux measured 1.20em per character
+       including tracking. Leave room for rounding at small sizes. */
     font-size-adjust: ic-height 1;
+    --advance: 1.26;
     flex: 1;
     text-align: center;
     letter-spacing: .04em;
-    font-size: clamp(10px, (100cqh - 1.7em) / var(--letters) / 1.06, 1.65em);
+    font-size: clamp(8.5px, (100cqh - 1.7em) / var(--letters) / var(--advance), 1.65em);
   }
   @container seat-text (min-height: 6.5em) and (min-width: 56px) {
     & .seat-style {
@@ -582,7 +584,7 @@
       font: 500 min(16cqw, 13px)/1.2 var(--sans);
     }
     &:has(.seat-style) .seat-name {
-      font-size: clamp(10px, (100cqh - 3em) / var(--letters) / 1.06, 1.65em);
+      font-size: clamp(8.5px, (100cqh - 3em) / var(--letters) / var(--advance), 1.65em);
     }
   }
 }
