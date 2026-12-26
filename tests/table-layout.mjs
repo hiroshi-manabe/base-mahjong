@@ -375,8 +375,11 @@ async function openTable(page, url) {
 
 export async function resizeTable(page, width, height, host = page) {
   await host.setViewportSize({ width, height });
-  // The dynamic viewport can update a frame later than innerHeight.
+  // Reading the new viewport can force layout before the table's
+  // ResizeObserver has repositioned the side switches and count wall.
+  // Cross a paint boundary before testing the actual controls and hit areas.
   await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
 async function checkSingleKans(page, label, compact) {
