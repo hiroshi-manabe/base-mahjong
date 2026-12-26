@@ -1,0 +1,193 @@
+import './challenge.css';
+import { game } from './catalog.js';
+import { LEVELS } from '../engine/scoring.js';
+import { clearLabel, challengeProgress, objectiveLabel, stageAvailable } from './challenges.js';
+import { scenarioDescription } from './scenario-info.js';
+
+const formats = { single:'一局戦', east:'東風戦', south:'半荘戦' };
+const number = n => String(n).padStart(2,'0');
+
+function node(tag,css,text) {
+  const el = document.createElement(tag);
+  if (css) el.className = css;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function button(text,action,command,primary = false) {
+  const b = node('button',primary ? 'challenge-primary' : '',text);
+  b.type = 'button';
+  b.setAttribute('data-challenge-'+command,'');
+  b.onclick = action;
+  return b;
+}
+
+function starRow(stage,marks) {
+  const stars = node('span','challenge-stars',stage.objectives.map((_,i)=>marks?.[i]?'★':'☆').join(''));
+  stars.setAttribute('role','img');
+  stars.setAttribute('aria-label','星 '+stage.objectives.filter((_,i)=>marks?.[i]).length+' / '+stage.objectives.length);
+  return stars;
+}
+
+export function challengeMode(stages) {
+  return host => {
+    const { layer, players, matches, signal } = host;
+    const { records = {}, pending, recent } = challengeProgress(stages,host);
+    const byId = id => stages.find(s=>s.id===id);
+    const player = id => players.find(p=>p.id===id)?.name ?? 'おまかせ';
+    const stageNo = s => number(stages.indexOf(s)+1);
+    const count = stages.filter(s=>records[s.id]?.clear).length;
+    const available = s => stageAvailable(s,records);
+    const format = s => formats[s.match?.format ?? game.rules?.length ?? 'east'];
+    function opponents(s) {
+      const spec = s.match ?? {};
+      const seats = spec.opponents ?? [null,null,null];
+      const labels = seats.map((id,i)=>{
+        const override = spec.cpu?.[i];
+        const profile = game.players.find(p=>p.id===id)?.cpu;
+        const engine = override?.engine ?? profile?.engine ?? 'default';
+        if (engine === 'stock') return '電脳麻将';
+        if (engine !== 'default') return '作品専用';
+        if (!id && game.players.some(p=>p.cpu)) return '抽選';
+        return LEVELS[override?.strength ?? profile?.strength ?? spec.strength ?? game.rules?.level ?? 'normal'];
+      });
+      if (new Set(labels).size === 1) {
+        const who = spec.opponents ? seats.map(player).join('・') : 'おまかせ';
+        return format(s)+'　CPU '+labels[0]+'　'+who;
+      }
+      return format(s)+'　'+seats.map((id,i)=>player(id)+'（'+labels[i]+'）').join('・');
+    }
+    const challenge = node('section','challenge');
+    layer.replaceChildren(challenge);
+
+    function show(content) {
+      challenge.replaceChildren(content);
+      layer.scrollTop = 0;
+      const title = content.querySelector('h2');
+      title.tabIndex = -1;
+      title.focus({preventScroll:true});
+    }
+    function launch(s) {
+      if (!signal.aborted && !matches.suspended && available(s))
+        matches.play(s.match ?? {},{records,pending:s.id});
+    }
+    function list(focus) {
+      const content = node('div','challenge-menu');
+      const top = node('div','challenge-header');
+      top.append(node('h2','','課題を選択'),node('span','',count+' / '+stages.length+' クリア'));
+      const meter = node('progress');
+      meter.max = stages.length;
+      meter.value = count;
+      meter.setAttribute('aria-label','クリア数');
+      const grid = node('div','challenge-grid');
+      let selected;
+      for (const s of stages) {
+        const locked = !available(s);
+        const record = records[s.id];
+        const card = button('',()=>detail(s),'id');
+        if (focus === s) selected = card;
+        card.dataset.challengeId = s.id;
+        card.disabled = locked;
+        card.className = 'challenge-stage';
+        const tag = node('span','challenge-stage-tag',stageNo(s));
+        const title = node('span','challenge-stage-title');
+        title.append(node('strong','',s.title));
+        if (locked) {
+          const needs = s.requires.filter(id=>!records[id]?.clear).map(id=>stageNo(byId(id)));
+          title.append(node('small','',needs.join('・')+' クリアで解放'));
+        } else {
+          const text = [format(s),s.match?.scenario && '特殊対局',record?.clear && 'クリア済み'].filter(Boolean);
+          title.append(node('small','',text.join('　')));
+        }
+        card.append(tag,title);
+        if (!locked) card.append(starRow(s,record?.stars));
+        grid.append(card);
+      }
+      content.append(top,meter,grid);
+      show(content);
+      if (selected) selected.focus();
+    }
+
+    function detail(s,report) {
+      const record = records[s.id];
+      const spec = s.match ?? {};
+      const panel = node('div','challenge-detail');
+      const meta = node('div','challenge-meta');
+      const goals = node('div','challenge-checklist');
+      panel.append(meta,goals);
+      const heading = node('div','challenge-header');
+      const stars = starRow(s,record?.stars);
+      if (record) stars.prepend(node('small','','獲得 '));
+      heading.append(node('span','challenge-kicker','課題 '+stageNo(s)),stars);
+      meta.append(heading,node('h2','',s.title));
+      if (report) {
+        panel.dataset.challengeResult = report.clear ? 'clear' : 'miss';
+        const result = node('div','challenge-summary');
+        result.append(node('strong','',report.clear ? report.first ? '初クリア' : 'クリア' : '未達成'),
+          node('span','',report.rank+'位　'+report.score.toLocaleString('ja-JP')+'点'));
+        meta.append(result);
+      } else {
+        meta.append(node('p','challenge-subtitle',opponents(s)));
+        if (s.description) meta.append(node('p','challenge-intro',s.description));
+      }
+      if (spec.scenario) {
+        const special = node('aside','challenge-scenario');
+        special.append(node('strong','','特殊対局'),node('span','',scenarioDescription(spec.scenario)));
+        meta.append(special);
+      }
+      const hint = clearLabel(s);
+      goals.append(node('h3','',report ? '今回の目標　'+hint : hint));
+      const objectives = node('ol','challenge-goals');
+      s.objectives.forEach((o,i)=>{
+        const met = (report ?? record)?.stars[i];
+        const row = node('li');
+        const mark = node('span','',met?'★':'☆');
+        mark.setAttribute('aria-hidden','true');
+        row.append(mark,node('span','',objectiveLabel(o,players)));
+        if (met || report) row.append(node('small','',met ? report ? '達成' : '獲得済み' : '未達成'));
+        if (met) row.className = 'earned';
+        objectives.append(row);
+      });
+      goals.append(objectives);
+      if (s.reward) {
+        const reward = record?.clear ? player(s.reward.unlock)+(report?.first ? ' を解放しました' : ' 解放済み')
+          : '初クリアで雀士を解放';
+        goals.append(node('p','challenge-reward',reward));
+      }
+      const buttons = node('div','challenge-buttons');
+      if (matches.suspended) {
+        const prompt = node('dialog','challenge-abandon');
+        prompt.setAttribute('aria-labelledby','challenge-abandon-title');
+        const title = node('h3','','中断した対局を破棄しますか？');
+        title.id = 'challenge-abandon-title';
+        const choices = node('div','challenge-buttons');
+        choices.append(button('キャンセル',()=>prompt.close(),'cancel'),
+          button('破棄して一覧へ',()=>{
+            prompt.close();
+            if (matches.abandon({records})) list(s);
+          },'confirm-abandon'));
+        prompt.append(title,node('p','','「'+s.title+'」の今回の対局は再開できなくなります。獲得済みの星や解放した雀士は残ります。'),choices);
+        // Let the dialog handle Escape before the mode's Back shortcut.
+        prompt.onkeydown = event=>{ if (event.key === 'Escape') event.stopPropagation(); };
+        panel.append(prompt);
+        buttons.append(button('対局を破棄',()=>prompt.showModal(),'abandon'),
+          button('対局を再開',matches.resume,'resume',true));
+      } else {
+        function leaveReport(next) {
+          if (!report || host.progress.save({records})) next();
+        }
+        buttons.append(button('課題一覧',()=>leaveReport(()=>list(s)),'list'));
+        const next = report?.clear && stages.find(t=>t!==s && available(t) && !records[t.id]?.clear);
+        if (report) buttons.append(button('再挑戦',()=>launch(s),'retry',!next));
+        else buttons.append(button('対局開始',()=>launch(s),'play',true));
+        if (next) buttons.append(button('次の課題',()=>leaveReport(()=>detail(next)),'next',true));
+      }
+      panel.append(buttons);
+      show(panel);
+    }
+
+    if (matches.suspended) detail(byId(pending));
+    else if (recent && byId(recent.id)) detail(byId(recent.id),recent);
+    else list();
+  };
+}

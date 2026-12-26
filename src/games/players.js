@@ -1,26 +1,15 @@
-import { roster as base } from './base/roster.js';
-import { roster as tsukikage } from './tsukikage/roster.js';
+import { lineups } from './lineups.js';
 
 // Shared with the worker. Resolve names and CPU settings from the selected
 // game's roster, never from arbitrary profile data in a checkpoint.
 export function playersFor(id) {
-  return id === 'tsukikage' ? tsukikage : base;
+  if (!Object.hasOwn(lineups, id)) throw Error('Invalid game or lineup');
+  return lineups[id];
 }
 
-export const positions = ['あなた', '下家', '対面', '上家'];
-
-export function seating(roster) {
-  const ids = roster.map(player => player.id);
-  function validSeats(saved) {
-    if (!Array.isArray(saved) || saved.length !== positions.length) return [ids[0], null, null, null];
-    return positions.map((_, i) => ids.includes(saved[i]) && saved.indexOf(saved[i]) === i ? saved[i] : null);
-  }
-
-  // Reserve every fixed pick, including those after a random slot.
-  function drawSeats(saved, random = Math.random) {
-    const fixed = validSeats(saved);
-    const pool = ids.filter(id => !fixed.includes(id));
-    return fixed.map(id => id || pool.splice(Math.floor(random() * pool.length), 1)[0]);
-  }
-  return { validSeats, drawSeats };
+// Include locked opponents in CPU studies, but never a human-only avatar.
+export function cpuPlayersFor(id) {
+  return playersFor(id).filter(person => !person.avatarOnly);
 }
+
+export { positions, seating } from './seating.js';

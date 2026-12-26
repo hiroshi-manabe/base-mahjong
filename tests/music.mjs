@@ -8,7 +8,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 import { playingMusicScene } from '../src/music.js';
 import { suiteBytes } from '../src/scene-music.js';
-import { clips, loops, musicCache, sceneChoice, trackForScene, tracks } from '../src/games/base/music.js';
+import { clips, loops, musicCache, sceneChoice, trackForScene, tracks } from '../src/games/music.js';
 
 for (const { preview } of Object.values(tracks)) {
   assert.equal((await readFile(new URL('../public/audio/' + preview.file, import.meta.url))).length, preview.bytes);
@@ -47,6 +47,7 @@ for (const seat of [0, 3, 1]) {
 const engines = { chromium, firefox, webkit };
 let serveSong;
 const server = await createServer({
+  mode: 'framework', cacheDir: 'node_modules/.vite-music-' + process.pid,
   server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error',
   plugins: [{
     name: 'interrupt-music-downloads',
@@ -116,6 +117,85 @@ async function prepare(page, url, withScenes = false) {
     };
   }, withScenes);
   await page.getByRole('button', { name: 'Listen' }).click();
+}
+
+async function checkOptionalAudio(context, url) {
+  const page = await context.newPage();
+  try {
+    for (const [id, title] of Object.entries({
+      base: 'ベース麻雀（Base）', tsukikage: '月影麻雀（Tsukikage）', yako: '夜行零時', 'plain-table': '白卓',
+    })) {
+      await page.goto(url);
+      const info = await page.evaluate(async id => {
+        document.documentElement.dataset.game = id;
+        const { dialogBody } = await import('/src/dialogs.js');
+        const { musicCache, legacyMusicCache } = await import('/src/games/music.js');
+        return { settings: dialogBody('settings', {prefs:{}}), credits: dialogBody('credits', {}),
+          musicCache, legacyMusicCache };
+      }, id);
+      const speech = id === 'base' || id === 'tsukikage';
+      assert(info.credits.includes('作品　' + title));
+      assert.equal(info.credits.includes('VOICEVOX Nemo'), speech);
+      assert.equal(info.settings.includes('日本語の発声'), speech);
+      assert.equal(info.settings.includes('セリフの音声'), id === 'tsukikage');
+      assert.equal(info.settings.includes('対局BGM'), id !== 'plain-table');
+      assert.equal(info.credits.includes('Airport Lounge'), id === 'base' || id === 'yako');
+      assert.equal(info.credits.includes('Sakuya3'), id === 'tsukikage');
+      assert.equal(info.credits.includes('CC BY 4.0'), id !== 'plain-table');
+      assert.equal(info.musicCache, 'base-mahjong-' + id + '-music-v1');
+      assert.equal(info.legacyMusicCache, id === 'base' ? 'tsukikage-music-v1' : null);
+    }
+
+    // The plain fixture has neither speech nor BGM. Simulate a stale preference
+    // and two additional files, one successfully loaded and one unreachable.
+    const requests = [];
+    const sample = await readFile(new URL('../src/audio/table-tiles.wav', import.meta.url));
+    await page.route('**/audio/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      requests.push(path);
+      return path === '/audio/games/plain-table/dora.wav'
+        ? route.fulfill({ contentType: 'audio/wav', body: sample }) : route.fulfill({ status: 503 });
+    });
+    await page.evaluate(async () => {
+      const { game } = await import('/src/games/catalog.js');
+      game.sounds = { discard:'games/plain-table/missing.wav', dora:'games/plain-table/dora.wav' };
+      const { sound } = await import('/src/sound.js');
+      sound.configure({voice:true, volume:.05});
+      window.sound = sound;
+      const start = AudioBufferSourceNode.prototype.start;
+      window.strikes = [];
+      AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
+        if (this.group === 'effect') strikes.push(duration);
+        return start.call(this, time, offset, duration);
+      };
+      document.querySelector('button').onclick = () => sound.unlock();
+    });
+    await page.getByRole('button').click();
+    await page.evaluate(async () => {
+      const yaku = {name:'立直'};
+      const signal = new AbortController().signal;
+      await sound.menu('enter');
+      sound.effect('deal');
+      await sound.declare('ron',1);
+      sound.prepareYaku([yaku],signal);
+      await sound.waitForOpeningYaku(yaku,signal);
+      await sound.narrateYaku(yaku,{signal});
+      await sound.drawDeclaration(2,true,signal);
+    });
+    await page.waitForFunction(() => {
+      if (strikes.some(duration => Math.abs(duration - .36) < .001)) return true;
+      sound.effect('doraDiscard');
+      return false;
+    }, null, {polling:100, timeout:5000});
+    await page.evaluate(() => {
+      strikes.length = 0;
+      sound.effect('discard');
+      sound.effect('doraDiscard');
+    });
+    await page.waitForFunction(() => strikes.length >= 2);
+    assert.deepEqual(await page.evaluate(() => strikes.map(s => Math.round(s * 1000)).sort((a,b) => a-b)), [90,360]);
+    assert.deepEqual(requests.sort(), ['/audio/games/plain-table/dora.wav','/audio/games/plain-table/missing.wav']);
+  } finally { await page.close(); }
 }
 
 async function checkDiscards(context, url) {
@@ -460,6 +540,7 @@ try {
     const context = await engines[name].launchPersistentContext(profile);
     try {
       const url = new URL('music-test.html', server.resolvedUrls.local[0]).href;
+      await checkOptionalAudio(context, url);
       await checkDiscards(context, url);
       await check(context, url);
       await checkScenes(context, url);

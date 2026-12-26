@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { roster } from '../src/games/base/roster.js';
-import { lines } from '../src/games/base/dialogue-lines.js';
+import { cpuPlayersFor } from '../src/games/players.js';
+const roster = cpuPlayersFor('base');
+import { lines } from '../src/games/voice.js';
 import { createScript, dialogueTrigger } from '../src/games/dialogue.js';
 
 const cases = ['idle', 'call', 'riichi', 'stall', 'dora', 'win', 'yakuman'];
@@ -18,7 +19,7 @@ test('every numbered player has four short original lines per occasion', () => {
       }
     }
   }
-  assert.equal(all.size, 448);
+  assert.equal(all.size, roster.length * cases.length * 4);
 });
 
 const turn = (type = 'discard', tile = 'p3', river = [], riichi = false, characterId = '02') => ({

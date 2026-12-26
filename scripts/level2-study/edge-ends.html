@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tile ends · Base Mahjong</title>
+<style>
+:root { color-scheme:dark; background:#13181c; color:#f2f5f3; font:15px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums; accent-color:#83e2c4 }
+* { box-sizing:border-box }
+main { max-width:1320px; padding:clamp(12px,3vw,36px); margin:auto }
+header,.options,.controls,.scale,.legend { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:center; justify-content:space-between }
+h1 { font-size:clamp(25px,3vw,36px); letter-spacing:-.04em; margin:0 }
+p { margin:4px 0 0; color:#b8c3c9 }
+small, th { color:#afbdc4; font-size:13px; font-weight:500 }
+header small { text-transform:uppercase; font-size:11px; letter-spacing:.15em; color:#87dec4; font-weight:700 }
+label { cursor:pointer }
+button,select { font:inherit; cursor:pointer; background:#252d32; color:inherit; border:1px solid #475359; border-radius:8px; padding:7px 10px; min-height:40px; max-width:100% }
+button:hover,select:hover { border-color:#91dec9 }
+.controls { padding:18px 0; gap:12px 24px }
+.controls label { display:flex; gap:10px; align-items:center }
+input[type=range] { width:100%; min-width:100px; margin:0; height:30px }
+.slider { flex:1; min-width:190px }
+output { font-size:24px; font-weight:600; color:#90e5cb }
+.scale { align-items:baseline; gap:8px }
+#grid { border:1px solid #344047; border-radius:12px; overflow:hidden }
+.line { display:grid; align-items:center; grid-template-columns:130px 1.1fr 1fr 146px; padding:10px 18px; gap:14px; background:#20272c }
+.line + .line { border-top:1px solid #344047 }
+.line.active { background:#1c3535; box-shadow:inset 4px 0 #83e2c4 }
+.line small { display:block }
+.line strong { display:block; font-size:18px }
+.active strong { color:#91e4cc }
+.crop { overflow:hidden; border-radius:4px; background:#243658; min-width:0 }
+.line img { width:100%; display:block }
+.zoom .crop img { transform:scale(2.4); transform-origin:65% 61% }
+.zoom .crop + .crop img { transform-origin:50% 64% }
+.pixels img { image-rendering:pixelated }
+.line:first-child { background:#101418; font-size:13px; color:#beccd0 }
+.legend,.fine { margin:14px auto; color:#b8c3c9; font-size:14px }
+a { color:#90e5cb }
+.scroll { overflow:auto }
+table { border-collapse:collapse; width:100%; text-align:right; white-space:nowrap }
+th,td { padding:7px; border-bottom:1px solid #344047 }
+td:first-child,th:first-child { text-align:left }
+tr.active { background:#1c3535; color:#91e4cc }
+td button { border:0; background:transparent; min-height:32px; padding:4px 10px; text-decoration:underline; text-underline-offset:4px }
+#detail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:14px; margin:16px 0; padding:12px; background:#20272c; border-radius:12px }
+#detail img { display:block; margin:4px auto 0; background:#243658; width:min(100%,var(--width)); border-radius:6px }
+#detail div { text-align:center }
+#pick { margin-top:28px }
+h2 { font-size:20px; margin:0 }
+@media(max-width:900px) {
+  .line { grid-template-columns:1.1fr 1fr; padding:10px; gap:8px }
+  .line div:last-child { grid-column:2; grid-row:1; text-align:right }
+  .line:first-child { display:none }
+  .line strong { font-size:16px }
+  .controls .slider { flex-basis:100%; order:3 }
+}
+@media(max-width:580px) {
+  .line { grid-template-columns:1fr auto }
+  .line .crop { grid-column:1/-1; width:min(100%,380px); margin:auto }
+  .line small { font-size:12px }
+  .controls { gap:6px }
+  .controls button { font-size:14px }
+  .line div:last-child { font-size:13px }
+}
+</style>
+<main>
+  <header>
+    <div><small>Base Mahjong · 3D study</small><h1>Rounding the top and bottom edges</h1></div>
+    <div class="options">
+      <label><input id="zoom" type="checkbox"> Magnify edges</label>
+      <label><input id="pixels" type="checkbox"> Pixel view</label>
+    </div>
+  </header>
+  <div class="controls">
+    <label>Left &amp; right <select id="sides"><option value="60">6%</option><option value="75">7.5%</option></select></label>
+    <div class="slider">
+      <div class="scale"><small>7.5%</small><output id="value" for="ends"></output><small>14%</small></div>
+      <input id="ends" aria-label="Top and bottom rounding in percent" type="range" min="7.5" max="14" step=".25" value="12">
+    </div>
+    <button id="balanced">6% / 8.5%</button><button id="joins">7.5% / 9.5%</button>
+    <button id="wider">6% / 12%</button>
+  </div>
+  <div id="grid">
+    <div class="line"><span>Top &amp; bottom</span><span>Far seat · two calls</span><span>Near river · four joins</span><span>Mean widths</span></div>
+  </div>
+  <div class="legend">
+    <span>Widths in original pixels. Each percentage is relative to the tile’s short dimension.</span>
+    <span><a href="https://cdn.tenhou.net/img/shot2f.jpg">Tenhou still</a> · <a href="https://cdn.tenhou.net/img/demo1024x768.mp4#t=45">Demo at 0:45</a></span>
+  </div>
+  <div class="options" id="pick"><h2>Inspect a crop</h2><select id="sample" aria-label="Comparison scene"></select></div>
+  <div id="detail"><div>Tenhou · <a id="source">source</a><img id="ref" alt="Reference crop"></div>
+    <div><span id="name"></span><img id="model" alt="3D model"></div></div>
+  <h2>Measurements for the selected sides</h2>
+  <p class="fine">Select an end value to compare it above. The first two widths describe the transition from face to wall at the far seat and the dip in the near river’s highlight. The remaining columns give mean absolute brightness errors on the measured edges (0–255, lower is better).</p>
+  <div class="scroll"><table><thead><tr><th>Ends</th><th>End width</th><th>Join width</th><th>Far calls</th><th>Near river</th><th>Fit · 3 crops</th><th>Check · 6 crops</th></tr></thead><tbody id="data"></tbody></table></div>
+  <p class="fine">The camera, lighting and tile placement stay fixed. Rounding follows each tile when it turns. The depth of the end curve is 1.2 times its inset. All 27 steps use the same new corner construction, including the old 10.5% limit. The outer corner radius stays at 11.2%. Reference crops are for local comparison only.</p>
+</main>
+<script>
+const study=/*EDGE_DATA*/{};
+const $=id=>document.getElementById(id)
+const byId=Object.fromEntries(study.samples.map(s=>[s.id,s]))
+const fixed=v=>v.toFixed(2)
+const mean=a=>a.reduce((v,w)=>v+w,0)/a.length
+function metrics(id) {
+  const [a,,b]=study.widths[id]
+  return [fixed((a+b)/2)+' px',fixed(mean(study.seams[id]))+' px']
+}
+const cards=['Tenhou','Previous limit','Selected','Upper limit'].map(title=>{
+  const row=document.createElement('div')
+  row.className='line'+(title==='Selected'?' active':'')
+  row.innerHTML='<div><small>'+title+'</small><strong></strong></div><div class="crop"><img alt="Far calls"></div><div class="crop"><img alt="Near river"></div><div></div>'
+  $('grid').append(row)
+  return row
+})
+for(const s of study.samples)$('sample').add(new Option(s.label,s.id))
+$('sample').value='rows'
+const selected=()=> 's'+$('sides').value+'e'+Number($('ends').value)*10
+function inspect(){
+  const s=byId[$('sample').value],id=selected()
+  $('model').src=s.images[id]
+  $('ref').src=s.ref
+  $('source').href=s.source
+  $('name').textContent='3D · '+Number($('sides').value)/10+'% / '+$('ends').value+'%'
+  $('detail').style.setProperty('--width',s.width*3+'px')
+}
+function show() {
+  const side=Number($('sides').value)
+  $('value').textContent=$('ends').value+'%'
+  const key=selected()
+  const ids=['reference','s'+side+'e105',key,'s'+side+'e140']
+  for (const [i,row] of cards.entries()) {
+    const id=ids[i],ends=[null,10.5,$('ends').value,14][i]
+    row.querySelector('strong').textContent=i?ends+'%':'Reference'
+    const [a,b]=metrics(id)
+    row.lastChild.innerHTML='Ends '+a+'<br>Joins '+b
+    for(const [n,s] of [byId.chi,byId.near].entries())row.children[n+1].firstChild.src=i?s.images[id]:s.ref
+  }
+  for(const row of $('data').rows)row.classList.toggle('active',row.dataset.id===key)
+  inspect()
+}
+function table(){
+  const entries=study.profiles.filter(p=>p.roll===Number($('sides').value)/1000&&p.endRoll>=.075)
+  $('data').replaceChildren()
+  for(const p of entries.sort((a,b)=>a.endRoll-b.endRoll)){
+    const row=$('data').insertRow(),button=document.createElement('button')
+    const end=Number((p.endRoll*100).toFixed(2))
+    row.dataset.id=p.id
+    button.textContent=end+'%'
+    button.onclick=()=>{$('ends').value=end;show()}
+    row.insertCell().append(button)
+    for(const v of [...metrics(p.id),...[byId.chi.errors[p.id],byId.near.errors[p.id],p.fit,p.test].map(fixed)])
+      row.insertCell().textContent=v
+  }
+  show()
+}
+$('pixels').onchange=()=>document.body.classList.toggle('pixels',$('pixels').checked)
+$('zoom').onchange=()=>$('grid').classList.toggle('zoom',$('zoom').checked)
+$('sides').onchange=table
+$('sample').onchange=inspect
+$('ends').oninput=show
+$('balanced').onclick=()=>{$('sides').value=60;$('ends').value=8.5;table()}
+$('joins').onclick=()=>{$('sides').value=75;$('ends').value=9.5;table()}
+$('wider').onclick=()=>{$('sides').value=60;$('ends').value=12;table()}
+table()
+</script>
+</html>

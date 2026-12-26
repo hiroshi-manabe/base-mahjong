@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="164" viewBox="0 0 176 164" preserveAspectRatio="none">
+ <defs>
+  <radialGradient id="glow"><stop stop-color="#204f93"/><stop offset=".53" stop-color="#101f54"/><stop offset="1" stop-color="#060d2c"/></radialGradient>
+  <g id="corner" fill="none">
+   <path d="M0 41V0H42L26 5H9L5 10V26Z" fill="#508bdc"/>
+   <path d="M6 35V16L15 7H34" stroke="#2dfbff" stroke-width="1.5"/>
+   <path d="M9 25V17L17 10H24" stroke="#bdfdff" opacity=".65"/>
+  </g>
+ </defs>
+ <rect width="176" height="164" fill="url(#glow)"/>
+ <circle cx="88" cy="82" r="51" stroke="#2c65b0" stroke-width=".8" fill="none"/>
+ <circle cx="88" cy="82" r="48" stroke="#4baddd" stroke-dasharray="1 5" fill="none" opacity=".64"/>
+ <circle cx="88" cy="82" r="42" stroke="#50f3fb" stroke-width=".65" fill="#020a36" opacity=".7"/>
+ <path stroke="#36aacb" d="M36 82h9m86 0h9M88 30v10m0 84v9" opacity=".6"/>
+ <use href="#corner"/><use href="#corner" transform="translate(176) scale(-1 1)"/>
+ <use href="#corner" transform="translate(176 164) scale(-1)"/><use href="#corner" transform="translate(0 164) scale(1 -1)"/>
+</svg>

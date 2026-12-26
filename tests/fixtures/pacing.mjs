@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict'
 import Majiang from '@kobalab/majiang-core'
 import { handTiles } from '../../src/engine/presentation.js'
 import { DEFAULT_RULES } from '../../src/engine/rules.js'
@@ -8,7 +7,7 @@ export function checkpoint(hands, draws, firstDealer = 0) {
   const wall = new Majiang.Shan(Majiang.rule())._pai.sort()
   for (const tile of planned) {
     const i = wall.indexOf(tile)
-    assert.notEqual(i, -1)
+    if (i < 0) throw Error("Unavailable tile " + tile)
     wall.splice(i, 1)
   }
   return {

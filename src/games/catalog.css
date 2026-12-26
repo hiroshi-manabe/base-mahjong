@@ -39,3 +39,58 @@
 @media (max-width: 356px) {
   .work-switch a { padding-inline: .4em; gap: 3px; }
 }
+
+/* Long registries stay reachable by keyboard and touch. Do not push
+   orientation, mute or settings out of the title bar. */
+.work-switch {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  flex-shrink: 1;
+  & > * { flex-shrink: 0; }
+  & a:focus-visible { outline-offset: -3px; }
+}
+.base-bar, .moon-bar {
+  min-width: 0;
+  & > div { flex-shrink: 0; }
+}
+
+/* Reserve real space in the shared toolbar of a downscaled touch viewport.
+   Keep the artwork buttons inside their authored rectangles. */
+:root[data-scaled-touch] #foyer {
+  --tool: min(var(--touch-tool), 17vh, 16vw);
+  --aux: calc(.64 * var(--tool));
+  & :is(.base-bar, .moon-bar) {
+    height: auto;
+    gap: 8px;
+    & > div button[data-icon-button] {
+      min-width: var(--tool);
+      min-height: var(--tool);
+    }
+    & [data-cmd="title"], & .work-switch a { min-height: calc(.7 * var(--tool)); }
+    & [data-cmd="title"], & .work-switch { font-size: max(14px, .28 * var(--tool)); }
+    & .work-switch img { width: 1.5em; height: 1.5em; }
+  }
+  & :is(.match-controls button, .match-controls select, [data-randomize], [data-shuffle],
+      .home-actions button, [data-cmd="sit"], footer button) {
+    min-width: var(--aux);
+    min-height: max(40px, var(--aux));
+    font-size: max(16px, .24 * var(--tool));
+  }
+  & .base-home {
+    padding-block: 8px;
+    & .base-bar { margin-bottom: 6px; }
+    & .base-emblem, & .home-actions { margin-block: 12px; }
+    & footer, & .room-heading { margin-top: 6px; }
+    & .free-room { padding-bottom: 6px; }
+    & .free-room h1 { margin-bottom: 12px; }
+    & .salon-gold { min-height: max(56px, .8 * var(--tool)); font-size: max(19px, .28 * var(--tool)); }
+  }
+  & .art-home { --margin: 6px; }
+  & .art-home:has(.home-help:not([open])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    & .moon-bar, & .art-stage { grid-column: 1 / -1; }
+    & .home-help { align-self: center; }
+  }
+}

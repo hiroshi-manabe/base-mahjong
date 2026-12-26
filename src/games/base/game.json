@@ -1,0 +1,114 @@
+{
+  "formatVersion": 1,
+  "id": "base",
+  "title": "ベース麻雀",
+  "creditsTitle": "ベース麻雀（Base）",
+  "label": "ベース",
+  "mark": "base",
+  "rosterTitle": "雀士一覧",
+  "nameInput": { "mode": "hybrid", "layout": "ja" },
+  "design": "classic",
+  "players": "./players.json",
+  "screens": "./screens.json",
+  "dialogue": "./dialogue.json",
+  "speech": { "seats": true },
+  "art": {
+    "numbered": {
+      "riichi": [
+        "./art/riichi.webp",
+        1983,
+        793,
+        1300,
+        218,
+        255,
+        -2
+      ],
+      "call": [
+        "./art/call.webp",
+        1536,
+        1024,
+        1217,
+        339,
+        211,
+        -13
+      ],
+      "win": [
+        "./art/win.webp",
+        1536,
+        1024,
+        995,
+        321,
+        212,
+        -11
+      ],
+      "yakuman": [
+        "./art/yakuman.webp",
+        1536,
+        1024,
+        996,
+        279,
+        166,
+        21
+      ]
+    },
+    "standing": "art/base/{id}-standing.webp"
+  },
+  "finishes": {
+    "bamboo": [
+      "竹色",
+      "#cc8a39"
+    ],
+    "sky": [
+      "空色",
+      "#458cc9"
+    ],
+    "jade": [
+      "翡翠",
+      "#2caa86"
+    ],
+    "plum": [
+      "紅梅",
+      "#cf5b75"
+    ]
+  },
+  "themes": [
+    [
+      "green",
+      "若竹",
+      "bamboo",
+      "radial-gradient(ellipse at center,#196453,#09372f)"
+    ],
+    [
+      "blue",
+      "青海",
+      "sky",
+      "repeating-radial-gradient(ellipse at bottom,#c7e3ff0b 0 1px,transparent 2px 12px) 0 0/66px 33px,radial-gradient(ellipse,#205582,#102c4a)"
+    ],
+    [
+      "ink",
+      "墨",
+      "jade",
+      "repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 6px),radial-gradient(ellipse,#394550,#171e27)"
+    ],
+    [
+      "violet",
+      "紫苑",
+      "plum",
+      "repeating-linear-gradient(60deg,#ffe2ff0a 0 1px,transparent 1px 28px),repeating-linear-gradient(-60deg,#ffe2ff0a 0 1px,transparent 1px 28px),radial-gradient(ellipse,#634569,#311e41)"
+    ]
+  ],
+  "music": "./music.json",
+  "modes": [{
+    "id": "story",
+    "label": "17番目の雀士",
+    "apiVersion": 1,
+    "module": "./number-17.story",
+    "entries": ["start"],
+    "links": [{ "screen": "title", "entry": "start", "label": "物語　17番目の雀士" }],
+    "matches": {
+      "regulars": { "format": "single", "strength": "normal", "player": "01", "opponents": ["02", "03", "04"] },
+      "challenger": { "format": "single", "strength": "normal", "player": "01", "opponents": ["17", "04", "02"] },
+      "finale": { "format": "east", "strength": "normal", "player": "01", "opponents": ["17", "18", "05"] }
+    }
+  }]
+}

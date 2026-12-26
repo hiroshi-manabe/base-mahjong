@@ -1,0 +1,24 @@
+{
+  "routes": {
+    "title": { "inMs": 420, "motion": "split" },
+    "setup": { "outMs": 210, "inMs": 280, "motion": "wipe", "image": "./circuit.svg" },
+    "start": { "outMs": 280, "inMs": 320, "motion": "split", "image": "./circuit.svg" },
+    "resume": { "inMs": 200, "motion": "wipe" },
+    "menu": { "inMs": 130 },
+    "advance": { "outMs": 190, "motion": "wipe" },
+    "next": { "inMs": 260, "motion": "wipe" },
+    "win": { "inMs": 220, "motion": "split" },
+    "draw": { "inMs": 160 },
+    "final": { "inMs": 410, "motion": "split" },
+    "back": { "outMs": 190, "inMs": 250, "motion": "wipe" },
+    "reselect": { "outMs": 200, "inMs": 280, "motion": "split" }
+  },
+  "opening": {
+    "seats": "lineup", "seatsMs": 2200, "round": "banner", "roundMs": 1220, "dealMs": 740,
+    "color": "#091338", "image": "./circuit.svg"
+  },
+  "timing": {
+    "yakumanIntroMs": 1600, "yakuMs": 840, "winTotalMs": 1000,
+    "drawIntroMs": 500, "drawSeatMs": 650, "drawHoldMs": 200, "transferMs": 540
+  }
+}

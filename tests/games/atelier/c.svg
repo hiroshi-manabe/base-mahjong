@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+  <defs>
+    <linearGradient id="jade" x2=".2" y2="1"><stop stop-color="#e8ffe0"/><stop offset=".44" stop-color="#00ee9e"/><stop offset=".45" stop-color="#1196a4"/><stop offset="1" stop-color="#14274e"/></linearGradient>
+    <g id="side">
+      <path fill="#081932" d="M0-58-34-46-63-26-77 12-85 46-56 39-63 66-10 87H0Z"/>
+      <path fill="url(#jade)" d="M-72-84-69-41-37 2 0 12V-2L-53-35ZM-62-23-27-2-60-7-78 38-46 27-58 63-24 73-39 51-14 66-9 43-40 31-47 10-16 15 0 39V-54L-33-43Z"/>
+      <path fill="#b9fff4" d="M-65 6-30-4-62 1-72 24Z M-56-22-18-14-38-32Z"/>
+      <path fill="#f5ff66" d="M-41 12-12 16-7 32-31 26Z"/>
+      <path fill="#08304a" d="M-22 16-17 18-19 25Z"/>
+    </g>
+  </defs>
+  <path fill="#143458" d="M-100-100H100V100H-100Z"/>
+  <circle r="92" fill="#47db9e"/><circle fill="none" r="97" stroke="#5bfcd8" stroke-width="4" stroke-dasharray="55 5 5 5"/>
+  <use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+  <path fill="#06162e" d="M-20-55 0-80 20-55 16-5 0 22-16-5Z M0 27-15 40-9 81H9L15 40Z"/>
+  <path fill="url(#jade)" d="M-10-57 0-74 10-57 0 12ZM0 34-9 42 0 74 9 42Z"/>
+</svg>

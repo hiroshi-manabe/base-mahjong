@@ -1,36 +1,13 @@
-// A legal dealer hand that can call all four concealed kans in one turn.
 import assert from 'node:assert/strict';
-import Majiang from '@kobalab/majiang-core';
-import { DEFAULT_RULES } from '../src/engine/rules.js';
+import { kanHand, indicators } from './fixtures/kan-hand.js';
 
-const indicators = ['m4', 'm4', 'z7', 's9', 'p4'];
 const bonuses = ['m5', 'm5', 'z5', 's1', 'p5'];
-function checkpoint() {
-  const pool = new Majiang.Shan(Majiang.rule())._pai.sort();
-  const take = code => {
-    const index = pool.indexOf(code);
-    assert.notEqual(index, -1, 'Too many copies of ' + code);
-    return pool.splice(index, 1)[0];
-  };
-  const hand = 'm1 m1 m1 m1 p1 p1 p1 s1 s1 s1 z1 z1 z1'.split(' ').map(take);
-  const firstDraw = take('z1');
-  const deadWall = ['s1', 'p1', 'm6', 'm6', ...indicators].map(take);
-  const otherHands = pool.splice(0, 39);
-  return {
-    version: 1, firstDealer: 0, rules: { ...DEFAULT_RULES, length: 'single' },
-    names: ['あなた', '紅狐', '白鶴', '夜梟'], decisions: [],
-    round: {
-      wall: [...deadWall, ...pool, firstDraw, ...otherHands.reverse(), ...hand.reverse()],
-      zhuangfeng: 0, jushu: 0, changbang: 0, lizhibang: 0, maxHand: 0, defen: [25000, 25000, 25000, 25000],
-    },
-  };
-}
 
 export async function fourKans(page, url) {
   await page.addInitScript(save => {
     localStorage.setItem('tsukikage.v1.checkpoint', JSON.stringify(save));
     localStorage.setItem('tsukikage.v1.prefs', JSON.stringify({ speed: 2, muted: true, confirm: false }));
-  }, checkpoint());
+  }, kanHand());
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.locator('button[data-cmd="resume"]:visible').click();
 

@@ -1,0 +1,22 @@
+/* Historical probe for the JavaScript riichi layer. Slate now uses declarative artwork. */
+/* This experiment styles only content inside the existing v1 slots.
+   Neither rule moves a host layer or touches the host event clock. */
+[data-extension="slate-riichi"] {
+  align-items: end;
+  & > div { margin-bottom: 5px; font-size: min(2.7cqw, 15cqh); padding: .3em; }
+  & span { display: none; }
+  & > div strong { font-size: 2.35em; letter-spacing: .16em; }
+}
+[data-extension="overdrive"][data-target] { background: transparent; }
+[data-extension="overdrive"] .voltage-sweep {
+  inset: auto 37% 5%;
+  display: grid;
+  grid-template-columns: 1fr;
+  white-space: nowrap;
+  place-items: center;
+  clip-path: polygon(10% 0,100% 0,90% 100%,0 100%);
+  border-block: 2px solid #fff398;
+  padding: 7px;
+  & :is(.voltage-flare, svg, b, small) { display: none; }
+  & .voltage-racer strong { font-size: min(6.5cqw, 36cqh); letter-spacing: .1em; }
+}

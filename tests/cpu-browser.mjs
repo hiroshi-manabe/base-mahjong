@@ -8,7 +8,7 @@ import { createServer } from 'vite'
 async function simulate(src) {
   const { MatchPlayer } = await import(src + 'engine/cpu/player.js')
   const { TableGame } = await import(src + 'engine/match.js')
-  const { playersFor } = await import(src + 'games/players.js')
+  const { cpuPlayersFor } = await import(src + 'games/players.js')
   const { default: M } = await import(src + 'engine/core.js')
   const { coreRuleOptions } = await import(src + 'engine/rules.js')
   const { PRESETS } = await import(src + 'engine/scoring.js')
@@ -22,7 +22,7 @@ async function simulate(src) {
       ['m1479p149s149z123','p6', ['p2','s4','m8']],
       ['m149p149s19z12346','z7', ['z5','z5','z5']],
     ]) {
-      const cpu = new MatchPlayer(playersFor(game)[0], level)
+      const cpu = new MatchPlayer(cpuPlayersFor(game)[0], level)
       const seat = first.length
       const rule = M.rule(coreRuleOptions({ length:'south' }))
       cpu.kaiju({ id:seat ? 2 : 0, rule, qijia:0 })
@@ -41,7 +41,7 @@ async function simulate(src) {
   const games = [], times = []
   for (let i = 0; i < 9; i++) {
     const [, points, uma] = PRESETS[i % PRESETS.length]
-    const roster = playersFor(i % 2 ? 'base' : 'tsukikage')
+    const roster = cpuPlayersFor(i % 2 ? 'base' : 'tsukikage')
     const options = {
       length: i === 7 ? 'east' : i === 8 ? 'south' : 'single', points, uma,
       redFives: i % 3 !== 0, openTanyao: i % 4 !== 0, ippatsu: i % 3 !== 0,

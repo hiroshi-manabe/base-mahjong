@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#10151e">
+    <title>卓上演出の比較 | ベース麻雀</title>
+    <link rel="stylesheet" href="./level2-viewer.css">
+    <script type="module" src="./level2-viewer.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1 title="ローカル試遊用。対局と設定は保存されません。"><b>LAB</b> 演出比較</h1>
+      <div class="games" role="group" aria-label="作品">
+        <button data-game="slate">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 7 8-4 8 4-8 4zM2 11l8 4 8-4M2 15l8 4 8-4"/></svg>
+          <span>SLATE</span>
+        </button>
+        <button data-game="voltage">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 1 3 12h6l-1 7 9-11h-6z"/></svg>
+          <span>VOLTAGE</span>
+        </button>
+        <button data-game="atelier">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
+          <span>ATELIER</span>
+        </button>
+      </div>
+      <div class="scenes" role="group" aria-label="局面を選んで再生">
+        <button data-scene="table" title="同じ局面から自分で打つ">手動</button>
+        <button data-scene="discard" title="ツモ切り">打牌</button>
+        <button data-scene="riichi" title="ツモ切りでリーチ">リーチ</button>
+        <button data-scene="pon">ポン</button>
+        <button data-scene="kan" title="開局の手牌から暗槓を4回続けて試す">四槓</button>
+        <button data-scene="ron" title="11,600点">ロン</button>
+        <button data-scene="smallTsumo" title="3,900点">ツモ</button>
+        <button data-scene="win" title="12,000点">満貫ツモ</button>
+        <button data-scene="declaration" title="立直宣言牌で12,000点">満貫ロン</button>
+        <button data-scene="chankan">槍槓</button>
+        <button data-scene="yakuman" title="国士無双">役満ツモ</button>
+        <button data-scene="yakumanRon" title="国士無双">役満ロン</button>
+        <button data-scene="draw" title="最後の打牌から流局まで">流局</button>
+        <button data-scene="play" title="新しい配牌で一局打つ。対局と設定は保存されません。">一局戦</button>
+        <button data-scene="title" title="各作品のタイトルから設定を選んで遊ぶ" aria-label="ホーム"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m2 9 8-7 8 7M4 8v9h4v-6h4v6h4V8"/></svg><span>ホーム</span></button>
+      </div>
+      <select id="compact" aria-label="局面を選んで再生"></select>
+      <div class="tools">
+        <button id="fit" aria-pressed="false" title="作品の指定寸法で表示" aria-label="作品の指定寸法で表示">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="4" width="18" height="12" rx="1"/><path d="M5 8h10v4H5z"/></svg>
+        </button>
+        <button id="replay" aria-label="もう一度" title="同じ局面をもう一度">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7.3 7.3 0 1 1 1 6"/></svg><span>もう一度</span>
+        </button>
+        <select id="preset" aria-label="和了牌の演出" title="和了牌の演出を全打点で試す">
+          <option value="">作品の演出</option><option value="outline">輪郭</option>
+          <option value="halo">光輪</option><option value="lightning">落雷</option>
+          <option value="beam">光線</option><option value="none">強調なし</option>
+        </select>
+        <select id="playback" aria-label="再生方法">
+          <option value="">通常</option><option value="brief">簡潔</option>
+          <option value="listen">音付き</option>
+        </select>
+        <select id="theme" aria-label="卓と牌のテーマ" title="テーマを変えて同じ局面を再生"></select>
+        <select id="level" aria-label="カスタマイズの範囲">
+          <option value="1">L1 作品設定</option>
+          <option value="2">L2 ＋演出</option>
+          <option value="stock">標準卓＋演出</option>
+        </select>
+      </div>
+    </header>
+    <main>
+      <div id="stage"></div>
+      <div id="notice">
+        <output id="status">卓を準備中…</output>
+        <button id="retry" hidden>読み込み直す</button>
+      </div>
+    </main>
+  </body>
+</html>

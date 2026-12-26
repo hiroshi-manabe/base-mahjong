@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+  <defs>
+    <linearGradient id="sky" x2=".8" y2=".65"><stop stop-color="#210a45"/><stop offset=".6" stop-color="#da32f2"/><stop offset="1" stop-color="#312288"/></linearGradient>
+    <linearGradient id="pearl" x2=".45" y2=".79"><stop stop-color="white"/><stop offset=".68" stop-color="#ffceff"/><stop offset=".69" stop-color="#ad8aff"/><stop offset="1" stop-color="#54349d"/></linearGradient>
+    <g id="side">
+      <path fill="#150a39" d="M0-41-20-35-48-97-69-87-56-23-68-6-85 4-76 39-56 44-38 72 0 87Z"/>
+      <path fill="url(#pearl)" d="M-54-25-64-85-50-91-16-20Z M-58-10-22-30 0-36V-5L-16 9-64 15Z M-53 40-21 32 0 46V82L-36 68Z M-71-1-81 10-74 34-63 40Z"/>
+      <path fill="#ec268c" d="M-51-27-59-84-28-30Z M-56 21-22 13-16 26-42 31Z"/>
+      <path fill="#fff99c" d="M-48 22-26 17-22 24-41 28Z"/>
+      <path fill="#440d65" d="M-36 52-15 49-17 53Z M-34 60-13 56-15 59Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M-100-100H100V100H-100Z"/>
+  <path fill="#e353fe" d="M-100-78-6-28-100-58ZM100-77 0 6 100-28ZM-100 68 100 14 100 24-100 94Z"/>
+  <use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+  <path fill="#170939" d="M-12 47 0 41 12 47 0 58Z M-12-30H12L0 13Z"/>
+  <path fill="#ff56be" d="M0-25-7-18 0-2 7-18Z"/>
+</svg>

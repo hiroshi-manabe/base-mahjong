@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "id": "plain-table",
+  "title": "白卓",
+  "players": [
+    {
+      "id": "a",
+      "name": "一"
+    },
+    {
+      "id": "b",
+      "name": "二"
+    },
+    {
+      "id": "c",
+      "name": "三"
+    },
+    {
+      "id": "d",
+      "name": "四"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1144 120" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#182e75"/><stop offset=".25" stop-color="#13204c"/><stop offset="1" stop-color="#060c28"/></linearGradient>
+  <linearGradient id="led"><stop stop-color="#7651ff"/><stop offset=".35" stop-color="#50ffff"/><stop offset="1" stop-color="#ff4cb6"/></linearGradient>
+  <pattern id="ribs" width="12" height="18" patternUnits="userSpaceOnUse" patternTransform="skewX(-27)"><rect width="5" height="18" fill="#729fff" opacity=".1"/></pattern>
+ </defs>
+ <rect width="1144" height="120" fill="url(#fade)"/>
+ <path d="M0 0H142L42 120H0ZM1144 0H1002L1102 120H1144" fill="url(#ribs)"/>
+ <path d="M0 11h33l12-9h1054l12 9h33M0 109h33l12 9h1054l12-9h33" stroke="url(#led)" stroke-width="2" fill="none"/>
+ <path d="M17 40L8 60l9 20M1127 40l9 20-9 20" stroke="#52e8fb" stroke-width="3" fill="none"/>
+</svg>

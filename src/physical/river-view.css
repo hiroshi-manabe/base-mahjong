@@ -1,0 +1,68 @@
+/* Keep the accessible CSS faces as the exact inspection, highlighting,
+   declaration and win targets. The canvas owns the bodies and their ink. */
+.physical-river, .physical-effect {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.physical-effect { z-index: 0; }
+#felt[data-perspective] .ground[data-physical] {
+  & .river-plane { filter: none; }
+  & .river-shadow, & .river .mj-tile__ink { visibility: hidden; }
+  &[data-flight] .river .latest-tile { opacity: 0; }
+}
+
+/* The public wall mask and its next-draw marker remain live. */
+.table-surface:has(#felt .ground[data-physical]) .tiles-wall[data-projected] [data-run] i {
+  opacity: 0;
+}
+
+/* All body and face anchors below are in felt coordinates. Leave the
+   original layout slots intact for sizing and accessibility. */
+#table #felt[data-perspective] .rack-anchor[data-physical-rack] {
+  inset: 0 auto auto 0;
+  translate: none;
+  pointer-events: none;
+  & .opponent-hand {
+    transform: none;
+    filter: none;
+    inset: 0 auto auto 0;
+    & .concealed { translate: none; }
+    & :is(.tile-solid,.tile-crown,.meld-piece > .mj-tile) {
+      inset: 0 auto auto 0;
+      transform: none;
+      background: none;
+      width: var(--projected-width);
+      height: var(--projected-height);
+      translate: var(--projected-offset);
+      &::before, &::after { content: none; }
+    }
+    & .tile-crown, & .meld-piece > .mj-tile { pointer-events: auto; }
+    & .mj-tile__ink { visibility: hidden; }
+  }
+}
+#table #rack[data-physical-player] {
+  & .physical-piece {
+    position: absolute;
+    pointer-events: none;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+  }
+  & .hand-tile > .mj-tile::before { content: none; }
+  & .hand-tile .mj-tile__face {
+    inset: calc(50% + var(--face-top)) 0 auto;
+    height: var(--face-height);
+  }
+  & .own-melds {
+    --tile-length: round(var(--tile-w) * var(--meld-aspect), 1px);
+    --tile-thickness: var(--meld-thickness);
+    --rack-shadow-color: rgb(1 6 5 / var(--meld-shadow));
+    position: relative;
+    & .physical-piece { inset: auto auto 0 0; transform: none; }
+  }
+  & :is(.hand,.own-melds) :is(.tile-solid,.mj-tile__ink) { visibility: hidden; }
+}
+:is(#rack[data-physical-player], #felt[data-perspective] [data-physical-rack]) .turning {
+  & .meld-piece::before, & .meld-piece > :is(.turn-ink,.turn-start) { display: none; }
+}

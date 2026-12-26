@@ -9,13 +9,13 @@ import { shape } from '../src/engine/cpu/shape.js'
 import { advance, chooseDiscard } from '../src/engine/cpu/search.js'
 import { liveCopies, evaluateWait } from '../src/engine/cpu/waits.js'
 import { uraOutcomes } from '../src/engine/cpu/bonuses.js'
-import { playersFor } from '../src/games/players.js'
+import { cpuPlayersFor } from '../src/games/players.js'
 
 function deal(hand, {
   seat = 1, wind = 0, round = 1, dealer = 0, scores = [25000,25000,25000,25000],
   indicator = 'z2', rules = {}, level = 'strong', game = 'base', profile = 0, honba = 0, sticks = 0,
 } = {}) {
-  const cpu = new MatchPlayer(playersFor(game)[profile], level)
+  const cpu = new MatchPlayer(cpuPlayersFor(game)[profile], level)
   const rule = Majiang.rule(coreRuleOptions({ length: 'south', redFives: false, ...rules }))
   cpu.kaiju({ id: (dealer + round + seat) % 4, rule, qijia: dealer })
   const hands = ['','','','']
@@ -657,11 +657,14 @@ test('kan policy compares the replacement with the unchanged hand and other play
 })
 
 test('both rosters retain calling and declaration preferences independently of difficulty', () => {
-  for (const game of ['base','tsukikage']) {
-    const roster = playersFor(game)
+  for (const [game, ids] of [
+    ['base', ['03','06','02','16']],
+    ['base', ['18','17','17','18']],
+    ['tsukikage', ['traveler','crane','rabbit','kotone']],
+  ]) {
+    const roster = cpuPlayersFor(game)
     const index = id => roster.findIndex(p => p.id === id)
-    const [reach, quiet, fast, closed] = (game === 'base' ?
-      ['03','06','02','16'] : ['traveler','crane','rabbit','kotone']).map(index)
+    const [reach, quiet, fast, closed] = ids.map(index)
     for (const level of ['easy','normal','strong']) {
       const policy = profile => ({game,profile,level,indicator:'s5'})
       for (const profile of [reach,quiet]) {
@@ -700,7 +703,7 @@ test('search is deterministic, keeps the public inventory intact, and respects r
     p.dapai({l:3,p:'m1'})
     p.fulou({l:0,m:'m1-23'})
     assert.notEqual(p.select_dapai().slice(0,2),'m4')
-    for (const profile of playersFor(game)) {
+    for (const profile of cpuPlayersFor(game)) {
       const ai = new MatchPlayer(profile,level)
       ai.kaiju({id:0,rule:Majiang.rule(coreRuleOptions({})),qijia:0})
       ai.qipai({zhuangfeng:0,jushu:0,defen:[900,49100,25000,25000],
@@ -729,7 +732,7 @@ function fixedWall(rule, seed) {
 test('opponent hands and later wall order do not enter the first decision', () => {
   const wall = fixedWall(Majiang.rule(), 8)
   function decide(tiles) {
-    const cpu = new MatchPlayer(playersFor('base')[0],'strong')
+    const cpu = new MatchPlayer(cpuPlayersFor('base')[0],'strong')
     let outcome
     const player = { action(msg) { cpu.action(msg, move => { if (msg.zimo) outcome = move }) } }
     const unknown = {action(){}}
@@ -783,7 +786,7 @@ test('each seat can reconstruct its inventory from its own hand and public tiles
     const rule = Majiang.rule(coreRuleOptions({ redFives, length:'east', openTanyao:false,
       points:'20/25', uma:'10-30', doubleRon:false, uraDora:false, ippatsu:false, kiriage:true }))
     let draws = 0, calls = 0, seed = 8912
-    const players = playersFor('tsukikage').slice(0,4).map(profile => {
+    const players = cpuPlayersFor('tsukikage').slice(0,4).map(profile => {
       const cpu = new MatchPlayer(profile, 'strong')
       return { action(msg, reply) {
         const draw = msg.zimo ?? msg.gangzimo

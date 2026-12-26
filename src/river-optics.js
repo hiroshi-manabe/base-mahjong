@@ -31,7 +31,7 @@ function matrix([a, b, c, d, x, y], sx, sy, width, height) {
 
 export function riverOptics({ center, width: size, u, v }, camera) {
   const { unit, columns, rows, upright, turned, height, dx, dy, firstY } = riverAtlas;
-  const { f, c, s } = camera;
+  const { f, c, s, aspect: length = aspect, thickness: depth = thickness } = camera;
   const [x, y, z] = center;
   // Undo the quarter turns, preserving the small individual yaw. Only
   // a blank body is symmetric under reflection across its centreline.
@@ -39,19 +39,22 @@ export function riverOptics({ center, width: size, u, v }, camera) {
   const sign = Math.sign(side ? u[1] : u[0]);
   const a = sign * (side ? u[1] : u[0]);
   const b = sign * (side ? -u[0] : u[1]);
-  const qx = (-a * x + b * (c * f - y)) / (s * f - z);
-  const qy = (b * x + a * (c * f - y)) / (s * f - z);
+  // In fallback mode, stretch the fixed atlas along the long axis. Select
+  // its view in the inverse scale to retain the requested rim displacement.
+  const sx = side ? length / aspect : 1, sy = side ? 1 : length / aspect;
+  const qx = (-a * x + b * (c * f - y)) / (s * f - z) * (depth / thickness) / sx;
+  const qy = (b * x + a * (c * f - y)) / (s * f - z) * (depth / thickness) / sy;
   const mirror = qx < 0 ? -1 : 1;
   const col = Math.min(columns - 1, Math.round(Math.abs(qx) / dx));
   const row = Math.max(0, Math.min(rows - 1, Math.round((qy - firstY) / dy)));
   const width = side ? turned : upright;
   const left = (side ? upright * columns : 0) + col * width;
   const plane = axes(center, [a * mirror, b * mirror, 0], [-b, a, 0], camera);
-  const body = matrix(plane, size / unit, size / unit, width, height);
+  const body = matrix(plane, size / unit * sx, size / unit * sy, width, height);
 
   // Project the engraved face independently of view quantization. The
   // engraving rotates with its seat and retains the reference's inset.
-  const face = axes([x, y - .013 * size, z + thickness * size / 2], u, v, camera);
-  const ink = matrix(face, .965 * size / 240, .965 * size * aspect / 320, 240, 320);
+  const face = axes([x, y - .013 * size, z + depth * size / 2], u, v, camera);
+  const ink = matrix(face, .965 * size / 240, .965 * size * length / 320, 240, 320);
   return { left, top: row * height, width, height, body, ink };
 }

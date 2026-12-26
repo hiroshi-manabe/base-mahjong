@@ -1,0 +1,133 @@
+/* The classic sprites already contain the bevel, shadow and some light.
+   Inset the film to retain those edges. Keep engravings, dora sweeps and
+   other UI above it, and leave all hit targets on the existing elements. */
+.mj-tile__material, .wall-film { display: none; }
+body[data-tile-face] {
+  & .mj-tile:not(.mj-tile--hidden) > .mj-tile__face > .mj-tile__material,
+  & .tiles-wall:not([data-projected]) i[data-indicator]::before {
+    --grain: var(--tile-face-texture);
+    --coat: var(--tile-face-gloss);
+    display: block;
+  }
+}
+body[data-tile-back] {
+  & .mj-tile--hidden .mj-tile__material,
+  & .seat-2 .mj-tile--back .mj-tile__material,
+  & [data-lanes] :is(.seat-1,.seat-3) .mj-tile--back .mj-tile__material,
+  & .turning .meld-piece::after,
+  & .tiles-wall:not([data-projected]) i:not([data-indicator])::before {
+    --grain: var(--tile-back-texture);
+    --coat: var(--tile-back-gloss);
+    display: block;
+  }
+}
+body:is([data-tile-face],[data-tile-back]) {
+  & .mj-tile__material,
+  & .turning .meld-piece::after,
+  & .tiles-wall:not([data-projected]) i::before {
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    border-radius: 8% / 6%;
+    background:
+      linear-gradient(170deg,
+        rgb(255 255 255 / calc(.22 * var(--coat))), transparent 24%, transparent 76%,
+        rgb(49 30 6 / calc(.08 * (2 - var(--coat))))),
+      var(--grain) center / 100% 100% no-repeat;
+    opacity: .91;
+    transform: scale(.94);
+  }
+  & .mj-tile__face { isolation: isolate; }
+  & .mj-tile__face > .mj-tile__material { z-index: -1; }
+  & :is(.called-discard,.tile-match) .mj-tile__material { mix-blend-mode: multiply; }
+  & :is(.mj-tile--sideways, .river .mj-tile) .mj-tile__material {
+    inset: 50% auto auto 50%;
+    width: var(--mj-width);
+    height: var(--mj-height);
+    transform: translate(-50%, -50%) rotate(-90deg) scale(.94);
+  }
+  & .river .mj-tile .mj-tile__material {
+    transform: translate(-50%, -50%) rotate(var(--turn)) rotate(var(--called-turn, 0deg)) scale(.94);
+  }
+  /* Share both registration and rotation with the sprite's engraving. */
+  & #felt[data-perspective] .river .mj-tile__material {
+    inset: 0 auto auto 0;
+    width: 240px;
+    height: 320px;
+    transform-origin: 0 0;
+    transform: var(--ink-matrix) translate(2%, 2%) scale(.96);
+  }
+  & #felt[data-perspective] .opponent-hand.seat-2 .meld-piece:not(.sideways) .mj-tile__material {
+    transform: skewX(atan(-.04 * var(--wall-view, 0) * var(--wall-sign, 1) / 1.34)) scale(.94);
+  }
+  & #felt[data-perspective] .opponent-hand.seat-2 .meld-piece.sideways .mj-tile__material {
+    transform: translate(-50%, -50%) skewX(atan(-.04 * var(--wall-view, 0) * var(--wall-sign, 1))) rotate(-90deg) scale(.94);
+  }
+  /* Canvas paints both surfaces except for the small reading panels. */
+  & #table :is([data-physical] .river, [data-physical-rack], [data-physical-player] .rack-pieces) .mj-tile__face {
+    isolation: auto;
+  }
+  & #table :is([data-physical] .river, [data-physical-rack], [data-physical-player] .rack-pieces) .mj-tile__material,
+  & #table :is([data-physical-rack],[data-physical-player]) .turning .meld-piece::after {
+    display: none;
+  }
+}
+
+/* A straight side rack is seen end-on. On an angled rack the coloured
+   face extends from the foot to the crown along the height vector. */
+body[data-tile-back] {
+  & #felt[data-count-wall] .count-wall i {
+    background: var(--tile-back-texture) center top / 100% 90% no-repeat,
+      var(--skin-reading-tiles) calc((2% + 208%) / 3.16) 50% / 416% 104% no-repeat;
+  }
+  & .seat-2 .mj-tile--back .mj-tile__material {
+    top: auto;
+    height: var(--lift);
+    z-index: 1;
+    transform: rotate(180deg) scale(.91);
+  }
+  & [data-lanes] :is(.seat-1,.seat-3) .mj-tile--back .mj-tile__material {
+    inset: 0 auto auto 50%;
+    width: var(--foot-w);
+    height: calc(var(--outward) * var(--elevation));
+    transform: translateX(-50%) skewX(atan(-.445 / var(--outward))) scaleX(var(--direction)) scale(.9);
+  }
+  & .turning .meld-piece::after {
+    content: '';
+    visibility: var(--motion-layer);
+    transform: var(--reverse-plane) scale(.94);
+  }
+}
+
+/* In a parallel wall, a tile's owner determines the direction of its
+   texture. The projected version reuses the SVG indicator matrix. */
+body[data-tile-face] .tiles-wall:not([data-projected]) i[data-indicator]::before,
+body[data-tile-back] .tiles-wall:not([data-projected]) i:not([data-indicator])::before {
+  content: '';
+  height: var(--wall-face);
+}
+body:is([data-tile-face],[data-tile-back]) .tiles-wall:not([data-projected]) {
+  & svg { position: relative; }
+  & [data-run="2"] i:not([data-indicator])::before { transform: rotate(180deg) scale(.94); }
+  & [data-run="1"] { --wall-turn: -90deg; }
+  & [data-run="3"] { --wall-turn: 90deg; }
+  & :is([data-run="1"],[data-run="3"]) i:not([data-indicator])::before {
+    inset: calc(var(--wall-face) / 2) auto auto 50%;
+    width: var(--wall-face);
+    height: calc(1.34 * var(--wall-unit));
+    transform: translate(-50%, -50%) rotate(var(--wall-turn)) scale(.94);
+  }
+}
+body[data-tile-face] .tiles-wall [data-indicator] .wall-film {
+  display: block;
+  fill: url(#tile-face-pattern) none;
+  opacity: .91;
+}
+body[data-tile-back] .tiles-wall[data-projected] {
+  & i:not([data-indicator]) .wall-film {
+    display: block;
+    fill: url(#tile-back-pattern) none;
+    opacity: .91;
+  }
+  & .wall-glint { stroke: rgb(255 244 218 / calc(.667 * var(--tile-back-gloss))); }
+}

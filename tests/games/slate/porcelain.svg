@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 174 128" preserveAspectRatio="none">
+ <defs><linearGradient id="glaze" x1="0" x2=".3" y2="1"><stop stop-color="#fffdf1"/><stop offset=".4" stop-color="#eef2e9"/><stop offset="1" stop-color="#d6e0dd"/></linearGradient></defs>
+ <rect width="174" height="128" fill="url(#glaze)"/>
+ <rect x="3" y="3" width="168" height="122" rx="9" fill="none" stroke="#728a90" stroke-opacity=".6"/>
+ <path d="M50 43h74M50 85h74" stroke="#174964" opacity=".23"/>
+ <g fill="#1c6870" opacity=".65"><path d="M15 10l3 4-3 4-3-4ZM159 10l3 4-3 4-3-4ZM15 110l3 4-3 4-3-4ZM159 110l3 4-3 4-3-4Z"/></g>
+</svg>

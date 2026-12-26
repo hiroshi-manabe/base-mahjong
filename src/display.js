@@ -1,10 +1,14 @@
 import { icon } from './icons.js';
+import { game } from './games/catalog.js';
 
 const frame = window.frameElement?.id === 'play-viewport' ? window.frameElement : null;
 const host = frame ? parent : window;
 const page = host.document;
 const standalone = host.navigator.standalone || host.matchMedia('(display-mode: standalone)').matches;
-let mode = 'auto';
+const authorOrientation = game.table?.orientation ?? 'auto';
+const locked = authorOrientation !== 'auto';
+const touch = host.matchMedia('(any-pointer: coarse)').matches;
+let mode = authorOrientation;
 let reversed = false;
 let expanded = false;
 let generation = 0;
@@ -12,15 +16,27 @@ let generation = 0;
 function fit() {
   const { clientWidth: w, clientHeight: h } = frame.parentElement;
   if (!w || !h) return;
-  const sideways = mode !== 'auto' && (mode === 'landscape') !== (w > h);
-  const turn = mode === 'landscape' ? 90 : -90;
+  const wide = mode === 'auto' ? w > h : mode === 'landscape';
+  const mismatch = wide !== (w > h);
+  // A monitor has a fixed up direction. On phones the frame can occupy
+  // the entire safe area even if a screen orientation request was denied.
+  const sideways = mismatch && touch;
+  const turn = wide ? 90 : -90;
   const angle = (sideways ? turn : 0) + (reversed ? 180 : 0);
-  const width = sideways ? h : w, height = sideways ? w : h;
-  // Very short browser tabs can be smaller than the minimum playable table.
-  const scale = Math.min(1, width / 320, height / 285);
-  frame.style.width = Math.round(width / scale) + 'px';
-  frame.style.height = Math.round(height / scale) + 'px';
+  const x = mismatch ? h : w, y = mismatch ? w : h;
+  const min = Math.max(1, 320 / x, 285 / y);
+  const fixed = game.table?.resolution?.[wide ? 'landscape' : 'portrait'];
+  const [width, height] = fixed ?? [Math.round(min * x) + Number(wide && x === y), Math.round(min * y)];
+  const scale = Math.min((sideways ? h : w) / width, (sideways ? w : h) / height);
+  frame.style.width = width + 'px';
+  frame.style.height = height + 'px';
   frame.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(${scale})`;
+  // The inner viewport's media queries cannot see how small its controls
+  // are after scaling. Keep the game coordinates and artwork unchanged.
+  const root = document.documentElement;
+  if (root.toggleAttribute('data-scaled-touch', !!fixed && touch && scale < 1)) {
+    root.style.setProperty('--touch-tool', Math.ceil(40 / scale) + 'px');
+  } else root.style.removeProperty('--touch-tool');
 }
 
 function fullscreen() {
@@ -33,7 +49,7 @@ async function present() {
   const revision = ++generation;
   const target = page.documentElement;
   const orientation = host.screen.orientation;
-  if (frame && (!expanded || mode === 'auto')) {
+  if (frame && touch && (!expanded || mode === 'auto')) {
     try { orientation?.unlock?.(); } catch { /* Optional on embedded browsers. */ }
   }
   if (!expanded) {
@@ -46,18 +62,21 @@ async function present() {
   if (!standalone && !fullscreen() && request) {
     try { await request.call(target); } catch { /* The compact toolbar still works. */ }
   }
-  if (revision !== generation || mode === 'auto') return;
+  if (revision !== generation || mode === 'auto' || !touch) return;
   try { await orientation?.lock?.(mode); } catch { /* fit() also works with rotation locked. */ }
 }
 
 export function setDisplay(choice) {
-  if (choice === 'auto' && mode === 'auto' && !expanded) return;
+  if (choice === 'auto' && mode === authorOrientation && !expanded && !reversed) return;
   if (choice === 'expand') expanded = !expanded;
-  else if (choice === 'reverse') reversed = !reversed;
-  else {
-    mode = choice;
+  else if (choice === 'reverse') {
+    if (!touch || mode === 'auto') return;
+    reversed = !reversed;
+  } else {
+    if (locked && choice !== 'auto') return;
+    mode = choice === 'auto' ? authorOrientation : choice;
     reversed = false;
-    expanded = mode !== 'auto';
+    expanded = choice !== 'auto';
   }
   if (frame) fit();
   syncDisplay();
@@ -90,11 +109,14 @@ export function toggleOrientation() {
 }
 
 export function orientationButton() {
-  return frame ? '<button class="rail-tool symbol-tool" data-cmd="orient" aria-label="横画面でプレイ">' + icon('rotate-cw-square') + '</button>' : '';
+  return frame && touch && !locked ? '<button class="rail-tool symbol-tool" data-icon-button data-cmd="orient" aria-label="横画面でプレイ">' + icon('rotate-cw-square') + '</button>' : '';
 }
 
 export function displaySettings() {
-  if (!frame) return '';
+  if (!frame || !touch) return '';
+  if (locked) return `<section class="view-settings"><strong>${mode === 'landscape' ? '横' : '縦'}画面専用</strong>
+    <div role="group" aria-label="画面の向き"><button data-display="reverse">反転</button></div>
+    <p>上下が逆の場合は「反転」を押してください。</p>${homeHelp()}</section>`;
   const choices = { auto: '自動', portrait: '縦画面', landscape: '横画面', reverse: '反転' };
   return `<section class="view-settings"><strong>画面の向き</strong>
     <div role="group" aria-label="画面の向き">${Object.entries(choices).map(([choice, text]) =>

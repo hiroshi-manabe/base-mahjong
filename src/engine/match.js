@@ -2,18 +2,23 @@ import { handRecord } from './records.js'
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { MatchPlayer } from './cpu/player.js'
+import { createPolicySeat, validPolicyLog } from './cpu/policy.js'
+import { seatPolicies } from './cpu-options.js'
+import { fallbackByPolicy } from '../games/lineups.js'
+import { createScenario } from './scenario.js'
 import { StylePlayer } from './personality.js'
 import { playersFor } from '../games/players.js'
+import { validLineup } from '../games/seating.js'
+import { normalizePlayerName } from '../player-name.js'
 import { coreRuleOptions, rulesForMatch } from './rules.js'
 import { scoringOptions, SCORE_PAIRS, settlement, endsMatch } from './scoring.js'
 import { legalActions } from './actions.js'
 import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
-const SAVE_VERSION = 2
-function validLineup(ids, byCharacter) {
-  return Array.isArray(ids) && ids.length === 4 && new Set(ids).size === 4
-    && [...ids].every(id => byCharacter.has(id))
+const SAVE_VERSION = 3
+function knownLineup(ids, byCharacter) {
+  return validLineup(ids, id => byCharacter.get(id))
 }
 
 function eventFor(model, msg) {
@@ -25,7 +30,10 @@ function eventFor(model, msg) {
       return player === 0 ? { type: 'draw', player, tile: data.p } : { type: 'draw', player }
     case 'dapai': return { type: data.p.includes('*') ? 'riichi' : 'discard', player, tile: data.p.slice(0, 2) }
     case 'fulou': return { type: meldInfo(data.m, player).kind, player }
-    case 'gang': return { type: 'kan', player }
+    // Identify the public fourth tile even when two pons have been upgraded.
+    case 'gang': return /[+=-]\d$/.test(data.m)
+      ? { type: 'kan', player, tile: data.m[0] + data.m.at(-1) }
+      : { type: 'kan', player }
     case 'kaigang': return { type: 'dora', tile: data.baopai }
     case 'hule': return { type: data.baojia == null ? 'tsumo' : 'ron', player }
     case 'pingju': return { type: 'drawGame' }
@@ -44,8 +52,8 @@ function snapshotRound(game, wall) {
 
 function readCheckpoint(saved, gameId, byCharacter) {
   if ((saved?.gameId ?? 'base') !== gameId) return null
-  if (saved?.lineup !== undefined && !validLineup(saved.lineup, byCharacter)) return null
-  if (![1, SAVE_VERSION].includes(saved?.version) || !Array.isArray(saved.names) || saved.names.length !== 4
+  if (saved?.lineup !== undefined && !knownLineup(saved.lineup, byCharacter)) return null
+  if (![1, 2, SAVE_VERSION].includes(saved?.version) || !Array.isArray(saved.names) || saved.names.length !== 4
     || !saved.names.every(name => typeof name === 'string') || !Number.isInteger(saved.firstDealer)
     || saved.firstDealer < 0 || saved.firstDealer > 3 || !Array.isArray(saved.decisions)
     || saved.decisions.length > 200 || !saved.decisions.every(n => Number.isInteger(n) && n >= 0)) return null
@@ -100,6 +108,12 @@ export class TableGame extends Majiang.Game {
     super.qipai(wall)
   }
 
+  zimo() {
+    // Calls may have changed the next seat. Never manipulate a replacement draw.
+    this.scenario?.beforeDraw(this)
+    super.zimo()
+  }
+
   hule() {
     // Apply the table's triple-ron draw rule when all three players rob an added
     // kan as well. The upstream discard path already handles ordinary triple ron.
@@ -139,16 +153,46 @@ export class TableGame extends Majiang.Game {
 export function createLocalMatch(options = {}, publish = () => {}, save = () => {}) {
   const gameId = options.gameId ?? options.resume?.gameId ?? 'base'
   const byCharacter = new Map(playersFor(gameId).map(profile => [profile.id, profile]))
-  const previous = readCheckpoint(options.resume, gameId, byCharacter)
-  const version = previous?.version ?? SAVE_VERSION
+  // A valid wall from a different game or engine generation cannot be
+  // replayed by guessing another cast. Leave the original save untouched.
+  const saved = options.resume
+  if (saved && ((saved.gameId ?? 'base') !== gameId || saved.version > SAVE_VERSION ||
+      (Array.isArray(saved.lineup) && saved.lineup.some((id, seat) =>
+        !byCharacter.has(id) || seat > 0 && byCharacter.get(id).avatarOnly)))) {
+    throw Error('Invalid game or lineup')
+  }
+  const previous = readCheckpoint(saved, gameId, byCharacter)
+  // A mode must not issue a second deal for a damaged saved attempt.
+  if (saved && (options.requireResume || saved.version === SAVE_VERSION) && !previous) throw Error('Invalid suspended match')
   const rules = rulesForMatch(previous?.rules || options.rules)
   // Pre-roster saves must replay with the original CPU for the decisions
   // array to reconstruct the same turn. Never substitute a new random cast.
   const ids = previous ? previous.lineup : options.lineup
-  const lineup = validLineup(ids, byCharacter) ? [...ids] : null
-  if (gameId !== 'base' && (gameId !== 'tsukikage' || !lineup)) throw Error('Invalid game or lineup')
-  const names = lineup ? lineup.map((id, seat) => seat ? byCharacter.get(id).name : 'あなた')
-    : [...(previous?.names || options.names || DEFAULT_NAMES)]
+  const lineup = knownLineup(ids, byCharacter) ? [...ids] : null
+  if (!lineup && (gameId !== 'base' || ids != null)) throw Error('Invalid game or lineup')
+  // Seat 0 selects the avatar only. A matching CPU still uses its own style.
+  const profiles = [1,2,3].map(id => lineup ? byCharacter.get(lineup[id]) : null)
+  const advanced = previous?.version === SAVE_VERSION
+  const modeId = options.modeId
+  const spec = options.scenario
+  if (spec !== undefined && (!modeId || !spec || previous && !advanced)) throw Error('Invalid scenario mode')
+  if (advanced && (previous.modeId !== modeId || JSON.stringify(previous.scenario) !== JSON.stringify(spec) ||
+      !Array.isArray(previous.cpu) || !Array.isArray(previous.cpuLog) || previous.cpuLog.length !== 3 ||
+      ![...previous.cpuLog].every(validPolicyLog))) throw Error('Invalid saved mode or CPU log')
+  // Pin policy choices before the first deal. V1/V2 retain their historical
+  // players even if a later game definition assigns a policy to a character.
+  const policies = fallbackByPolicy[gameId]
+  const cpu = (!previous || advanced) && seatPolicies(profiles,rules.level,Object.keys(policies),
+    advanced ? previous.cpu : options.cpu ?? (spec ? [null,null,null] : undefined))
+  const version = previous?.version ?? (cpu ? SAVE_VERSION : 2)
+  const scenario = spec && createScenario(spec, rules)
+  const cpuReplay = advanced ? previous.cpuLog.map(row => [...row]) : [[],[],[]]
+  const cpuLog = [[],[],[]]
+  // Freeze the human's display name at the first deal. A later preference
+  // change must not rename a suspended match or its eventual record.
+  const names = lineup ? lineup.map(id => byCharacter.get(id).name) : [...(previous?.names || options.names || DEFAULT_NAMES)]
+  if (lineup || options.playerName !== undefined)
+    names[0] = previous?.names[0] ?? (normalizePlayerName(options.playerName) || DEFAULT_NAMES[0])
   const firstDealer = previous?.firstDealer ?? options.firstDealer ?? Math.floor(Math.random() * 4)
   // Pre-statistics saves have no earlier hands. Keep them playable and flag
   // partial records so we never fabricate missing hands.
@@ -164,6 +208,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let round = null
   let pending = []
   let callback = null
+  let decisionMessage
   let presentation = null
   let current = null
   let started = false
@@ -178,19 +223,27 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let standings = null
 
   const human = { action: receive }
-  const opponents = Array.from({ length: 3 }, (_, i) => {
-    const profile = lineup ? byCharacter.get(lineup[i+1]) : null
+  const opponents = profiles.map((profile, i) => {
     if (version === 1) return profile ? new StylePlayer(profile) : new ComputerPlayer()
+    if (cpu) return createPolicySeat({gameId, id:i+1, profile:profile ?? {stats:[3,3,3,3,3]}, rules,
+      ...cpu[i], fallback:policies[cpu[i].engine], getGame:()=>game, getLog:()=>cpuLog[i], getReplay:()=>cpuReplay[i],
+      onChoice() { if (!restoring) checkpoint() }})
     return new MatchPlayer(profile ?? { stats: [3,3,3,3,3] }, rules.level)
   })
   const game = new TableGame([human, ...opponents],
     () => {}, Majiang.rule(coreRuleOptions(rules)), 'リーチ麻雀')
   game.presentation = !!options.presentation
+  game.scenario = scenario
   game.model.player = names
   game.onDeal = wall => {
     if (round) record.hands.push(handRecord(game.model, game._paipu.log.at(-1)))
-    if (!round && previous) restoreRound(game, wall, previous.round)
+    const resumeDeal = !round && !!previous
+    if (resumeDeal) restoreRound(game, wall, previous.round)
+    else if (cpuReplay.some(row=>row.length)) throw Error('Unused CPU decisions')
+    for (const row of cpuLog) row.length = 0
+    const favorPlan = scenario?.deal(game, wall, resumeDeal, resumeDeal ? previous.round.favorPlan : undefined)
     round = snapshotRound(game, wall)
+    if (favorPlan) round.favorPlan = favorPlan
     history.length = 0
     wins.length = 0
     unpaidRiichi = null
@@ -202,12 +255,13 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   function checkpoint() {
     if (disposed || !round) return
     save({ version, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history],
+      ...(cpu && {cpu, cpuLog:cpuLog.map((row,i)=>row.concat(cpuReplay[i])), ...(modeId && {modeId}), ...(spec && {scenario:spec})}),
       ...(!previous || previous.record || record.hands.length ? { record: { ...record, hands: [...record.hands] } } : {}) })
   }
 
   function accept(index) {
     if (!callback || !pending[index]) return false
-    const reply = pending[index].reply
+    const action = pending[index]
     const done = callback
     history.push(index)
     callback = null
@@ -217,14 +271,19 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       current = { ...current, actions: [], awaitingPresentation: false }
       publish(current)
     }
-    done(reply)
+    if (action.type === 'exchange' || action.type === 'redeal') {
+      // Keep the underlying draw pending. The same action index replays the
+      // intervention before any subsequent discard when restoring this hand.
+      scenario.apply(game,action)
+      receive(decisionMessage,done,action.type)
+    } else done(action.reply)
     return true
   }
 
-  function receive(msg, done) {
+  function receive(msg, done, intervention) {
     if (disposed) return
     if (msg.kaiju) return done()
-    const event = { seq: ++sequence, ...eventFor(game.model, msg) }
+    const event = { seq: ++sequence, ...(intervention ? {type:'scenario', player:0, intervention} : eventFor(game.model, msg)) }
     // The hand's lizhi flag precedes the ron check. Show the sideways tile
     // immediately, but only show a riichi marker once the core takes the stick.
     // A rejected declaration stays unpaid across both ron results and replay.
@@ -256,6 +315,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       })).sort((a, b) => a.rank - b.rank)
     }
     const choices = done ? legalActions(game, msg) : []
+    if (scenario && done) choices.push(...scenario.actions(game,msg))
     const forcedDiscard = choices.length === 1 && choices[0].type === 'discard'
       && game.model.shoupai[game.model.player_id.indexOf(0)].lizhi
     if (done) {
@@ -263,11 +323,13 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       pending = []
       if (choices.length && !forcedDiscard) {
         callback = done
+        decisionMessage = msg
         pending = choices.map((choice, index) => ({ ...choice, id: sequence + '-' + index }))
       }
     }
     if (restoring && callback && replay.length) {
       if (accept(replay.shift())) return
+      if (advanced) throw Error('Invalid saved player decision')
       replay.length = 0
     }
     const hold = game.presentation && done && !restoring && !result && !standings
@@ -288,6 +350,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         legacyCPU: version === 1,
+        ...(cpu && {cpu}), ...(scenario && {scenario:scenario.view(game)}),
         ...(standings ? { record: { ...record, hands: [...record.hands, handRecord(game.model, game._paipu.log.at(-1))],
           gameId, rules, lineup: lineup || [], standings, names, date: Date.now(), legacy: version === 1 } } : {}),
         phase: standings ? 'finished' : result ? 'result' : 'playing',
@@ -330,6 +393,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       callback = null
       presentation = null
       clearTimeout(dealTimer)
+      for (const seat of opponents) seat.dispose?.()
       game.stop()
     },
   }

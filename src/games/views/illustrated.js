@@ -1,0 +1,114 @@
+import { homeHelp } from '../../display.js';
+import { icon } from '../../icons.js';
+import { escape, lengths } from '../../table.js';
+import { game } from '../catalog.js';
+import { modeLinks } from '../mode-links.js';
+import { matchControls } from '../room.js';
+import { availability, avatar, cast, character } from '../content.js';
+import { randomChoice, tendencies } from '../profile.js';
+import { positions } from '../players.js';
+import { themeButtons } from '../themes.js';
+import { title, setup, book as gallerySpec, rooms, seatLabel, toolbar, footer, caption, image, backdrop } from './common.js';
+
+function primary(cmd, text) {
+  return `<button class="salon-gold moon-primary" data-cmd="${cmd}">${text}${icon('chevron-right')}</button>`;
+}
+
+export function titleHTML(resume, prefs) {
+  const themes = themeButtons(prefs);
+  const heading = escape(game.rosterTitle);
+  const sub = escape(title.bookSubtitle || '');
+  const visible = cast.filter(p => availability(p.id).visibility === 'visible').map(p => p.id);
+  const label = heading + '　' + visible.length + '人' + (sub ? 'の' + sub : '');
+  const featured = title.featured?.filter(id => visible.includes(id)) || visible.slice(0, 4);
+  const faces = featured.map(id => avatar(id)).join('');
+  return `<div class="moon-home moon-title">
+    <div class="moon-landscape" style="--cover:${backdrop(title.background)};--preview:${backdrop(title.preview)}" aria-hidden="true"></div>
+    ${toolbar('moon-bar')}
+    <section class="moon-welcome">
+      <div class="moon-wordmark"><h1 ${title.seal ? `data-seal="${escape(title.seal)}"` : ''} aria-label="${escape(game.title)}">${escape(game.title)}</h1>
+        ${title.subtitle ? `<p>${escape(title.subtitle)}</p>` : ''}</div>
+      <div class="moon-invite">
+        ${resume !== null ? primary('resume','つづきから') +
+          `<div class="moon-resume"><span>${escape(resume)}</span><button data-cmd="choose">新規対局 ${icon('chevron-right')}</button></div>`
+        : primary('choose','フリー対局')}
+        ${title.quick ? `<button class="moon-resume" data-cmd="quick" data-format="${title.quick}">すぐ打つ・${lengths[title.quick]} ${icon('chevron-right')}</button>` : ''}
+        ${modeLinks('title')}
+        <button class="moon-book-link" data-guest-book aria-label="${label}">
+          <span>${faces}</span><b>${heading}</b><span>${sub}</span> ${icon('chevron-right')}</button>
+        ${themes ? `<div class="moon-themes"><strong>卓の装い</strong>${themes}</div>` : ''}
+      </div>
+    </section>
+    ${footer({ bookLink: false })}${homeHelp()}
+  </div>`;
+}
+
+export function lineupHTML(seats, playerName) {
+  return positions.map((pos, i) => {
+    const person = character(seats[i]);
+    const label = person ? caption(person, setup, i === 0) : 'ランダム';
+    return `<button data-pick="${i}" aria-label="${pos}${i === 0 && playerName ? '　' + escape(playerName) : ''}　${i === 0 ? 'アバター ' : ''}${label}を変更">
+      ${person ? avatar(person.id) : `<i>${icon('shuffle')}</i>`}
+      ${seatLabel(pos,i,playerName)}<strong>${label}</strong>
+      <small>${i === 0 ? 'アバター' : '変更'} ${icon('chevron-right')}</small>
+    </button>`;
+  }).join('');
+}
+
+export function selectionHTML(rules, seats, playerName) {
+  return `<div class="moon-home moon-room" style="--cover:${backdrop(setup.background)};--seat-cover:${backdrop(setup.seatBackground)}">
+    ${toolbar('moon-bar', true)}
+    <section class="moon-seating">
+      <h1>フリー対局</h1>
+      <fieldset><legend class="sr-only">対局形式</legend>
+        ${rooms.map(([key, description]) =>
+          `<label><input type="radio" name="length" value="${key}" aria-label="${lengths[key]}" ${rules.length === key ? 'checked' : ''}>
+          ${setup.images?.[key] ? `<img alt="" draggable="false" src="${image(setup.images[key])}">` : ''}
+          <strong>${lengths[key]}</strong><small>${description}</small>${icon('check')}</label>`
+        ).join('')}
+      </fieldset>
+      <div class="moon-rules">${matchControls(rules)}</div>
+      <div class="moon-opponents"><h2>対局者</h2><button data-randomize>相手をランダムに</button>
+        <button data-shuffle aria-label="対戦相手3人をシャッフル">${icon('shuffle')}シャッフル</button></div>
+      <div class="moon-seats" data-lineup>${lineupHTML(seats, playerName)}</div>
+      <p>ランダムの席と起家は、対局開始時に抽選します。</p>
+      ${primary('sit','対局開始')}
+    </section>
+  </div>`;
+}
+
+export const book = {
+  panelClass: 'moon-portrait',
+  profileLabel: '立ち絵',
+  artClass: 'guest-print',
+  confirmClass: 'moon-primary',
+  confirmIcon: icon('check'),
+  caption: (person, isAvatar) => `<b>${caption(person, gallerySpec, isAvatar)}</b>`,
+  randomProfile: isAvatar => `<div class="moon-random">${icon('shuffle')}<strong>ランダム</strong>
+    <p>${randomChoice(isAvatar)}</p></div>`,
+  panel({ person, profile, card, art, nav, quote, menu, audition, stats, isAvatar }) {
+    const bio = isAvatar ? '' : `<div class="guest-bio">${profile ? '' : `<h3>${escape(person.name)}<small>${escape(person.reading || '')}</small></h3>
+        <span>${escape(person.role || '')}</span>`}<p>${escape(person.story || '')}</p></div>
+      <div class="guest-stats base-profile"><p><strong>${escape(person.style)}</strong>${escape(person.description)} ${stats}</p>${tendencies(person)}</div>`;
+    return `<div class="guest-picture">${card || art}</div>
+      ${nav}
+      ${menu ? `<div class="moon-quote">
+        <label><q>${quote}</q>${icon('chevron-right')}${menu}</label>${audition}
+      </div>` : ''}
+      ${bio}`;
+  },
+  layout({ gallery, isAvatar, avatarHint, person, seatName, list, random, detail, confirm }) {
+    return `<div class="guest-book"${isAvatar ? ' data-avatar' : ''}>
+      <div class="guest-index">
+        <div class="guest-head">
+          ${avatarHint || `<strong>${gallery ? escape(gallerySpec.heading || game.title + 'の雀士') : seatName + '<span>の雀士</span>'}</strong>`}
+          ${person && !isAvatar ? `<small>${escape(person.style)}</small>` : ''}${random}
+        </div>
+        <div class="guest-list">${list}</div>
+        ${isAvatar ? '' : '<p>グラフはCPUの打ち方の目安です。</p>'}
+      </div>
+      <div class="guest-detail" aria-live="polite">${detail}</div>
+      ${confirm ? `<div class="guest-confirm">${confirm}</div>` : ''}
+    </div>`;
+  },
+};

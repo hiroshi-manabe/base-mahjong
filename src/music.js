@@ -1,12 +1,15 @@
 import { createSceneMusic, prepareSuite, prepareTitle, prepare, suiteBytes } from './scene-music.js';
 import { clips, defaultTrack, legacyMusicCache, loops, musicCache, pickup, suite, title, tracks, trackForScene } from './games/music.js';
 
-export function playingMusicScene(state, isLastHand) {
+export function playingMusicScene(state, isLastHand, available = loops) {
   // A pending declaration can still be won on. The engine only marks
   // accepted riichi here. Count players, since double riichi is one voice.
   const count = state.players.filter(player => player.riichi).length;
   if (count >= 2) return 'chase';
-  if (count === 1) return 'riichi';
+  if (count === 1) {
+    const key = state.players[0].riichi ? 'selfRiichi' : 'otherRiichi';
+    return available[key] ? key : 'riichi';
+  }
   return isLastHand ? 'lastHand' : 'table';
 }
 
@@ -89,7 +92,7 @@ export async function prepareTableMusic(selection, request, progress, sceneMode 
   // Even when scene music cannot load, the ordinary track must be ready.
   const required = new Set([Object.hasOwn(tracks, selection) ? selection : defaultTrack]);
   if (sceneMode) {
-    for (const scene of ['lastHand', 'riichi', 'chase']) {
+    for (const scene of ['lastHand', 'riichi', 'selfRiichi', 'otherRiichi', 'chase']) {
       required.add(trackForScene(scene, selection, true, choices));
     }
   }
@@ -110,7 +113,7 @@ export async function prepareTableMusic(selection, request, progress, sceneMode 
       });
     }
   }
-  if (sceneMode) add(suiteBytes, report => prepareSuite(fullRecording, request.signal, report));
+  if (sceneMode && suiteBytes) add(suiteBytes, report => prepareSuite(fullRecording, request.signal, report));
   const total = jobs.reduce((n, j) => n + j.bytes, 0);
   try {
     await Promise.all(jobs.map(async job => {
@@ -276,7 +279,7 @@ function createTableLoop(context, master) {
 // eight-second excerpt and leave the paused table loop's clock untouched.
 export async function playMusicSample(context, master, id, volume, signal, started) {
   const track = Object.hasOwn(tracks, id) && tracks[id];
-  const pack = track ? track.preview : id === 'title' ? title : suite;
+  const pack = track ? track.preview || track : id === 'title' ? title : suite;
   await prepare(pack, fullRecording, signal);
   if (signal.aborted) return;
   if (!pack.buffer) throw new Error('Sample not ready');

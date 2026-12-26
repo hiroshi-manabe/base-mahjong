@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "id": "atelier",
+  "title": "彩光麻雀",
+  "players": [
+    {"id":"a","name":"閃牙","stats":[3,3,3,3,3]},
+    {"id":"b","name":"焔","stats":[1,3,3,5,4]},
+    {"id":"c","name":"碧","stats":[2,3,4,1,3]},
+    {"id":"d","name":"月兎","stats":[2,2,5,2,2]}
+  ],
+  "art": { "portraits": "./{id}.svg" },
+  "sounds": { "stick": "./stick.wav" },
+  "speech": { "seats": true },
+  "dialogue": { "lines": {
+    "a": { "repeat": ["またこの牌か。", "さっき切ったばかりだぞ。"] },
+    "b": { "repeat": ["三枚目！", "切ったら集まるんだよな。"] },
+    "c": { "repeat": ["同じ牌が三度……。", "並べると、面白いですね。"] },
+    "d": { "repeat": ["また会ったね。", "この牌、よく来るなあ。"] }
+  } },
+  "table": {
+    "assists": { "scoreGaps": "both", "touchMatch": true, "safeTiles": true },
+    "effects": {
+      "drawWaits": "all", "transfer": "flow",
+      "win": { "ron": "lightning", "tsumo": "halo", "chankan": "beam", "threshold": "mangan", "intensity": "value", "color": "#55ccff", "audience": "all",
+        "yakuman": { "color": "#ffbc43", "tsumo": "lightning" } },
+      "available": { "glow": true, "spotlight": true, "color": "#55ccff" },
+      "cutins": { "riichi": "banner", "call": "seat", "win": "none", "large": "banner", "yakuman": "full", "threshold": "mangan" },
+      "dora": { "reveal": "zoom", "gold": true },
+      "stick": { "image": "./stick.svg", "glow": "#e9c865", "motion": "stamp" }
+    }
+  }
+}

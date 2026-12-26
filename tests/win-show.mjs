@@ -258,7 +258,9 @@ async function checkResultPortraits() {
   }
   for (let i = 0; i < roster.length; i += 4) {
     for (const p of players) {
-      const { id, name } = roster[i + p.id];
+      // Complete a short final table with earlier players, keeping every
+      // unlockable character in the win, loss and neutral checks.
+      const { id, name } = roster[(i + p.id) % roster.length];
       p.characterId = id;
       p.name = name;
       if (new Set([avatar(id), avatar(id, 'portrait', 'happy'), avatar(id, 'portrait', 'sad')]).size !== 3)
@@ -282,10 +284,10 @@ async function checkResultPortraits() {
   state.dora = ['m3'];
   await settle({ kind: 'draw', title: '流局', revealed: [{ id: 3, hand: win.hand.slice(0, 13), melds: [] }],
     deltas: [-1000, -1000, -1000, 3000] }, Array(4).fill('normal'));
-  // The picker enforces distinct IDs. A synthetic duplicate checks that
-  // reactions still attach to seats, even when both use the same artwork.
+  // The avatar may share the opponent's artwork. Keep the names, liability
+  // markers and reactions attached to the respective seats.
   players[0].characterId = players[1].characterId;
-  players[0].name = 'あなた';
+  players[0].name = '東西南北<i>🌙';
   const model = { player_id: [2, 3, 0, 1], defen: players.map(p => p.score) };
   const dragons = { name: '大三元', fanshu: '*', baojia: '+' };
   state.honba = 1;
@@ -299,6 +301,10 @@ async function checkResultPortraits() {
     l: 1, baojia: null, defen: 64000, damanguan: 2, shoupai: 'p9p9,z111-,z222-,z333=,z444+',
     hupai: [{ name: '大四喜', fanshu: '**', baojia: '+' }], fenpei: [0, 64300, -64300, 0],
   } }), ['sad', 'normal', 'normal', 'happy'], 0, '大四喜');
+  const nickname = dialog.querySelector('.delta[data-seat="0"] > span bdi');
+  if (nickname.textContent !== players[0].name || nickname.children.length ||
+      nickname.getBoundingClientRect().right > dialog.querySelector('.pao-badge').getBoundingClientRect().left + 1)
+    throw Error('Player name interpreted as markup or obscuring liability');
   // South wins. West (the human) supplied the last dragon. A ron
   // off East makes both pay, while a ron off West has only one payer.
   const liableRon = { l: 1, defen: 32000, damanguan: 1, shoupai: 'm12s22m3,z555-,z666=,z777+', hupai: [dragons] };
@@ -324,6 +330,10 @@ async function checkResultPortraits() {
   state.standings = [0, 2, 1, 3].map((id, i) => ({ id, rank: i + 1, score: 40000 - i * 10000, points: 15 - 10 * i }));
   await show('final');
   const rows = dialog.querySelectorAll('.standing');
+  const self = dialog.querySelector('.standing.self > span:not(.standing-score)');
+  if (self.textContent !== players[0].name || self.getBoundingClientRect().right >
+      self.nextElementSibling.getBoundingClientRect().left + 1)
+    throw Error('Player name missing or overlapping final scores');
   ['happy', 'normal', 'normal', 'sad'].forEach((mood, i) => expectPortrait(rows[i], state.standings[i].id, mood));
 }
 

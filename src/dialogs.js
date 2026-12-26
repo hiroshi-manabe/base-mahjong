@@ -1,12 +1,16 @@
 import { displaySettings } from './display.js';
-import { moon } from './games/catalog.js';
+import { nameButton } from './games/player-name-editor.js';
+import { game } from './games/catalog.js';
 import { musicChoices, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
-import { lengths, switchRow } from './table.js';
+import { escape, lengths, switchRow } from './table.js';
 import { rulesForMatch, coreRuleOptions } from './engine/rules.js';
 import { LEVELS, SCORE_PAIRS, UMA, PRESETS, TARGETS, bonuses } from './engine/scoring.js';
+
+const hasSpeech = Boolean(game.speech?.seats || game.speech?.voices);
+const hasScenes = [game.music?.loops, game.music?.clips].some(group => group && Object.keys(group).length);
 
 const ruleFields = [
   ['redFives', '赤ドラ', '萬子・筒子・索子に各1枚'],
@@ -49,7 +53,7 @@ function placementLabel(rules) {
   return `オカ ${oka}　1位から ${signed.join(' / ')}`;
 }
 
-function rulesTable(settings, legacyCPU) {
+function rulesTable(settings, legacyCPU, cpu) {
   const rules = rulesForMatch(settings);
   const wind = rules.length === 'east' ? '南' : '西';
   const ending = {
@@ -58,7 +62,9 @@ function rulesTable(settings, legacyCPU) {
   };
   const rows = [
     ['対局形式', lengths[rules.length]],
-    ['CPUの強さ', legacyCPU ? '旧版（中断局）' : LEVELS[rules.level]],
+    ...(cpu ? cpu.map(({engine,strength},i)=>[['下家','対面','上家'][i]+'のCPU',
+      engine === 'default' ? LEVELS[strength] : engine === 'stock' ? '電脳麻将' : '作品専用'])
+      : [['CPUの強さ', legacyCPU ? '旧版（中断局）' : LEVELS[rules.level]]]),
     ['連荘', rules.length === 'single' ? 'なし（一局で終了）' : rules.tenpaiRenchan
       ? 'テンパイ連荘（親の和了または荒牌流局時の聴牌）' : 'アガリ連荘（荒牌流局は親聴牌でも親流れ）'],
     ['延長', rules.extension ? `オーラスで親が流れ、首位が${pointsLabel(rules.target)}未満なら${wind}入。終局点に達した局で終了、最長${wind}四局まで` : 'なし'],
@@ -135,16 +141,17 @@ function ruleEditor(rules) {
 
 function settings(p) {
   return `<div class="settings-list">
-    ${displaySettings()}<strong>卓のテーマ</strong>${themeButtons(p, true)}
-    ${switchRow('dialogue', '他家のセリフ', p.dialogue, '対局中と和了時に他家のセリフを文字で表示')}
-    ${moon ? switchRow('dialogueVoice', 'セリフの音声', p.dialogueVoice, '「他家のセリフ」と「日本語の発声」が両方オンのときに再生。鳴きや立直の発声を優先します。') : ''}
-    ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ')}
+    ${nameButton(p.playerName)}
+    ${displaySettings()}${game.themes ? '<strong>卓のテーマ</strong>'+themeButtons(p, true) : ''}
+    ${game.dialogue ? switchRow('dialogue', '他家のセリフ', p.dialogue, '対局中と和了時に他家のセリフを文字で表示') : ''}
+    ${game.speech?.recording ? switchRow('dialogueVoice', 'セリフの音声', p.dialogueVoice, '「他家のセリフ」と「日本語の発声」が両方オンのときに再生。鳴きや立直の発声を優先します。') : ''}
+    ${hasSpeech ? switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ') : ''}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
-    ${switchRow('music', '対局BGM', p.music, '選んだ曲を読み込んでから開局します。')}
-    ${switchRow('sceneMusic', '場面に合わせてBGMを変更', p.sceneMusic, 'タイトル・オーラス・立直・追いかけ立直・和了・流局・対局終了で曲が変わります。オフにすると対局中は選んだ曲だけが流れます。')}
+    ${game.music ? `${switchRow('music', '対局BGM', p.music, '選んだ曲を読み込んでから開局します。')}
+    ${hasScenes ? switchRow('sceneMusic', '場面に合わせてBGMを変更', p.sceneMusic, '場面ごとの選曲に従います。オフにすると対局中は選んだ曲だけが流れます。') : ''}
     ${musicChoices(p)}
-    <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>
+    <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>` : ''}
     ${switchRow('concise', '演出を短くする', p.concise, '開局・鳴き・立直・和了・流局の演出を短縮。対局速度は変わりません。')}
     ${switchRow('confirm', '打牌を確認', p.confirm, '選んだ牌をもう一度押すと打牌')}
     ${switchRow('showHints', '向聴数・待ち牌を表示', p.showHints, '印のある牌にカーソルを合わせるか選択すると、打牌後の待ちと見えていない枚数を表示。タッチで即打牌する設定では長押し')}
@@ -154,23 +161,39 @@ function settings(p) {
     </div><p class="form-note">設定と進行中の対局は、このブラウザに自動保存されます。</p>`;
 }
 
-export function dialogBody(name, { state, rules, prefs, group }) {
+function musicCredits() {
+  const link = (label, url) => url
+    ? `<a href="${escape(url)}" target="_blank" rel="noreferrer">${label}</a>`
+    : label;
+  const groups = new Map();
+  for (const credit of game.music?.credits || []) {
+    const { category, artist, license, licenseUrl, note } = credit;
+    const key = JSON.stringify([category, artist, license, licenseUrl, note]);
+    if (!groups.has(key)) groups.set(key, { category, artist, license, licenseUrl, note, songs: [] });
+    groups.get(key).songs.push(link(credit.title, credit.url));
+  }
+  return Array.from(groups.values(), ({ category, artist, songs, note, license, licenseUrl }) =>
+    `<p>${category}　${artist}<br>${songs.join('・')}${note ? '（' + note + '）' : ''} · ${link(license, licenseUrl)}</p>`
+  ).join('');
+}
+
+export function dialogBody(name, { state, rules, prefs, group, quick }) {
   if (name === 'yaku' || name === 'help') return guideHTML(name, group);
-  if (name === 'rules') return rulesTable(rules, state?.legacyCPU);
+  if (name === 'rules') return rulesTable(rules, state?.legacyCPU, state?.cpu);
   if (name === 'custom-rules') return ruleEditor(rules);
   if (name === 'replace')
-    return '<p>この卓に着くと、中断中の対局は終了します。</p><div class="result-choices"><button class="btn" data-cmd="close" autofocus>卓選びに戻る</button><button class="btn gold-btn" data-cmd="replace">中断中の対局を終了して着席</button></div>';
+    return `<p>この卓に着くと、中断中の対局は終了します。</p><div class="result-choices">
+      <button class="btn" data-cmd="close" autofocus>${quick ? 'タイトルに戻る' : '卓選びに戻る'}</button>
+      <button class="btn gold-btn" data-cmd="replace">中断中の対局を終了して着席</button></div>`;
   if (name === 'settings') return settings(prefs);
   if (name === 'result') return resultHTML(state, rules);
   if (name === 'final') return finalHTML(state);
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">ベース麻雀 <span lang="en">Base Mahjong</span></p>
-    <p>作品　${moon ? '月影麻雀（Tsukikage）' : 'ベース麻雀（Base）'}<br>対局エンジン・思考ルーチンの基盤　電脳麻将 / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
-    <p>対局BGM<br>「Oboro」　<a href="https://peritune.com/blog/2019/04/08/oboro/" target="_blank" rel="noreferrer">PeriTune（むつき醒）</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a><br>
-    ${moon ? `<a href="https://peritune.com/blog/2017/08/28/shizima/" target="_blank" rel="noreferrer">Shizima</a>・<a href="https://peritune.com/blog/2016/10/18/sakuya3/" target="_blank" rel="noreferrer">Sakuya3</a>　PeriTune（むつき醒） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>（試聴用に抜粋・フェード・MP3再圧縮）` : `「Airport Lounge」　<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806" target="_blank" rel="noreferrer">Kevin MacLeod</a>（MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>`}</p>
-    <p>場面別の音楽　PeriTune（むつき醒）<br>
-    <a href="https://peritune.com/blog/2018/06/17/shizima3/" target="_blank" rel="noreferrer">Shizima3（ピアノ）</a>・<a href="https://peritune.com/blog/2020/08/13/amenoshita3/" target="_blank" rel="noreferrer">Amenoshita3</a>・<a href="https://peritune.com/blog/2019/04/10/oboro2/" target="_blank" rel="noreferrer">Oboro2</a>・<a href="https://peritune.com/blog/2016/11/12/winlose1-3/" target="_blank" rel="noreferrer">Win2</a>（抜粋・音量調整・フェード・MP3再圧縮） · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
+    <p>作品　${game.creditsTitle || game.title}<br>対局エンジン・思考ルーチンの基盤　電脳麻将 / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p>
+    ${hasSpeech ? '<p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>' : ''}
+    ${musicCredits()}
     <div class="credit-links"><a href="https://github.com/hiroshi-manabe/base-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;
 }
 

@@ -289,7 +289,8 @@
   height: var(--action-row);
   font-size: clamp(10px, 1.45cqw, 12px);
   & .portrait { width: 41%; transform: scaleX(-1); mask-image: linear-gradient(270deg, black 60%, transparent); }
-  & .seat-name { font-size: 1.27em; }
+  & .seat-text { min-width: 0; max-width: clamp(52px, 18cqw, 128px); }
+  & .seat-name { font-size: 1.27em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   & :is(.riichi-pin,.seat-declaration) { position: static; margin-left: 3px; }
   &:has(.riichi-pin,.seat-declaration) { width: auto; padding-right: 3px; gap: 4px; }
   &:has(.riichi-pin,.seat-declaration) .portrait { width: var(--action-row); }
@@ -302,6 +303,13 @@
 }
 
 .seat-identity { gap: .22em; font: 600 clamp(10px, min(1.42cqw, 2.3cqh), 16px)/1 var(--serif); }
+.center-seat.seat-0 {
+  min-width: 0;
+  max-width: 100%;
+  & .seat-identity { min-width: 0; }
+  & .wind, & .table-score { flex: none; }
+  & .seat-label { overflow: hidden; text-overflow: ellipsis; }
+}
 .center-seat .dealer::after { content: '親'; margin-inline-start: .13em; font-size: .85em; }
 .center-seat .wind.dealer { width: auto; padding-inline: .22em; }
 .center-seat:is(.seat-1,.seat-3) .wind.dealer { padding-block: .1em; }
@@ -351,6 +359,10 @@
   font-size: clamp(11px, var(--far-portrait) * .21, 15px);
   & .seat-text { display: contents; }
   & .seat-role { grid-area: 1 / 1 / 3; }
+  &:not(:has(.portrait)) {
+    grid-template-columns: 1fr 0 1fr;
+    width: min(138px, 32cqw);
+  }
   & .seat-role > span:last-child { display: inline; }
   & .portrait {
     grid-area: 1 / 2 / 3;
@@ -470,6 +482,14 @@
   box-shadow: 0 0 0 1px #a88d53, 0 2px 4px #0005;
   & .portrait { width: 100%; height: var(--seat-width); border-radius: 4px 4px 0 0; mask-image: none; }
   & .seat-name, & .seat-style { display: none; }
+  &:not(:has(.portrait)) .seat-name {
+    display: block;
+    writing-mode: vertical-rl;
+    font-size: 1.15em;
+    max-height: 3em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   & .seat-role { gap: 2px; }
   & .seat-text { padding: 0; }
   & :is(.seat-declaration,.riichi-pin) { position: static; padding: 2px 0; min-width: 100%; }
@@ -494,7 +514,9 @@
   #felt[data-rack-layout="compact"] .table-counters .stick { display: none; }
 }
 
-#felt[data-perspective][data-rack-layout="short"] {
+/* The short landscape rack reserves 125px at either end of the far
+   hand in both projections. Keep the opposite plaque in that slot. */
+#felt[data-side-seats="middle"][data-rack-layout="short"] {
   & .nameplate.seat-2 {
     right: 4px;
     width: 110px;

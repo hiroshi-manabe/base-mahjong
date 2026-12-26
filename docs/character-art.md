@@ -2,13 +2,19 @@
 
 The built-in ImageGen tool produced the standing illustrations and the new Tsukikage portraits. The inputs were illustrations from this project. The final WebP files preserve the selected drawings. Rerunning the prompts will give different results.
 
-- [Base artwork](../public/art/base/) · [Player selector](base-portraits.webp) · [Numbered SVG portraits](../src/games/base/art.js)
+- [Base artwork](../public/art/base/) · [Player selector](base-portraits.webp) · [Numbered SVG portraits](../src/games/numbered.js)
 - [Tsukikage artwork](../public/art/tsukikage/) · [Guest book](tsukikage-portraits.webp) · [Original scene illustrations](tsukikage-art.md)
 - [Score examples](tsukikage-reactions.webp) · [Display rules](mahjong-game-design.md#名札と演出の肖像)
 
+## Base 00
+
+The [player avatar](../public/art/base/00-standing.webp) uses 01 as its reference. The transparent 400 × 800 WebP is the original pose generated for 00. The game renders 00 on the three portrait expressions and four action illustrations with the same SVG templates used for the other numbers.
+
+> Create the player’s standing figure in the same gray manga style as 01. Give the faceless figure a bold black 00. Stand facing forward with feet slightly apart and both hands gently supporting a single ivory mahjong tile with an amber back at waist height. Show the whole figure against transparency.
+
 ## Base 01
 
-The reference was the [winning pose](../src/games/base/art/win.webp) with the 01 number applied by the game. The approved [standing figure](../public/art/base/01-standing.webp) is the reference for the other fifteen. The three small portraits share the outlines designed for 01, with live SVG lettering for each player.
+The reference was the [winning pose](../src/games/base/art/win.webp) with the 01 number applied by the game. The approved [standing figure](../public/art/base/01-standing.webp) is the reference for the other numbered players. The three small portraits share the outlines designed for 01, with live SVG lettering for each player.
 
 > Use case: illustration-story. One new full-length standing character sprite (立ち絵) for a Japanese riichi mahjong character selection screen. The input is our existing in-game winning cut-in for 01, used only to match this character's identity, proportions of the head, lettering, hands, gray values and graphic manga drawing style. Draw the same figure in a new, calm standing pose, full silhouette from crown to soles, in a tall portrait format, clean transparent background. No UI, no speed lines, no table, no ground, no shadow outside the silhouette.
 > 01 is the balanced all-rounder, quiet and assured. A Japanese shirohage archetype, smooth completely featureless round head with a slight chin, no eyes, mouth, nose, hair or ears. Precisely one large bold black sans-serif '01' across the front of the head in the same style as the reference, only text. Seamless opaque light cool-gray stylized simplified athletic mannequin figure, no skin detail, no exposed anatomy, plain gray legs flowing into simplified rounded feet. Natural standing pose with a slight weight shift to one leg, torso turned just a little, head oriented toward the viewer. A bent arm holding ONE small ivory mahjong tile with bamboo-gold back delicately at shoulder level, well separated from the face. Other arm hangs relaxed, hand loosely curled. No action effect.
@@ -37,6 +43,19 @@ Use the shared paragraph followed by one of the four instructions below, separat
 **13–16**
 
 > Left to right EXACT numbers: "13", "14", "15", "16". 13 leaning forward slightly, clenched fists by sides, strong and determined. 14 composed, two hands delicately together in front, inspecting one tile. 15 playful, holding one white mahjong tile in each hand near shoulders, like showing off a matching pair. 16 laid back, one hand on opposite arm, legs crossed at the ankle.
+
+## Base 17–18
+
+Use the same 01 reference and gray palette as above. For the two story guests, use a square sheet with two isolated figures side by side. Export each figure with transparency as [17](../public/art/base/17-standing.webp) and [18](../public/art/base/18-standing.webp). The game supplies the matching numbers on portraits and action illustrations.
+
+> Left to right EXACT numbers: “17”, “18”. 17 the speed specialist eagerly stepping forward, bent arm with fingertips pointing ahead like a sprinter about to move, the other arm swings back. 18 calm but daring, chin lifted, raising a single ivory mahjong tile with golden bamboo back in one hand as if victory is in reach, a clenched fist at waist.
+
+## Tsukikage player avatar
+
+ImageGen produced two 1536 × 1024 sheets for the player-only `wayfarer`. The ivory mask with a gold crescent, indigo hood and embroidered waves distinguish this avatar from the guest [旅人](../public/art/tsukikage/traveler-face.webp). The mask stays blank. The angle of the head, the hand on the brim and the lighting convey the reaction.
+
+1. The first sheet used [Ayano’s win](../public/art/tsukikage/ayano-win.webp) and [the fox’s yakuman](../public/art/tsukikage/fox-yakuman.webp) as style and pose references. The [portrait](../public/art/tsukikage/wayfarer-rest.webp), [call](../public/art/tsukikage/wayfarer-call.webp), [win](../public/art/tsukikage/wayfarer-win.webp) and [yakuman](../public/art/tsukikage/wayfarer-yakuman.webp) use the [same crop positions as the guests](tsukikage-art.md#portrait-call-and-win-sheets). The [neutral face](../public/art/tsukikage/wayfarer-face.webp) uses the portrait crop.
+2. The second sheet used the first sheet and [the snow maiden’s riichi](../public/art/tsukikage/snow-riichi.webp) as references. The left panel contains the [standing pose](../public/art/tsukikage/wayfarer-standing.webp) by the lake. The [riichi strip](../public/art/tsukikage/wayfarer-riichi.webp) sits above the [raised brim in sunlight](../public/art/tsukikage/wayfarer-happy.webp) and [bowed head in rain](../public/art/tsukikage/wayfarer-sad.webp).
 
 ## Tsukikage reference order
 

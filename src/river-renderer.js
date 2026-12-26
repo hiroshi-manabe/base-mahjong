@@ -1,25 +1,27 @@
 // The four rivers are disjoint. Compute each bank's 27 poses once per
 // camera and declaration, independently of face codes and later discards.
-import { aspect, pitch, riverPieces, scale, thickness } from './desktop-layout.js';
+import { aspect, pitch, riverPieces, thickness } from './desktop-layout.js';
 import { axes, riverOptics } from './river-optics.js';
 
 export function riverCamera(layout) {
-  const c = Math.sin(pitch);
-  return { cx: 0, cy: 0, c, s: scale, f: -c / layout.convergence };
+  const tilt = layout.pitch ?? pitch;
+  const c = Math.sin(tilt);
+  return { cx: 0, cy: 0, c, s: Math.cos(tilt), f: layout.focal ?? -c / layout.convergence,
+    aspect: layout.aspect ?? aspect, thickness: layout.thickness ?? thickness };
 }
 
-function extent(p, [x, y]) {
-  return p.width / 2 * (Math.abs(x * p.u[0] + y * p.u[1]) + aspect * Math.abs(x * p.v[0] + y * p.v[1]));
+function extent(p, [x, y], ratio) {
+  return p.width / 2 * (Math.abs(x * p.u[0] + y * p.u[1]) + ratio * Math.abs(x * p.v[0] + y * p.v[1]));
 }
 
 // Upright boxes with a common height can only be separated by a vertical
 // plane. The box on the camera side of that plane must cover the other.
 // Sorting by screen y alone reverses some nearly horizontal neighbours.
-function nearer(a, b, eye) {
+function nearer(a, b, eye, ratio = aspect) {
   for (const n of [a.u, a.v, b.u, b.v]) {
     const x = a.center[0] * n[0] + a.center[1] * n[1];
     const y = b.center[0] * n[0] + b.center[1] * n[1];
-    const r = extent(a, n), t = extent(b, n);
+    const r = extent(a, n, ratio), t = extent(b, n, ratio);
     if (Math.abs(y - x) < r + t - 1e-7) continue;
     const sign = Math.sign(y - x);
     const plane = (x + y + sign * (r - t)) / 2;
@@ -30,13 +32,13 @@ function nearer(a, b, eye) {
 
 // Project both ends of every vertical edge. Use the full envelope when
 // deciding which pairs can overlap, including sideways declarations.
-function envelope(piece, { c, s, f }) {
+function envelope(piece, { c, s, f, aspect: ratio = aspect, thickness: depth = thickness }) {
   const { width, center, u, v } = piece;
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (let i = 0; i < 8; i++) {
     const a = (i & 1 ? .5 : -.5) * width;
-    const b = (i & 2 ? .5 : -.5) * aspect * width;
-    const z = (i & 4 ? .5 : -.5) * thickness * width;
+    const b = (i & 2 ? .5 : -.5) * ratio * width;
+    const z = (i & 4 ? .5 : -.5) * depth * width;
     const x = center[0] + a * u[0] + b * v[0];
     const y = center[1] + a * u[1] + b * v[1];
     const k = f / (f - c * y - s * z);
@@ -57,7 +59,7 @@ export function paintOrder(pieces, camera) {
       const b = boxes[j];
       if (b.left >= a.right) break;
       if (a.bottom <= b.top || b.bottom <= a.top) continue;
-      if (nearer(a.piece, b.piece, camera.c * camera.f) === a.piece) a.behind.push(b);
+      if (nearer(a.piece, b.piece, camera.c * camera.f, camera.aspect) === a.piece) a.behind.push(b);
       else b.behind.push(a);
     }
   }
@@ -81,8 +83,8 @@ function matrix(m) {
 function style(piece, camera, rank) {
   const { center: [x, y], width, angle, sideways, seat } = piece;
   const wide = Boolean(seat % 2) !== sideways;
-  const w = wide ? aspect * width : width, h = wide ? width : aspect * width;
-  const z = thickness * width / 2;
+  const w = wide ? camera.aspect * width : width, h = wide ? width : camera.aspect * width;
+  const z = camera.thickness * width / 2;
   // Keep the CSS face in screen orientation. Only the engraving makes
   // quarter turns. Highlights, markers and hit testing follow this plane.
   const a = angle * Math.PI / 180, u = Math.cos(a), v = Math.sin(a);

@@ -13,7 +13,7 @@ const checks = files => select(files).checks;
 
 test('the full run includes every browser entry point and preserves release coverage', () => {
   const scripts = readdirSync(new URL('./', import.meta.url))
-    .filter(s => s.endsWith('.mjs') && !['touch-viewport.mjs', 'kan-dora.mjs', 'seat-reveals.mjs'].includes(s));
+    .filter(s => s.endsWith('.mjs') && !['framework-server.mjs', 'journey-scenes.mjs', 'touch-viewport.mjs', 'kan-dora.mjs', 'seat-reveals.mjs'].includes(s));
   const suites = [...Object.keys(coverage), ...Object.values(groups).flat()];
   assert.deepEqual(suites.map(name => name + '.mjs').sort(), scripts.sort());
   for (const suite of suites) {
@@ -22,9 +22,24 @@ test('the full run includes every browser entry point and preserves release cove
     assert([...p.checks, ...p.matrix.slice(1).flatMap(g => groups[g])].includes(suite));
   }
   for (const name of ['music', 'cpu-browser']) assert.deepEqual(coverage[name], ['chromium', 'firefox', 'webkit']);
-  for (const name of ['dialogue', 'orientation']) assert.deepEqual(coverage[name], ['chromium', 'webkit']);
+  for (const name of ['dialogue', 'orientation', 'base-story', 'player-name']) assert.deepEqual(coverage[name], ['chromium', 'webkit']);
   assert.deepEqual(coverage['tsukikage-media'], ['chromium']);
   assert.deepEqual(select(['tests/kan-layout.mjs']).matrix, ['game', 'kans']);
+});
+
+test('framework builds exercise game folders, new hooks and screen checks outside the release catalogue', () => {
+  for (const path of ['tests/games/journey/journey.story','src/games/mode-host.js','tests/games/yako/game.json', 'tests/framework-server.mjs','src/games/current.js',
+    'src/games/registry.js','scripts/game-plugin.mjs','src/games/extension-host.js','src/games/screens.js']) {
+    for (const name of ['game-registration','game-modes','game-screens','game-effects','game-table'])
+      assert(checks([path]).includes(name),path+' -> '+name);
+  }
+  for (const id of ['plain-table','yako']) assert(checks(['tests/games/'+id+'/game.json']).includes('music'));
+  assert(checks(['tests/table-layout.mjs']).includes('game-table'));
+  for (const suite of ['level1-assists','level1-effects','stage-effects'])
+    assert(checks(['tests/games/atelier/game.json']).includes(suite));
+  for (const path of ['tests/level2.html','tests/level2-viewer.frame.js','tests/games/voltage/stage.js','tests/games/slate/porcelain.svg'])
+    for (const name of ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'])
+      assert(checks([path]).includes(name));
 });
 
 test('documentation still builds and runs Node tests without installing Playwright', () => {
@@ -44,20 +59,23 @@ test('CPU changes replay both casts across engines and keep the real worker smok
 });
 
 test('changes combine across games and cover shared media consumers', () => {
-  const p = select(['public/audio/base/table-preview.mp3', 'src/games/tsukikage/dialogue-lines.js']);
+  const p = select(['public/audio/base/table-preview.mp3', 'src/games/tsukikage/dialogue.json']);
   assert.deepEqual(p.matrix, ['game']);
   assert.equal(p.checks.length, new Set(p.checks).size);
   for (const test of ['music','free-play','loading','tsukikage','tsukikage-media','dialogue','browser-smoke']) assert(p.checks.includes(test));
   for (const path of ['public/audio/tsukikage/voice/fox.mp3','public/art/tsukikage/fox-win.webp',
-    'src/games/tsukikage/roster.js','src/games/tsukikage/speech.js']) {
+    'src/games/tsukikage/players.json','src/games/tsukikage/cues.json']) {
     assert(checks([path]).includes('tsukikage-media'), path);
   }
-  for (const path of ['src/games/base/art.js','src/games/base/roster.js']) {
+  for (const path of ['src/games/numbered.js','src/games/base/players.json']) {
     assert.deepEqual(select([path]).matrix, ['game', 'table']);
     assert(checks([path]).includes('dialogue'));
+    assert(checks([path]).includes('base-story'));
   }
+  assert(checks(['src/games/base/players.json']).includes('statistics'));
+  assert.deepEqual(checks(['src/games/base/number-17.story']), ['game-smoke','base-story']);
   assert(checks(['src/engine/personality.js']).includes('presentation'));
-  for (const path of ['src/games/tsukikage/themes.js', 'src/games/base/foyer.css','src/games/tsukikage/foyer.js']) {
+  for (const path of ['src/games/tsukikage/screens.json', 'src/games/base/screens.json']) {
     const plan = select([path]);
     assert(plan.checks.includes('tsukikage') && plan.checks.includes('free-play'));
     assert.deepEqual(plan.matrix, ['game']);
@@ -66,7 +84,7 @@ test('changes combine across games and cover shared media consumers', () => {
 });
 
 test('unknown or shared changes, including a second commit, require all checks', () => {
-  for (const path of ['src/new-module.js','src/table.js','src/games/tsukikage/table.css','src/games/shared.css',
+  for (const path of ['src/new-module.js','src/table.js','src/games/views/illustrated-table.css','src/games/base/game.json','scripts/game-files.mjs','src/games/shared.css',
     'src/river-layout.js','src/tiles.js','public/tiles/faces.svg','tests/fixtures/presentation.mjs',
     'package-lock.json','vite.config.js','scripts/test-plan.mjs','.github/workflows/pages.yml']) {
     const p = select(['src/engine/cpu/search.js',path]);
@@ -129,5 +147,12 @@ test('diff from a verified ancestor covers renames, missed pushes and local chan
     assert.deepEqual(JSON.parse(actual.matrix), full);
     assert.deepEqual(JSON.parse(actual.checks), Object.keys(coverage));
     assert.equal(actual.browsers, 'chromium firefox webkit');
+  }
+});
+
+test('changes to CPU worker policy or story examples exercise the playable challenge', () => {
+  for (const file of ['src/engine/cpu/policy.js','src/engine/cpu/policy-worker.js','src/engine/cpu-options.js',
+    'tests/games/journey/stations.json','src/engine/scenario.js']) {
+    for (const check of ['cpu-policy','challenge-play']) assert(checks([file]).includes(check),file+' -> '+check);
   }
 });

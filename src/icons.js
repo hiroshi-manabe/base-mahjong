@@ -1,3 +1,4 @@
+import { iconRoles } from './games/icon-roles.js';
 import rotateCW from 'lucide/icons/rotate-cw-square.svg?raw';
 import rotateCCW from 'lucide/icons/rotate-ccw-square.svg?raw';
 import shuffle from 'lucide/icons/shuffle.svg?raw';
@@ -46,5 +47,6 @@ const icons = { shuffle,
 };
 
 export function icon(name) {
-  return '<span class="icon" aria-hidden="true">' + (icons[name] || '') + '</span>';
+  if (!Object.hasOwn(icons, name)) return '';
+  return '<span class="icon" data-icon="' + iconRoles[name] + '" aria-hidden="true">' + icons[name] + '</span>';
 }

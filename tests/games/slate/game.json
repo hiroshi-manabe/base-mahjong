@@ -1,0 +1,77 @@
+{
+  "formatVersion": 1,
+  "id": "slate",
+  "title": "碧岸麻雀",
+  "transitions": "./transitions.json",
+  "scoreArt": "./score-art.json",
+  "ui": "./ui.json",
+  "mark": "./mark.svg",
+  "screens": {
+    "title": { "quick": "single", "subtitle": "四人打ちリーチ麻雀", "emblem": ["p1", "s1", "p1"] }
+  },
+  "players": [
+    { "id": "a", "name": "岬", "stats": [3, 3, 3, 3, 3] },
+    { "id": "b", "name": "澪", "stats": [1, 3, 3, 5, 4] },
+    { "id": "c", "name": "渚", "stats": [2, 3, 4, 1, 3] },
+    { "id": "d", "name": "凪", "stats": [2, 2, 5, 2, 2] }
+  ],
+  "table": {
+    "actionImages": {
+      "chi": "./buttons/chi.svg", "pon": "./buttons/pon.svg", "kan": "./buttons/kan.svg",
+      "riichi": "./buttons/riichi.svg", "ron": "./buttons/ron.svg", "tsumo": "./buttons/tsumo.svg",
+      "abort": "./buttons/abort.svg", "pass": "./buttons/pass.svg"
+    },
+    "orientation": "landscape", "resolution": { "landscape": [1024,768] }, "projection": "perspective", "controls": "bottom",
+    "wall": "tiles", "wallOptions": { "perspective": "deep", "actionOverlap": 25, "unit": 38, "insets": [73,166,10], "start": 10, "direction": "counterclockwise", "markNext": false },
+    "rendering": {
+      "mode": "physical", "camera": { "pitch": 27, "focal": 1.03 },
+      "tile": { "aspect": 1.34, "thickness": 0.76 },
+      "material": { "sideRound": 0.06, "endRound": 0.08, "gloss": 1 },
+      "placement": "natural", "maxWidth": 1024
+    },
+    "layout": {
+      "toolbar": 42, "hand": 47, "hub": [174,128], "edge": 5, "scores": "seat",
+      "surface": "continuous", "labels": "hub", "callFocus": true
+    },
+    "skin": {
+      "frame": "glass", "panel": "#0b283a", "edge": "#548799", "text": "#f1fafc", "muted": "#b3d5df",
+      "accent": "#96f0db", "hub": "#e4e9df", "ink": "#103246", "turn": "#006a62", "emphasis": "#b43d2c",
+      "images": { "texture": "./weave.svg", "hub": "./porcelain.svg" }
+    },
+    "actionOrder": ["chi","pon","kan","riichi","ron","tsumo","pass"],
+    "payments": "seats", "standings": "list",
+    "announcementImages": {
+      "riichi": "./calls/riichi.svg", "pon": "./calls/pon.svg", "kan": "./calls/kan.svg",
+      "chi": "./calls/chi.svg", "ron": "./calls/ron.svg", "tsumo": "./calls/tsumo.svg"
+    },
+    "announcements": {
+      "riichi": { "anchor": "seat", "durationMs": 900, "motion": "shrink" },
+      "call": { "anchor": "seat", "durationMs": 1450, "motion": "shrink" },
+      "win": { "anchor": "seat", "durationMs": 1400, "motion": "shrink" }
+    }
+  },
+  "themes": [
+    ["inlet", "青碧", "tide", "radial-gradient(ellipse at 48% 62%, #305573, #1d3e5a 54%, #0d2139 98%)"],
+    ["shell", "真珠", "tide", "radial-gradient(ellipse at 48% 62%, #305573, #1d3e5a 54%, #0d2139 98%)"]
+  ],
+  "finishes": { "tide": ["深碧", "#123348"], "honey": ["琥珀", "#dd963c"] },
+  "themeOptions": {
+    "inlet": { "accent": "#84e9da" },
+    "shell": {
+      "accent": "#84e9da",
+      "material": {
+        "faceTexture": "./tiles/pearl.svg", "backTexture": "./tiles/tide.svg",
+        "markings": { "p1": "./tiles/p1.svg", "p0": "./tiles/p0.svg" },
+        "faceGloss": 0.75, "backGloss": 1.4
+      }
+    }
+  },
+  "extensions": [
+    { "id": "slate-transition", "apiVersion": 1, "target": "screen.transition", "mode": "augment", "module": "./transition.js" },
+    { "id": "slate-reading", "apiVersion": 1, "target": "win.yaku", "mode": "augment", "module": "./reading.js" },
+    { "id": "slate-settlement", "apiVersion": 1, "target": "result.settlement", "mode": "replace", "module": "./result.js" },
+    { "id": "slate-win", "apiVersion": 1, "target": "result.win", "mode": "replace", "module": "./result.js" },
+    { "id": "slate-final", "apiVersion": 1, "target": "result.final", "mode": "replace", "module": "./result.js" },
+    { "id": "slate-scores", "apiVersion": 1, "target": "table.tools", "mode": "augment", "module": "./scores.js" }
+  ]
+}

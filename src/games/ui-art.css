@@ -1,0 +1,82 @@
+/* Invisible source text supplies intrinsic width, baseline and accessible
+   naming. Only the image layer is decorative. No letter takes input. */
+bm-word, bm-g, bm-ink, bm-source, bm-space { pointer-events: none; }
+bm-word { position: relative; display: inline-block; white-space: nowrap; }
+bm-ink { display: none; }
+bm-plot {
+  display: block; position: relative; container-type: inline-size;
+  & > bm-word { display: none; }
+}
+@media (forced-colors: none) {
+  bm-plot {
+    & [data-ui-axis] { opacity: 0; }
+    & > bm-word {
+      display: block; position: absolute; transform: translate(-50%,-50%);
+      color: var(--ink); font-size: calc(var(--axis-size,15) * 100cqw / var(--axis-width));
+    }
+  }
+  bm-source { opacity: 0; display: inline-block; }
+  bm-ink {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    block-size: 1em;
+    background: center / contain no-repeat;
+  }
+  bm-word[data-ui-art=label] bm-ink { block-size: 1.17em; }
+  /* A sum of flex-grow values below 1 would shrink a lone digit.
+     Scale all weights together so even a single narrow cell fills its run. */
+  bm-g, bm-space { position: relative; flex: calc(10 * var(--advance)) 1 0; }
+  bm-g::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - 50% / var(--advance));
+    inline-size: calc(100% / var(--advance));
+    background: currentColor;
+    mask: var(--ui-sheet) var(--offset) / var(--ui-grid) no-repeat;
+  }
+  /* The closed field uses the sheet. Keep the browser picker, its
+     keyboard navigation, form binding and accessible value unchanged. */
+  bm-picker:has(select[data-ui-picker]) {
+    display: inline-grid;
+    grid-template-columns: minmax(0,1fr);
+    min-width: 0;
+    position: relative;
+    color: var(--paper, #f5faff);
+    & > * { grid-area: 1/1; }
+    & > select { color: transparent !important; appearance: none; padding-inline-end: 1.7em; }
+    & > select option { color: CanvasText; background-color: Canvas; }
+    & > bm-word { margin-inline: .6em 1.65em; font-size: 14px; max-width: var(--selection-width, none); }
+    &::after {
+      content: ''; position: absolute; pointer-events: none;
+      top: calc(50% - .3em); right: .6em; width: .42em; height: .42em;
+      border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+    }
+    &:has(> select:disabled) { opacity: .55; }
+  }
+  .base-home .match-controls bm-picker:has(select) { color: var(--accent); }
+  #dialog .stats bm-picker { color: var(--ink); }
+  .score-options bm-picker { width: 13em; }
+  :is(.music-choice,.score-options) bm-picker { max-width: 78%; }
+  :is(.music-choice,.score-options) bm-picker select { max-width: 100%; width: 100%; }
+
+  body[data-ui-dealer] .center-seat .dealer::after,
+  body[data-ui-even] .delta .even::before,
+  body[data-ui-plus] .stats .stat-help summary::after,
+  body[data-ui-minus] .stats .stat-help details[open] >summary::after {
+    content: '';
+    width: 1em; height: 1em;
+    background: currentColor;
+    mask: var(--ui-sheet) var(--symbol) / var(--ui-grid) no-repeat;
+  }
+  body[data-ui-dealer] .center-seat .dealer::after { --symbol: var(--ui-dealer); }
+  body[data-ui-even] .delta .even::before { --symbol: var(--ui-even); display:inline-block; vertical-align: -.12em; }
+  body[data-ui-plus] .stat-help summary::after { --symbol: var(--ui-plus); }
+  body[data-ui-minus] .stat-help details[open] >summary::after { --symbol: var(--ui-minus); }
+  body[data-ui-sprites] .hand-tile[data-preview]::before {
+    content: ''; border: .27em solid transparent; border-top-color: #ffd783;
+    filter: drop-shadow(0 1px 1px #30291e); top: -.33em;
+  }
+}

@@ -4,11 +4,11 @@
 
 ## Base
 
-The [title](base-title.webp) uses three of the installed tiles. Each player has a gray SVG avatar numbered 01–16. ImageGen supplied four original illustrations, one each for [riichi](../src/games/base/art/riichi.webp), [calling](../src/games/base/art/call.webp), [winning](../src/games/base/art/win.webp) and [yakuman](../src/games/base/art/yakuman.webp). [The renderer](../src/games/base/art.js) positions the player number in the same coordinate system as the drawing. The [character picker](base-portraits.webp) pairs each of the [16 full-length drawings](../public/art/base/) with three numbered SVG portraits. Raised arms and a bowed head distinguish the two reactions without adding facial features.
+The [title](base-title.webp) uses three of the installed tiles. The gray SVG portraits cover the player-only 00, the initial roster 01–16 and the two story unlocks 17–18. ImageGen supplied four original illustrations, one each for [riichi](../src/games/base/art/riichi.webp), [calling](../src/games/base/art/call.webp), [winning](../src/games/base/art/win.webp) and [yakuman](../src/games/base/art/yakuman.webp). [The renderer](../src/games/numbered.js) positions the player number in the same coordinate system as the drawing. The [character picker](base-portraits.webp) pairs each of the [19 full-length drawings](../public/art/base/) with three numbered SVG portraits. Raised arms and a bowed head distinguish the two reactions without adding facial features.
 
 ## Tsukikage
 
-The [new title](tsukikage-title.webp) uses the existing fox host, room prints and lake landscape. The [guest book](tsukikage-portraits.webp) shows all 16 people at the inn. Each has a full-length painting, three portraits and five scene illustrations for idle play, riichi, calls, wins and yakuman. The [renderer](../src/games/tsukikage/art.js) also uses a small portrait when larger art is still loading. Three seasonal table prints accompany the original green brocade.
+The [new title](tsukikage-title.webp) uses the existing fox host, room prints and lake landscape. The [guest book](tsukikage-portraits.webp) shows the 16 opponents at the inn. The [Wayfarer](character-art.md) is a separate player-only avatar. Each has a full-length painting, three portraits and five scene illustrations for idle play, riichi, calls, wins and yakuman. The [renderer](../src/games/content.js) also uses a small portrait when larger art is still loading. Three seasonal table prints accompany the original green brocade.
 
 [ImageGen prompts and reference order](tsukikage-art.md) · [WebP artwork](../public/art/tsukikage/) · [Guest profiles](tsukikage.md)
 

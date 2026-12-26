@@ -72,37 +72,135 @@ struct Hit {
 };
 struct Tile {
   V center, u, v, w, h, core;
-  double rad, width, plan;
+  double rad, depthRadius, endRad, endDepth, backRad, backDepth, width, plan;
   int mark, raised;
+  bool insetSections = false;
   Box bounds;
   V local(V a) const { return {a.dot(u), a.dot(v), a.dot(w)}; }
   V world(V a) const { return u * a.x + v * a.y + w * a.z; }
+  // A directional fillet joins a circular outer corner to an elliptical
+  // inset on the printed face. Interpolate in the tile's local axes, so
+  // the visible bevel follows a rotated tile. Return the half gradient of
+  // the squared distance, including the angular terms at the four corners.
+  double directional(V p,V &gradient) const {
+    const double radius = plan + rad;
+    V q = p - p.clamp(h - V{radius,radius,0});
+    q.z = 0;
+    const double len = q.len();
+    const V n = len > 0 ? q / len : rightV;
+    const double ix = 1/sq(radius-rad), iy = 1/sq(radius-endRad);
+    const double ellipse = 1/sqrt(n.x*n.x*ix + n.y*n.y*iy);
+    const double r = radius-ellipse, d = depthRadius+(endDepth-depthRadius)*sq(n.y);
+    const double a = max(0.,1+(len-radius)/r), b = max(0.,1+(p.z-h.z)/d);
+    gradient = n*(a/r) + up*(b/d);
+    if (len>0 && n.x*n.y!=0) {
+      const double dr = ellipse*ellipse*ellipse*n.x*n.y*(iy-ix);
+      const double dd = 2*n.x*n.y*(endDepth-depthRadius);
+      const double dt = a*(1-a)*dr/r + b*(1-b)*dd/d;
+      gradient += V{-n.y,n.x,0}*(dt/len);
+    }
+    return a*a+b*b;
+  }
+  // At height z, inset the two pairs of sides by X and Y. The section
+  // is a rounded rectangle of radius R-X. Thus a larger Y shortens the
+  // straight sides without requiring a negative corner radius. For a
+  // horizontal unit normal n its support loses (1-|ny|)*X + |ny|*Y,
+  // a convex function of z. Each tangent gives a safe forward ray step.
+  double sectionDistance(V p,V &gradient) const {
+    const double below = max(0.,h.z-p.z);
+    const double R = plan + rad;
+    auto inset = [&](double roll,double depth,double &slope) {
+      const double u = min(1.,below/depth);
+      const double s = sqrt(u*(2-u));
+      slope = s>0 ? roll*(1-u)/(depth*s) : 0.;
+      return roll*(1-s);
+    };
+    double dx,dy;
+    const double X = inset(rad,depthRadius,dx), Y = inset(endRad,endDepth,dy);
+    const double radius = R-X;
+    double x = max(0.,abs(p.x)-h.x+R), y = max(0.,abs(p.y)-h.y+Y+radius);
+    const double length = sqrt(x*x+y*y);
+    if (below==0 || length==0) gradient=up;
+    else {
+      const double ny=y/length;
+      gradient={copysign(x/length,p.x),copysign(ny,p.y),(1-ny)*dx+ny*dy};
+    }
+    return length-radius;
+  }
   bool hit(const Ray &r, Hit &out, int id) const {
     Ray lr(local(r.o - center), local(r.d));
     double t, limit;
     if (!Box{-h, h}.range(lr, out.t, t, limit))
       return false;
-    // A rounded box is the Minkowski sum of the core and a sphere.
-    // Advance to a tangent plane until we find the first front surface.
-    for (int i = 0; i < 15; i++) {
-      V p = lr.o + lr.d * t, a = p - p.clamp(core);
+    // Stretch the depth axis so a shoulder with an elliptical cross section
+    // becomes circular. Transform the normal back before lighting and stepping.
+    for (int i = 0; i < (insetSections ? 24 : 15); i++) {
+      V p = lr.o + lr.d * t;
+      if (insetSections && p.z>=0) {
+        V normal;
+        const double gap = sectionDistance(p,normal);
+        if (gap<=1e-8*width) {
+          out={t,id,p,world(normal.unit())};
+          return true;
+        }
+        double step;
+        if (p.z>=h.z) {
+          // At the top, the slopes are infinite. In distance dt a unit
+          // ray can close at most dt + B*sqrt(dt) of the horizontal gap.
+          if (lr.d.z>=0) return false;
+          const double B = rad*sqrt(-2*lr.d.z/depthRadius)+endRad*sqrt(-2*lr.d.z/endDepth);
+          step = sq(2*gap/(B+sqrt(B*B+4*gap)));
+        } else {
+          const double div = -normal.dot(lr.d);
+          if (div<=1e-12) return false;
+          step = gap/div;
+        }
+        // At a grazing hit the next tangent can be less than one unit
+        // of floating-point precision from the current point.
+        t = max(nextafter(t,limit), t+step);
+        if (t>limit) return false;
+        continue;
+      }
+      if (p.z>=0 && (rad!=endRad || depthRadius!=endDepth)) {
+        V normal;
+        const double f = directional(p,normal);
+        if (f<=1.+1e-7) {
+          out = {t,id,p,world(normal)/sqrt(max(1e-12,normal.dot(normal)))};
+          return true;
+        }
+        const double div = -normal.dot(lr.d);
+        if (div<1.e-10) return false;
+        t += (f-sqrt(f))/div;
+        if (t>limit) return false;
+        continue;
+      }
+      // The two shoulders meet the same vertical side. The plan radius
+      // stays constant through the middle, even for unequal fillets.
+      const bool back = p.z < 0 && (rad != backRad || depthRadius != backDepth);
+      const double rxy = back ? backRad : rad, rz = back ? backDepth : depthRadius;
+      const double scaleZ = rxy / rz;
+      const V half = back ? h - V{rxy,rxy,rz} : core;
+      const double disk = back ? plan + rad - rxy : plan;
+      V a = p - p.clamp(half);
       // Plan outline radius and shoulder roll may differ. Round the footprint
       // in two dimensions before applying the final spherical sweep.
-      if (plan > 0) {
-        V b = p - p.clamp(core - V{plan, plan, 0});
+      if (disk > 0) {
+        V b = p - p.clamp(half - V{disk, disk, 0});
         double l = sqrt(b.x * b.x + b.y * b.y);
-        double ease = (l > plan) ? 1. - plan / l : 0.;
+        double ease = (l > disk) ? 1. - disk / l : 0.;
         a = {b.x * ease, b.y * ease, a.z};
       }
+      a.z *= scaleZ;
       double ds = a.dot(a);
-      if (ds <= rad * rad + 1.e-6) {
-        out = {t, id, p, world(a) / sqrt(max(1e-12, ds))};
+      a.z *= scaleZ;
+      if (ds <= rxy * rxy + 1.e-6) {
+        out = {t, id, p, world(a) / sqrt(max(1e-12, a.dot(a)))};
         return true;
       }
       double div = -a.dot(lr.d);
       if (div < 1.e-10)
         return false;
-      t += (ds - rad * sqrt(ds)) / div;
+      t += (ds - rxy * sqrt(ds)) / div;
       if (t > limit)
         return false;
     }
@@ -166,7 +264,7 @@ struct Camera {
   }
 };
 vector<byte_t> marks;
-double aspect, thickness, fillet, corner;
+double aspect, thickness, fillet, corner, drop;
 Tile makeTile(int mark, bool standing, double x, double y, double width, double degrees, double floorZ) {
   double a = degrees * pi / 180;
   Tile z{};
@@ -179,8 +277,13 @@ Tile makeTile(int mark, bool standing, double x, double y, double width, double 
   z.w = standing ? down : up;
   z.h = V{1, aspect, thickness} * (.5 * width);
   z.rad = fillet * width;
+  z.depthRadius = drop > 0 ? drop * width : z.rad;
+  z.endRad = z.rad;
+  z.endDepth = z.depthRadius;
+  z.backRad = z.rad;
+  z.backDepth = z.depthRadius;
   z.plan = max(0., corner * width - z.rad);
-  z.core = z.h - white * z.rad;
+  z.core = z.h - V{z.rad, z.rad, z.depthRadius};
   z.center = {x, y, floorZ + (standing ? z.h.y : z.h.z)};
   V radius = z.u.absval() * z.h.x + z.v.absval() * z.h.y + z.w.absval() * z.h.z;
   z.bounds = {z.center - radius, z.center + radius};
@@ -200,7 +303,7 @@ struct Paint {
   double alpha;
 };
 Paint texel(const Tile &t, V p) {
-  if (t.mark < 0 || p.z < t.h.z - t.rad || abs(p.x) > t.h.x * .98 || abs(p.y) > t.h.y * .98)
+  if (t.mark < 0 || p.z < t.h.z - max(t.depthRadius,t.endDepth) || abs(p.x) > t.h.x * .98 || abs(p.y) > t.h.y * .98)
     return {};
   // Small inset from the shoulders. Preserve the shape of each engraving
   // even on the side seats. Only the supporting solid picks up highlights.

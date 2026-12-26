@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>卓の解像度 | ベース麻雀</title>
+    <link rel="stylesheet" href="./level2-fixed.css">
+    <script type="module" src="./level2-fixed.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1><b>L1</b> 卓の解像度</h1>
+      <div class="games" role="group" aria-label="作品">
+        <button data-game="slate">SLATE</button>
+        <button data-game="voltage">VOLTAGE</button>
+      </div>
+      <div class="games" role="group" aria-label="解像度">
+        <button data-mode="fixed" title="卓全体を同じ倍率で拡大・縮小">固定</button>
+        <button data-mode="responsive" title="画面の寸法に合わせて再配置">可変</button>
+      </div>
+      <div class="games" role="group" aria-label="卓の向き">
+        <button data-orientation="auto" title="表示枠の縦横に合わせる">自動</button>
+        <button data-orientation="landscape">横のみ</button>
+        <button data-orientation="portrait">縦のみ</button>
+      </div>
+      <button id="replay" title="最初の局面に戻す">局面を戻す</button>
+      <div class="metrics">
+        <output aria-label="卓の論理サイズと表示倍率"></output>
+        <span id="hint"></span>
+        <button id="turn" hidden>卓を90°回転</button>
+      </div>
+    </header>
+    <main>
+      <iframe id="trial" title="対局の試遊" allowfullscreen></iframe>
+    </main>
+  </body>
+</html>

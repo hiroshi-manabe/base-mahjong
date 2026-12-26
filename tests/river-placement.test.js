@@ -14,6 +14,9 @@ const cases = [
     hubW: 126, hubH: 48, farAxis: 15, farSpan: 238, across: { reach: 14.5 } }, { inset: 4, width: 26, height: 64 }],
   [746, 289, { layout: 'short-lanes', tile: 15, axis: 98, reach: 32, center: 166, near: 4,
     hubW: 156.66, hubH: 48, farAxis: 20, farSpan: 447.6, across: { reach: 20 } }, { inset: 4, width: 38, height: 93 }],
+  [1024, 625, { layout: 'side-lanes', tile: 30, axis: 135, reach: 40, center: 333, near: 73,
+    hubW: 174, hubH: 128, farAxis: 35, across: { reach: 40 }, cameraGap: 5,
+    wall: { deep: true, top: 73, bottom: 615, mid: 354, x: 166, unit: 38 } }, { inset: 10, width: 44, height: 108 }],
 ];
 const seats = [0, 1, 2, 3];
 
@@ -75,7 +78,12 @@ test('All 27 slots stay ordered, upright or exactly sideways, and clear the thre
           assert.equal(tile.width, layout.width);
           assert.equal(tile.sideways, tile.index === declaration);
           const key = [tile.index, tile.sideways, ...tile.center].join();
-          if (!unique.has(key)) unique.set(key, bounds(tile, camera));
+          if (!unique.has(key)) {
+            const box = bounds(tile, camera);
+            box.top *= layout.stretchY;
+            box.bottom *= layout.stretchY;
+            unique.set(key, box);
+          }
         }
       }
       return [...unique.values()];

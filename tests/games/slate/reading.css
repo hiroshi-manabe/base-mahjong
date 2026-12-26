@@ -1,0 +1,67 @@
+.inlet-reading { background: #0b2a3d; }
+.inlet-dawn {
+  position: absolute;
+  inset: -12% -5%;
+  /* Undo the diagonal of the title panel to keep the horizon level. */
+  rotate: 4deg;
+  background:
+    radial-gradient(ellipse 31% 56% at var(--dawn-x, 70%) 59%,#fcd79b 0%,#efcc92b3 17%,transparent 72%),
+    linear-gradient(#0a2337,#205571 31%,#7bbabc 54%,#f9d8a2 59%);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 59% 0 0;
+    background:
+      radial-gradient(ellipse 24% 46% at var(--dawn-x, 70%) 0,#ffdf95ba,transparent 71%),
+      linear-gradient(#327984,#143e51 39%,#071e30);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: linear-gradient(90deg,#071d30 14%,#0b2a3dde 32%,transparent 65%),url('./weave.svg') center/cover no-repeat;
+    mix-blend-mode: multiply;
+    opacity: .23;
+  }
+  & svg { position: absolute; }
+}
+.inlet-sun {
+  position: absolute;
+  bottom: 41%;
+  left: var(--dawn-x, 70%);
+  width: min(var(--sun-size,22cqw),44cqh);
+  aspect-ratio: 1;
+  translate: -50% calc(50% - 46% * var(--rise));
+  border-radius: 50%;
+  background: linear-gradient(#fffbe5,#ffcf84);
+  box-shadow: 0 0 6cqw #ffd99166;
+  outline: 1px solid #ffe1a68c;
+  outline-offset: .9cqw;
+}
+.inlet-shore {
+  inset: auto 0 calc(41% - 1px);
+  height: 28%;
+  width: 100%;
+}
+.inlet-gulls { left: calc(var(--dawn-x, 70%) - 12%); top: 26%; width: min(14cqw,29cqh); }
+.inlet-glint {
+  z-index: 2;
+  top: 59%;
+  left: calc(var(--dawn-x, 70%) - 11%);
+  width: 22%;
+  height: 18%;
+  color: #ffedbf;
+  mask-image: linear-gradient(black,transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inlet-sun { animation: inlet-rise .42s ease-out; }
+  .inlet-glint { animation: inlet-glint .68s ease-out; }
+  @keyframes inlet-rise { from { translate: -50% calc(50% - 46% * var(--start)); } }
+  @keyframes inlet-glint { from { scale: .72 1; opacity: .28; } }
+}
+
+@container (min-width: 560px) and (min-aspect-ratio: 1.2) and (min-height: 360px) {
+  .inlet-reading { --dawn-x: 54%; --sun-size: 14cqw; }
+}

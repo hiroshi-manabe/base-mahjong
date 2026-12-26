@@ -1,0 +1,42 @@
+{
+  "book": "./icons/book.svg",
+  "check": "./icons/check.svg",
+  "close": "./icons/close.svg",
+  "collapse": "./icons/collapse.svg",
+  "exit": "./icons/exit.svg",
+  "expand": "./icons/expand.svg",
+  "help": "./icons/help.svg",
+  "history": "./icons/history.svg",
+  "layers": "./icons/layers.svg",
+  "next": "./icons/next.svg",
+  "play": "./icons/play.svg",
+  "players": "./icons/players.svg",
+  "rotateCCW": "./icons/rotateCCW.svg",
+  "rotateCW": "./icons/rotateCW.svg",
+  "rules": "./icons/rules.svg",
+  "settings": {
+    "normal": "./icons/settings.svg",
+    "button": {
+      "normal": "./icons/settings-button.svg",
+      "pressed": "./icons/settings-pressed.svg"
+    }
+  },
+  "shuffle": "./icons/shuffle.svg",
+  "sliders": "./icons/sliders.svg",
+  "soundOff": {
+    "normal": "./icons/soundOff.svg",
+    "button": {
+      "normal": "./icons/soundOff-button.svg",
+      "pressed": "./icons/soundOff-pressed.svg"
+    }
+  },
+  "soundOn": {
+    "normal": "./icons/soundOn.svg",
+    "button": {
+      "normal": "./icons/soundOn-button.svg",
+      "pressed": "./icons/soundOn-pressed.svg"
+    }
+  },
+  "speed": "./icons/speed.svg",
+  "window": "./icons/window.svg"
+}

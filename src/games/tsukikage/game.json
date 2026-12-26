@@ -1,0 +1,72 @@
+{
+  "formatVersion": 1,
+  "id": "tsukikage",
+  "title": "月影麻雀",
+  "creditsTitle": "月影麻雀（Tsukikage）",
+  "label": "月影",
+  "mark": "moon",
+  "rosterTitle": "雀士帖",
+  "nameInput": { "mode": "hybrid", "layout": "ja", "kanji": "月影星夜空天雲風雨霧雪雷花桜梅松竹藤紅葉山川水海波湖光白黒青金銀龍虎狐鶴猫鳥雀東南西北春夏秋冬旅人客" },
+  "design": "illustrated",
+  "players": "./players.json",
+  "screens": "./screens.json",
+  "dialogue": "./dialogue.json",
+  "speech": {
+    "voices": "tsukikage/voice/{id}",
+    "recording": "./cues.json"
+  },
+  "art": {
+    "portraits": "art/tsukikage/{id}-{pose}.webp",
+    "standing": "art/tsukikage/{id}-standing.webp",
+    "result": "art/moon-lake.webp"
+  },
+  "finishes": {
+    "bamboo": [
+      "竹色",
+      "#cc8a39"
+    ],
+    "vermilion": [
+      "朱",
+      "#c35a3f"
+    ],
+    "purple": [
+      "藤色",
+      "#9472bd"
+    ],
+    "ice": [
+      "浅葱",
+      "#458fa3"
+    ]
+  },
+  "themes": [
+    [
+      "lake",
+      "月夜",
+      "bamboo",
+      "#073336",
+      "art/brocade-table.webp"
+    ],
+    [
+      "autumn",
+      "紅葉",
+      "vermilion",
+      "#502625",
+      "art/tsukikage/momiji.webp"
+    ],
+    [
+      "vine",
+      "藤波",
+      "purple",
+      "#32294a",
+      "art/tsukikage/fuji.webp"
+    ],
+    [
+      "snow",
+      "雪明り",
+      "ice",
+      "#193449",
+      "art/tsukikage/yuki.webp"
+    ]
+  ],
+  "music": "./music.json"
+}

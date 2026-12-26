@@ -3,7 +3,8 @@ import test from 'node:test'
 import Majiang from '../src/engine/core.js'
 import { StylePlayer } from '../src/engine/personality.js'
 import { createLocalMatch } from '../src/engine/match.js'
-import { roster } from '../src/games/base/roster.js'
+import { cpuPlayersFor } from '../src/games/players.js';
+const roster = cpuPlayersFor('base')
 import { checkpoint } from './fixtures/pacing.mjs'
 
 function cpu(id, hand, indicator = 's5') {
@@ -23,9 +24,9 @@ function draw(ai, p) {
   return move
 }
 
-test('all sixteen profiles have distinct ratings and obey the 1,000-point riichi limit', () => {
-  assert.deepEqual(roster.map(p => p.id), Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, '0')))
-  assert.equal(new Set(roster.map(p => p.stats.join())).size, 16)
+test('all 18 profiles have distinct ratings and obey the 1,000-point riichi limit', () => {
+  assert.deepEqual(roster.map(p => p.id), Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0')))
+  assert.equal(new Set(roster.map(p => p.stats.join())).size, roster.length)
   for (const { id, stats } of roster) {
     assert.equal(stats.length, 5)
     assert(stats.every(n => Number.isInteger(n) && n >= 1 && n <= 5))

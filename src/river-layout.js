@@ -1,5 +1,7 @@
-import { desktopLayout, farLift, farPitch, projectFarRack, sideLift, sideWall, thickness } from './desktop-layout.js';
-
+import { desktopLayout, farPitch, projectFarRack, sideWall } from './desktop-layout.js';
+import { game } from './games/catalog.js';
+import { resolveRendering } from './games/render-options.js';
+import { projectWall } from './games/wall-view.js';
 import { riverStyles } from './river-renderer.js';
 
 // Lay out opposite seats as a pair reflected through the centre of the felt.
@@ -102,7 +104,14 @@ function pack(space, width) {
   return best;
 }
 
+const rendering = resolveRendering(game.table?.rendering);
 let activeCamera;
+
+// The canvas and DOM overlays must refer to the very same solved layout.
+// No perspective poses are available while the parallel view is active.
+export function currentRiverLayout() {
+  return activeCamera;
+}
 
 // A declaration changes only later slots. Keep a single plan per seat.
 const plans = [];
@@ -181,6 +190,7 @@ function measureTable(felt) {
     felt.toggleAttribute('data-pair-kans-sides', plan.sides.pair);
   }
   const [side, far, near, hubW, hubH, edge] = limits(probe);
+  const cameraGap = parseFloat(ground.getPropertyValue('--min-camera-gap')) || 0;
   const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
   const axis = rack.offsetLeft, center = rack.offsetTop, farAxis = across.offsetTop;
   probe.remove();
@@ -210,7 +220,7 @@ function measureTable(felt) {
   } else margin = Math.max(side, origin + reach + .5);
   const extra = Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
-  return { side: margin, far: far + extra, near, hubW, hubH, edge, tile, length, pitch, layout, axis: origin, center,
+  return { side: margin, far: far + extra, near, hubW, hubH, edge, cameraGap, tile, length, pitch, layout, axis: origin, center,
     sides, across: top, farSpan, farAxis, scale, reach, shift };
 }
 
@@ -240,10 +250,10 @@ function portraitSize(w, h, layout) {
   return { inset, width, height };
 }
 
-function placeSeats(felt, bounds, best, rack) {
+function placeSeats(felt, bounds, best, rack, portrait) {
   const w = felt.clientWidth, h = felt.clientHeight;
   const { side, far, tile, length, pitch, layout, axis, center } = rack;
-  const { inset, width, height } = portraitSize(w, h, layout);
+  const { inset, width, height } = portrait;
   const field = felt.style;
   function place(mode, x, y, width, height, shift = 0, down = 0) {
     felt.dataset.sideSeats = mode;
@@ -427,12 +437,42 @@ function placeSeats(felt, bounds, best, rack) {
   return best;
 }
 
-function updateLayout(felt) {
+// The existing right nameplate lane extends to the top edge on wide
+// tables. Use that space only. Moving a switch must never affect packing,
+// and a nearly empty wall needs the same space as a full one.
+function placeSidePanels(felt, rack, portrait) {
+  const { controls, wall } = game.table ?? {};
+  if (controls !== 'sides' && wall !== 'count') return;
+
+  const table = felt.closest('#table');
+  const { width, inset, height } = portrait;
+  const room = rack.layout === 'side-lanes' && width >= 70
+    ? rack.center - height / 2 - inset - 8 : 0;
+  // Two 44px buttons and a 6px gap. The wall diagram takes 96px.
+  const sides = controls === 'sides' && room >= 94;
+  const count = wall === 'count' && room >= (sides ? 198 : 96);
+  table.toggleAttribute('data-side-controls', sides);
+  felt.toggleAttribute('data-count-wall', count);
+  if (sides || count) {
+    table.style.setProperty('--panel-inset', inset + 'px');
+    table.style.setProperty('--panel-width', width + 'px');
+  }
+}
+
+function updateLayout(felt, retryParallel = false, standard = false) {
   const w = felt.clientWidth, h = felt.clientHeight;
   // Rotating can change the camera without changing the felt size when
   // the toolbar or the hand uses the difference in viewport height.
   const landscape = matchMedia('(orientation: landscape)').matches;
   if (!w || !h || (w === lastWidth && h === lastHeight && landscape === lastLandscape)) return;
+  // Perspective requires the same side lanes for the racks and the camera.
+  // Resolve the layout before measuring any of the reserved spaces.
+  const portraitLens = !landscape && !retryParallel && game.table?.projection === 'perspective';
+  felt.closest('#table').toggleAttribute('data-lanes', landscape || portraitLens);
+  const wall = felt.parentElement.querySelector('.tiles-wall');
+  const deep = !!wall && !standard && landscape && w >= 900 && h >= 550 &&
+    game.table?.projection !== 'parallel' && game.table?.wallOptions?.perspective === 'deep';
+  felt.toggleAttribute('data-deep-wall', deep);
   felt.removeAttribute('data-seat-strip');
   felt.style.removeProperty('--side-along');
   const rack = measureTable(felt);
@@ -444,9 +484,50 @@ function updateLayout(felt) {
   }
   const { side, far, near, hubW, hubH, edge } = rack;
   const bounds = { x: w / 2 - side, y: (h - far - near) / 2, hubX: hubW / 2, hubY: hubH / 2, edge, corners: [] };
-  const camera = desktopLayout(w, h, rack, portraitSize(w, h, rack.layout));
+  const portrait = portraitSize(w, h, rack.layout);
+  let cameraPortrait = portrait;
+  if (wall) {
+    const left = wall.querySelector('[data-run="3"]');
+    const top = wall.querySelector('[data-run="2"]');
+    const bottom = wall.querySelector('[data-run="0"]');
+    rack.wall = { deep, x: left.offsetLeft, mid: left.offsetTop, top: top.offsetTop,
+      bottom: bottom.offsetTop + bottom.offsetHeight, unit: game.table.wallOptions?.unit ?? bottom.offsetWidth / 17 };
+  }
+  if (rack.wall && rack.layout === 'side-lanes') {
+    // Let the two side nameplates yield space to the physical wall.
+    const room = rack.wall.x - rack.reach - rack.tile * (1 + sideWall) - portrait.inset - 22;
+    const width = Math.min(portrait.width, Math.max(44, Math.floor(room - (deep ? 12 : 0))));
+    cameraPortrait = { ...portrait, width, height: Math.min(portrait.height, Math.round(2.45 * width)) };
+  }
+  let camera = game.table?.projection === 'parallel' ? null : desktopLayout(w, h, rack, cameraPortrait, rendering);
+  if (deep && !camera && rack.sides.pair) {
+    // A slightly shorter canvas can force the second kan behind the
+    // first. Keep the rack size and yield the extra depth from the wall
+    // only if the requested inset could not clear the full rack.
+    const single = 2 * rack.tile - Math.round(1.34 * rack.tile) / 2;
+    rack.wall.x += Math.ceil(rack.reach - single);
+    camera = desktopLayout(w, h, rack, cameraPortrait, rendering);
+  }
+  if (deep && !camera) return updateLayout(felt, false, true);
+  // A wall can leave too little room between the projected side hands
+  // and the rivers. Reserve the compact lanes again before laying out the
+  // parallel view, otherwise the wall can cover a hand on a narrow phone.
+  if (portraitLens && !camera) return updateLayout(felt, true);
   felt.toggleAttribute('data-perspective', !!camera);
-  if (camera) rack.shift = camera.shift;
+  if (wall) {
+    projectWall(wall, camera?.wall);
+    // The parallel view keeps the flat strips between the side runs.
+    const inner = rack.wall.x + wall.querySelector('[data-run="3"]').offsetWidth;
+    for (const seat of [0, 2]) {
+      const run = wall.querySelector('[data-run="' + seat + '"]');
+      const span = Math.min(1, Math.max(0, (w - 2 * (inner + 4)) / run.offsetWidth));
+      run.style.transform = camera ? '' : 'scaleX(' + span + ')';
+    }
+  }
+  if (camera) {
+    rack.shift = camera.shift;
+    if (rendering.mode === 'physical') camera.rack = rack;
+  }
   let largest = camera ?? largestRivers(bounds);
   if (!largest) return;
   // Keep the two-tier mock's proportions on wide tables. Never sacrifice
@@ -455,7 +536,9 @@ function updateLayout(felt) {
     const target = Math.max(30, Math.ceil(.9 * largest.width), Math.round(rack.tile / .77));
     largest = pack(bounds, target) ?? largest;
   }
-  const best = placeSeats(felt, bounds, largest, rack);
+  const card = camera ? cameraPortrait : portrait;
+  const best = placeSeats(felt, bounds, largest, rack, card);
+  placeSidePanels(felt, rack, card);
   const style = felt.style;
   style.setProperty('--side-scale', rack.scale);
   style.setProperty('--rack-axis', rack.axis + 'px');
@@ -465,18 +548,23 @@ function updateLayout(felt) {
   style.setProperty('--far-headroom', Math.max(0, Math.floor(rack.farAxis + (camera?.farDown ?? 0) - 1.13 * rack.tile - 3)) + 'px');
   const scale = camera?.scale ?? SCALE;
   const lift = camera?.lift ?? best.width * LIFT;
+  felt.toggleAttribute('data-compressed', !!camera && camera.stretchY !== 1);
   if (camera) {
     // Option A's hardwood strips are 256 × 659 in CSS pixels at the
     // reference size. The inner edge runs from x=186 to x=94. Both
     // rack and rail edges are straight, so check the two endpoints.
     // Reserve the standing crown and the widest laid tile before play.
     const clearance = rack.axis + camera.shift - 1.2 * rack.tile - 8;
+    // On a tall, fixed-perspective table the rack's projected line might
+    // leave the felt far below its last tile. Test only the occupied span.
+    const end = landscape ? h : Math.min(h, rack.center + rack.length / 2 + rack.tile);
     const railScale = Math.min(w / 1440, (clearance + camera.lean * rack.center) / 186,
-      (clearance - camera.lean * (h - rack.center)) / 94);
+      (clearance - camera.lean * (end - rack.center)) / (186 - 92 * end / h));
     style.setProperty('--rail-width', Math.max(0, Math.floor(256 * railScale)) + 'px');
     style.setProperty('--camera-y', camera.cy + 'px');
+    style.setProperty('--camera-stretch', camera.stretchY);
     style.setProperty('--far-down', camera.farDown + 'px');
-    style.setProperty('--camera-thickness', thickness);
+    style.setProperty('--camera-thickness', camera.thickness);
     style.setProperty('--camera-wall', sideWall);
     // The hub is centred half a rim below the camera origin. Its sides
     // converge with the rivers, but the digits keep 96% of their height.
@@ -484,8 +572,8 @@ function updateLayout(felt) {
     style.setProperty('--compass-lean', taper * hubW);
     style.setProperty('--compass-spread', taper * hubH);
     style.setProperty('--rack-lean', camera.lean);
-    style.setProperty('--side-lift', sideLift * rack.tile + 'px');
-    style.setProperty('--far-lift', farLift * rack.tile + 'px');
+    style.setProperty('--side-lift', camera.sideLift * rack.tile + 'px');
+    style.setProperty('--far-lift', camera.farLift * rack.tile + 'px');
     style.setProperty('--far-pitch', farPitch + 'deg');
     // Reserve the full row including four kans before enlarging it.
     // Never use current meld widths to calculate the projection.

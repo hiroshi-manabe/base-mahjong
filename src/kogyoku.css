@@ -91,6 +91,14 @@
   text-shadow: 0 .1em .15em #000, 0 0 .3em #000;
 }
 .self .opening-player { color: #ffdf95; }
+.opening-player bdi {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: calc(100% - 2.2em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .opening-player span {
   font-family: var(--score-ink);
   padding: .08em .14em;
@@ -146,6 +154,20 @@
   .opening-ribbon { font-size: 3.6cqw; }
   .opening-seat:nth-child(n+3) .opening-ribbon { top: auto; bottom: 32%; }
   .opening-title { top: 50%; width: 94%; font-size: 12cqw; gap: .45em; }
+}
+/* Without illustrations, move the round title above four compact wind cards. */
+#round-intro:not(:has(.opening-art)) {
+  & .opening-title { top: 25%; rotate: none; }
+  & .opening-lineup { position: absolute; top: 42%; height: min(37%, 26cqw); }
+  & .opening-seat { top: auto; transform: none; border-radius: .5em; background: #07191dbd; }
+  & .opening-player { top: 57%; bottom: auto; translate: 0 -50%; }
+  & .opening-player strong { margin-top: .25em; }
+  & .opening-ribbon { top: 1%; bottom: auto; font-size: min(1.7cqw, 3cqh); }
+  @container (max-aspect-ratio: 1/1) {
+    & .opening-title { top: 21%; }
+    & .opening-lineup { top: 34%; height: min(56%, 78cqw); }
+    & .opening-ribbon { font-size: min(3cqw, 2.6cqh); }
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .opening-seat { animation: seat-arrive .32s ease-out backwards; }

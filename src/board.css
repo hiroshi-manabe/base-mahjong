@@ -418,7 +418,7 @@
    one direct kan and two playable tiles including the draw. Each remaining
    slot must fit either three standing tiles or another direct kan. */
 .rack-pieces:has(.own-melds:not(:empty)) {
-  --kan: calc(3 * var(--laid-width) + round(1.34 * var(--laid-width), 1px) + 3 * var(--piece-gap));
+  --kan: calc(3 * var(--laid-width) + round(var(--meld-aspect, 1.34) * var(--laid-width), 1px) + 3 * var(--piece-gap));
   --slot-width: max(3 * (var(--standing-width) + var(--hand-gap)), var(--kan) + var(--meld-gap));
   --span: calc(2 * var(--standing-width) + var(--hand-gap) + var(--draw-gap)
     + var(--first-gap) + var(--kan) + 3 * var(--slot-width));
@@ -782,9 +782,9 @@
   }
 }
 
-/* The viewport decides the view. Container queries only distribute
-   the remaining felt between the hands, indicators and score panel. */
-@media (orientation: landscape) {
+/* The same lanes support automatic landscape and fixed perspective.
+   Keep the specificity of the normal table rules. */
+:where([data-lanes]) {
   .ground, .rack-anchor { --side-axis: 13.2cqw; }
   .ground {
     --rack-layout: side-lanes;
@@ -804,7 +804,7 @@
     --rack-span: min(96.2cqh, 128cqh - 148px);
     --tile-w: min(5.9cqh, 50px);
     --outward: .30;
-    --along: calc(.88 * var(--direction));
+    --along: calc(var(--rack-step-scale, .88) * var(--direction));
     --across: calc(-1 * var(--direction));
 
     & .opponent-hand {
@@ -886,6 +886,17 @@
     .board-label .icon { display: none; }
     .table-counters .stick { width: 10px; }
   }
+  /* Fixed perspective on a portrait phone can put the far rack below
+     both panels. Keep room for the four-line portrait score display. */
+  @media (orientation: portrait) {
+    @container (width < 680px) and (min-height: 300px) {
+      .ground { --hub-height: 76px; --hub-width: clamp(106px, 28cqw, 144px); }
+      .rack-anchor.seat-2 {
+        --rack-span: 53cqw;
+        top: calc(46px + 1.22 * var(--opponent-width));
+      }
+    }
+  }
 }
 
 /* Keep depth ordering on the tiles themselves, never on the slots. */
@@ -955,11 +966,14 @@
   & .center-seat.seat-1 { transform: skewX(atan(.58 * var(--compass-lean))); }
   & .center-seat.seat-3 { transform: skewX(atan(-.58 * var(--compass-lean))); }
   & .rack-anchor:is(.seat-1,.seat-3) .opponent-hand {
-    transform: translate(-50%, -50%) matrix(calc(-.88 * var(--rack-lean)), var(--along), var(--across), 0, 0, 0);
+    transform: translate(-50%, -50%) matrix(calc(-1 * var(--rack-step-scale, .88) * var(--rack-lean)), var(--along), var(--across), 0, 0, 0);
   }
   /* Positions in the table plane are independent of the DOM row
      breaks. The face matrix includes foreshortening and camera lift. */
   & .river-plane { transform: none; }
+  /* Keep DOM inspection, riichi and dora targets in the same projection
+     as the painted bodies, including compressed wall-free tables. */
+  &:is(:has(~ .tiles-wall), [data-compressed]) .river-plane { transform: scaleY(var(--camera-stretch)); }
   & .river-row { display: contents; }
   & .river-slot { position: absolute; }
   & .river-slot > :is(.mj-tile, .river-shadow) {

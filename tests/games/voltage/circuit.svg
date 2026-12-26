@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="field" rx=".65" r=".7">
+      <stop stop-color="#134e80"/><stop offset=".56" stop-color="#112f62"/><stop offset="1" stop-color="#0c0d30"/>
+    </radialGradient>
+    <pattern id="pins" width="27" height="23" patternUnits="userSpaceOnUse">
+      <path fill="#51d4ff" opacity=".18" d="M13 10h2v2h-2z"/>
+    </pattern>
+    <pattern id="dash" width="10" height="30" patternUnits="userSpaceOnUse" patternTransform="skewX(-24)">
+      <path fill="#00fff4" d="M0 0h5v30H0z"/>
+    </pattern>
+    <g id="corner">
+      <g fill="none" stroke="currentColor">
+        <path opacity=".47" stroke-width="2" d="M0 188h86l96-96h68l40-40h77l27-27h89M69 0v75l34 34-89 89V268"/>
+        <path opacity=".34" d="M0 139h63l79-79V45h73l30-30h135M0 243v-36l106-106h21l32-32h66l25-25h24m216-12h-45l-37 37h-53l-58 58h-64l-24 24h-52L0 308"/>
+        <circle cx="483" cy="25" r="3"/><circle cx="274" cy="44" r="3"/><circle cx="233" cy="127" r="3"/>
+      </g>
+      <path fill="currentColor" opacity=".48" d="M20 134h49l57-57-51 64H4ZM181 88h64l20-20-17 27h-74ZM41 209l65-66-66 78v52l-7 7v-61Z"/>
+      <path fill="url(#dash)" opacity=".4" d="M284 68h48v7h-48z"/>
+    </g>
+    <g id="end"><use href="#corner" color="#22e5ff"/><use href="#corner" transform="translate(1200) scale(-1 1)" color="#ee54ff"/></g>
+  </defs>
+  <rect width="1200" height="660" fill="url(#field)"/>
+  <rect width="1200" height="660" fill="url(#pins)"/>
+  <use href="#end"/><use href="#end" transform="rotate(180 600 330)"/>
+  <g fill="none" stroke="#31ceff" opacity=".19" transform="translate(600 330) scale(1 .78)">
+    <circle r="325" stroke-dasharray="2 7" stroke-width="10"/>
+    <circle r="312"/><circle r="296" stroke-dasharray="98 18 3 6 3 6" stroke-width="3"/>
+    <path d="M-300 0H300 M0-300V300 M-212-212 212 212 M-212 212 212-212"/>
+  </g>
+</svg>

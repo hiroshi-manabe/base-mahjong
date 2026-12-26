@@ -1,3 +1,5 @@
+import { fitWall, wallPlane } from './games/wall-projection.js';
+
 // Camera C (scripts/rack-study/presets.json). A point (x, y) in
 // table coordinates projects to (x, scale*y) / (1 + convergence*y).
 export const pitch = 26 * Math.PI / 180;
@@ -21,9 +23,25 @@ export const sideWall = sideAxis / (focal * scale);
 export const farPitch = 34;
 export const farLift = riverLift / Math.cos(farPitch * Math.PI / 180);
 
-export function desktopLayout(w, h, rack, portrait) {
+const standard = { pitch, scale, sin, aspect, thickness, riverLift, sideLift, farLift,
+  lens: 1, placement: 'natural' };
+
+// Resolve this before fitting a single slot. A changed camera or tile must
+// participate in the same reservations as the projected corners it paints.
+function geometry(rendering) {
+  if (rendering?.mode !== 'physical') return standard;
+  const { camera, tile, placement } = rendering;
+  const pitch = camera.pitch * Math.PI / 180;
+  const sin = Math.sin(pitch);
+  const riverLift = tile.thickness * sin;
+  return { ...tile, placement, pitch, sin, scale: Math.cos(pitch), lens: camera.focal,
+    riverLift, sideLift: riverLift / .88, farLift: riverLift / Math.cos(farPitch * Math.PI / 180) };
+}
+
+export function desktopLayout(w, h, rack, portrait, rendering) {
   const short = rack.layout === 'short-lanes';
   if (!short && rack.layout !== 'side-lanes') return;
+  const { pitch, scale, sin, aspect, thickness, riverLift, sideLift, farLift, lens, placement } = geometry(rendering);
   // CSS selects the camera from the game orientation. Fit the actual
   // felt after reserving the toolbar and the player’s rack.
   const shallow = h < 410;
@@ -34,18 +52,43 @@ export function desktopLayout(w, h, rack, portrait) {
   // full table including the nameplates on short desktops.
   const viewWidth = Math.min(w, 48 * tile);
   const target = sideAxis * Math.min(w, 1440 * h / 659, 1440 * tile / 36);
-  // The ends can lean beyond the portrait. Keep even the standing crowns
-  // clear at the lower edge of the badge, including the declaration label.
-  const f = focal * viewWidth;
+  // A deeper wall table has a shorter lens. Compress the whole river
+  // projection vertically, including the rims. The physical tile
+  // footprints remain disjoint.
+  const deep = rack.wall?.deep;
+  const solidWall = rack.wall && rendering?.mode === 'physical';
+  // On short felt the square wall would otherwise leave almost no
+  // space beside the hub. Compress all projected tiles together.
+  let stretchY = deep ? .80 : 1;
+  // Cropping the view after packing would leave the river hit targets
+  // and racks in another coordinate system. Apply the author's scale
+  // before solving. A wall has its own joint fit for all four runs.
+  if (!rack.wall && rendering?.mode === 'physical') stretchY = rendering.camera.verticalScale ?? 1;
+  if (solidWall && !deep) {
+    const span = 17 + aspect;
+    const unit = Math.min(rack.wall.unit, (w - 2 * rack.wall.x) / span);
+    const fullHeight = (span * scale + 2 * thickness * sin) * unit;
+    stretchY = Math.max(.60, Math.min(1, (rack.wall.bottom - rack.wall.top) / fullHeight));
+  }
+  const verticalScale = scale * stretchY;
+  const f = (deep ? 1.27 : focal) * viewWidth * lens;
   const convergence = -sin / f;
-  const distance = -scale / convergence;
+  const distance = -verticalScale / convergence;
+  // Keep standing crowns clear of the lower edge of the portrait and
+  // its declaration label, even when the ends lean beyond it.
   const lean = sideAxis * viewWidth / (distance - (1.34 - thickness) * tile / sin);
   const outside = Math.ceil(inset + badge + tile + lean * (height / 2 + 28) + 5);
-  const project = (y, z) => (y * scale - z * sin) / (1 + convergence * y - z * scale / f);
+  const project = (y, z) => stretchY * (y * scale - z * sin) / (1 + convergence * y - z * scale / f);
   // Use the actual back edge of the deepest legal far rack. The general
   // CSS reservation also includes padding for the parallel layouts.
   const cosFar = Math.cos(farPitch * Math.PI / 180);
-  const far = farAxis + across.reach * cosFar + 4;
+  // The far rack can hold two rows of kans even with a shallow author inset.
+  const rackEnd = farAxis + across.reach * cosFar + 4;
+  if (rack.wall) rack.wall.top = Math.max(rack.wall.top, rackEnd);
+  const view = {distance, focal:f, lift:farLift * (deep ? 1.04 : 1), thickness, scale, aspect, stretchY};
+  const available = y => w / 2 - outside + lean * (y-center) - reach - tile * sideWall - 5;
+  const envelope = rack.wall && !solidWall && wallPlane(w, rack.wall, {...view, cy:rack.wall.mid});
+  const far = envelope ? envelope.far + 5 : rackEnd;
   const front = farAxis + Math.round(1.34 * tile) / 2 * cosFar;
 
   // Reserve the complete rivers, sideways declarations and deepest possible
@@ -55,20 +98,23 @@ export function desktopLayout(w, h, rack, portrait) {
   // On shallow tables prioritize the discard size over the width of
   // the outside lanes. The upper bound still has to fit all 27 slots.
   const largest = shallow ? Math.round(h * .08) : Math.min(Math.round(tile / .77), Math.round(h * .069));
-  let smallest = 1;
+  // A wall in a portrait override can mathematically fit by squeezing
+  // each river tile to a few pixels. If the fitted width is under 10px
+  // or half a rack tile, let the parallel layout use its side lanes.
+  let smallest = solidWall && w < h ? Math.max(10, Math.ceil(tile / 2)) : 1;
   for (let t = largest; t >= smallest; t--) {
     const long = aspect * t;
-    const lift = riverLift * t;
+    const lift = riverLift * t * stretchY;
     const half = thickness * t / 2;
-    const rim = lift / scale;
+    const rim = lift / verticalScale;
     const span = n => (n - 1) * (1 + columnGap) * t + long;
     // The corners of a 1.85° tile plus its maximum displacement extend
     // by less than .047 widths beyond its nominal footprint on either axis.
     const padding = .047 * t;
-    const edge = hubH / 2 + Math.max(4, .22 * t);
+    const edge = hubH / 2 + Math.max(4, .22 * t, rack.cameraGap ?? 0);
     // The near edge of the far river is its foot, closer to the hub than
     // the raised surface. Invert that point's projection to find the row.
-    const start = (edge * (1 + half * scale / f) + lift / 2) / (scale + edge * convergence) + padding;
+    const start = (edge * (1 + half * scale / f) + lift / 2) / (verticalScale + edge * convergence) + padding;
     const x = -span(6) / 2;
     // Leave space below the corner where the continuation meets a side river.
     const first = -start + rim + .25 * t;
@@ -84,11 +130,22 @@ export function desktopLayout(w, h, rack, portrait) {
     const end = horizontal[2].y2 + padding;
     // The panel rim and sticks have fixed pixel widths even on phones.
     const skew = hubW * (.96 * hubH / 2) / (2 * distance + lift);
-    const sideGap = Math.max(7 + skew, .25 * t);
+    const sideGap = Math.max(7 + skew, .25 * t, rack.cameraGap ?? 0);
     // The outer edge of the compass is widest near its bottom, while
     // the river appears closest to the compass at the far, lower rim.
     const insetX = (hubW / 2 + sideGap) * (1 + half / (scale * f)) / (1 - edge / distance);
-    const side = Math.max(3.70 * t, insetX) + padding;
+    // With a short lens the near corner of one tile can project well
+    // past its centre. Reserve the change in magnification across two
+    // meeting footprints plus a rim, before choosing a continuation.
+    let separation = 3.70 * t;
+    if (rendering?.mode === 'physical') {
+      const end = start + 2 * stride + long + padding;
+      const near = 1 + convergence * end - half * scale / f;
+      if (near <= 0) continue;
+      const change = ((2 * aspect + .3) * sin + thickness / scale) * t / f;
+      separation = Math.max(separation, (span(6) / 2 + padding) * (1 + change / near) + .15 * t * (2 - near));
+    }
+    const side = Math.max(separation, insetX) + padding;
     const main = bank(first, side, [6, 6, 6]);
 
     // Extra discards may extend toward the owner's right or toward the
@@ -110,19 +167,29 @@ export function desktopLayout(w, h, rack, portrait) {
             minY = Math.max(minY, 44 - project(-radius(r), half));
         }
       }
-      const maxY = h - near - project(limit, -half);
-      if (minY > maxY) continue;
-      const cy = Math.max(minY, Math.min(maxY, .545 * h));
+      const maxY = (envelope ? envelope.near - 5 : h - near) - project(limit, -half);
+      const fitted = solidWall && fitWall(w, rack.wall, view, half, limit, available);
+      if (solidWall ? !fitted || fitted.cy < minY : minY > maxY) continue;
+      const cy = fitted ? fitted.cy : Math.max(minY, Math.min(maxY, .545 * h));
 
       // The inner edge of each rack and the outer edge of each bank are
       // straight lines. Check both endpoints, allowing for the stacked
       // kan, its projected side and the outermost discard's rim.
+      // A physical wall occupies space on both sides of the river.
+      // Check both ends of the rack against the wall's outer silhouette.
+      // Its lower course protrudes further towards the river.
+      const wall = fitted || (rack.wall && wallPlane(w, rack.wall, {...view, cy}));
       let axis = w / 2 - target;
+      if (wall) {
+        for (const y of [rack.wall.top,rack.wall.bottom])
+          axis = Math.min(axis, wall.outside(y) + lean * (y-center) - reach - tile * sideWall - 5);
+      }
       for (const r of vertical) {
         const extent = radius(r);
         for (const y of [-extent, extent]) {
           const screenY = cy + project(y, half);
           const screenX = (r.y2 + padding) / (1 + convergence * y - half * scale / f);
+          if (wall && w / 2 - screenX < wall.inside(screenY) + (deep ? 8 : 4)) axis = -1;
           // A full-depth rack can run alongside the entire exposed rim.
           // Use its inward end over that height, including the near bank.
           axis = Math.min(axis, w / 2 - screenX - reach + lean * (screenY - center) - sideWall * tile - (short ? 2 : 4));
@@ -132,7 +199,7 @@ export function desktopLayout(w, h, rack, portrait) {
       // On tall tables prefer losing a pixel of tile width to moving a hand out
       // by an entire extra row for the last three possible discards.
       const shift = Math.floor(axis) - rack.axis;
-      if (!best) smallest = shallow ? t : Math.ceil(.92 * t);
+      if (!best) smallest = shallow ? t : Math.max(smallest, Math.ceil(.92 * t));
       // On a roomy table restore the preferred inset if one pixel per
       // discard brings both side racks back in from the frame.
       const insetGoal = .145 * w;
@@ -141,9 +208,9 @@ export function desktopLayout(w, h, rack, portrait) {
       if (best && !restoresInset && shift - best.shift <= (best.width - t) * .6 * tile) break;
       // The far row can move towards the third discard row up to the
       // clearance reserved for a second kan or a stacked added tile.
-      const farDown = Math.max(0, Math.min(cy - minY, cy + project(-end, half) - 20 * h / 659 - front));
-      best = { width: t, height: long, horizontal, vertical, scale, convergence, lift, distance,
-        cy, shift, lean, farDown };
+      const farDown = wall ? 0 : Math.max(0, Math.min(cy - minY, cy + project(-end, half) - 20 * h / 659 - front));
+      best = { width: t, height: long, horizontal, vertical, scale:verticalScale, stretchY, convergence, lift, distance,
+        pitch, focal: f, aspect, thickness, placement, sideLift, farLift, cy, shift, lean, farDown, wall };
       break;
     }
   }
@@ -208,9 +275,10 @@ export function riverPieces(camera, seat, declaration = -1) {
       const span = sideways ? height : width;
       const depth = sideways ? width : height;
       const seed = (seat * 27 + index) * 3 + 5;
-      const angle = sideways ? 0 : 1.85 * sample(seed);
-      const along = left + span / 2 + (sideways ? 0 : .012 * width * sample(seed + 1));
-      const across = row.y2 - depth / 2 + (sideways ? 0 : .03 * width * sample(seed + 2));
+      const stagger = !sideways && camera.placement !== 'aligned';
+      const angle = stagger ? 1.85 * sample(seed) : 0;
+      const along = left + span / 2 + (stagger ? .012 * width * sample(seed + 1) : 0);
+      const across = row.y2 - depth / 2 + (stagger ? .03 * width * sample(seed + 2) : 0);
       const a = angle * Math.PI / 180;
       const x = sideways ? uy : ux * Math.cos(a) - uy * Math.sin(a);
       const y = sideways ? -ux : uy * Math.cos(a) + ux * Math.sin(a);

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#84c6c6" stop-opacity=".62"/>
+      <stop offset=".31" stop-color="#c0ebe4" stop-opacity=".54"/>
+      <stop offset=".54" stop-color="#fffaf8" stop-opacity=".46"/>
+      <stop offset=".87" stop-color="#bedaea" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#74b2bc" stop-opacity=".62"/>
+    </linearGradient>
+    <pattern id="ripple" width="140" height="58" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+      <path d="M-1 20 Q35 0 70 20 T141 20 M-1 29 Q35 9 70 29 T141 29" fill="none" stroke="white" stroke-opacity=".44" stroke-width="4"/>
+    </pattern>
+  </defs>
+  <path fill="url(#shell)" d="M0 0h240v320H0z"/>
+  <path fill="url(#ripple)" d="M0 0h240v320H0z"/>
+</svg>

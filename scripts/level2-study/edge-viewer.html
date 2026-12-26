@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tile edge study · Base Mahjong</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f0f1ef;
+    --muted: #acb3b8;
+    --panel: #212427;
+    --rule: #383d41;
+    --mint: #91e2ca;
+    --warm: #ffc189;
+    background: #17191b;
+    color: var(--ink);
+    font: 15px/1.5 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    accent-color: var(--mint);
+  }
+  * { box-sizing: border-box }
+  body { max-width: 1400px; margin: auto; padding: clamp(16px, 3vw, 42px) }
+  h1, h2, p, figure { margin: 0 }
+  h1 { font-size: clamp(30px, 3vw, 43px); letter-spacing: -.04em; line-height: 1.2; margin: 5px 0 9px }
+  h2 { font-size: 20px; letter-spacing: -.02em }
+  p, footer { color: var(--muted) }
+  a { color: var(--mint); text-underline-offset: 3px }
+  header { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; align-items: center }
+  header p { max-width: 54ch }
+  .eyebrow { font-size: 11px; font-weight: 700; color: var(--mint); text-transform: uppercase; letter-spacing: .16em }
+  table { border-collapse: collapse; width: 100%; text-align: right; font-size: 14px }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--rule) }
+  th:first-child { text-align: left }
+  th { font-weight: 550 }
+  thead { color: var(--muted); font-size: 13px }
+  caption { text-align: left; caption-side: bottom; color: var(--muted); font-size: 13px; padding: 8px 10px 0 }
+  header td { font-size: 18px }
+  .better { color: var(--mint) }
+  .worse { color: var(--warm) }
+  main { margin-top: 28px }
+  .controls { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px 20px }
+  .controls > div, label { min-width: 0 }
+  .controls label, .note { color: var(--muted); font-size: 14px }
+  .row { display: flex; align-items: center; gap: 6px }
+  .controls .row, #profile { margin-top: 5px }
+  button, select {
+    min-width: 0;
+    font: inherit;
+    color: inherit;
+    background: var(--panel);
+    border: 1px solid #474d51;
+    border-radius: 7px;
+    cursor: pointer;
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+  select {
+    appearance: none;
+    display: block;
+    width: 100%;
+    padding-right: 30px;
+    text-overflow: ellipsis;
+    background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23acb3b8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;
+  }
+  .step { flex: 0 0 40px; padding: 0; font-size: 20px }
+  button:hover, select:hover { border-color: var(--mint) }
+  :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px }
+  button[aria-pressed=true] { color: var(--mint); border-color: var(--mint); background: #203632 }
+  .controls .options { gap: 14px; min-height: 40px }
+  .options label { display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; color: inherit }
+  input[type=checkbox] { margin: 0; width: 16px; height: 16px; cursor: pointer }
+  #gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+  #gallery, #split { margin: 18px auto 12px }
+  /* Whole-pixel columns keep the resampling grid identical across crops. */
+  #gallery { width: round(down, 100%, 3px) }
+  figure { overflow: hidden; background: var(--panel); border-radius: 10px }
+  figcaption { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 11px 16px; font-weight: 600 }
+  figcaption small { color: var(--muted); font-weight: 450; font-size: 13px }
+  .well {
+    background: #101112;
+    min-height: 148px;
+    padding: 16px;
+    display: grid;
+    place-items: center;
+  }
+  .crop { position: relative; width: min(100%, var(--natural)) }
+  .mask .crop::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--mask) center / 100% 100%; image-rendering: pixelated }
+  #gallery .well, #split .well { background: #243658 }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; margin-top: 12px; color: var(--muted) }
+  .legend label { cursor: pointer; display: flex; gap: 6px; align-items: center; color: var(--ink) }
+  .legend b { color: #61c8ff }
+  .legend i { color: #ff9876; font-style: normal }
+  .large .crop { width: min(100%, calc(var(--aspect) * clamp(245px, 40vh, 440px))) }
+  .large #split .crop { width: min(100%, calc(var(--aspect) * clamp(300px, 56vh, 620px))) }
+  img { width: 100%; display: block }
+  .pixels img { image-rendering: pixelated }
+  #split .crop { user-select: none }
+  #right { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut)) }
+  #divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--cut);
+    background: white;
+    width: 2px;
+    box-shadow: 0 0 3px #000;
+    transform: translateX(-50%);
+  }
+  #divider::after {
+    content: '↔';
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    color: #141517;
+    background: white;
+    border-radius: 50%;
+    padding: 1px 5px 3px;
+    line-height: 20px;
+    box-shadow: 0 1px 4px #0006;
+  }
+  #wipe { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize }
+  .crop:focus-within { outline: 2px solid var(--mint); outline-offset: 5px }
+  .note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px }
+  #source { white-space: nowrap }
+  section { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--rule) }
+  section p { margin: 4px 0 12px; font-size: 14px }
+  .scroll { overflow-x: auto }
+  #profiles { white-space: nowrap }
+  #profiles button { text-align: left; padding: 4px 8px; min-height: 34px; background: none; border-color: transparent }
+  #profiles button:hover { text-decoration: underline }
+  #profiles tr.active { background: #203632 }
+  #profiles small { color: var(--muted); font-weight: 450 }
+  #profiles tbody th { padding: 4px }
+  #overview { margin: 22px 0; overflow: hidden; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel) }
+  .example { display: grid; grid-template-columns: minmax(160px, .8fr) 2fr 1.8fr minmax(140px, .8fr); gap: 18px; align-items: center; padding: 12px 20px; min-width: 0 }
+  .example + .example { border-top: 1px solid var(--rule) }
+  .example img { background-color: #243658; border-radius: 6px }
+  .example small { display: block; font-size: 13px; color: var(--muted); margin-top: 3px }
+  .example span { color: var(--mint); font-size: 14px }
+  .example strong { display: block; font-weight: 600 }
+  .example:first-child { padding-block: 10px; font-size: 13px; background: #101112; color: var(--muted) }
+  #diagnostic { margin-bottom: 26px; font-size: 14px; max-width: 116ch }
+  .example .numbers { text-align: right }
+  @media (max-width: 970px) {
+    .example { grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px }
+    .example:not(:first-child) div:first-child { grid-column: 1; grid-row: 1 }
+    .example .numbers { grid-column: 2; grid-row: 1 }
+    .example:first-child div { display: none }
+  }
+  footer { font-size: 13px; margin-top: 20px }
+  [hidden] { display: none !important }
+  @media (max-width: 970px) {
+    .controls { grid-template-columns: 1fr 1fr }
+    .options { grid-column: 1 / -1 }
+    header { grid-template-columns: 1fr; gap: 12px }
+    header p { max-width: none }
+    .well { padding: 10px; min-height: 100px }
+    figcaption { padding: 9px 12px }
+  }
+  @media (max-width: 650px) {
+    .controls { grid-template-columns: minmax(0, 1fr) }
+    .controls .options { margin-top: 0; justify-content: space-between }
+    main { margin-top: 18px }
+    #gallery { gap: 9px }
+    #gallery.wide { grid-template-columns: minmax(0, 1fr) }
+    #gallery:not(.wide) figcaption { flex-direction: column; align-items: start; padding: 7px; font-size: 13px }
+    #gallery:not(.wide) .well { padding: 4px }
+    th, td, caption { padding: 6px 4px }
+    header td { font-size: 16px }
+    button, select { font-size: 16px }
+    .controls .options { gap: 6px }
+    #profiles, #profiles thead, #profiles tbody { display: block; white-space: normal; font-size: 13px }
+    #profiles tr { display: grid; grid-template-columns: repeat(6, 1fr) }
+    #profiles th, #profiles td { padding: 3px 1px 8px; text-align: center; align-content: end }
+    #profiles th:first-child { grid-column: 1 / -1; text-align: left; border: none; padding-bottom: 0 }
+    #profiles thead th:first-child { display: none }
+    #profiles thead th:nth-child(2) { grid-column: 1 }
+    #profiles button { font-size: 14px }
+    #split figcaption { font-size: 13px }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="eyebrow">Base Mahjong · 3D materials</p>
+    <h1>Tile edge study</h1>
+    <p>Only the edge shape changes. Both 3D renders use our own tiles with the same pose, camera and lighting.</p>
+  </div>
+  <table aria-label="Mean errors by sample set">
+    <caption>Mean absolute luma error on edge strips (0–255). Lower is better.</caption>
+    <thead><tr><th>Set</th><th>Uniform</th><th>Candidate</th><th>Change</th></tr></thead>
+    <tbody id="scores"></tbody>
+  </table>
+</header>
+<div id="overview">
+  <div class="example"><div>Side / end roll</div><strong>Far calls · short and long edges</strong><strong>Near river · four joins</strong><div class="numbers">Transition widths</div></div>
+</div>
+<p id="diagnostic">Widths are measured in the original 1024 × 768 frames. The first pair gives the mean short and long edge transitions in the calls, from luma 215 to 153. The last number gives the mean width of the dip in the highlight at the four joins. The width fit minimizes the mean absolute error across these eight measurements.</p>
+<main class="large">
+  <h2>Compare individual crops</h2>
+  <div class="controls">
+    <div>
+      <label for="sample">Sample</label>
+      <div class="row">
+        <button class="step" id="prev" aria-label="Previous sample">‹</button>
+        <select id="sample"></select>
+        <button class="step" id="next" aria-label="Next sample">›</button>
+      </div>
+    </div>
+    <div>
+      <label for="profile">Candidate profile</label>
+      <select id="profile"></select>
+    </div>
+    <div class="row options">
+      <label><input type="checkbox" id="large" checked>Enlarge</label>
+      <label><input type="checkbox" id="pixels">Pixels</label>
+      <button id="overlay" aria-pressed="false">Overlay</button>
+    </div>
+  </div>
+  <div id="gallery">
+    <figure>
+      <figcaption>Tenhou <small id="size"></small></figcaption>
+      <div class="well"><div class="crop"><img id="ref" alt="Tenhou reference crop"></div></div>
+    </figure>
+    <figure>
+      <figcaption>Uniform <small id="baselineError"></small></figcaption>
+      <div class="well"><div class="crop"><img id="uniform" alt="Uniform edge render"></div></div>
+    </figure>
+    <figure>
+      <figcaption>Candidate <small id="candidateError"></small></figcaption>
+      <div class="well"><div class="crop"><img id="candidate" alt="Selected edge render"></div></div>
+    </figure>
+  </div>
+  <figure id="split" hidden>
+    <figcaption>Tenhou <small>Drag to compare</small> Candidate</figcaption>
+    <div class="well">
+      <div class="crop" style="--cut:50%">
+        <img id="left" alt="Tenhou reference on the left">
+        <img id="right" alt="Selected edge render on the right">
+        <span id="divider"></span>
+        <input type="range" id="wipe" aria-label="Visible percentage of Tenhou reference">
+      </div>
+    </div>
+  </figure>
+  <div class="note">
+    <span id="description"></span>
+    <a id="source" target="_blank" rel="noopener noreferrer">Tenhou source ↗</a>
+  </div>
+  <div class="legend">
+    <label><input type="checkbox" id="mask">Show measured pixels</label>
+    <span><b>Blue</b> · tile joins</span>
+    <span><i>Orange</i> · exposed edges</span>
+    <span id="count"></span>
+  </div>
+  <section>
+    <h2>Edge profiles</h2>
+    <p>Sides run along the long edges of the tile. Ends are the two short edges. Roll is the inset on the face and drop is the depth down the wall. Both are percentages of tile width.</p>
+    <p>Sorted by fit error. Three crops choose the best uniform profile and the best with rounder ends. Six additional crops check them. The same fixed strips and ink mask are used for every profile. Each strip has equal weight within its crop, and each crop has equal weight within its set.</p>
+    <div class="scroll">
+      <table id="profiles" aria-label="Profile geometry and mean errors">
+        <thead><tr><th>Profile</th><th>Side roll</th><th>Side drop</th><th>End roll</th><th>End drop</th><th>Fit</th><th>Check</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>Tenhou crops are for local comparison only.</footer>
+<script>
+const study=/*EDGE_DATA*/{};
+const {profiles, samples, best, control} = study;
+const $ = id => document.getElementById(id);
+const main = document.querySelector('main');
+const baseline = profiles.find(p => p.id === control);
+const setName = {fit: 'Fit', test: 'Check'};
+const percent = value => Number((value * 100).toFixed(3)) + '%';
+const score = value => value.toFixed(2);
+const average = values => score(values.reduce((a,b)=>a+b,0)/values.length);
+
+for (const [id, title] of [['reference','Tenhou'],[control,'Uniform'],[best,'Rounder ends'],[study.closest,'Width fit']]) {
+  const profile = profiles.find(p => p.id === id);
+  const row = document.createElement('div');
+  row.className = 'example';
+  const [a,b,c,d] = study.widths[id];
+  const subtitle = profile ? percent(profile.roll) + ' / ' + percent(profile.endRoll) : 'Still and demo';
+  const error = profile ? '<small>Check error ' + score(profile.test) + '</small>' : '';
+  row.innerHTML = '<div><strong>' + title + '</strong><span>' + subtitle + '</span>' + error +
+    '</div><img alt="Two calls"><img alt="Near river"><div class="numbers"><strong>' +
+    average([a,c]) + ' / ' + average([b,d]) + ' px</strong><small>Joins ' +
+    average(study.seams[id]) + ' px</small></div>';
+  for (const [i,key] of ['chi','near'].entries()) {
+    const crop = samples.find(s=>s.id===key);
+    row.querySelectorAll('img')[i].src = profile ? crop.images[id] : crop.ref;
+  }
+  $('overview').append(row);
+}
+
+for (const sample of samples) {
+  $('sample').add(new Option(setName[sample.group] + ' · ' + sample.label, sample.id));
+}
+
+const rows = document.querySelector('#profiles tbody');
+for (const profile of profiles) {
+  const tag = profile.id === control ? 'Baseline' : profile.id === best ? 'Default' : profile.id === study.reverse ? 'Reverse' : profile.id === study.closest ? 'Width fit' : '';
+  $('profile').add(new Option(profile.label + (tag ? ' · ' + tag : ''), profile.id));
+  const row = rows.insertRow();
+  const name = document.createElement('th');
+  const button = document.createElement('button');
+  button.textContent = profile.label;
+  button.onclick = () => {
+    $('profile').value = profile.id;
+    render();
+  };
+  const hint = document.createElement('small');
+  hint.textContent = tag;
+  name.append(button, hint);
+  row.append(name);
+  for (const key of ['roll', 'drop', 'endRoll', 'endDrop']) {
+    row.insertCell().textContent = percent(profile[key]);
+  }
+  for (const key of ['fit', 'test']) row.insertCell().textContent = score(profile[key]);
+}
+$('profile').value = best;
+
+function render() {
+  const sample = samples[$('sample').selectedIndex];
+  const profile = profiles[$('profile').selectedIndex];
+  $('scores').replaceChildren();
+  for (const key of ['fit', 'test']) {
+    const row = $('scores').insertRow();
+    const name = document.createElement('th');
+    name.textContent = setName[key] + ' (' + samples.filter(s => s.group === key).length + ')';
+    row.append(name);
+    row.insertCell().textContent = score(baseline[key]);
+    row.insertCell().textContent = score(profile[key]);
+    const delta = Number(score(profile[key] - baseline[key]));
+    const change = row.insertCell();
+    change.textContent = (delta > 0 ? '+' : '') + score(delta);
+    change.className = delta < 0 ? 'better' : delta > 0 ? 'worse' : '';
+  }
+  for (const row of rows.rows) {
+    const active = row.sectionRowIndex === $('profile').selectedIndex;
+    row.classList.toggle('active', active);
+    row.querySelector('button').setAttribute('aria-pressed', active);
+  }
+
+  main.style.setProperty('--natural', sample.width + 'px');
+  main.style.setProperty('--aspect', sample.width / sample.height);
+  main.style.setProperty('--mask', 'url("' + sample.tint + '")');
+  $('count').textContent = sample.count + ' strips';
+  $('gallery').classList.toggle('wide', sample.width >= sample.height);
+  $('ref').src = $('left').src = sample.ref;
+  $('uniform').src = sample.images[control];
+  $('candidate').src = $('right').src = sample.images[profile.id];
+  $('size').textContent = sample.width + ' × ' + sample.height;
+  $('baselineError').textContent = 'Error ' + score(sample.errors[control]);
+  $('candidateError').textContent = 'Error ' + score(sample.errors[profile.id]);
+  $('description').textContent = sample.note;
+  $('source').href = sample.source;
+}
+$('profile').onchange = $('sample').onchange = render;
+function step(offset) {
+  $('sample').selectedIndex = ($('sample').selectedIndex + samples.length + offset) % samples.length;
+  render();
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('large').onchange = () => main.classList.toggle('large', $('large').checked);
+$('pixels').onchange = () => main.classList.toggle('pixels', $('pixels').checked);
+$('mask').onchange = () => main.classList.toggle('mask', $('mask').checked);
+$('overlay').onclick = () => {
+  $('gallery').hidden = !$('gallery').hidden;
+  $('split').hidden = !$('gallery').hidden;
+  $('overlay').setAttribute('aria-pressed', $('gallery').hidden);
+};
+$('wipe').oninput = () => $('wipe').parentElement.style.setProperty('--cut', $('wipe').value + '%');
+render();
+</script>
+</body>
+</html>

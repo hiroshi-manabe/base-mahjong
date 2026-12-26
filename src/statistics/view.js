@@ -1,15 +1,47 @@
 import './view.css'
-import { roster } from '../games/content.js'
+import { roster, cast, availability, refreshRoster } from '../games/content.js'
 import { game, gameId } from '../games/catalog.js'
+import { startStatsExtension } from '../games/extensions.js'
 import { LEVELS } from '../engine/scoring.js'
 import { escape, lengths } from '../table.js'
 import { tile } from '../tiles.js'
 import { yakuNames } from '../guide.js'
 import { select, summarize, me, mean, rate, win, lost, level } from './summary.js'
 import { styleChart, trend } from './charts.js'
-import { archive, parseBackup } from './storage.js'
+import { archive, parseBackup, serializeBackup, publicModeRecord } from './storage.js'
 
 export const records = archive(gameId)
+const archives = new Map()
+
+export function recordsFor(modeId) {
+  if (modeId === undefined) return records
+  if (!game.modes?.some(mode=>mode.id === modeId)) throw Error('Unknown statistics mode')
+  if (!archives.has(modeId)) archives.set(modeId,archive(gameId,modeId))
+  return archives.get(modeId)
+}
+
+// Bind the destination before handing this API to a mode. A backup never
+// selects its own destination, and modes cannot write live match records.
+export function modeStatistics(modeId, signal) {
+  if (modeId === undefined) throw Error('Missing statistics mode')
+  const store = recordsFor(modeId)
+  return Object.freeze({
+    async read() {
+      if (signal?.aborted) return false
+      const {matches,temporary} = await store.read()
+      return {matches:matches.map(m=>publicModeRecord(m,modeId)),temporary}
+    },
+    async exportBackup() {
+      if (signal?.aborted) return false
+      return serializeBackup((await store.read()).matches,gameId,modeId)
+    },
+    async importBackup(raw) {
+      if (signal?.aborted) return false
+      return store.merge(parseBackup(raw,gameId,roster,modeId),signal)
+    },
+  })
+}
+
 const tabs = ['総合成績','詳細成績','成績推移','役別記録','対局履歴']
 const levels = {...LEVELS, legacy:'旧版'}
 const n = v => v == null ? '—' : v.toLocaleString('ja-JP')
@@ -89,7 +121,7 @@ function history(matches,limit) {
 }
 
 function filter(key,values) {
-  return `<select data-filter="${key}" aria-label="${({format:'対局形式',strength:'強さ',opponent:'対戦相手',recent:'期間'})[key]}">${(Array.isArray(values)?values:Object.entries(values)).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`
+  return `<select data-filter="${key}" aria-label="${({format:'対局形式',strength:'強さ',opponent:'対戦相手',recent:'期間'})[key]}">${(Array.isArray(values)?values:Object.entries(values)).map(([k,v])=>`<option value="${escape(k)}">${escape(v)}</option>`).join('')}</select>`
 }
 
 const help = `<details class="stat-help"><summary>集計方法と指標の見方</summary>
@@ -98,28 +130,54 @@ const help = `<details class="stat-help"><summary>集計方法と指標の見方
 <p>ツモ・ロン・満貫以上・各役の割合は自分の和了が分母。和了点は本場・供託を除きます。翻数とドラ枚数は役満を除外。順目は自分の打牌回数を基準に数えます。流局時聴牌は荒牌流局のみ。役牌は複数あっても1回、特殊待ちの役満は基本の役に含めます。流し満貫は流局扱いで別集計。牌姿は副露を含め右端に和了牌を表示します。</p>
 <p>打ち筋は目安です。外側ほど平均打点が高い（12,000点）、和了が早い（20→4巡）、放銃が少ない（30→0%）、和了が多い（40%）、門前が多い（100%）ことを示します。分母が0の項目は「—」です。</p></details>`
 
-export async function mountStats(host, opponent, last) {
+export async function mountStats(container, opponent, last, modeId) {
+  const store = recordsFor(modeId)
+  const mode = game.modes?.find(m=>m.id === modeId)
+  const scope = mode?.label ?? (game.modes?.length ? 'フリー対局' : '')
+  const title = scope ? game.title + '　' + scope : game.title
+  const source = mode ? '作品・モード' : scope ? '作品のフリー対局' : '作品'
+  const host = document.createElement('div')
+  container.replaceChildren(host)
   host.innerHTML = '<p>成績を読み込んでいます…</p>'
-  let data = await records.read()
-  if (!host.isConnected) return
+  let data = await store.read()
+  if (!host.isConnected || host.closest('dialog')?.open === false) return
+  refreshRoster()
+  const visible = cast.filter(p=>availability(p.id).visibility === 'visible')
   let tab=0, limit=20
-  host.innerHTML = `<div class="stat-head"><b>${game.title}</b>${last?'<button data-cmd="last-result">前回の成績 ›</button>':''}</div>
+  host.innerHTML = `<div class="stat-head"><b>${escape(title)}</b>${last?'<button data-cmd="last-result">前回の成績 ›</button>':''}</div>
     <nav>${tabs.map((name,i)=>`<button data-stat="${i}">${name}</button>`).join('')}</nav>
     <div class="stat-filters">${filter('format',{regular:'東風＋半荘',...lengths,'':'全形式'})}
     ${filter('strength',{'':'全レベル',...levels})}
-    ${filter('opponent',[['','全対戦相手'],...roster.map(p=>[p.id,p.name])])}
+    ${filter('opponent',[['','全対戦相手'],...visible.map(p=>[p.id,p.name])])}
     ${filter('recent',{0:'通算',10:'直近10戦',50:'直近50戦',100:'直近100戦'})}</div>
     <div class="stat-body"></div>${help}
     <details class="stat-help"><summary>成績の保存・復元</summary>
-    <p>このブラウザに保存します。書き出しは絞り込みにかかわらず、この作品の全対局が対象です。同じ作品のファイルから未登録の対局だけを追加できます。</p>
+    <p>このブラウザに保存します。書き出しは絞り込みにかかわらず、この${source}の全対局が対象です。同じ${source}のファイルから未登録の対局だけを追加できます。</p>
     <button data-export>書き出す</button> <button data-import>読み込む</button><input type="file" accept=".json" hidden>
     <div role="status"></div></details>`
   const find = q=>host.querySelector(q)
   const filters = [...host.querySelectorAll('select')]
   find('[data-filter=opponent]').value = opponent || ''
   if (opponent || !select(data.matches).length) filters[0].value = ''
+  const publish = startStatsExtension(host, {
+    setFilter(key, value) {
+      const input = filters.find(f => f.dataset.filter === key)
+      if (!input || ![...input.options].some(o => o.value === value)) return false
+      input.value = value
+      input.onchange()
+      return true
+    },
+    showTab(index) {
+      if (!Number.isInteger(index) || !tabs[index]) return false
+      tab = index
+      render()
+      return true
+    },
+    exportBackup() { find('[data-export]').click() },
+  })
   function render() {
-    const matches=select(data.matches,Object.fromEntries(filters.map(f=>[f.dataset.filter,f.value])))
+    const criteria=Object.fromEntries(filters.map(f=>[f.dataset.filter,f.value]))
+    const matches=select(data.matches,criteria)
     const s=summarize(matches)
     host.querySelectorAll('[data-stat]').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
     const note = data.temporary ? '<p>端末に保存できません。成績を書き出してください。</p>' : ''
@@ -127,6 +185,13 @@ export async function mountStats(host, opponent, last) {
     const views=[()=>overview(s),()=>details(s),()=>panel('順位推移',trend(s.results.map(p=>p.rank),true))+panel('累計得点',trend(s.cumulative,false)),()=>collection(matches,s),()=>history(matches,limit)]
     find('.stat-body').innerHTML = note+`<p>${matches.length}戦　${s.hands.length}局　／　全${data.matches.length}戦</p>`+partial+
       (matches.length ? views[tab]() : panel(tabs[tab],data.matches.length?'この条件の対局はありません。':'まだ記録がありません。対局を最後まで終えると、ここに成績が残ります。')+(tab===0||tab===3?views[tab]() : ''))
+    // Keep individual game records and the unfiltered backup private to the
+    // shared controls. An extension receives only the selected aggregates.
+    publish?.(Object.freeze({
+      tab, title: tabs[tab], filters: Object.freeze(criteria),
+      matches: matches.length, hands: s.hands.length, ranks: Object.freeze([...s.ranks]),
+      avgRank: s.avgRank, avgScore: s.avgScore, winRate: s.winRate, lossRate: s.lossRate,
+    }))
   }
   render()
   for (const f of filters) f.onchange=()=>{ limit=20; render() }
@@ -136,10 +201,10 @@ export async function mountStats(host, opponent, last) {
     if (b.hasAttribute('data-stat')) { tab=+b.dataset.stat; render() }
     if (b.hasAttribute('data-more')) { limit+=20; render() }
     if (b.hasAttribute('data-export')) {
-      const blob=new Blob([JSON.stringify({version:1,game:gameId,matches:data.matches.slice().sort((a,b)=>a.date-b.date)})],{type:'application/json'})
+      const blob=new Blob([serializeBackup(data.matches,gameId,modeId)],{type:'application/json'})
       const a=document.createElement('a')
       a.href=URL.createObjectURL(blob)
-      a.download=gameId+'-stats-'+new Date().toISOString().slice(0,10)+'.json'
+      a.download=gameId+(mode?'-'+mode.id:'')+'-stats-'+new Date().toISOString().slice(0,10)+'.json'
       a.click()
       setTimeout(()=>URL.revokeObjectURL(a.href),30000)
     }
@@ -149,12 +214,12 @@ export async function mountStats(host, opponent, last) {
     const file=e.target.files[0]
     if (!file) return
     try {
-      const matches=parseBackup(await file.text(),gameId,roster.map(p=>p.id))
-      const added=await records.merge(matches)
-      data=await records.read()
+      const matches=parseBackup(await file.text(),gameId,roster,modeId)
+      const added=await store.merge(matches)
+      data=await store.read()
       render()
       find('[role=status]').textContent=added+'戦を追加しました。'
-    } catch { find('[role=status]').textContent='読み込めません。この作品の成績ファイルと空き容量を確認してください。' }
+    } catch { find('[role=status]').textContent='読み込めません。この'+source+'の成績ファイルと空き容量を確認してください。' }
     e.target.value=''
   }
 }

@@ -1,0 +1,203 @@
+/* Each rule is confined to an extension-owned node. */
+.voltage-hud {
+  position: absolute;
+  top: 3%;
+  right: 2%;
+  width: min(26cqw, 268px);
+  color: white;
+  background: linear-gradient(105deg,#652692e8,#0b0b3cf5 40%);
+  clip-path: polygon(14px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 14px);
+  font: 800 clamp(12px,1.25cqw,17px)/1.3 system-ui,sans-serif;
+  padding: .5em 1.1em .55em 1.2em;
+  border-block: 1px solid #0ad7e0;
+}
+.voltage-feed {
+  color: #f1fbff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voltage-feed > b {
+  font: 800 .83em/1.4 system-ui,sans-serif;
+  display: inline-block;
+  color: #180d42;
+  background: #feff72;
+  padding: 0 .38em;
+  transform: skewX(-10deg);
+  margin: 0 .7em 0 .15em;
+}
+.voltage-meter {
+  margin-top: .4em;
+  height: 5px;
+  background: #413456;
+  transform: skewX(-18deg);
+  mask: repeating-linear-gradient(90deg,black 0 8px, transparent 8px 10px);
+}
+.voltage-meter i {
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--remaining));
+  transform-origin: left;
+  background: var(--charge);
+}
+@container (width < 850px) and (aspect-ratio < 3/2) {
+  .voltage-hud {
+    inset: auto 50% 1.2% auto;
+    translate: 50%;
+    width: auto;
+    font-size: 11px;
+    padding: .25em 1.3em;
+    clip-path: polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);
+  }
+  .voltage-meter { margin-top: .2em; height: 2px; }
+}
+@container (width < 850px) and (aspect-ratio >= 3/2) {
+  .voltage-hud { width: 26cqw; font-size: 11px; padding: .3em .5em .4em 1em; }
+}
+@container (height < 325px) and (aspect-ratio < 3/2) {
+  .voltage-hud { bottom: 2px; padding-block: 1px; line-height: 1.15; }
+  .voltage-meter { margin-top: 1px; height: 1px; }
+}
+@container (height < 275px) {
+  .voltage-hud { display: none; }
+}
+.voltage-strike {
+  display: block;
+  filter: drop-shadow(0 0 4px var(--glow)) drop-shadow(0 0 8px #057fff);
+  animation: voltage-conduct var(--strike-time) linear both;
+}
+.voltage-forks { animation: voltage-arc var(--strike-time) steps(3) both; }
+.voltage-burst { animation: voltage-burst var(--strike-time) ease-out both; }
+.voltage-pincer {
+  display: block;
+  color: #5afaff;
+  animation: voltage-conduct var(--grip) linear both;
+}
+.voltage-pincer[data-tier="2"] { color: #ffec50; }
+/* Keep the compact hand's status line above the central pivot. */
+@media (max-width: 520px) {
+  .voltage-cell { display: none; }
+}
+.voltage-aura { filter: drop-shadow(0 0 6px currentColor) drop-shadow(0 0 10px #338dff); }
+.voltage-wave {
+  transform-origin: 0 -80px;
+  animation: voltage-wave var(--grip) ease-out both;
+}
+.voltage-claw {
+  filter: drop-shadow(0 0 3px currentColor);
+  animation: voltage-drop var(--grip) ease-out both;
+}
+.voltage-jaw {
+  transform-origin: 19px -141px;
+  animation: voltage-close var(--grip) ease-out both;
+}
+@keyframes voltage-wave {
+  from { scale: .5; opacity: .7; }
+  27% { scale: .86; opacity: 1; }
+  to { scale: 1.5; opacity: 0; }
+}
+@keyframes voltage-drop {
+  from { translate: 0 -115px; }
+  27%, 79% { translate: 0; }
+  to { translate: 0 -80px; }
+}
+@keyframes voltage-close {
+  from { rotate: -23deg; }
+  26%, 82% { rotate: 0deg; }
+  to { rotate: -16deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voltage-strike, .voltage-pincer { display: none; }
+}
+
+[data-extension="overdrive"] {
+  container-type: size;
+  background: repeating-linear-gradient(-10deg,#080f33 0 5%,#141953 5.6% 6%);
+}
+.voltage-sweep {
+  position: absolute;
+  inset: 6% 0;
+  display: grid;
+  grid-template-columns: 48% 52%;
+  align-items: center;
+  overflow: hidden;
+  border-block: 1cqh solid #6cfff6;
+  background: repeating-linear-gradient(113deg,#0b133e 0 3%,#301068 3.2% 4.3%);
+}
+.voltage-sweep svg {
+  position: absolute;
+  right: 0;
+  width: 58%;
+  clip-path: polygon(20% 0,100% 0,100% 100%,0 100%);
+}
+.voltage-flare {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(168deg, transparent 0 7%,#1ee9ef 7.3% 8%,transparent 8.3% 10%,#df1885 10% 13%);
+}
+.voltage-racer {
+  position: relative;
+  text-align: center;
+  color: #fff;
+  transform: skewX(-10deg);
+}
+.voltage-racer b {
+  display: block;
+  font: 1000 min(3.5cqw,10cqh)/1 Arial,sans-serif;
+  letter-spacing: .38em;
+  color: #aaffff;
+}
+.voltage-racer strong {
+  display: block;
+  font: 900 min(17cqw,48cqh)/1.1 system-ui,sans-serif;
+  color: #fff99d;
+  text-shadow: 0 .05em #f93765, 0 .09em #860540, 0 .12em .05em #040a2d;
+}
+.voltage-racer small {
+  display: inline-block;
+  font: bold min(5cqw,11cqh)/1.4 system-ui,sans-serif;
+  background: #101744;
+  border-inline: .4em solid #5ffff8;
+  padding: 0 .5em;
+  white-space: nowrap;
+}
+@container (width <= 242px) {
+  .voltage-sweep { inset: 0; grid-template-columns: 55% 45%; }
+  .voltage-sweep svg { width: 51%; }
+  .voltage-racer b { display: none; }
+  .voltage-racer strong { font-size: min(20cqw,48cqh); }
+  .voltage-racer small { font-size: clamp(10px,7.5cqw,14px); padding: 0 .15em; border: 0; }
+}
+[data-extension="supernova"] {
+  container-type: size;
+  box-shadow: inset 0 0 5cqw #fd1354;
+}
+[data-extension="supernova"] i {
+  position: absolute;
+  inset: -45%;
+  background: repeating-conic-gradient(from 3deg, #ffdd53 0 .2deg, transparent .45deg 3deg, #fff973 3.1deg 3.7deg, transparent 4deg 7deg);
+  mask: radial-gradient(ellipse,transparent 30%,black 53%);
+}
+[data-extension="supernova"] strong {
+  position: absolute;
+  top: 53%;
+  right: 10%;
+  font: 900 min(10cqw,18cqh)/1.2 system-ui,sans-serif;
+  color: #fff6ad;
+  text-shadow: .04em .04em #cb1044, .06em .06em #950333, 0 0 .12em #8d184e;
+  background: linear-gradient(97deg,transparent, #740e52 11%,#e0174b 84%,transparent);
+  padding: .06em .5em .1em;
+  transform: skewX(-10deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voltage-sweep svg { animation: voltage-focus var(--sweep) ease-out both; }
+  .voltage-flare { animation: voltage-charge var(--sweep) linear both; }
+  [data-extension="supernova"] strong { animation: voltage-limit var(--sweep) ease-out both; }
+  [data-extension="supernova"] i { animation: voltage-focus var(--sweep) ease-out both; }
+}
+@keyframes voltage-charge { from { translate:-16%; } to { translate: 16%; } }
+@keyframes voltage-focus { from { scale: 1.45; } 28% { scale: 1; } to { scale: 1.12; } }
+@keyframes voltage-limit { from { scale: 1.75; opacity: 0; } 26%,80% { opacity: 1; scale: 1; } to { opacity: 0; scale: .9; } }
+@keyframes voltage-arc { from { scale: 1 .55; } 50% { scale: 1 1.22; } to { scale: 1 .7; } }
+@keyframes voltage-conduct { from { opacity: .4; } 9%,77% { opacity: 1; } to { opacity: 0; } }
+@keyframes voltage-burst { from { opacity: 0; } 9%,32% { opacity: 1; scale: 1; } to { opacity: 0; scale: 2; } }

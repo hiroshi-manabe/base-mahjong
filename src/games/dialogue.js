@@ -1,8 +1,8 @@
 import { bonusCount, bonusTile } from '../dora.js';
-import { moon } from './catalog.js';
+import { game } from './catalog.js';
 import { positions } from './players.js';
-export const { lineClip, auditions } = moon ? await import('./tsukikage/speech.js') : {};
-export const { lines, tableGreetings } = moon ? await import('./tsukikage/dialogue-lines.js') : await import('./base/dialogue-lines.js');
+import { lineClip, lines, tableGreetings } from './voice.js';
+export { lineClip, auditions, lines, tableGreetings } from './voice.js';
 
 // Keep this a presentation decision. Even a stall uses only what spectators
 // can see. In particular, three tsumogiri do not prove a lack of useful draws.
@@ -18,6 +18,12 @@ export function dialogueTrigger({ players, event, dora }, random = Math.random) 
   if (player.riichi) return;
   const river = player.discards;
   const last = river.slice(-4);
+  // Observe the third consecutive discard once, including called tiles.
+  // A bonus discard and a declaration have priority over casual remarks.
+  if (lines[player.characterId].repeat && last.length >= 3) {
+    const same = d => d.tile.replace('0', '5') === event.tile.replace('0', '5');
+    if (last.slice(-3).every(same) && (last.length === 3 || !same(last[0]))) return 'repeat';
+  }
   if (last.length >= 3 && last.slice(-3).every(d => d.tsumogiri) && (last.length === 3 || !last[0].tsumogiri))
     return 'stall';
   if (random() < 0.075) return 'idle';
@@ -30,7 +36,7 @@ export function createScript(random = Math.random) {
   return (id, trigger, now, players) => {
     const choices = lines[id]?.[trigger];
     if (!choices) return;
-    if (now < nextLine && ['idle', 'stall', 'call'].includes(trigger)) return;
+    if (now < nextLine && ['idle', 'stall', 'repeat', 'call'].includes(trigger)) return;
     const key = id + trigger;
     let options = choices.filter(line => line !== last.get(key));
     // A guest can greet a familiar face once per sitting, within the usual
@@ -42,6 +48,7 @@ export function createScript(random = Math.random) {
         greeted.add(id);
       }
     }
+    if (!options.length) options = choices;
     const line = options[Math.floor(random() * options.length)];
     last.set(key, line);
     nextLine = now + 4700;
@@ -86,7 +93,7 @@ function positionLine(surface, box, seat) {
   if (!badge || !box.isConnected) return;
   const bounds = surface.getBoundingClientRect();
   const plate = badge.getBoundingClientRect();
-  const portrait = badge.querySelector('.portrait').getBoundingClientRect();
+  const portrait = badge.querySelector('.portrait')?.getBoundingClientRect() || plate;
   const compass = surface.querySelector('.compass').getBoundingClientRect();
   const em = parseFloat(getComputedStyle(box).fontSize);
   const w = box.offsetWidth, h = box.offsetHeight;
@@ -124,8 +131,9 @@ export function showDialogue(state, prefs) {
   if (!trigger) return;
   const seat = state.event.player;
   const surface = document.querySelector('.table-surface');
-  const portrait = surface?.querySelector(`.nameplate.seat-${seat} .portrait`);
-  if (!portrait) return;
+  const badge = surface?.querySelector(`.nameplate.seat-${seat}`);
+  if (!badge) return;
+  const portrait = badge.querySelector('.portrait');
   const id = state.players[seat].characterId;
   const line = script(id, trigger, performance.now(), state.players);
   if (!line) return;
@@ -138,9 +146,11 @@ export function showDialogue(state, prefs) {
     <div class="dialogue-content"><div class="dialogue-speaker">${positions[seat]} <b></b></div><span></span></div>`;
   box.querySelector('b').textContent = state.players[seat].name || id;
   box.querySelector('span').textContent = line;
-  const face = portrait.cloneNode(true);
-  face.setAttribute('class', 'dialogue-portrait');
-  box.prepend(face);
+  if (portrait) {
+    const face = portrait.cloneNode(true);
+    face.setAttribute('class', 'dialogue-portrait');
+    box.prepend(face);
+  }
   surface.append(box);
   const update = () => positionLine(surface, box, seat);
   update();
@@ -167,7 +177,7 @@ export function showWinDialogue(dialog, state, prefs) {
   quote.className = 'win-dialogue';
   quote.textContent = line;
   caption.append(quote);
-  if (moon) {
+  if (game.design === 'illustrated') {
     // After narration, the illustrated reading gives way to the ledger.
     // Keep the same sentence beside its speaker for the voice cue.
     const settled = document.createElement('q');

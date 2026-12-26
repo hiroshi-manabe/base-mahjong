@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readdirSync } from 'node:fs';
+import { readGames, validateGame } from '../scripts/game-files.mjs';
+import { createLocalMatch } from '../src/engine/match.js';
+import { games } from '../src/games/registry.js';
+import { actionOrder, actionTypes } from '../src/games/table-options.js';
+import { publicDiscard, publicScores } from '../src/games/extension-host.js';
+import { presentationCheckpoint } from './fixtures/presentation.mjs';
+import { checkpoint } from './fixtures/pacing.mjs';
+
+const examples = readGames(true).games;
+test('games select an input method separately from their keyboard layout and optional kanji', () => {
+  const players = ['a','b','c'].map(id=>({id,name:id}));
+  const check = nameInput => validateGame({formatVersion:1,id:'sample',title:'卓',players,nameInput});
+  for (const mode of ['native','hybrid','grid']) check({mode});
+  for (const kanji of ['', '月影雀', '𠮷']) check({mode:'grid',layout:'ja',kanji});
+  for (const bad of [null, {}, {mode:'ime'}, {mode:'grid',key:'a'}, {mode:'grid',layout:'constructor'},
+    ...[12, '雀雀', 'a', '<', Array.from({length:51},(_,i)=>String.fromCodePoint(0x4e00+i)).join('')]
+      .map(kanji=>({mode:'hybrid',kanji}))]) assert.throws(()=>check(bad), /nameInput/);
+  for (const g of Object.values(games)) assert.equal(g.nameInput.mode,'hybrid');
+});
+
+test('both standard games use static definitions, with legacy storage keys and no dependencies on trial games', () => {
+  assert.equal(games.base.prefix,'tsukikage.v1.');
+  assert.equal(games.tsukikage.prefix,'base-mahjong.tsukikage.v1.');
+  for (const id of ['base','tsukikage']) {
+    assert(!games[id].extensions?.length);
+    const paths = readdirSync('src/games/'+id,{recursive:true});
+    assert(!paths.some(path=>/\.(?:[cm]?js|css)$/.test(path)));
+  }
+  for (const id of ['plain-table','plain-plus','senpu','hanakari','yako','kyokuten','sumire','artwork','slate','voltage']) {
+    assert(examples[id] && !games[id]);
+  }
+  assert.equal(new Set(Object.values(examples).map(g=>g.prefix)).size,Object.keys(examples).length);
+  assert.equal(examples.artwork.mark,'games/artwork/indigo');
+  const simple = examples['plain-table'];
+  assert.deepEqual(simple.players.map(p=>p.id),['a','b','c','d']);
+  assert(!simple.music && !simple.speech && !simple.art && !simple.dialogue && !simple.extensions);
+});
+
+test('invalid declarations are caught at build time with a path to the problem', () => {
+  const players = examples['plain-table'].players;
+  const g = {id:'plain',title:'試験',formatVersion:1,players};
+  const stats = examples['plain-plus'].extensions.at(-1);
+  validateGame(g);
+  for (const [partial,field] of [
+    [{id:null},'id'], [{id:'constructor'},'id'], [{players:[...players,{id:'x',name:'X',stats:null}]},'stats'],
+    [{players:[...players,{id:'x',name:'X',stat:[2,3,3,5,4]}]},'stat'],
+    [{mark:'../other/mark'},'mark'], [{speech:{}},'speech'], [{sounds:{discard:'x.js'}},'discard'],
+    [{speech:{seats:true,voices:'./cast/{id}'}},'speech'], [{extensions:null},'extensions'],
+    [{formatVersion:2},'formatVersion'], [{id:'../a'},'id'], [{player:players},'player'],
+    [{players:players.slice(2)},'players'], [{players:[...players,players[1]]},'players'],
+    [{players:[...players,{id:'x',name:'X',stats:[1,2,3,4,6]}]},'stats'],
+    [{table:{projection:'fixed'}},'projection'], [{table:{wall:'expose'}},'wall'],
+    [{disclosure:'review'},'disclosure'], [{rules:{length:'one'}},'length'],
+    [{music:{...games.base.music, loops:{invalid:[0,3,1,'曲']}}},'loops.invalid'],
+    [{music:{...games.base.music, clips:{win:[-1,5,1,'曲']}}},'clips.win'],
+    [{music:{...games.base.music, credits:[{...games.base.music.credits[0],url:'file:///music'}]}},'url'],
+    [{music:{tracks:{},defaultTrack:'missing'}},'music'], [{themes:[['a','空','missing','green']]},'themes'],
+    [{extensions:[stats,{...stats,id:'duplicate'}]},'duplicate replacement'],
+    [{extensions:[{...stats,module:'./../base/run.js'}]},'module'],
+    [{extensions:[{...stats,target:'engine.wall'}]},'target'],
+    [{extensions:[{...stats,target:'table.stage',mode:'replace'}]},'target'],
+    [{extensions:[{...stats,apiVersion:5}]},'apiVersion'],
+  ]) assert.throws(()=>validateGame({...g,...partial}),error=>error.message.includes(field),field);
+});
+
+test('unsupported saved games are never silently reassigned or overwritten', () => {
+  const old = presentationCheckpoint();
+  function write() { assert.fail('overwritten'); }
+  for (const values of [{gameId:'missing'}, {gameId:'tsukikage'}, {version:99}, {lineup:['01','02','03','removed']}]) {
+    assert.throws(()=>createLocalMatch({gameId:'base',resume:{...old,...values}},()=>{},write), /Invalid game or lineup/);
+  }
+  assert.throws(()=>createLocalMatch({gameId:'constructor'}),/Invalid game or lineup/);
+});
+
+test('rearranging opponents’ concealed hands leaves the visible opening and notifications unchanged', t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const hands = ['m123456789p34s22','m123p4678s34679z2','m24568p2679s468z3','m13479p467s1358z4'];
+  function play(order) {
+    const states=[];
+    const resume=checkpoint(order,['z7']);
+    const game=createLocalMatch({resume,speedMs:0}, state=>{
+      states.push([state.event, state.players, state.hand, state.drawn, state.actions, state.dora,
+        publicDiscard(state.event), publicScores(state.players)]);
+    });
+    game.start();
+    t.mock.timers.tick(0);
+    game.dispose();
+    assert(states.at(-1)[4].length);
+    return states;
+  }
+  assert.deepEqual(play(hands),play([hands[0],hands[2],hands[3],hands[1]]));
+});
+
+test('work policies combine independently and presentation cannot suppress legal actions', () => {
+  const {prefix, ...g} = examples['plain-table'];
+  const valid = table => validateGame({...g, table});
+  valid({orientation:'portrait',projection:'perspective',resolution:{portrait:[375,502]}});
+  valid({orientation:'landscape',projection:'parallel',resolution:{landscape:[960,600]}});
+  valid({actionOrder:['pass','pon'],wall:'tiles',wallOptions:{start:67,direction:'clockwise'}});
+  valid({actionImages:{ron:'./buttons/ron.webp',pass:'pass.png'}});
+  for (const id of ['slate','voltage']) for (const type of actionTypes)
+    assert.equal(examples[id].table.actionImages[type], 'games/'+id+'/buttons/'+type+'.svg');
+  valid({wall:'tiles',wallOptions:{perspective:'standard',actionOverlap:0}});
+  valid({wall:'tiles',wallOptions:{perspective:'deep',actionOverlap:32}});
+  valid({layout:{surface:'continuous',labels:'hub',scores:'seat',hub:[174,128],callFocus:true}});
+  valid({layout:{surface:'panels',labels:'seats',callFocus:false}});
+  assert.deepEqual(actionOrder(['pass','pon']).slice(0,2), ['pass','pon']);
+  assert.deepEqual(new Set(actionOrder(['pass','pon'])), new Set(actionTypes));
+  for (const table of [
+    {orientation:'north'}, {resolution:{}}, {resolution:{portrait:[800,600]}},
+    {resolution:{landscape:[340,280]}}, {resolution:{portrait:[370,820.5]}},
+    {resolution:{landscape:[4097,600]}}, {actionOrder:['pass','pass']}, {actionOrder:['wait']},
+    {actionImages:null}, {actionImages:{discard:'discard.png'}}, {actionImages:{pass:''}},
+    {actionImages:{chi:'../outside.webp'}}, {actionImages:{ron:'https://outside.com/ron.svg'}},
+    {actionImages:{pon:'./pon.js'}}, {actionImages:{riichi:{src:'./riichi.png'}}},
+    {wallOptions:{start:3}}, {wall:'tiles',wallOptions:{start:68}},
+    {wall:'tiles',wallOptions:{insets:[-1,20,50]}}, {wall:'tiles',wallOptions:{direction:'reverse'}},
+    {wall:'tiles',wallOptions:{perspective:'wide'}}, {wall:'tiles',wallOptions:{actionOverlap:-1}},
+    {wall:'tiles',wallOptions:{actionOverlap:33}}, {wall:'tiles',wallOptions:{actionOverlap:1.5}},
+    {layout:{hand:'10em'}}, {layout:{hub:[12,10]}}, {layout:{edge:0}}, {layout:{scores:'x'}},
+    {layout:{surface:'x'}}, {layout:{labels:'none'}}, {layout:{callFocus:1}},
+    {announcements:{call:{anchor:'seat',durationMs:0}}}, {standings:'custom'}, {payments:'manual'},
+  ]) assert.throws(() => valid(table), /invalid table/);
+});

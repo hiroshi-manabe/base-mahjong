@@ -9,6 +9,33 @@ const all = ['chromium', 'firefox', 'webkit'];
 // Browser coverage in Pages. The standalone tests keep their own local defaults.
 export const coverage = {
   'game-smoke': ['chromium'],
+  gallery: ['chromium','webkit'],
+  'challenge-play': ['chromium','webkit'],
+  'cpu-policy': ['chromium','webkit'],
+  'base-story': ['chromium','webkit'],
+  'player-name': ['chromium','webkit'],
+  'game-modes': ['chromium','webkit'],
+  'game-registration': ['chromium','webkit'],
+  'game-effects': ['chromium','webkit'],
+  'game-table': ['chromium','webkit'],
+  'game-screens': ['chromium','webkit'],
+  'game-viewport': ['chromium','webkit'],
+  'score-art': ['chromium','webkit'],
+  'game-transitions': ['chromium','webkit'],
+  'result-tempo': ['chromium','webkit'],
+  'game-results': ['chromium','webkit'],
+  'level1-assists': ['chromium','webkit'],
+  'level1-effects': ['chromium','webkit'],
+  'stage-effects': ['chromium','webkit'],
+  'level2-layers': ['chromium','webkit'],
+  'level2-balance': ['chromium','webkit'],
+  'level2-phases': ['chromium','webkit'],
+  'level2-trials': ['chromium','webkit'],
+  'physical-paint': all,
+  'physical-rivers': ['chromium','webkit'],
+  'tile-materials': ['chromium','webkit'],
+  'ui-art': ['chromium','webkit'],
+  'ui-fonts': ['chromium','webkit'],
   'cpu-browser': all,
   music: all,
   loading: ['chromium'],
@@ -29,34 +56,50 @@ const game = Object.keys(coverage);
 const layouts = Object.keys(groups);
 const cpu = ['cpu-browser', 'free-play', 'tsukikage'];
 const playback = ['music', 'browser-smoke', 'loading', 'free-play', 'tsukikage', 'presentation', 'table-pacing'];
-const results = ['statistics', 'browser-smoke', 'presentation', 'table-pacing', 'win-source', 'win-show'];
+const results = ['score-art', 'result-tempo', 'statistics', 'browser-smoke', 'presentation', 'table-pacing', 'win-source', 'win-show'];
 const guest = ['tsukikage', 'tsukikage-media'];
 
 // Opt in to narrower coverage only for known inputs. Shared table code, styles,
 // dependencies, build infrastructure and new files default to all four jobs.
 function affected(file) {
+  if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
+  if (file === 'tests/table-layout.mjs') return ['table','game-table'];
+  if (file === 'tests/journey-scenes.mjs') return ['game-modes'];
+  if (/^tests\/transitions[.-]/.test(file)) return ['game-transitions'];
+  if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];
+  if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
+    return ['game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
+      ...(/^tests\/games\/atelier\//.test(file) || file === 'tests/framework-server.mjs' ? ['level1-assists','level1-effects','stage-effects'] : []),
+      ...(/^tests\/games\/(slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'] : []),
+      ...(/^tests\/games\/(plain-table|yako)\//.test(file) ? ['music'] : [])];
+  if (/^src\/games\/(?:base|tsukikage)\/music\.json$/.test(file)) return playback;
+  if (/^src\/engine\/cpu(?:-options|\/policy[\w-]*)\.js$/.test(file))
+    return [...cpu,'cpu-policy','challenge-play'];
   if (/^src\/engine\/cpu\/[\w-]+\.(?:js|json)$/.test(file) ||
       /^scripts\/cpu-(lab\/|league\.mjs$)/.test(file)) return cpu;
   if (/^src\/engine\/(rules|scoring|personality)\.js$/.test(file)) return [...cpu, ...results];
-  if (/^src\/(?:scene-music|music|games\/(?:score-music|music|music-settings|(?:base|tsukikage)\/music))\.js$/.test(file)
+  if (/^src\/(?:scene-music|music|games\/(?:score-music|music|music-settings))\.js$/.test(file)
       || /^public\/audio\/(?:base|music|scenes)\//.test(file)
       || /^public\/audio\/tsukikage\/[^/]+\.mp3$/.test(file)) return playback;
   if (/^public\/audio\/yaku[/-]/.test(file) || file === 'src/yaku-voice.js')
     return [...results, 'loading', 'tsukikage'];
   if (/^public\/audio\/tsukikage\/voice\//.test(file) || file === 'scripts/render-tsukikage-voice.mjs' ||
-      /^src\/games\/tsukikage\/(?:dialogue-lines|speech|cues)\.js$/.test(file))
+      /^src\/games\/tsukikage\/(?:dialogue|cues)\.json$/.test(file))
     return [...guest, 'dialogue', 'loading', 'table-pacing'];
-  if (file === 'src/games/base/dialogue-lines.js') return ['dialogue', 'free-play'];
-  if (file === 'src/games/base/roster.js') return [...cpu, 'dialogue', 'browser-smoke', 'win-show', 'table'];
-  if (file === 'src/games/tsukikage/roster.js')
+  if (file === 'src/player-name.js' || file === 'src/games/name-keyboard.js' || /^src\/games\/player-name-editor\.(js|css)$/.test(file))
+    return ['player-name','base-story','free-play','tsukikage','statistics','browser-smoke','ui-art','win-show','table'];
+  if (file === 'src/games/base/number-17.story') return ['base-story'];
+  if (file === 'src/games/base/dialogue.json') return ['dialogue', 'free-play'];
+  if (file === 'src/games/base/players.json') return [...cpu, 'base-story', 'dialogue', 'statistics', 'browser-smoke', 'win-show', 'table'];
+  if (file === 'src/games/tsukikage/players.json')
     return [...cpu, 'dialogue', 'tsukikage-media', 'browser-smoke', 'win-show'];
-  if (file === 'src/games/base/art.js') return ['free-play', 'loading', 'presentation', 'win-show', 'dialogue', 'table'];
+  if (file === 'src/games/numbered.js') return ['base-story', 'free-play', 'loading', 'presentation', 'win-show', 'dialogue', 'table'];
   if (file.startsWith('src/games/base/art/'))
     return ['free-play', 'loading', 'presentation', 'win-show'];
-  if (/^public\/art\/tsukikage\//.test(file) || file === 'src/games/tsukikage/art.js')
+  if (/^public\/art\/tsukikage\//.test(file))
     return [...guest, 'loading', 'presentation', 'win-show'];
-  if (/^src\/games\/(?:base|tsukikage)\/(?:themes\.js|foyer\.(?:css|js))$/.test(file))
+  if (/^src\/games\/(?:base|tsukikage)\/screens\.json$/.test(file))
     return ['free-play', 'tsukikage', 'browser-smoke', 'loading', 'orientation', 'statistics'];
 
   if (/^tests\/cpu-[\w-]+\.test\.js$/.test(file) || file === 'tests/base-cpu.test.js') return cpu;

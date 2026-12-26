@@ -5,7 +5,7 @@ import { coreRuleOptions } from '../src/engine/rules.js'
 import { MatchPlayer } from '../src/engine/cpu/player.js'
 import { Position } from '../src/engine/cpu/position.js'
 import { kokushiPlan } from '../src/engine/cpu/terminals.js'
-import { playersFor } from '../src/games/players.js'
+import { cpuPlayersFor } from '../src/games/players.js'
 
 function reply(cpu, event) {
   let result
@@ -19,7 +19,7 @@ function firstDraw(level, {
   wind = 1, sticks = 0, honba = 0, discards = ['p2','s4','m8'], indicator = 'p3',
   rules = {}, enabled = true,
 } = {}) {
-  const cpu = new MatchPlayer(playersFor('base')[0], level)
+  const cpu = new MatchPlayer(cpuPlayersFor('base')[0], level)
   const rule = Majiang.rule({ ...coreRuleOptions({ length: 'south', ...rules }), '途中流局あり': enabled })
   cpu.kaiju({ id: 2, rule, qijia: 0 })
   cpu.qipai({ zhuangfeng: wind, jushu: 3, defen: scores, changbang: honba,

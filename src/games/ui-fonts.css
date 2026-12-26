@@ -1,0 +1,24 @@
+/* The UI fallback also leads --sans and --serif. A role overrides only
+   the family, preserving the size, line height and weight of the scene. */
+body[data-font-ui] { font-family: var(--sans); }
+body[data-font-prose] :is(
+  .guest-bio p, .base-profile p, .portrait-info p, .guide-entry p, .stat-help p,
+  .picker-profile p, .guest-story, .credits p, .rule-table dd, blockquote,
+  .seat-tip, .moon-seats + p, .moon-random p, .guest-index p, .form-note,
+  .switch-row small, .dora-note, [data-font="prose"]
+) {
+  font-family: var(--font-prose), var(--sans);
+}
+body[data-font-name] :is(
+  .dialogue-speaker b, .seat-name, .seat-label, .player-info b,
+  .score-winner, .portrait-info h3, .guest-bio h3, [data-font="name"]
+) {
+  font-family: var(--font-name), var(--sans);
+}
+body[data-font-message] :is(
+  .dialogue-content, .win-dialogue, .score-nameplate q, .moon-quote q,
+  [data-quote], .guest-message, .sample-message, .turn-message, .table-caption,
+  [data-loading-stage], [data-loading-detail], [data-font="message"]
+) {
+  font-family: var(--font-message), var(--sans);
+}

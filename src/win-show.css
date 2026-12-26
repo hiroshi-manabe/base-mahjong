@@ -106,6 +106,18 @@
 }
 .score-nameplate { font: 600 1.9cqw/1.45 system-ui, sans-serif; }
 .score-nameplate span { white-space: nowrap; }
+.score-win[data-show="settled"] .score-nameplate {
+  flex: 1;
+  min-width: 0;
+  & .score-winner {
+    display: inline-block;
+    vertical-align: bottom;
+    max-width: calc(100% - 3.1em);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 .score-award {
   flex: none;
   margin-left: auto;
@@ -186,7 +198,14 @@
   border: 1px solid #f1ca80;
   border-radius: .4cqw;
 }
-.delta > span { text-align: center; }
+.delta > span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.delta > span bdi { overflow: hidden; text-overflow: ellipsis; }
 .payment-wind { color: var(--score-gold); margin-right: .32em; font-size: .79em; }
 .pao-badge {
   display: inline-block;
@@ -332,6 +351,7 @@
   text-shadow: 0 .3cqw .4cqw #210800b3;
 }
 .score-performance .score-brush {
+  --glyphs: var(--caption-glyphs);
   display: block;
   width: max-content;
   position: relative;
@@ -349,6 +369,31 @@
   inset: 6% -15% -5% -44%;
   background: linear-gradient(95deg,#ed7d20,#b2190a 15%,#de3822 61%,#cd382060);
   clip-path: var(--kogyoku-stroke);
+}
+/* The painted word and the plain caption occupy the same line. Never
+   suppress the text until the image has decoded, or in forced colors. */
+.score-word { display: inline-block; position: relative; }
+.score-word > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media not (forced-colors: active) {
+  .score-word.is-ready { width: var(--word-width); white-space: nowrap; }
+  .score-word.is-ready > bdi { opacity: 0; }
+  .score-performance .score-brush:has(.score-word.is-ready) {
+    --glyphs: var(--painted-glyphs);
+    transform: rotate(-2deg);
+    filter: drop-shadow(0 .22cqw .28cqw #00132780);
+  }
+  .score-performance .score-brush:has(.score-word.is-ready)::before { content: none; }
+  .yaku-lines .score-word.is-ready { vertical-align: middle; }
+  .yaku-lines .score-word > img { object-position: left center; }
+}
+@media (forced-colors: active) {
+  .score-word > img { display: none; }
 }
 .score-win[data-opening] .score-brush { font-size: 15.2cqw; }
 .score-win[data-opening] .score-brush::before { inset: 10% -24% -4% -44%; }
@@ -531,7 +576,7 @@
 .score-final .score-art[data-portrait="2"] { --duel-focus: center top; }
 .score-final::before { background: linear-gradient(120deg,#101a20ab,transparent 46%,#05151ade 73%); }
 .score-final-title { margin-left: 68%; }
-.score-final-hero .score-player { left: 0; }
+.score-final-hero .score-player { left: 0; max-width: 58%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .standings { padding: 1cqw 3cqw; }
 .score-standing-label, .standing {
   display: grid;
@@ -547,6 +592,7 @@
 }
 .score-standing-label h4 { margin: 0; color: var(--score-gold); font: 600 1.9cqw/1.2 var(--serif); }
 .standing { border-top: 1px solid var(--score-line); }
+.standing > span:not(.standing-score) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standing.self { background: linear-gradient(90deg,transparent,#bf84123a 45%,transparent); }
 .standing > b { color: var(--score-gold); font: 700 3.2cqw/1 system-ui, sans-serif; }
 .standing small { font: 600 .56em/1 var(--serif); }
@@ -805,3 +851,109 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
 body[data-cloth] #dialog[data-board-draw]:not([data-draw-details]) {
   background: radial-gradient(ellipse, #183637de, #071a20f7 74%), var(--cloth);
 }
+
+/* A wrapped shared sheet keeps its scroll box and the host's controls.
+   A full replacement can set display and overflow on its own layer. */
+.score-scene [data-target^="result."] { display: contents; }
+#dialog[data-board-draw][data-draw-details] [data-target="result.settlement"] { display: none; }
+
+/* Explicit seat layouts keep the reading order (rank or wind) in the DOM. */
+.score-final[data-standings="seats"] .standings,
+.score-scene[data-payments="seats"] .deltas {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-areas: ". across across ." "left left right right" ". self self .";
+  gap: .32cqw;
+  & [data-seat="0"] { grid-area: self; }
+  & [data-seat="1"] { grid-area: right; }
+  & [data-seat="2"] { grid-area: across; }
+  & [data-seat="3"] { grid-area: left; }
+}
+.score-final[data-standings="seats"] {
+  & .score-standing-label { grid-area: 1 / 1 / 2 / 2; display: block; align-self: center; }
+  & .standing {
+    font-size: 1.8cqw;
+    grid-template-columns: 16% 15% auto 26%;
+    grid-template-rows: auto auto;
+    background: #385e672e;
+    padding: .95cqw 1.3cqw;
+    gap: .15cqw;
+    & > b, & .portrait { grid-row: 1 / 3; }
+    & .standing-score { grid-row: 2; grid-column: 3; text-align: left; }
+    & strong { grid-row: 1 / 3; grid-column: 4; font-size: 2.2cqw; }
+  }
+  & .standing.self { background: #a48c4340; }
+  & .standing:not(:has(.portrait)) { grid-template-columns: 16% 0 auto 26%; }
+  & .standing > span:not(.standing-score) { grid-area: 1 / 3; overflow-wrap: anywhere; }
+}
+.score-scene[data-payments="seats"] .delta {
+  font-size: 1.4cqw;
+  grid-template-columns: 21% auto auto;
+  padding: .31cqw;
+  background-color: #a6c8dd12;
+  & .portrait { grid-row: 1 / 3; }
+  & > span { grid-column: 2 / 4; justify-content: start; }
+  &:not(:has(.portrait)) { grid-template-columns: 0 1fr 1fr; padding-inline: .7cqw; }
+  & .payment-balance { grid-area: 2 / 2; justify-items: start; }
+  & small { font-size: 1.48cqw; }
+  & strong { grid-area: 2 / 3; font-size: 2.06cqw; }
+}
+@container (aspect-ratio < .8) {
+  .score-final[data-standings="seats"] {
+    & .standing { font-size: 3.1cqw; grid-template-columns: 17% 22% auto 25%; }
+    & .standing strong { font-size: 3.3cqw; }
+    & .standing > b { font-size: 4.6cqw; }
+  }
+  .score-scene[data-payments="seats"] .delta {
+    font-size: 3.35cqw;
+    & small { font-size: 3.1cqw; }
+    & strong { font-size: 4cqw; }
+  }
+}
+
+/* An explicit list needs a separate row for the navigation controls. */
+#dialog[data-board-draw]:not([data-draw-details]):has(.score-draw[data-payments="list"]:not([data-show="reading"])) {
+  & .draw-ledger {
+    grid-template-areas: "context reason";
+    grid-template-columns: 1fr 2fr;
+    grid-template-rows: auto;
+    padding-block: 1cqw;
+    gap: 0;
+  }
+  & .draw-reason { font-size: 2.9cqw; }
+  & .draw-reason :is(b,small) { display: inline; margin-inline: .36em; }
+  & .draw-account {
+    grid-area: auto / span 2;
+    display: grid;
+    grid-template-columns: 42% 25% 33%;
+    align-items: center;
+    padding-block: .58cqw;
+    font-size: 2.95cqw;
+  }
+  & .draw-account strong { font-size: 4.2cqw; }
+  & .draw-account small { font-size: 2.55cqw; }
+  & .draw-account b { display: block; }
+  & .score-controls {
+    position: relative;
+    display: flex;
+    justify-content: space-evenly;
+    gap: .4cqw;
+    padding-block: 1cqw 1.6cqw;
+  }
+  & .score-primary { width: auto; }
+}
+
+/* Optional waiting tiles and balance counts never change the seat layout. */
+.public-waits { display: block; color: #ffe2a2; font: 600 .9em/1.3 var(--sans); }
+.draw-account > .public-waits { font-size: min(2.5cqw, 14px); }
+@container (width < 380px) {
+  .draw-account > .public-waits { display: none; }
+}
+.score-draw[data-counting] .draw-account small span { visibility: visible; }
+.payment-route {
+  text-align: center;
+  font: 650 clamp(11px, 1.7cqw, 16px)/1.35 var(--sans);
+  color: #ffe196;
+  animation: payment-enter .3s ease-out;
+}
+.draw-reason .payment-route { font-size: .88em; }

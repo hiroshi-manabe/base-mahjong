@@ -17,7 +17,7 @@ function checkpointLabel(checkpoint) {
 }
 
 function toolsHTML() {
-  return `<div class="salon-tools"><button class="salon-tool" data-cmd="mute" aria-label="音声"></button><button class="salon-tool" data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button></div>`;
+  return `<div class="salon-tools"><button class="salon-tool" data-icon-button data-cmd="mute" aria-label="音声"></button><button class="salon-tool" data-icon-button data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button></div>`;
 }
 
 function goldButton(cmd, label) {

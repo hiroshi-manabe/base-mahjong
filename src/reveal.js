@@ -21,6 +21,9 @@ export function layDownHand(standing, laid, seat = 0) {
   for (const [i, slot] of Array.from(laid.children).entries()) {
     const upright = document.createElement('span');
     upright.append(standing.children[i].cloneNode(true));
+    // Cloning a canvas produces an empty bitmap. Keep only the classic
+    // fallback here. The physical painter samples the animation itself.
+    upright.querySelector('.physical-piece')?.remove();
     const ink = seat && down ? null : (seat ? slot : upright).querySelector('.mj-tile').cloneNode(true);
     ink?.classList.add('turn-ink');
     upright.classList.add('turn-start');
@@ -64,6 +67,9 @@ export function layDownHand(standing, laid, seat = 0) {
       '--ink-x': px(mirror * p.dx),
       '--ink-y': px(p.face),
       '--ink-plane': `matrix(1,0,${mirror * p.skew},${Math.max(0, p.scale)},0,0)`,
+      // Opposite half-thickness, reversed long axis. Like the ink, the
+      // backing pattern disappears exactly when facing away from the eye.
+      '--reverse-plane': `translate(${px(mirror * p.lift * (p.cz - p.s * p.depth / 2))},${px(2 * p.center - p.face)}) matrix(1,0,${-mirror * p.skew},${Math.max(0,-p.scale)},0,0)`,
     });
   }
   laid.style.setProperty('--body-image', "var(--skin-reveal)");

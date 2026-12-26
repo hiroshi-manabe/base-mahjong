@@ -20,16 +20,16 @@ const background = { ...phrases(loops), ...songs, table: '通常対局と同じ'
 const stings = { ...phrases(clips), off: 'なし' };
 
 export function musicChoices(prefs) {
-  const sceneRows = Object.keys(sceneNames).map(name => choice(name,
+  const sceneRows = Object.keys(sceneNames).filter(name => loops[name] || clips[name]).map(name => choice(name,
     Object.hasOwn(loops, name) ? background : stings, sceneChoice(name, prefs.sceneTracks)));
   return `<div class="soundtrack-panel">
     ${choice('table', songs, prefs.musicTrack)}
-    <details class="scene-choices">
+    ${sceneRows.length ? `<details class="scene-choices">
       <summary>場面ごとの選曲</summary>
       ${prefs.sceneMusic ? '' : '<p class="form-note">選曲を反映するには「場面に合わせてBGMを変更」をオンにしてください。</p>'}
       ${sceneRows.join('')}
       <button type="button" data-music-reset>場面ごとの選曲を標準に戻す</button>
-    </details>
+    </details>` : ''}
     <div class="form-note sample-message" role="status"></div>
   </div>`;
 }

@@ -1,0 +1,187 @@
+import { yakuClip } from '../yaku-voice.js';
+import { validateAuthoredMatch } from './mode-session.js';
+
+export const doraNames = ['ドラ','赤ドラ','裏ドラ'];
+const limits = { '満貫':8000, '跳満':12000, '倍満':16000, '三倍満':24000, '役満':32000 };
+const families = { 'ダブル立直':'立直', '国士無双十三面':'国士無双', '四暗刻単騎':'四暗刻', '純正九蓮宝燈':'九蓮宝燈' };
+const objectiveFields = {
+  rank:['max'], noDealIn:[], nagashi:[], all:['conditions'], any:['conditions'],
+  win:['method','open','riichi','from','yaku','minPoints','minHan','minLimit','minDora','doraTypes','maxTurn','count'],
+};
+
+const text = v => typeof v === 'string' && v.trim() && !/[\u0000-\u001f]/.test(v);
+const validId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id)
+  && !Object.hasOwn(Object.prototype,id);
+const distinct = a => Array.isArray(a) && new Set(a).size === a.length;
+const positive = n => Number.isSafeInteger(n) && n >= 1;
+const fail = field => { throw Error('Invalid challenges.' + field); };
+function fields(o, path, keys) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) fail(path);
+  for (const k of Object.keys(o)) if (!keys.includes(k)) fail(path+'.'+k);
+}
+
+function validYaku(name) {
+  if (!text(name) || /ドラ|幺/.test(name)) return false;
+  return name === '役牌' || !!yakuClip({name});
+}
+
+function validateObjective(o, path, spec, depth = 0) {
+  if (depth > 8 || typeof o?.type !== 'string' || !Object.hasOwn(objectiveFields,o.type)) fail(path+'.type');
+  fields(o,path,['type','label',...objectiveFields[o.type]]);
+  if ('label' in o && !text(o.label)) fail(path+'.label');
+  if (o.type === 'all' || o.type === 'any') {
+    if (!Array.isArray(o.conditions) || !o.conditions.length) fail(path+'.conditions');
+    o.conditions.forEach((child,i)=>validateObjective(child,path+'.conditions.'+i,spec,depth+1));
+  }
+  if (o.type === 'rank' && (!positive(o.max) || o.max > 4)) fail(path+'.max');
+  if (o.type !== 'win') return;
+  if ('method' in o && !['ron','tsumo'].includes(o.method)) fail(path+'.method');
+  if ('from' in o && (o.method === 'tsumo' || !validId(o.from) || !spec.opponents?.includes(o.from))) fail(path+'.from');
+  for (const key of ['open','riichi']) if (key in o && typeof o[key] !== 'boolean') fail(path+'.'+key);
+  if (o.open && o.riichi) fail(path+'.riichi');
+  for (const key of ['minPoints','minHan','maxTurn','count','minDora'])
+    if (key in o && !positive(o[key])) fail(path+'.'+key);
+  if ('minPoints' in o && o.minPoints % 100) fail(path+'.minPoints');
+  if ('minLimit' in o && (typeof o.minLimit !== 'string' || !Object.hasOwn(limits,o.minLimit))) fail(path+'.minLimit');
+  if ('doraTypes' in o && (!o.minDora || !distinct(o.doraTypes) || !o.doraTypes.length ||
+      !o.doraTypes.every(name=>doraNames.includes(name)))) fail(path+'.doraTypes');
+  if ('yaku' in o && (!distinct(o.yaku) || !o.yaku.length || !o.yaku.every(validYaku))) fail(path+'.yaku');
+}
+
+// Resolve prerequisites at build time. An earlier campaign can reference a
+// later stage in the file as long as the dependency graph is acyclic.
+export function validateChallenges(stages,game) {
+  if (!Array.isArray(stages) || !stages.length) fail('stages');
+  const byId = new Map();
+  for (const [i,s] of stages.entries()) {
+    const path = String(i);
+    fields(s,path,['id','title','description','match','objectives','clearCondition','requires','reward']);
+    if (!validId(s.id) || byId.has(s.id)) fail(path+'.id');
+    byId.set(s.id,s);
+    if (!text(s.title)) fail(path+'.title');
+    if ('description' in s && !text(s.description)) fail(path+'.description');
+    if ('requires' in s && !distinct(s.requires)) fail(path+'.requires');
+    if ('reward' in s) {
+      fields(s.reward,path+'.reward',['unlock']);
+      if (!game.players.some(p=>p.id===s.reward.unlock)) fail(path+'.reward.unlock');
+    }
+    if ('clearCondition' in s && !['first','any','all'].includes(s.clearCondition)) fail(path+'.clearCondition');
+    if (!Array.isArray(s.objectives) || !s.objectives.length || s.objectives.length > 5) fail(path+'.objectives');
+    if ('match' in s) {
+      try { validateAuthoredMatch(game,s.match); }
+      catch (e) { fail(path+'.match ('+e.message+')'); }
+    }
+    s.objectives.forEach((o,j)=>validateObjective(o,path+'.objectives.'+j,s.match ?? {}));
+  }
+  const done = new Set(), visiting = new Set();
+  function visit(id) {
+    if (done.has(id)) return;
+    if (!byId.has(id) || visiting.has(id)) fail('requires.'+id);
+    visiting.add(id);
+    for (const prerequisite of byId.get(id).requires ?? []) visit(prerequisite);
+    visiting.delete(id);
+    done.add(id);
+  }
+  stages.forEach(s=>visit(s.id));
+}
+
+function hasYaku(rows, name) {
+  if (name === '役牌') return rows.some(y=>/^(役牌|場風|自風) /.test(y.name));
+  if (name.startsWith('ダブ') && name.length === 3)
+    return ['場風 ','自風 '].every(prefix=>rows.some(y=>y.name === prefix + name.at(-1)));
+  return rows.some(y=>y.name === name || families[y.name] === name);
+}
+
+// The human's id stays 0 through changes of dealer. Test every condition
+// against one and the same win, including the second winner in a double ron.
+function matchesWin(o, h, w, result) {
+  if (w.winner !== 0 || (o.method && o.method !== (w.loser === null ? 'tsumo' : 'ron'))) return false;
+  if (o.from && result.lineup[w.loser] !== o.from) return false;
+  if ('open' in o && h.open !== o.open || 'riichi' in o && Boolean(h.riichi) !== o.riichi) return false;
+  if (w.turn > o.maxTurn || w.points < o.minPoints || w.han < o.minHan) return false;
+  if (o.minLimit && w.points < limits[o.minLimit] * (h.wind === '東' ? 1.5 : 1)) return false;
+  if (o.yaku && !o.yaku.every(name=>hasYaku(w.yaku,name))) return false;
+  if (o.minDora) {
+    const types = o.doraTypes ?? doraNames;
+    const n = w.yaku.reduce((n,y)=>types.includes(y.name) ? n + y.han : n,0);
+    if (n < o.minDora) return false;
+  }
+  return true;
+}
+
+export function evaluateObjective(o,result) {
+  switch(o.type) {
+    case 'rank': return result.player.rank <= o.max;
+    case 'noDealIn': return !result.partial && result.hands.length > 0 &&
+      !result.hands.some(h=>h.wins.some(w=>w.loser === 0));
+    case 'nagashi': return result.hands.some(h=>h.nagashi);
+    case 'all': return o.conditions.every(child=>evaluateObjective(child,result));
+    case 'any': return o.conditions.some(child=>evaluateObjective(child,result));
+    case 'win': return result.hands.filter(h=>h.wins.some(w=>matchesWin(o,h,w,result))).length >= (o.count ?? 1);
+    default: throw Error('Unknown challenge objective');
+  }
+}
+
+export function evaluateChallenge(stage,result) {
+  const stars = stage.objectives.map(o=>evaluateObjective(o,result));
+  const clear = stage.clearCondition === 'all' ? stars.every(Boolean)
+    : stage.clearCondition === 'any' ? stars.some(Boolean) : stars[0];
+  return {clear,stars};
+}
+
+export function stageAvailable(stage,records) {
+  return (stage.requires ?? []).every(id=>records[id]?.clear);
+}
+
+// A pending result is consumed once, in the same storage write as the stars,
+// the character grant and the summary needed to restore the results screen.
+export function challengeProgress(stages,{matches,progress,roster}) {
+  const saved = progress.read();
+  const stage = stages.find(s=>s.id===saved.pending);
+  if ((matches.suspended || matches.result) && !stage) throw Error('Missing challenge stage');
+  const result = matches.result;
+  if (!result) return saved;
+  const previous = saved.records?.[stage.id];
+  const outcome = evaluateChallenge(stage,result);
+  const first = outcome.clear && !previous?.clear;
+  if (first && stage.reward) roster.unlock(stage.reward.unlock);
+  const record = {
+    attempts:(previous?.attempts ?? 0)+1,
+    clear:outcome.clear || !!previous?.clear,
+    stars:outcome.stars.map((earned,i)=>earned || !!previous?.stars[i]),
+  };
+  const next = {
+    records:{...saved.records,[stage.id]:record},
+    recent:{id:stage.id,first,...outcome,rank:result.player.rank,score:result.player.score},
+  };
+  if (!progress.applyResult(result.matchId,next)) throw Error('Could not apply challenge result');
+  return next;
+}
+
+// The table recap and stage preview share the same description.
+const criterion = { first:'最初の目標でクリア', any:'いずれかの目標でクリア', all:'同じ対局ですべて達成するとクリア' };
+export function clearLabel(stage) {
+  return stage.objectives.length === 1 ? 'クリア条件' : criterion[stage.clearCondition ?? 'first'];
+}
+
+export function objectiveLabel(o,players = []) {
+  if (o.label) return o.label;
+  switch (o.type) {
+    case 'rank': return o.max === 1 ? '1位で終える' : o.max+'位以内に入る';
+    case 'noDealIn': return '一度も放銃しない';
+    case 'nagashi': return '流し満貫を成立させる';
+    case 'all':
+    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players)+'）').join(o.type==='any'?' または ':' かつ ');
+  }
+  const parts = [...(o.yaku ?? [])];
+  if ('open' in o) parts.push(o.open ? '副露あり' : '門前');
+  if ('riichi' in o) parts.push(o.riichi ? '立直あり' : '立直なし');
+  if (o.minLimit) parts.push(o.minLimit+'以上');
+  if (o.minPoints) parts.push(o.minPoints.toLocaleString('ja-JP')+'点以上');
+  if (o.minHan) parts.push(o.minHan+'翻以上');
+  if (o.minDora) parts.push((o.doraTypes ?? doraNames).join('＋')+' 計'+o.minDora+'以上');
+  if (o.maxTurn) parts.push(o.maxTurn+'巡以内');
+  const target = o.from ? (players.find(p=>p.id===o.from)?.name ?? o.from)+'から' : '';
+  const kind = o.method === 'tsumo' ? 'ツモ和了' : o.method === 'ron' || o.from ? 'ロン和了' : '和了';
+  return [...parts,target+kind+(o.count > 1 ? 'を'+o.count+'回' : '')].join('・');
+}

@@ -1,4 +1,6 @@
 import { SCORE_PAIRS, LEVELS, UMA, TARGETS } from '../engine/scoring.js'
+import { rulesForMatch } from '../engine/rules.js'
+import { validLineup } from '../games/seating.js'
 
 const integer = n => Number.isSafeInteger(n) && n >= 0
 const seat = n => integer(n) && n < 4
@@ -20,11 +22,45 @@ export function validHand(h) {
     && points(h.delta) && Array.isArray(h.wins) && h.wins.length <= 2 && h.wins.every(validWin)
 }
 
-export function parseBackup(raw, game, ids) {
+// A mode may read its completed matches. Copy only the public fields from
+// the statistics record, including on import and during in-memory fallback.
+const ruleKeys = Object.keys(rulesForMatch())
+const pick = (obj, keys) => Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]))
+export function publicModeRecord(m, modeId) {
+  return {
+    ...pick(m,['id','gameId','date','legacy','partial']), modeId,
+    names:[...m.names], lineup:[...m.lineup], rules:pick(m.rules,ruleKeys),
+    standings:m.standings.map(s=>pick(s,['id','rank','score','points'])),
+    hands:m.hands.map(h=>({
+      ...pick(h,['round','honba','wind','riichi','open','draw','tenpai','nagashi','delta']),
+      wins:h.wins.map(w=>({
+        ...pick(w,['winner','loser','points','han','yakuman','loss']),
+        ...(w.winner === 0 ? {code:w.code,turn:w.turn} : {}),
+        yaku:w.yaku.map(y=>pick(y,['name','han','yakuman','liable'])),
+      })),
+    })),
+  }
+}
+
+const belongs = (m, game, modeId) => m?.gameId === game && m.modeId === modeId
+const invalid = () => { throw Error('Invalid statistics backup') }
+
+// Keep the original free-play format. Version 2 prevents old readers from
+// silently importing a mode session into a free-play database.
+export function serializeBackup(matches, game, modeId) {
+  if (!matches.every(m=>belongs(m,game,modeId))) invalid()
+  const rows = modeId === undefined ? [...matches] : matches.map(m=>publicModeRecord(m,modeId))
+  return JSON.stringify({version:modeId === undefined ? 1 : 2,game,modeId,
+    matches:rows.sort((a,b)=>a.date-b.date)})
+}
+
+export function parseBackup(raw, game, roster, modeId) {
   const data = JSON.parse(raw)
+  const people = new Map(roster.map(p => [p.id, p]))
   const valid = m => {
     const r = m.rules
-    return m.gameId === game && text(m.id) && m.id && integer(m.date) && m.date < 8640000000000000
+    return belongs(m,game,modeId) && text(m.id) && m.id && integer(m.date) && m.date < 8640000000000000
+      && (modeId === undefined || ['legacy','partial'].every(key=>!(key in m) || typeof m[key] === 'boolean'))
       && ['single','east','south'].includes(r.length)
       && [r.points,r.uma,r.level].every(text) && Object.hasOwn(SCORE_PAIRS,r.points)
       && TARGETS.includes(r.target)
@@ -32,21 +68,24 @@ export function parseBackup(raw, game, ids) {
         .every(key => typeof r[key] === 'boolean')
       && Object.hasOwn(UMA,r.uma) && Object.hasOwn(LEVELS,r.level)
       && four(m.names) && m.names.every(text)
-      && Array.isArray(m.lineup) && (!m.lineup.length || four(m.lineup) && m.lineup.every(id => ids.includes(id)))
+      && Array.isArray(m.lineup) && (!m.lineup.length || validLineup(m.lineup, id => people.get(id)))
       && four(m.standings) && m.standings.every((p,i) => seat(p.id) && p.rank === i + 1
         && points(p.score) && Number.isFinite(p.points))
       && new Set(m.standings.map(p => p.id)).size === 4
       && m.standings.reduce((s,p) => s + p.score,0) === SCORE_PAIRS[r.points][0] * 4
       && Array.isArray(m.hands) && m.hands.length && m.hands.every(validHand)
   }
-  if (data.version !== 1 || data.game !== game || !Array.isArray(data.matches) || !data.matches.every(valid))
-    throw Error('Invalid statistics backup')
-  return data.matches
+  if (data.version !== (modeId === undefined ? 1 : 2) || data.game !== game || data.modeId !== modeId
+      || !Array.isArray(data.matches) || !data.matches.every(valid)) invalid()
+  return modeId === undefined ? data.matches : data.matches.map(m=>publicModeRecord(m,modeId))
 }
 
-// One object store per work. Check and insert inside the same transaction
+// Keep the original database name for free play. Check and insert inside the same transaction
 // so an overlapping tab, checkpoint replay or repeated import is harmless.
-export function archive(game) {
+export function archive(game, modeId) {
+  const scope = import.meta.env?.MODE === 'gallery' ? 'base-mahjong.demo.' : 'base-mahjong.'
+  const database = scope + 'stats.' + game + (modeId === undefined ? '' : '.mode.' + modeId)
+  const accepts = m => belongs(m, game, modeId)
   const memory = new Map()
   let db, pending = Promise.resolve()
   function transaction(records) {
@@ -67,7 +106,7 @@ export function archive(game) {
   }
   async function connect() {
     if (!db) db = await new Promise((resolve,reject) => {
-      const request = indexedDB.open('base-mahjong.stats.' + game, 1)
+      const request = indexedDB.open(database, 1)
       request.onupgradeneeded = () => request.result.createObjectStore('matches',{keyPath:'id'})
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
@@ -75,24 +114,30 @@ export function archive(game) {
   }
   return {
     save(m) {
+      if (!accepts(m)) return false
+      if (modeId !== undefined) m = publicModeRecord(m,modeId)
       memory.set(m.id,m)
       pending = pending.then(async () => {
         await connect()
         await transaction([m])
         memory.delete(m.id)
       }).catch(() => {}) // Keep unsaved results exportable for this session.
+      return true
     },
     async read() {
       await pending
       try {
         await connect()
-        const saved = await transaction()
+        const saved = (await transaction()).filter(accepts)
         return { matches: [...new Map([...saved.map(m => [m.id,m]), ...memory]).values()], temporary: !!memory.size }
       } catch { return { matches: [...memory.values()], temporary: true } }
     },
-    async merge(matches) {
+    async merge(matches, signal) {
+      if (!matches.every(accepts)) invalid()
       await pending
+      if (signal?.aborted) return false
       await connect()
+      if (signal?.aborted) return false
       return transaction([...new Map(matches.map(m => [m.id,m])).values()])
     }
   }

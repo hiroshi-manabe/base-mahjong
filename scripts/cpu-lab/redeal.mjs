@@ -6,7 +6,7 @@ import Majiang from '../../src/engine/core.js'
 import { TableGame } from '../../src/engine/match.js'
 import { coreRuleOptions } from '../../src/engine/rules.js'
 import { MatchPlayer } from '../../src/engine/cpu/player.js'
-import { playersFor } from '../../src/games/players.js'
+import { cpuPlayersFor } from '../../src/games/players.js'
 import { southFourWall } from './wall.mjs'
 
 const openings = {
@@ -46,7 +46,7 @@ export function playOpening(seed, name, redeal) {
   for (const [i,p] of draws.entries()) fixed.set(83-i,p)
   const tiles = hand.match(/[mpsz]\d+/g).flatMap(g => [...g.slice(1)].map(n => g[0]+n))
   for (const [i,p] of tiles.entries()) fixed.set(96-i,p)
-  const players = Array.from({length:4}, () => new Seat(playersFor('base')[0], 'strong'))
+  const players = Array.from({length:4}, () => new Seat(cpuPlayersFor('base')[0], 'strong'))
   // North in South 4 is player 2 in the initial dealer's order.
   players[2].redeal = redeal
   const rule = Majiang.rule(coreRuleOptions({ length:'south' }))

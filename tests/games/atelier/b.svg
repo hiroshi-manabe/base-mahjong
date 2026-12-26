@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#280836"/><stop offset=".65" stop-color="#eb134f"/><stop offset="1" stop-color="#ffc13c"/></linearGradient>
+    <linearGradient id="ruby" x2=".6" y2=".85"><stop stop-color="#fff5d3"/><stop offset=".4" stop-color="#ff4436"/><stop offset=".41" stop-color="#be0f51"/><stop offset="1" stop-color="#470527"/></linearGradient>
+    <g id="side">
+      <path fill="#260c27" d="M0-49-26-48-55-67-54-35-86-60-72-15-92-8-76 24-78 51-40 78 0 90Z"/>
+      <path fill="url(#ruby)" d="M0-45-26-42-48-57-42-21-78-46-62-8-88-3-19 8 0-4Z M-71 4-43 26-4 30-37 53-68 38-82 1ZM-68 42-33 64-21 58 0 64V86L-44 73Z"/>
+      <path fill="#ffd345" d="M-60-2-25-17-11-52-32-91-40-44Z M-55 7-16 14-28 25-43 20Z"/>
+      <path fill="#fc7619" d="M-60-2-32-91-40-44Z"/>
+      <path fill="#fff4cf" d="M-45 11-22 15-32 22Z M-42 63-34 51-51 33Z M-26 65-19 49-14 67Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M-100-100H100V100H-100Z"/>
+  <path fill="#ff8341" opacity=".56" d="M-100-6-8-100H-28L-100-37ZM45-50 76-100H100V-82L57-30Z"/>
+  <use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+  <path fill="#f32d40" d="M0-47-14-21 0 11 14-21Z M0 5-17 32 0 37 17 32Z"/>
+  <path fill="#ffcb56" d="M0-36-8-21 0-5 8-21Z"/>
+</svg>

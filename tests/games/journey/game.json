@@ -1,0 +1,49 @@
+{
+  "formatVersion": 1,
+  "id": "journey",
+  "title": "星待麻雀",
+  "label": "星待",
+  "mark": "./star.svg",
+  "design": "classic",
+  "screens": {
+    "title": { "subtitle": "星待線　朝凪行き", "emblem": ["z1", "p1", "z3"] },
+    "book": { "caption": "name" }
+  },
+  "themes": [
+    ["night", "星待", "amber", "radial-gradient(ellipse at 50% 40%, #28536c, #142b44 80%)"],
+    ["dawn", "朝凪", "sun", "radial-gradient(ellipse at 50% 40%, #775567, #352a45 80%)"]
+  ],
+  "finishes": {
+    "amber": ["星明かり", "#c98942"],
+    "sun": ["朝日", "#c55338"]
+  },
+  "players": [
+    { "id": "minato", "name": "湊", "role": "旅人", "style": "門前", "description": "朝凪の港へ向かう旅人。門前で待ちを広く構える。", "stats": [1, 3, 3, 4, 3], "tactic": "wait" },
+    { "id": "mio", "name": "澪", "role": "車掌", "style": "速攻", "description": "発車時刻を守る車掌。鳴ける牌を逃さず手早く和了する。", "stats": [5, 2, 2, 2, 5] },
+    { "id": "saku", "name": "朔", "role": "駅長", "style": "守備", "description": "星待駅の駅長。勝負どころをじっと待つ。", "stats": [2, 3, 5, 2, 2] },
+    { "id": "hotaru", "name": "蛍", "role": "売店主", "style": "対子", "description": "切符集めが趣味。卓の上でも同じ牌を二枚ずつ集める。", "stats": [1, 3, 4, 4, 2], "tactic": "pairs" },
+    { "id": "rin", "name": "凛", "role": "料理人", "style": "打点", "description": "食堂車の料理人。手の仕上げにはドラを添える。", "stats": [2, 5, 2, 3, 3], "tactic": "dora",
+      "availability": { "visibility": "silhouette", "playable": false, "opponent": false, "hint": "物語の第二章で１位になるか、課題「三つの路線」のクリアで選べます。" } },
+    { "id": "gaku", "name": "岳", "role": "写真家", "style": "染め手", "description": "夜明けの海を撮りに行く。色を揃えるのが得意。", "stats": [3, 4, 4, 2, 2], "tactic": "flush",
+      "availability": { "visibility": "hidden", "playable": false, "opponent": false, "hint": "物語の第二章で１位になるか、課題「朝凪の終着駅」のクリアで選べます。" } }
+  ],
+  "cpuPolicies": [{"id":"practice","module":"./practice.js","fallback":"tsumogiri"}],
+  "modes": [
+    {
+      "id": "story", "label": "物語", "apiVersion": 1, "module": "./journey.story", "entries": ["start","challenge"],
+      "links": [
+        { "screen": "title", "entry": "start", "label": "物語" },
+        { "screen": "book", "entry": "challenge", "label": "この人に挑戦" },
+        { "screen": "final", "entry": "start", "label": "物語へ" }
+      ]
+    },
+    {
+      "id": "notebook", "label": "旅の手帳", "apiVersion": 1, "module": "./notebook.js", "entries": ["start"]
+    },
+    {
+      "id": "stations", "label": "課題対局", "apiVersion": 1, "entries": ["start"],
+      "challenges": "./stations.json",
+      "links": [{"screen":"title","entry":"start"}]
+    }
+  ]
+}

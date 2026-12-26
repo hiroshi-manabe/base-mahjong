@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>卓と演出の比較 | Base Mahjong</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark;--a:#93e2d0;--ink:#eff5fb;--muted:#a0b2c4;--line:#304153}
+body {margin:0;background:#0c121a;color:var(--ink);font:14px/1.6 system-ui,sans-serif}
+body[data-game=voltage]{--a:#f9d971}
+main {max-width:1800px;margin:auto;padding:clamp(12px,2vw,32px)}
+header,nav,.tools,summary,.readout,footer {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{justify-content:space-between}
+small,b,output {font-variant-numeric:tabular-nums}
+small,aside,footer{color:var(--muted)}
+header small {letter-spacing:.15em;font-size:11px;font-weight:700}
+h1{font-size:22px;font-weight:600;margin:0}
+button,select,a {color:inherit;padding:8px 12px;background:#192432;border:1px solid var(--line);border-radius:6px;font:inherit;cursor:pointer;text-decoration:none}
+button[aria-pressed=true]{color:#0b151e;background:var(--a);font-weight:700}
+button:hover,select:hover,a:hover{border-color:var(--a)}
+.tools {margin:18px 0 12px;border-block:1px solid var(--line);padding:12px 0}
+#size{color:var(--muted);margin-right:auto}
+#cues{gap:6px;margin:0 0 14px}
+#cues button{font-size:13px;padding:6px 10px}
+#cues small{color:inherit;margin-right:6px;opacity:.8}
+#duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;min-width:0}
+figcaption{min-height:29px;display:flex;gap:8px;align-items:baseline;font-weight:600;margin:4px 0 9px}
+figcaption b{color:var(--a)}
+figcaption a{margin-left:auto;font-size:12px;background:transparent;padding:3px 8px}
+img{display:block;width:100%;object-fit:contain;border-radius:5px;background:#16212c;cursor:zoom-in}
+.readout{font-size:13px;margin:14px 0}
+input {flex:1;min-width:90px;accent-color:var(--a)}
+#metrics {display:flex;gap:10px 25px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+#metrics b {color:var(--ink)}
+p{font-size:15px;margin:16px 0 6px}
+footer {margin-top:15px;border-top:1px solid var(--line);padding-top:12px;font-size:12px}
+footer a{background:none;color:var(--ink)}
+dialog {padding:0;border:none;max-width:98vw;cursor:zoom-out}
+dialog::backdrop{background:#03070bea}
+dialog img{cursor:zoom-out;max-height:93vh}
+[hidden]{display:none!important}
+@media(max-width:760px){#duo{grid-template-columns:auto;gap:10px}.tools{gap:6px;margin:10px 0}button,select{padding:6px 9px}h1{font-size:19px}figcaption{margin-bottom:5px}#size{font-size:12px}}
+</style>
+<main>
+<header><div><small>BASE MAHJONG　 /　 FRAMEWORK STUDY</small><h1>卓と演出の比較</h1></div>
+<nav><button data-id="slate">碧岸麻雀</button><button data-id="voltage">雷閃麻雀</button></nav></header>
+<div class="tools">
+  <button id="prev" aria-label="前の場面">←</button><select id="scene" aria-label="局面"></select><button id="next" aria-label="次の場面">→</button>
+  <button id="toCues" hidden>役読み・精算へ</button>
+  <a href="./score-art.html">役名画像一覧</a>
+  <output id="size"></output>
+  <select id="mode" aria-label="比較の対象"><option value="0">レベル1 と レベル2</option><option value="2">前回と今回</option></select>
+</div>
+<nav id="cues" aria-label="役の読み上げ順と精算" hidden></nav>
+<div id="duo"></div>
+<div class="readout" hidden><button id="play">同期再生</button><input type="range" min="0" step="1" aria-label="演出開始からの時間"><output id="time"></output><button id="reset">代表画像</button></div>
+<p id="memo"></p><div id="metrics"></div>
+<footer>画像を押すと拡大。各卓は同じ中断局から撮影。リーチ・和了は卓上の宣言、流局は対面の倒牌開始を基準に各時刻に最も近いフレームを表示。
+<a href="index.html">参考資料との寸法比較 ↗</a></footer>
+</main>
+<dialog aria-label="拡大表示"><img alt=""></dialog>
+<script>
+const rows = /* recordings */
+const $ = s=>document.querySelector(s)
+const mode=$('#mode'), scene=$('#scene'), seek=$('input'), play=$('#play'), lens=$('dialog')
+const notes = {
+  slate:{
+    table:'山の二段表示、卓の布地、中央の点数表示、下辺の操作欄は作品設定。点差ボタンは現在の持ち点を購読する拡張。',
+    reading:'役名と点数区分の画像は両方に共通。右は役を読むごとに湾の朝日が昇る。',
+    win:'ロン・ツモの文字と和了牌の発光は両方とも共通の仕組みを使う。同期再生は最初の役と和了形が見えるところで止まる。',
+    call:'鳴きと立直の画像は作品設定。立直棒を含めて一枚の画像で表示し、位置と時間は共通処理で決める。',
+    score:'右は卓の精算結果から順位や点差を計算し、限られた領域に収めた表示。和了役と次局操作は共通。',
+    draw:'倒牌と宣言は共通処理で進む。流局理由と各家の点数は次の精算場面で比較。',
+  },
+  voltage:{
+    table:'広い横画面では左右上端に操作を分け、河の高さを確保。盤面・名札・ボタンは作品設定、実況帯と打牌への反応は拡張。',
+    reading:'役名と点数区分の画像は両方に共通。右は読み上げ中の役の翻数や役満に応じて稲妻の色が変わる。',
+    win:'右は和了牌の位置に合わせて光を描く。同期再生は最初の役と和了形が見えるところで止まる。',
+    call:'選択ボタンは作品設定。右は宣言に合わせて動く演出を追加。',
+    score:'右は自分の収支や順位を強調。和了点と自分の増減は別の値として扱う。',
+    draw:'右は各席の倒牌に合わせ、卓の縁にテンパイ・ノーテンの表示を追加。',
+  }
+}
+let game, row, handle, step
+const cues=$('#cues')
+const frames = i=>row.files?.[i].frames
+const nearest = (i,t)=>frames(i).reduce((a,b)=>Math.abs(a.at-t)<=Math.abs(b.at-t)?a:b)
+function pause(){cancelAnimationFrame(handle);handle=0;play.textContent='同期再生'}
+function time(t){
+  seek.value=t
+  document.querySelectorAll('figure img').forEach((im,i)=>{
+    const file=(t>=+seek.max ? frames(i).at(-1) : nearest(i,t)).file
+    if(im.getAttribute('src')!==file) im.src=file
+  })
+  const held=t>=+seek.max && ['ron','win'].includes(row.kind)
+  $('#time').textContent=Math.round(t)+' ms'+(held?'　最初の役':'')
+}
+function selectCue(index){
+  step=index
+  const {label,files}=row.steps[step]
+  history.replaceState(null,'','#'+row.id+'_'+(step+1))
+  for(const [i,b] of [...cues.children].entries())b.setAttribute('aria-pressed',i===step)
+  document.querySelectorAll('figure img').forEach((image,i)=>{
+    image.src=files[i].file
+    image.alt='L'+(i+1)+' '+row.title+'　'+label
+  })
+}
+function show(index=0){
+  pause()
+  row=rows.find(r=>r.id===scene.value)
+  const readings=rows.find(r=>r.game===game && r.steps && r.fixture===row.fixture)
+  $('#toCues').hidden=!readings || !!row.steps || row.kind==='final'
+  $('#toCues').onclick=()=>{scene.value=readings.id;show()}
+  mode.hidden=!!row.steps
+  mode.options[1].disabled=!row.files?.[2]
+  if(mode.options[1].disabled)mode.value='0'
+  const left=+mode.value
+  if(!row.steps)history.replaceState(null,'','#'+row.id+(left?'_before':''))
+  $('#size').textContent=row.width+' × '+row.height+' px'
+  $('#duo').replaceChildren()
+  for(const i of [left,1]){
+    const fig=document.createElement('figure')
+    const [tag,desc]=[['L1','作品設定と画像'],['L2','作品設定と拡張'],['前回','拡張前の試作']][i]
+    fig.innerHTML='<figcaption><b>'+tag+'</b>'+desc+'</figcaption>'
+    if(i!==2 && location.protocol!=='file:'){
+      const link=document.createElement('a')
+      link.href='../../tests/level2.html?fit=1&game='+game+'&scene='+row.fixture+'&level='+(i+1)
+      link.textContent='試遊 ↗'
+      link.target='_blank'
+      fig.firstChild.append(link)
+    }
+    const image=document.createElement('img')
+    if(!row.steps)image.src=row.files[i].file
+    image.alt=tag+' '+row.title
+    image.style.aspectRatio=row.width+'/'+row.height
+    image.tabIndex=0
+    image.onclick=()=>{pause();lens.firstChild.src=image.src;lens.firstChild.alt=image.alt;lens.showModal()}
+    image.onkeydown=e=>{if(e.key==='Enter')image.click()}
+    fig.append(image)
+    $('#duo').append(fig)
+  }
+  cues.hidden=!row.steps
+  if(row.steps){
+    cues.replaceChildren(...row.steps.map(({label},i)=>{
+      const button=document.createElement('button')
+      const order=document.createElement('small')
+      order.textContent=String(i+1).padStart(2,'0')
+      button.append(order,label)
+      button.onclick=()=>selectCue(i)
+      return button
+    }))
+    selectCue(row.steps[index]?index:0)
+  }
+  $('.readout').hidden=!!left||!frames(0)||!frames(1)
+  if(!$('.readout').hidden){
+    seek.max=Math.max(...[0,1].map(i=>frames(i).at(-1).at))
+    seek.value=row.files[1].at||0
+    $('#time').textContent=''
+  }
+  const key=['score','paidWin','final','limit','settlement'].includes(row.kind)?'score':['ron','win'].includes(row.kind)?'win':row.kind==='draw'?'draw':row.kind==='table'?'table':'call'
+  $('#memo').textContent=row.steps
+    ? notes[game].reading+' 同じ和了を精算まで再生し、読み上げ順に静止画を並べた。作品を切り替えても同じ段階を表示する。'
+    : notes[game][key]
+  const dims=[]
+  if(row.targets){
+    const size=([,,w,h],k)=>k==='hub'?Math.round(w)+' × '+Math.round(h):Number(w.toFixed(1))
+    for(const [k,label] of Object.entries({hub:'中央表示',tile:'手牌幅',discard:'河の牌幅'})){
+      dims.push('<span>'+label+'　<b>'+size(row.files[1].boxes[k],k)+'</b> ／ 資料 '+size(row.targets[k],k)+' px</span>')
+    }
+    dims.push('<span>資料　'+(game==='slate'?'天鳳 0:45':'MJ 2倍換算')+'</span>')
+  }
+  $('#metrics').innerHTML=dims.join('')
+}
+function choose(id,first,index){
+  game=id
+  document.body.dataset.game=id
+  document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id))
+  const list=rows.filter(r=>r.game===id)
+  const order=['table','choice','pon','after','kan','two','four','riichi','ron','win','reading','limit','draw','score','paidWin','settlement','final']
+  list.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind))
+  const pick=first||list.find(r=>row && r.scene===row.scene && r.kind===row.kind)||list[0]
+  scene.replaceChildren(...list.map(r=>new Option(r.title+(list.some(a=>a!==r&&a.title===r.title)?'　'+r.width+'px':''),r.id)))
+  scene.value=pick.id
+  show(index??(pick.steps && row?.fixture===pick.fixture?step:0))
+}
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>choose(b.dataset.id))
+scene.onchange=mode.onchange=$('#reset').onclick=()=>show()
+for(const [id,n] of [['prev',-1],['next',1]])$('#'+id).onclick=()=>{scene.selectedIndex=(scene.selectedIndex+n+scene.length)%scene.length;show()}
+play.onclick=()=>{
+  if(handle)return pause()
+  const start=performance.now()-(+seek.value>=+seek.max||!$('#time').textContent?0:+seek.value)
+  play.textContent='一時停止'
+  function tick(){
+    const t=performance.now()-start
+    time(Math.min(t,+seek.max))
+    if(t>=+seek.max)pause()
+    else handle=requestAnimationFrame(tick)
+  }
+  tick()
+}
+seek.oninput=()=>{pause();time(+seek.value)}
+lens.onclick=()=>lens.close()
+function fromLink(){
+  const [key,suffix]=location.hash.slice(1).split('_')
+  mode.value=suffix==='before'?'2':'0'
+  const first=rows.find(r=>r.id===key)
+  choose(first?.game||'voltage',first,Number(suffix||1)-1)
+}
+window.addEventListener('hashchange',fromLink)
+fromLink()
+</script>
+</html>

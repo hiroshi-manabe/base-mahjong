@@ -4,7 +4,7 @@
 
 [フリー対局を作ったとき](037-free-play.md#turn-271)は「月影」の人数が足りず、作品を「ベース」一つに絞った。紅狐、旅人、白鶴、夜梟の四人に十二人を加えて「月影」を戻すにあたり、一人の雀士の打ち方、口調、声をどう結びつけるかが課題になった。
 
-関連資料　[月影を追加した変更](https://github.com/hiroshi-manabe/base-mahjong/commit/56e8a07087a9fab6d7dafacc2480ad5e5b7997d3)・[登場人物と打ち方](../tsukikage.md)・[席と声の対応](../mahjong-game-design.md#席と声の対応)・[対局中の台本](../../src/games/tsukikage/dialogue-lines.js)・[セリフの比較調査](../research/character-dialogue.md)
+関連資料　[月影を追加した変更](https://github.com/hiroshi-manabe/base-mahjong/commit/56e8a07087a9fab6d7dafacc2480ad5e5b7997d3)・[登場人物と打ち方](../tsukikage.md)・[席と声の対応](../mahjong-game-design.md#席と声の対応)・[対局中の台本](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/tsukikage/dialogue-lines.js)・[セリフの比較調査](../research/character-dialogue.md)
 
 <a name="turn-288"></a>
 

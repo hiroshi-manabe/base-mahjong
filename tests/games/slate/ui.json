@@ -1,0 +1,19 @@
+{
+  "mode": "sprites",
+  "names": "sprites",
+  "icons": "./ui/icons.json",
+  "sprites": "./ui/sprites.json",
+  "labels": {
+    "碧岸麻雀": "./ui/title.svg"
+  },
+  "buttons": {
+    "フリー対局": "./ui/free.svg",
+    "対局開始": "./ui/start.svg",
+    "つづきから": "./ui/resume.svg"
+  },
+  "fonts": {
+    "message": "./fonts/reading.woff2",
+    "prose": "./fonts/reading.woff2",
+    "name": "./fonts/reading.woff2"
+  }
+}

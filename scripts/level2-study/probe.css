@@ -1,0 +1,44 @@
+/* Only injected into the two desktop measurement fixtures. The same
+   dimensions feed the empty-river planner and the live score buttons. */
+body[data-game="slate"] #match-screen #table {
+  --toolbar-height: 42px;
+  & #rack {
+    --hand-row: 71px;
+    & .rack-pieces { --hand-limit: 46px; }
+  }
+  & #felt .ground { --hub-width: 176px; --hub-height: 122px; --edge-gap: 8px; }
+  & :is(#felt .ground, [data-run]) {
+    --slate-far-inset: 90px;
+    --slate-near-inset: 24px;
+    --slate-side-inset: 204px;
+    --slate-unit: 24px;
+  }
+}
+
+body[data-game="voltage"] #match-screen #table {
+  --toolbar-height: 40px;
+  & #rack {
+    --hand-row: 110px;
+    grid-template-rows: 0 var(--hand-row);
+    gap: 0;
+    padding-block: 9px;
+    & .rack-pieces { --hand-limit: 72px; }
+    & :is(.rack-header,.rack-foot) {
+      position: absolute;
+      grid-area: auto;
+      bottom: calc(100% + 6px);
+      gap: 8px;
+      width: max-content;
+      max-width: 246px;
+      padding: 3px;
+      border-radius: 4px;
+      background: #091344;
+      align-items: center;
+    }
+    & .rack-header { left: 8px; }
+    & .rack-foot { right: 8px; }
+  }
+  & #felt .ground { --hub-width: 180px; --hub-height: 144px; }
+  & #felt .table-score { font-size: 15px; }
+  & #felt .round-display strong { font-size: 23px; }
+}

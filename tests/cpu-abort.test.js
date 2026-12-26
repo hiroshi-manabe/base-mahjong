@@ -5,14 +5,14 @@ import { coreRuleOptions } from '../src/engine/rules.js'
 import { MatchPlayer } from '../src/engine/cpu/player.js'
 import { Position } from '../src/engine/cpu/position.js'
 import { splitKanValue } from '../src/engine/cpu/abort.js'
-import { playersFor } from '../src/games/players.js'
+import { cpuPlayersFor } from '../src/games/players.js'
 
 function eachLevel(name, check) {
   for (const level of ['easy','normal','strong']) test(`${level} – ${name}`, () => check(level))
 }
 
 function south(level, hand, { enabled = true, scores = [32000,37000,19000,12000], profile = 0 } = {}) {
-  const p = new MatchPlayer(playersFor('base')[profile], level)
+  const p = new MatchPlayer(cpuPlayersFor('base')[profile], level)
   const rule = Majiang.rule(coreRuleOptions({ length:'south', redFives:false }))
   rule['途中流局あり'] = enabled
   p.kaiju({id:0,rule,qijia:0})

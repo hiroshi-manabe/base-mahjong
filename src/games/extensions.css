@@ -1,0 +1,80 @@
+[data-target="win.yakuman.opening"],
+[data-target="win.yaku"],
+[data-target="table.riichi"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-target="win.yakuman.opening"] { z-index: 1; }
+[data-target="win.yaku"] { container-type: size; z-index: -1; }
+
+[data-target="table.discard"] {
+  position: absolute;
+  top: 21%;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 8;
+  pointer-events: none;
+  background: #082229cc;
+  border-radius: 4px;
+  padding: 4px 12px;
+  max-width: 75%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff4de;
+  font-size: clamp(11px,1.3vw,16px);
+}
+[data-target="table.discard"]:empty { display: none; }
+
+/* Let just the open menu cross the felt's stacking context. The top seat
+   remains above the toolbar background and below the call animation. */
+#game-rail:has([data-target="table.tools"]) { z-index: auto; }
+#game-rail [data-target="table.tools"] {
+  flex: none;
+  font: 600 13px/1.4 system-ui,sans-serif;
+  & button {
+    color: #ffebbd;
+    background: #0c2629;
+    border: 1px solid #bd9e61;
+    border-radius: 5px;
+    padding: 4px;
+    min-width: 42px;
+    min-height: min(40px, var(--toolbar-height) - 2px);
+  }
+  & button:hover { background: #37524c; }
+  & aside {
+    position: absolute;
+    z-index: 9;
+    /* The opposite seat and indicators can share the strip below the rail. */
+    top: calc(100% + clamp(50px, 11dvh, 72px));
+    left: 10px;
+    background: #0d2129ed;
+    color: white;
+    padding: 10px;
+    border: 1px solid #bd9e61;
+    border-radius: 6px;
+    box-shadow: 0 3px 10px #0004;
+    white-space: pre;
+    line-height: 1.8;
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* The optional button occupies the title's space on a narrow rail. */
+@media (max-width: 1024px) {
+  #game-rail:has([data-target="table.tools"]) .rail-name { display: none; }
+}
+@media (max-width: 440px) {
+  #game-rail:has([data-target="table.tools"]) .table-type { display: none; }
+}
+@media (max-width: 374px) {
+  #game-rail:has([data-target="table.tools"]) {
+    padding-inline: 3px;
+    gap: 2px;
+    & .rail-tool { min-width: calc((100vw - 184px) / 4); }
+  }
+}
+@media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
+  #game-rail [data-target="table.tools"] aside { top: 48px; left: auto; right: calc(100% + 4px); }
+}

@@ -11,7 +11,7 @@ import { MatchPlayer } from '../src/engine/cpu/player.js'
 import { TableGame } from '../src/engine/match.js'
 import { coreRuleOptions, rulesForMatch } from '../src/engine/rules.js'
 import { LEVELS, PRESETS } from '../src/engine/scoring.js'
-import { playersFor } from '../src/games/players.js'
+import { cpuPlayersFor } from '../src/games/players.js'
 import { S42Seat } from './cpu-lab/s42.mjs'
 import { startDriver } from './cpu-lab/driver.mjs'
 
@@ -88,7 +88,7 @@ function tableRules(length, preset, overrides) {
 function pair(seed, options, timings, driver, samples) {
   const { levels, rules } = options
   const rule = Majiang.rule(coreRuleOptions(rules))
-  const roster = playersFor(seed % 2 ? 'tsukikage' : 'base')
+  const roster = cpuPlayersFor(seed % 2 ? 'tsukikage' : 'base')
   const totals = [fields(),fields()]
   // Rotate the other seat sharing seat zero's policy. Testing only A-B-A-B
   // would force every chi opportunity to come from the opposing policy.

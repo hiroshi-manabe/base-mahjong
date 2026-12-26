@@ -1,0 +1,192 @@
+/* The planner measures an empty .ground before play. Use exactly the same
+   dimensions on the four runs in the inert sibling of the felt. */
+.tiles-wall { container-type: size; position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.table-surface:has(> .tiles-wall) :is(#felt .ground, [data-run]) {
+  --wall-far-inset: calc(18cqh + 6px);
+  --wall-near-inset: max(4px, 1.3cqh);
+  --wall-side-inset: max(22cqw, 13.2cqw + 13cqh);
+  --wall-unit: round(down, min(4.45cqh, 2.8cqw, 44px), 1px);
+  --wall-lift: calc(.72 * sin(24deg) * var(--wall-unit));
+  --wall-step: calc(var(--wall-unit) * cos(24deg));
+  --wall-stack: calc(1.34 * var(--wall-step) + 2 * var(--wall-lift));
+  --far-room: calc(var(--wall-far-inset) + var(--wall-stack) + 4px);
+  --near-room: calc(var(--wall-near-inset) + var(--wall-stack) + 4px);
+  --side-room: calc(var(--wall-side-inset) + 1.34 * var(--wall-unit) + 4px);
+  /* On squarer windows the far rack sits below the dora strip. Allow
+     room for its second kan before placing even the first wall tile. */
+  @container (aspect-ratio < 17/10) {
+    --wall-far-inset: max(18cqh, 38px + 9.9cqw);
+  }
+  @container (min-width: 761px) and (min-height: 621px) and (max-aspect-ratio: 7/5) {
+    --wall-far-inset: calc(min(9.5cqh, 82px) + min(61px, 7.2cqh, 5.9cqw) + min(105px, 6.2cqw) + 6px);
+  }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 540px) {
+  #table[data-wall-insets] :is(#felt .ground, .tiles-wall [data-run]) {
+    --wall-far-inset: min(var(--wall-top), 24cqh);
+    --wall-near-inset: min(var(--wall-bottom), 8cqh);
+    --wall-side-inset: min(var(--wall-side), 27cqw);
+  }
+  #table[data-wall-unit] :is(#felt .ground, .tiles-wall [data-run]) {
+    /* The side runs are centred between the two insets. Reserve the
+       second layer's lift and the outer frame even on a short canvas. */
+    --wall-limit: calc((100cqh - var(--wall-far-inset) + var(--wall-near-inset) - 10px)
+      / (17 * cos(24deg) + 1.44 * sin(24deg)));
+    --wall-unit: min(var(--wall-size), 5.4cqh, 3.2cqw, var(--wall-limit));
+  }
+}
+@media (orientation: portrait) {
+  .table-surface:has(> .tiles-wall) :is(#felt .ground, [data-run]) {
+    --wall-far-inset: calc(34px + min(18cqw, 120px));
+    --wall-side-inset: min(15cqw, 112px);
+    --wall-unit: round(down, min(3.7cqw, 3.05cqh, 38px), 1px);
+    /* Preserve four rows of 6/6/6/9 on short SE portrait layouts.
+       Give more depth to the rivers as the visible height increases. */
+    @container (355px <= width <= 395px) and (height <= 400px) {
+      --wall-far-inset: calc(34px + 16.6cqw);
+      --wall-near-inset: 4px;
+      --wall-side-inset: clamp(16cqw, 51cqw - 35cqh, 18cqw);
+      --wall-unit: 9px;
+      --hub-height: 66px;
+    }
+    @container (min-width: 761px) and (min-height: 621px) {
+      --wall-far-inset: calc(min(9.5cqh, 82px) + min(61px, 7.2cqh, 5.9cqw) + 72px);
+      --wall-side-inset: 165px;
+    }
+  }
+  .table-surface:has(> .tiles-wall):has(> #felt:not([data-pair-kans-sides])) :is(#felt .ground, [data-run]) {
+    @container (max-width: 760px) {
+      --wall-side-inset: calc(10.5cqw + 5px);
+    }
+  }
+  /* Portrait badges normally sit outside the two racks. With the wall
+     occupying that lane, put the badges beside the reserved 84cqw rack. */
+  .table-surface:has(> .tiles-wall) #felt[data-seat-strip="outside"] {
+    & .rack-anchor.seat-1 { right: calc(var(--rack-axis) - var(--seat-width)); }
+    & .rack-anchor.seat-3 { left: calc(var(--rack-axis) - var(--seat-width)); }
+    & .nameplate:is(.seat-1,.seat-3) {
+      top: 34px;
+      width: calc(8cqw - 6px);
+      height: min(58px, 15cqw);
+      & .seat-role > span:last-child { display: none; }
+      &:has(.seat-declaration,.riichi-pin) .seat-text { display: none; }
+      & :is(.seat-declaration,.riichi-pin) { inset: 0; }
+    }
+  }
+}
+.tiles-wall [data-run] {
+  position: absolute;
+  display: flex;
+  width: calc(17 * var(--wall-unit));
+  height: var(--wall-stack);
+  left: 50%;
+  translate: -50% 0;
+  --wall-face: calc(1.34 * var(--wall-step));
+  filter: drop-shadow(1px 2px 1px #001723a3);
+  &[data-run="0"] { bottom: var(--wall-near-inset); }
+  &[data-run="2"] { top: var(--wall-far-inset); }
+  &:is([data-run="1"], [data-run="3"]) {
+    flex-direction: column;
+    --wall-face: var(--wall-step);
+    width: calc(1.34 * var(--wall-unit));
+    height: calc(var(--wall-step) * 17);
+    top: calc((100cqh + var(--wall-far-inset) - var(--wall-near-inset)) / 2 + var(--wall-lift));
+    translate: 0 -50%;
+    left: var(--wall-side-inset);
+  }
+  &[data-run="1"] { right: var(--wall-side-inset); left: auto; }
+  & > div {
+    position: relative;
+    flex: 1;
+    border-radius: calc(var(--wall-unit) * .08);
+  }
+  & i {
+    --wall-column: 4;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(var(--wall-face) + var(--wall-lift));
+    border-radius: calc(var(--wall-unit) * .08);
+    box-shadow: inset 1px 0 #63451f88, inset 0 -1px #3d322465;
+    background: var(--skin-table-tiles) calc((2% + 104% * var(--wall-column)) / 4.2) calc(106% / 4.2) / 520% 520% no-repeat;
+  }
+  &:is([data-run="1"], [data-run="3"]) i {
+    box-shadow: inset 0 1px #63451fbd, inset 1px 0 #fff6, inset -1px 0 #56361777;
+  }
+  & i + i { bottom: var(--wall-lift); }
+  & i[data-indicator] { --wall-column: 2; }
+  & svg { display: block; width: 100%; height: var(--wall-face); }
+  & [data-next]::after {
+    content: '';
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: #8cfff0;
+  }
+  &:is([data-run="1"], [data-run="3"]) [data-next]::after {
+    top: 0;
+    width: 2px;
+    height: 100%;
+    left: -3px;
+  }
+}
+
+/* Project the two layers into the same stacking context at all four
+   corners. The shadow is applied after the wall has been assembled. */
+.tiles-wall[data-projected] {
+  --wall-finish: var(--skin-backing, #cc8a39);
+  --wall-dark: #402c1d;
+  filter: drop-shadow(0 3px 3px #00172399);
+  & [data-run="1"] .wall-cap { fill: url(#wall-right); }
+  & [data-run="3"] .wall-cap { fill: url(#wall-left); }
+  & [data-run] {
+    display: block;
+    filter: none;
+    translate: none;
+    & > div { position: absolute; }
+    & i {
+      inset: 0;
+      height: 100%;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    & svg { height: 100%; overflow: visible; }
+    & path { stroke: #20150f65; stroke-width: .64; }
+    & .wall-band { fill: color-mix(in srgb, var(--wall-finish), var(--wall-dark) 37%); stroke: none; }
+    & .wall-glint { fill: none; stroke: #fff4daaa; stroke-linecap: round; }
+    &:is([data-run="0"],[data-run="2"]) .wall-cap { fill: url(#wall-back); }
+    & [data-indicator] .wall-cap { fill: url(#wall-ivory); }
+    & [data-indicator] .wall-glint { display: none; }
+  }
+}
+
+/* A deeper table can use the clear span between the top panels for a
+   single row of four kans. Measure this exact strip before dealing. */
+#felt[data-deep-wall] {
+  & .dora {
+    top: 6px;
+    left: 8px;
+    padding: 4px;
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 4px;
+    & .dora-line { --tile-w: min(2cqw, 21px); grid-area: 1 / 2 / 3; margin: 0; }
+    & .board-label { font-size: 10px; }
+    & .table-counters { gap: 5px; }
+  }
+  & .rack-anchor { --tile-w: min(3cqw, 4.92cqh, 50px); }
+  & .rack-anchor.seat-2 {
+    --rack-span: min(60cqw, 100cqw - 384px);
+    top: calc(var(--opponent-width, var(--tile-w)) * 1.1 + 2px);
+  }
+  & .rack-anchor:is(.seat-1,.seat-3) {
+    --rack-step-scale: .85;
+    --rack-span: calc((100cqh - 101px) / var(--rack-step-scale));
+    top: calc(50% + 20px);
+  }
+}
+#table[data-unmarked-wall] .tiles-wall [data-next]::after { content: none; }

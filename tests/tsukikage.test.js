@@ -3,18 +3,18 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { games } from '../src/games/catalog.js';
-import { playersFor, seating } from '../src/games/players.js';
-import * as base from '../src/games/base/music.js';
-import * as music from '../src/games/tsukikage/music.js';
-import { roster } from '../src/games/tsukikage/roster.js';
-import { lines, familiar, scriptFor, tableGreetings } from '../src/games/tsukikage/dialogue-lines.js';
-import { cues, scriptHash } from '../src/games/tsukikage/cues.js';
-import { voiceFile, lineClip, auditions } from '../src/games/tsukikage/speech.js';
+import { cpuPlayersFor, playersFor, seating } from '../src/games/players.js';
+import { speechFor } from '../src/games/speech.js';
+import { musicFor } from '../src/games/score-music.js';
 import Majiang from '../src/engine/core.js';
 import { StylePlayer } from '../src/engine/personality.js';
 import { createLocalMatch } from '../src/engine/match.js';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
 
+const base = musicFor(games.base);
+const music = musicFor(games.tsukikage);
+const roster = cpuPlayersFor('tsukikage');
+const { lines, familiar, scriptFor, tableGreetings, cues, scriptHash, voiceFile, lineClip, auditions } = speechFor(games.tsukikage);
 const gameId = 'tsukikage';
 const ids = roster.map(p => p.id);
 const triggers = ['idle', 'call', 'riichi', 'stall', 'dora', 'win', 'yakuman'];
@@ -25,13 +25,13 @@ test('the new title has its own storage and leaves Base on the original keys', (
 });
 
 test('Tsukikage has sixteen independently selectable guests with distinct playing styles', () => {
-  assert.equal(playersFor(gameId), roster);
+  assert.equal(playersFor(gameId), games.tsukikage.players);
   assert.equal(roster.length, 16);
   for (const key of ['id', 'name', 'role', 'style', 'stats', 'greeting']) {
     assert.equal(new Set(roster.map(p => String(p[key]))).size, 16, key);
   }
-  const { validSeats, drawSeats } = seating(roster);
-  assert.deepEqual(validSeats(null), ['fox', null, null, null]);
+  const { validSeats, drawSeats } = seating(playersFor(gameId));
+  assert.deepEqual(validSeats(null), ['wayfarer', null, null, null]);
   assert.deepEqual(validSeats(['01', 'owl', 'owl', 'fox']), [null, 'owl', null, 'fox']);
   for (const { id, reading, story, description, stats } of roster) {
     assert(reading && story && description);
@@ -42,15 +42,15 @@ test('Tsukikage has sixteen independently selectable guests with distinct playin
       seats[seat] = id;
       const picks = drawSeats(seats, () => 0);
       assert.equal(picks[seat], id);
-      assert.equal(new Set(picks).size, 4);
-      assert(picks.every(p => ids.includes(p)));
+      assert.equal(new Set(picks.slice(1)).size, 3);
+      assert(picks.slice(1).every(p => ids.includes(p)));
     }
   }
 });
 
 test('each guest has standing art, three faces, a resting pose and four separate cut-ins', () => {
   const images = new Set();
-  for (const id of ids) {
+  for (const {id} of playersFor(gameId)) {
     for (const pose of ['standing', 'face', 'happy', 'sad', 'rest', 'call', 'riichi', 'win', 'yakuman']) {
       const path = `public/art/tsukikage/${id}-${pose}.webp`;
       const image = readFileSync(path);
@@ -59,7 +59,7 @@ test('each guest has standing art, three faces, a resting pose and four separate
       images.add(createHash('sha256').update(image).digest('hex'));
     }
   }
-  assert.equal(images.size, 16 * 9);
+  assert.equal(images.size, 17 * 9);
 });
 
 test('every caption selects a matching non-overlapping phrase, without a fallback speaker', () => {
@@ -108,6 +108,7 @@ test('each guest recognizes only familiar faces at this table', () => {
       const text = familiar[id][partner];
       assert(text.includes(roster.find(p => p.id === partner).name));
       assert.deepEqual(tableGreetings(id, [{characterId: partner}]), [text]);
+      assert.deepEqual(tableGreetings(id, [{characterId: partner},{characterId: partner}]), [text]);
       assert.deepEqual(lineClip(id, 'idle', text), lineClip(id, 'familiar', text));
     }
   }

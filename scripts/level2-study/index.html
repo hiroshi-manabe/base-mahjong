@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>対局画面の比較研究 ｜ ベース麻雀</title>
+<style>/*styles*/</style>
+<header><div class="wrap line">
+  <div class="brand"><b>麻</b> BASE MAHJONG　<small>作品設計資料</small></div>
+  <div id="games" class="switch"><button value="tenhou">天鳳 × 碧岸</button><button value="mj">MJ × 雷閃</button></div>
+  <a id="demo" href="#" target="_blank" rel="noopener">固定表示の試験 ↗</a>
+</div></header>
+<main class="wrap">
+  <nav aria-label="局面" id="scenes"></nav>
+  <div class="line intro"><div><small id="counter"></small><h1 id="heading"></h1></div>
+    <div class="line"><label id="sampleLabel">資料 <select id="sample" aria-label="比較資料"></select></label>
+    <div class="switch" id="mode"><button value="shots">実画面</button><button value="blocks">配置図</button><button value="stack">重ね合わせ</button></div></div>
+  </div>
+  <div class="pair">
+    <article>
+      <div class="line bar"><span><i></i><b id="reference"></b> <small id="srcSize"></small></span><a id="link" target="_blank" rel="noreferrer">出典を開く ↗</a></div>
+      <div class="stage" id="a"></div>
+      <div class="line caption"><span id="detailA"></span><small id="timeA"></small></div>
+    </article>
+    <article>
+      <div class="line bar"><span><i></i><b id="trial"></b> <small id="dstSize"></small></span>
+        <div class="switch" id="variant"><button value="trial">拡張前</button><button value="framework">拡張後</button></div>
+        <a id="playLink" target="_blank" rel="noopener">局面を開く ↗</a>
+      </div>
+      <div class="stage" id="b"></div>
+      <div class="line caption"><span id="detailB"></span><small id="timeB"></small></div>
+    </article>
+  </div>
+  <section id="transport">
+    <div class="line">
+      <button id="play">▶ 同期再生</button>
+      <button id="prev" aria-label="前の標本">‹</button>
+      <input type="range" id="time" min="0" step="1" value="0" aria-label="映像の経過時間">
+      <button id="next" aria-label="次の標本">›</button>
+      <output></output>
+      <select id="speed" aria-label="再生速度"><option value="1">1×</option><option selected value="0.5">0.5×</option><option value=".2">0.2×</option></select>
+      <button id="contact">試作の和了牌</button><button id="reset">静止画</button>
+    </div>
+    <small id="anchor"></small>
+  </section>
+  <div id="focusBar" hidden><button id="return"></button></div>
+  <section class="summary"><strong id="point"></strong><span id="finding"></span></section>
+  <div class="bottom">
+    <section>
+      <div class="line"><h2>要素の寸法と位置</h2><button id="clear">強調を解除</button></div>
+      <small>幅 × 高さを資料の解像度に換算。1枚の見本は位置比較を省略。中心の差は試作から資料を引き、右と下を正とする。行を押すと対応する範囲を表示。</small>
+      <div class="scroll"><table><thead><tr><th>対象</th><th>資料</th><th>試作</th><th>中心差 X / Y</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <aside>
+      <h2>対応範囲の判断</h2><div id="levels"></div>
+      <p id="motionStudy"><span id="motionNote"></span> <a id="motionLink" target="_blank" rel="noopener">打牌を試す ↗</a></p>
+      <h2>比較条件</h2><p id="noteA"></p><p id="noteB"></p>
+      <p>同じ種類の場面を比較した。牌姿、残り枚数、発声者、再生用の操作欄は資料ごとに異なる。未計測の欄は「—」。文字は実際の字形と要素枠で余白が異なる。画素差をそのまま品質の評価には使わない。</p>
+    </aside>
+  </div>
+  <footer>ベース麻雀　/　ローカル検証用　・　資料の画像と映像は作品に組み込まない。配置図は観測した範囲の外接矩形。</footer>
+</main>
+<script type="application/json" id="data">/*study*/</script>
+<script>/*viewer*/</script>
+</html>

@@ -29,7 +29,7 @@ function table() {
 }
 
 async function check(browser, url) {
-  const ids = Object.keys(games);
+  const ids = ['base', ...Object.keys(games).filter(id => id !== 'base')];
   const saves = new Map(ids.map(id => [id, opening(id)]));
   const prefs = { muted: true, music: false, speed: 2, confirm: false, noCalls: true };
   const localStorage = ids.flatMap(id => [

@@ -1,0 +1,199 @@
+/* The table stays visible around the enamel plaque. The extension only
+   mounts when narration ends, including after a skip or replay. */
+#dialog:has(.inlet-report) {
+  --score-gold: #a2ecdc;
+  --score-line: #65949257;
+  --paper: #eff5ed;
+  --ink: #133b44;
+  --edge-mint: #6babae;
+  color: var(--paper);
+  & .score-scene {
+    font-family: var(--sans);
+    --sheet: 90%;
+  }
+  & :is(.score-win,.score-final)::before {
+    background: radial-gradient(ellipse at 50% 21%,#29657677,transparent 70%),
+      url('./weave.svg') repeat, #092434;
+    background-blend-mode: normal,soft-light,normal;
+  }
+  & .score-controls button {
+    min-height: 40px;
+    background: linear-gradient(#15434f,#0d303b);
+    border: 1px solid var(--edge-mint);
+    border-radius: 4px;
+    box-shadow: 0 2px 3px #00141b6b;
+    transform: none;
+    font: 650 clamp(13px,2cqw,18px)/1.3 var(--sans);
+    text-shadow: none;
+    color: var(--paper);
+  }
+  & .score-controls .score-primary {
+    background: linear-gradient(#bbf7e8,#8bddce);
+    border-color: #a9f2e1;
+    color: #0b3540;
+  }
+  & .score-primary .icon { color: inherit; }
+  & .score-nameplate { padding-left: .65em; border-left: .24em solid #a5ebdf; }
+  & .score-award {
+    color: #b2e9df;
+    font: 600 min(3.5cqw,32cqw / var(--figures))/1.25 var(--sans);
+    & strong {
+      font: 750 1.44em/1 system-ui,sans-serif;
+      color: var(--paper);
+      letter-spacing: .01em;
+      vertical-align: -.035em;
+    }
+    & span { display: inline; font-size: .7em; }
+  }
+  & .score-review, & .score-details {
+    border: 1px solid var(--edge-mint);
+    background: #113743;
+    box-shadow: 0 4px 14px #02131c66;
+  }
+  & .score-yaku {
+    display: flex;
+    flex-direction: column;
+    background: #133b44;
+    color: var(--paper);
+    & .score-total {
+      margin-top: auto;
+      padding-top: .25em;
+      color: #95ebdb;
+      border-color: var(--edge-mint);
+    }
+  }
+  & .score-pay { background: #0d303f; }
+  & .deltas { gap: 2px; }
+  & .delta {
+    background: #193e4e;
+    border-radius: 3px;
+    border: 1px solid #34606c;
+    padding: .38cqw .7cqw;
+    &.winner { background: #1a514e; border-color: #6cd9bb; }
+    & small { font-weight: 600; }
+    & strong.gain { color: #9ff5cd; }
+    & strong.loss { color: #ffac96; }
+    & strong.even { color: #b8cfd6; }
+    & .payment-balance > span { font-size: .82em; }
+  }
+  & .score-pay-title { color: #cae6e3; }
+  & .draw-account {
+    background: #153e4a;
+    box-shadow: none;
+    border-color: #568989;
+    & div span { color: var(--score-gold); }
+    &.gain strong { color: #aaf2cd; }
+    &.loss strong { color: #ffae98; }
+    &.even strong { color: #c3d8d8; }
+  }
+  & .draw-reason b { font-family: var(--serif); font-weight: 700; }
+  & .draw-context, & .draw-context span, & .draw-reason small { color: #bce1d8; }
+  & .draw-account[data-seat="0"] { border-color: #85d4c8; }
+  & .inlet-report[data-balance="up"] :is(.delta, .draw-account)[data-seat="0"] { background: #155654; }
+  & .inlet-report[data-balance="down"] :is(.delta, .draw-account)[data-seat="0"] { background: #562f37; border-color: #ffac96; }
+}
+body #dialog[data-board-draw]:not([data-draw-details]):has(.inlet-report) {
+  background: linear-gradient(160deg,#173e50,#061d29);
+  box-shadow: 0 8px 28px #0007;
+  border: 1px solid var(--edge-mint);
+}
+.inlet-list {
+  position: relative;
+  width: var(--sheet);
+  max-width: 112cqh;
+  margin-top: auto;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: clamp(13px,2.7cqw,25px);
+  border: 1px solid var(--edge-mint);
+  border-radius: .35em;
+  font-variant-numeric: tabular-nums;
+  & .score-final-title, & footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .42em;
+    margin: 0;
+    padding: .64em 1em;
+  }
+  & .score-final-title {
+    background: linear-gradient(105deg,#13384a,#1f5961);
+    color: var(--paper);
+    & h3 { margin: 0; font: 700 1.28em/1 var(--serif); letter-spacing: .1em; }
+    & p { margin: 0; color: #d7f5ec; font-size: .85em; }
+    & b { margin-left: .28em; color: white; font-size: 1.47em; }
+  }
+  & table.standings {
+    width: 100%; border-collapse: collapse; color: inherit; background: transparent;
+    box-shadow: none; border: 0; white-space: nowrap;
+  }
+  & :is(th,td) { text-align: right; padding: .6em .6em; border-bottom: 1px solid #b7cbc6; }
+  & :is(th,td):nth-child(2) { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  & :is(th,td):first-child { text-align: center; }
+  & :is(th,td):last-child { padding-right: 1.2em; }
+  & th { color: #375d60; background: #d7e6e3; font-size: .8em; }
+  & tbody tr:first-child td:first-child { color: #925011; }
+  & tr[data-seat="0"] { background: #b6eee0; box-shadow: inset .26em 0 #158571; }
+  & tr[data-sign="1"] td:last-child { color: #006557; }
+  & tr[data-sign="-1"] td:last-child { color: #983c35; }
+  & footer { justify-content: end; background: #dcebe7; font-size: .82em; }
+  & footer b { font-size: 1.16em; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .score-final.arriving .inlet-list tbody tr {
+    animation: inlet-row .22s ease-out backwards;
+    &:nth-child(2) { animation-delay: .055s; }
+    &:nth-child(3) { animation-delay: .11s; }
+    &:nth-child(4) { animation-delay: .165s; }
+  }
+  @keyframes inlet-row { from { opacity: .08; } }
+}
+@media (min-width: 860px) and (min-height: 600px) {
+  #dialog:is([data-score-view="win"],[data-score-view="final"]):has(.inlet-report) {
+    width: min(66vw, 99dvh);
+    height: min(44vw, 68dvh);
+    border-radius: 9px;
+    border: 1px solid var(--edge-mint);
+    box-shadow: 0 9px 42px #0008;
+    &::backdrop { background: #041c205c; }
+    & .score-nameplate { font-size: 2.3cqw; }
+    & .delta { font-size: 1.95cqw; }
+    & .delta small { font-size: 1.82cqw; }
+    & .delta strong { font-size: 2.47cqw; }
+    & .score-pay-title { font-size: 1.86cqw; }
+    & .score-yaku { font-size: 2.44cqw; }
+    & .score-yaku, & .score-pay { padding-inline: 1.7cqw; }
+    & .score-controls { padding-top: 1.4cqw; }
+    & .dialog-title button { width: 32px; height: 32px; }
+  }
+  #dialog[data-score-view="final"]:has(.inlet-report) { height: min(48vw,72dvh); }
+}
+@container (width < 480px) {
+  .inlet-list {
+    & .score-final-title { padding-inline: .48em; }
+    & :is(th,td) { padding-inline: .25em; }
+    & :is(th,td):last-child { padding-right: .45em; }
+  }
+}
+body:has(#dialog[open] .inlet-report) #rack [data-cmd="result"] { visibility: hidden; }
+
+/* The study viewer can be smaller than the game's fixed landscape
+   resolution. Stack the yaku and four-seat ledger on narrow embeds. */
+@container (width < 640px) {
+  #dialog .score-win .inlet-report {
+    & .score-verdict { padding-right: max(0px,40px - 5cqw); }
+    & .score-nameplate, & .score-yaku { font-size: max(12px,2.4cqw); }
+    & .delta, & .delta small, & .score-pay-title { font-size: max(10px,2cqw); }
+    & .delta strong { font-size: max(13px,2.6cqw); }
+    & .payment-balance > span { font-size: .9em; }
+  }
+}
+@container (width < 490px) {
+  #dialog .score-win .inlet-report {
+    & .score-review { grid-template-columns: 100%; }
+    & .score-award { font-size: min(5cqw,35cqw / var(--figures)); }
+    & .delta, & .delta small, & .score-pay-title { font-size: max(11px,2.8cqw); }
+    & .delta strong { font-size: max(14px,3.7cqw); }
+  }
+}

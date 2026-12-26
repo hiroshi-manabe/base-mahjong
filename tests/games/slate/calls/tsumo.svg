@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 40" width="65" height="40">
+  <title>ツモ</title>
+  <defs>
+    <g id="ink" transform="translate(5 7)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0 0)"><path stroke-width="3.65" d="M3 6L5 12M11 4L13 10M23 5Q22 18 8 23"/></g>
+      <g transform="translate(29 0)"><path stroke-width="3.65" d="M5 5H21M2 13H24M10 6V18Q10 22 14 22H21"/></g>
+    </g>
+  </defs>
+  <g stroke="#092433">
+    <use href="#ink" x="-1"/><use href="#ink" x="1"/><use href="#ink" y="-1"/><use href="#ink" y="1.7"/>
+  </g>
+  <use href="#ink" stroke="#ffe5af"/>
+</svg>

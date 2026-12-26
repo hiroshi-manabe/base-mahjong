@@ -8,8 +8,14 @@
 
 | 調査記録 | 確認したこと |
 | --- | --- |
+| [四人打ちの課題対局と特殊能力](mahjong-powers.md) | 雷神バトル、指定役の和了、人物解放、配牌やツモの補助と[通常のルールを保つ範囲](../mahjong-game-design.md#課題対局と特殊な配牌) |
+| [演出と操作支援に共通する項目](level1-effects.md) | 11系列での和了可能の表示と確定、人物画、棒、音、点差、流局の表示。[発生時点と対象の決定](../mahjong-game-design.md#演出の発生と対象の決定) |
+| [タイトル、着席、配牌、精算の画面遷移と所要時間](game-transitions.md) | 天鳳・MJ ほか4作品の CPU 戦の入口、初回の座席紹介と次局の違い、[表示時間の計測](../mahjong-game-design.md#画面遷移と配牌) |
+| [長い河、大明槓4組と山牌の配置](long-rivers-and-walls.md) | 天鳳と MJ の19枚目以降、27打と河に残る24枚の違い、山の投影と光沢、[手牌・河・操作欄の寸法比較](long-rivers-and-walls.md#山の外側の余白と河の段間隔)、[遠近表示を強めた場合の再測定](long-rivers-and-walls.md#遠近表示を強めた場合の再測定)、[共通の3Dモデルと自家の手牌の傾き](long-rivers-and-walls.md#卓全体を同じカメラで投影した場合)、[牌面と牌背の丸みと反射](long-rivers-and-walls.md#牌面と牌背の丸みと反射)、[縁の方向別の3D比較](long-rivers-and-walls.md#3dで縁の丸みを方向別に変えた比較)、[上下の縁の追加比較](long-rivers-and-walls.md#上下の縁を025ポイント刻みで変えた比較)、[上限14%での再測定](long-rivers-and-walls.md#上下の縁の上限を14にした比較)、[丸みと反射の分離](long-rivers-and-walls.md#牌の丸みと反射の幅を別に変えた比較)、[牌面から側面への明度変化](long-rivers-and-walls.md#牌面から側面にかけての明度の変化)、[卓全体での再測定](long-rivers-and-walls.md#卓全体での反射と手牌の投影寸法)、[自家の手牌の明度差](long-rivers-and-walls.md#自家の手牌の天面と正面の明度差)、[固定視点での疑似3Dとの比較](long-rivers-and-walls.md#固定視点での疑似3dとの比較)、[河のずれと打牌中の比較](long-rivers-and-walls.md#河の位置と向きを変えた打牌の比較)、[打牌の試作の描画時間](long-rivers-and-walls.md#打牌の試作の描画時間) |
+| [作品別の卓の寸法と演出の位置](level2-layout.md) | 天鳳・MJ の11種類31件。作品別の配置、宣言、精算の拡張前後と河の寸法差、[河の描画を切り替えた測定](level2-layout.md#遠近表示の河を切り替えた場合)、[山・手牌・副露への適用](level2-layout.md#山と副露と手牌を同じ方式で描く場合)、[設定と拡張の切り分け](level2-layout.md#作品設定のみの表示と拡張を加えた表示)、[和了形と役読みの配置](level2-layout.md#和了形と役読みの配置) |
+| [作品ごとに変える表示と操作](game-customization.md) | 五つの試作、作品登録と保存の制約、山牌と和了牌の演出を二作品で比較した結果 |
 | [対局成績の範囲と分母](statistics.md) | 対局・局・和了の区別、CPU戦の扱い、役と直近の記録 |
-| [フリー対局と作品内のテーマ](free-play.md) | 相手の選択、抽選、卓布・牌背、席と肖像の対応 |
+| [フリー対局と作品内のテーマ](free-play.md) | 相手の選択、抽選、卓布・牌背、席と肖像の対応、自分専用の肖像と雀士の兼用、名前の文字盤と直接入力 |
 | [CPUの打ち筋](cpu-styles.md) | 判断条件と強さの区別、各席から見える情報、打ち方の表示 |
 | [配給原点と精算](match-points.md) | 持ち点・返し点・順位ウマと終局点を分ける理由、東風戦と半荘戦の違い |
 | [CPUの局収支と最終順位](cpu-decisions.md) | 電脳麻将、Manue、akochan、Mortal、Suphxの公開資料、待ちの評価と放銃の見積もり、[順位が変わる局面](../mahjong-game-design.md#cpuの判断と最終順位) |

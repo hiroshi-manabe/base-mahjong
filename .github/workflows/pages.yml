@@ -84,7 +84,7 @@ jobs:
       - run: npm ci
       - run: npm test
         if: matrix.suite == 'game'
-      - run: npm run build
+      - run: npm run build:site
         if: matrix.suite == 'game'
       - name: Ensure Ubuntu browser dependencies are available
         if: matrix.suite != 'game' || needs.plan.outputs.browsers != ''

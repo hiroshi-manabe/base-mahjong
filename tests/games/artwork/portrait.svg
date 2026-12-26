@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700">
+  <defs>
+    <radialGradient id="felt"><stop stop-color="#185868"/><stop offset="1" stop-color="#0e2838"/></radialGradient>
+    <pattern id="weave" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0l24 24m0-24L0 24" stroke="#d8d199" opacity=".045"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="700" rx="24" fill="url(#felt)"/>
+  <rect width="600" height="700" rx="24" fill="url(#weave)"/>
+  <rect x="12" y="12" width="576" height="676" rx="15" fill="none" stroke="#e8c78a" stroke-width="3"/>
+  <path d="M300 44l15 17-15 18-15-18z" fill="#ffe9bc"/>
+  <g font-family="serif" text-anchor="middle" font-weight="bold" fill="#ffebc7">
+    <text x="300" y="198" font-size="100">藍の卓</text>
+    <text x="300" y="258" font-size="29" letter-spacing="6">四人打ち</text>
+    <g font-size="35" stroke="#f2d69a" stroke-width="2">
+      <rect x="140" y="431" width="320" height="94" rx="18" fill="#153d50"/>
+      <text x="300" y="490" stroke="none">つづきから</text>
+      <rect x="140" y="550" width="320" height="94" rx="18" fill="#153d50"/>
+      <text x="300" y="610" stroke="none">成績</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tile profiles · Base Mahjong</title>
+<style>
+:root{color-scheme:light;--ink:#172f35;--slate:#52696d;--teal:#076956;--rule:#d3ddda;--paper:#f6f8f6;--glow:#dceee6;--gap:clamp(12px,2vw,24px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main,header{width:min(1120px,94%);margin:auto}
+header,.brand,nav,.tools,aside,.modes,.titlebar,figcaption,.form,.angles,.pair{display:flex;align-items:center}
+header,.tools,.titlebar,figcaption,.form,.pair{justify-content:space-between}
+header{min-height:76px;border-bottom:1px solid var(--rule);gap:14px}
+.brand{gap:10px;font-size:16px;font-weight:700;letter-spacing:-.04em;white-space:nowrap}
+.brand svg{width:34px;color:var(--teal)}
+.brand small{letter-spacing:0;border-left:1px solid var(--rule);padding-left:12px;margin-left:2px;font-weight:500}
+small,aside,footer,.sub,.tools label{font-size:13px;color:var(--slate)}
+button,select,a{font:inherit;font-weight:560;color:inherit;cursor:pointer}
+nav,.modes{border:1px solid var(--rule);background:white;border-radius:10px;padding:3px;gap:2px}
+button,nav a{border:0;background:transparent;padding:8px 13px;line-height:1.4;font-size:14px;border-radius:7px;white-space:nowrap;text-decoration:none}
+select{font-size:14px;background:white;border:1px solid var(--rule);border-radius:8px;padding:9px 8px;color:var(--ink);max-width:100%}
+nav a[aria-current],button[aria-pressed=true]{background:var(--teal);color:white}
+:is(button,nav a):hover:not([aria-pressed=true],[aria-current],.open){background:var(--glow);color:var(--teal)}
+:focus-visible{outline:3px solid #ba7526;outline-offset:2px}
+h1,h2,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(24px,3vw,33px);line-height:1.22;letter-spacing:-.045em;font-weight:680}
+h2{font-size:17px;font-weight:650;line-height:1.25;letter-spacing:-.025em}
+p{margin-top:6px;color:var(--slate)}
+.titlebar{margin:24px 0 17px;gap:12px;flex-wrap:wrap}
+.tools{gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.form{gap:10px;flex-wrap:wrap}
+.form label,.angles label{font-weight:600}
+.modes button{font-size:13px;padding:7px 12px}
+.grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--gap);margin-inline:auto}
+.scroll{overflow-x:auto}
+.nativeGrid{width:calc((var(--w) + 2px + var(--gap))*var(--n) - var(--gap))}
+.nativeGrid.widest{width:calc(var(--w) + 2px);grid-template-columns:1fr}
+.nativeGrid dl div{display:block}
+.nativeGrid figcaption{display:block}
+.glossViews+.glossViews{margin-top:18px}
+.grid.seams{max-width:980px;row-gap:16px}
+.seams .captionIcon small{font-size:12px}
+.seams.withReference figcaption{display:block;min-height:50px}
+.seams.withReference .captionIcon{justify-content:space-between;margin-top:4px}
+.seams.withReference h2{white-space:nowrap}
+.glossViews figcaption small{font-size:12px}
+.demo{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.demo input{width:16px;height:16px;accent-color:var(--teal)}
+.source{color:var(--teal);text-underline-offset:3px}
+figure{min-width:0}
+figcaption{min-height:34px;margin-bottom:5px;gap:8px}
+.tag{font-size:12px;color:var(--teal);font-weight:650;background:var(--glow);padding:3px 8px;border-radius:5px}
+.stage{position:relative;display:grid;place-items:center;background:#e8eeeb;border:1px solid #d6deda;border-radius:11px;overflow:hidden;padding:0}
+.crop{position:relative;width:100%;overflow:hidden;aspect-ratio:var(--ratio);background:#0f273a;flex:none}
+.crop img{display:block;position:absolute;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.stage .open{position:absolute;inset:0;width:100%;cursor:zoom-in;background:transparent;padding:0}
+.stage:has(.open:focus-visible){outline:3px solid #ba7526;outline-offset:-3px}
+.captionIcon{display:flex;align-items:center;gap:6px;color:var(--slate)}
+.nativeGrid .captionIcon,.nativeGrid .open{display:none}
+dl{margin-top:10px}
+dl div{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+dt{color:var(--slate)}
+dd{font-weight:650}
+aside{gap:9px;margin:18px 0 26px;align-items:baseline}
+aside b{color:var(--ink);white-space:nowrap}
+footer{border-top:1px solid var(--rule);padding:14px 0 24px;display:flex;gap:12px;justify-content:space-between}
+dialog{padding:12px;border:0;max-width:98vw;border-radius:14px;background:white;color:var(--ink)}
+dialog::backdrop{background:#071419bf}
+dialog .crop{width:min(90vw,calc(78dvh * var(--ratio)));border-radius:8px}
+dialog .pair{margin-bottom:8px}
+.split{margin:auto}
+.split .crop:nth-child(2){position:absolute;inset:0;clip-path:inset(0 0 0 var(--pct))}
+.divider{position:absolute;top:0;bottom:0;left:var(--pct);width:2px;background:white;box-shadow:0 0 4px #0009;transform:translateX(-1px);pointer-events:none}
+.divider::before{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:white;box-shadow:0 1px 6px #0005;color:var(--teal);font-size:20px;font-weight:700;line-height:30px;text-align:center;width:30px}
+.slider{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.split:focus-within .stage{outline:3px solid #ba7526;outline-offset:2px}
+.angles{gap:8px;flex-wrap:wrap}
+.angles button{font-weight:640;min-width:54px}
+.hand{width:min(100%,966px);margin:auto}
+.hand figure{margin:22px 0}
+.hand .pair{gap:12px}
+.hand .crop{width:min(704px,76%);border-radius:8px}
+.hand .side{width:min(212px,22%);background:linear-gradient(#e2ebe7,#c5d7d2)}
+.hand .native{overflow-x:auto}
+.hand .native .crop{width:704px}
+.hand .native .side{width:212px}
+@media (max-width:850px){
+  header{flex-wrap:wrap;padding:14px 0}
+  .brand small{display:none}
+  h2{font-size:16px}
+  button,nav a{padding:8px 10px}
+  .titlebar{margin-top:19px}
+  .hand .pair{align-items:flex-end}
+}
+@media (max-width:720px){
+  header{display:block}
+  nav{margin-top:12px;display:flex;flex-wrap:wrap}
+  .brand small{display:block}
+  nav a,.modes button{flex:1;text-align:center;padding:8px 3px;font-size:13px}
+  .modes{width:100%}
+  .tools,.form{gap:8px}
+  .form{width:100%;justify-content:flex-start}
+  .form select{max-width:77%}
+  .tools .form:has(select+label) label{display:none}
+  .grid{gap:7px}
+  .withReference:not(.nativeGrid){grid-template-columns:repeat(2,minmax(0,1fr))}
+  figcaption{flex-wrap:wrap;gap:3px;align-content:center;min-height:36px}
+  h2{font-size:14px}
+  .stage{border-radius:7px}
+  dl div{display:block;padding:2px 0;font-size:12px}
+  dd{font-size:14px}
+  .tag{font-size:10px;padding:1px 4px}
+  aside,footer{display:block}
+  aside b{display:block;margin-bottom:5px}
+  .hand .pair:not(.native){display:block}
+  .hand .crop{width:100%}
+  .hand .side{margin:6px auto 0;width:128px}
+  .angles{width:100%;gap:2px}
+  .angles button{min-width:0}
+  p{font-size:14px}
+  .wide{grid-template-columns:1fr}
+  .hand figcaption small,.captionIcon svg{display:none}
+  .nativeGrid{gap:var(--gap)}
+  footer span{display:block}
+}
+@media (max-width:365px){
+  nav{grid-template-columns:1fr 1fr}
+  .angles button{font-size:12px;padding-inline:2px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <rect x="7" y="6" width="26" height="31" rx="5" fill="currentColor"/>
+      <rect x="7" y="3" width="26" height="30" rx="5" fill="white"/>
+      <circle cx="20" cy="12" r="4"/><circle cx="20" cy="24" r="4"/>
+    </svg>
+    Base Mahjong <small>Slate · Tile study</small>
+  </div>
+  <nav aria-label="Study"><a href="#corners">Corners</a><a href="#seams">Seams</a><a href="#filter">Filtering</a><a href="#compare">3D vs pseudo-3D</a><a href="#hand">Hand tilt</a><a href="#gloss">Gloss</a></nav>
+</header>
+<main>
+  <div class="titlebar"><div><h1></h1><p id="description"></p></div></div>
+  <div class="tools"></div>
+  <section aria-label="Comparison"></section>
+  <aside></aside>
+  <footer><span>Base Mahjong &nbsp; / &nbsp; Slate</span><span>Fixed camera &nbsp; · &nbsp; 1024 × 768 &nbsp; · &nbsp; Staged hand</span></footer>
+</main>
+<dialog aria-label="Enlarged view"><div class="pair"><h2></h2><button type="button">Close ×</button></div><div id="detail"></div></dialog>
+<script>
+const {shapes,seams,angles,images}=/*SHAPE_DATA*/{}
+const $=selector=>document.querySelector(selector)
+const regions={
+  left:['Left seat · two-pin kan',16,410,114,188],
+  right:['Right seat · pon',827,91,114,139],
+  far:['Far seat · chi',231,12,154,83],
+  player:['Player · chi',696,618,184,108],
+  river:['Discards',320,190,384,280],
+  wall:['Near wall',561,499,336,144],
+  table:['Full table',0,0,1024,768]
+}
+const titles={
+  corners:['Corner profiles','Compare three shapes from the same camera angle. The designs on the faces stay fixed.'],
+  seams:['Face and back edges','Compare the upright tiles with the sideways call. The outer corner radius stays at 11.2% of tile width.'],
+  filter:['Can filtering narrow a seam?','The blur and sharpening tests use the same 3D render. Only the final Slate example changes the shape.'],
+  compare:['3D and pseudo-3D','Inspect the outline, rim highlights and contact between adjoining tiles.'],
+  gloss:['Backing gloss','Compare the reflected light on dark tile backs in the balanced profile.'],
+  hand:['Player hand tilt','The top edge tips toward the table centre. The tile dimensions stay fixed.']
+}
+const modes={corners:'zoom',seams:'edges',filter:'river',compare:'pair',hand:'fit',gloss:'ends'}
+let region='left',shape='subtle',angle=0,tab,position=50,showDemo=!!images.demo,indigo=false
+const html=(node,value)=>{node.innerHTML=value}
+const select=(id,name,choices,selected)=>'<label for="'+id+'">'+name+'</label><select id="'+id+'">'+
+  choices.map(([value,label])=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+label+'</option>').join('')+'</select>'
+const buttons=(id,choices,selected)=>'<div class="modes '+id+'" role="group" aria-label="'+id+'">'+
+  choices.map(([key,label])=>'<button data-'+id+'="'+key+'" aria-pressed="'+(key===selected)+'">'+label+'</button>').join('')+'</div>'
+const image=(key,label,area,cls='')=>{
+  const [x,y,w,h]=area
+  const [width,height]=key.startsWith('crop-')?[205,66]:key.startsWith('strip-')?[132,95]:
+    key.endsWith('-detail')?[456,752]:key.startsWith('side-')?[212,135]:key.startsWith('hand-')?[704,116]:[1024,768]
+  return '<div class="crop '+cls+'" style="--ratio:'+w/h+'"><img alt="'+label+'" data-source="'+key+
+    '" style="width:'+100*width/w+'%;height:'+100*height/h+'%;left:'+-100*x/w+'%;top:'+-100*y/h+'%"></div>'
+}
+const expand='<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2h5v5m0-5L8 8m-1 6H2V9m0 5 6-6"/></svg>'
+function card(label,art,annotation='',meta='') {
+  return '<figure><figcaption><h2>'+label+'</h2><div class="captionIcon">'+annotation+expand+'</div></figcaption>'+
+    '<div class="stage">'+art+'<button class="open" aria-label="Enlarge '+label+'"></button></div>'+meta+'</figure>'
+}
+function metrics(s){
+  return '<dl>'+[['Corner',s.corner],['Shoulder',s.roll],['Edge depth',s.drop]].map(([key,val])=>
+    '<div><dt>'+key+'</dt><dd>'+(100*val).toFixed(1)+'%</dd></div>').join('')+'</dl>'
+}
+function handCard(deg,label,native,pseudo=false){
+  return '<figure><figcaption><h2>'+label+' · '+deg+'°</h2><small>3D side view</small></figcaption><div class="pair '+(native?'native':'')+'">'+
+    image((pseudo?'hand-pseudo-':'hand-')+deg,'Player hand at '+deg+' degrees',[0,0,704,116])+
+    image('side-'+deg,'Side view, player toward the right',[0,0,212,135],'side')+'</div></figure>'
+}
+function render(){
+  tab=Object.hasOwn(titles,location.hash.slice(1))?location.hash.slice(1):'corners'
+  for(const a of document.querySelectorAll('nav a')) {
+    if(a.hash==='#'+tab)a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  }
+  $('h1').textContent=titles[tab][0]
+  $('#description').textContent=titles[tab][1]
+  const mode=modes[tab],area=regions[region].slice(1),[,,w,h]=area
+  let tools='',content='',notes=''
+  if(tab==='filter'){
+    const wall=mode==='wall'
+    const area=wall?[644,526,132,95]:[391,382,205,66]
+    const demo=wall?'demo':'still'
+    const compare=(key,label,info,crop)=>card(label,image(key,label,crop),'<small>'+info+'</small>')
+    const effect=(key,label,info)=>compare((wall?'strip-':'crop-')+key,label,info,[0,0,area[2],area[3]])
+    tools=buttons('view',[['river','Discards'],['wall','Near wall']],mode)+
+      '<span class="sub">Filter tests on Slate · 1024 × 768</span>'
+    content='<div class="grid seams wide" style="--n:'+(wall?3:2)+'">'+
+      (images[demo]?compare(demo,'Tenhou',wall?'Demo · 0:45':'Still',wall?area:[391,397,205,66]):'')+
+      compare('touch-table','Unfiltered','Symmetric',area)+
+      effect('blur','Blur','0.7 px')+effect('sharp','Sharpen','1.1 px · 100%')+
+      effect('contrast','Sharpen + levels','White at 94%')+
+      compare('tight-table','Tight face','Unfiltered',area)+'</div>'
+    notes='<b>Two ways to narrow the seam</b> Increasing contrast also affects the markings and reflected light. The last example retains the original lighting. The reference rendering pipeline is unknown.'
+  } else if(tab==='seams'){
+    const covered=mode==='wall'
+    tools=buttons('view',[['edges','Far seat'],['kan','Left seat'],['river','Discards'],['rack','Hand'],['wall','Flip test']],mode)+
+      '<a class="source" href="https://cdn.tenhou.net/img/shot2f.jpg" target="_blank" rel="noopener">Tenhou still ↗</a>'
+    const example=(label,key,crop,desc)=>card(label,image(key,label+' · '+desc,crop),'<small>'+desc+'</small>')
+    if(covered){
+      const crop=[644,526,132,95]
+      const reference=images.still && images.demo
+      content='<div class="grid seams" style="--n:2;max-width:660px">'+
+        (reference?example('Tenhou','still',crop,'Back · still')+example('Tenhou','demo',crop,'Face · demo 0:45'):'')+
+        example('Slate','covered-table',crop,'Back')+example('Slate','soft-table',crop,'Face')+'</div>'
+      notes='<b>Same position</b> The centre tile catches light differently on the two sides. Both Slate tiles have identical front and back radii.'+
+        (reference?' The two Tenhou frames come from separate hands.':'')
+    } else {
+      const [ref,crop]={
+        edges:[[237,19,130,62],[242,19,130,62]],
+        river:[[391,397,205,66],[391,382,205,66]],
+        kan:[[24,368,114,188],[16,410,114,188]],
+        rack:[[192,628,280,94],[218,628,280,94]]
+      }[mode]
+      const directional=mode==='edges'||mode==='kan'
+      const n=mode==='kan'?(images.still?4:3):2
+      content='<div class="grid seams '+(mode==='kan'?'withReference':'wide')+'" style="--n:'+n+'">'+
+        (images.still?example('Tenhou','still',ref,mode==='kan'?'Revealed hand':'Still'):'')+
+        (directional?'':example('Balanced','soft-table',crop,mode==='river'?'Natural placement':'0.8% gap')+
+          example('Touching','touch-table',crop,'7.5% all edges'))+
+        example('Tight face','tight-table',crop,'5% all face edges')+
+        (directional?example('Subtle ends','subtle-table',crop,'5% sides · 6% ends')+
+          example('Round ends','ends-table',crop,'5% sides · 7.5% ends'):'')+'</div>'
+      notes=directional?'<b>Compare the front rims</b> The top and bottom edges get rounder. The sideways tile presents a long edge, which stays the same. All three Slate versions have identical spacing and backs.':
+        '<b>Compare the last two</b> The tiles occupy identical positions. The front shoulder inset changes from 7.5% to 5% of tile width and its depth from 9% to 5.6%. The back stays fixed.'
+      if(mode==='river')notes+=' The touching rows also remove the slight rotation of ordinary discards.'
+    }
+  } else if(tab==='hand'){
+    tools=buttons('angles',angles.map(a=>[a,a+'°']),angle)+buttons('view',[['fit','Fit'],['native','1:1']],mode)
+    const native=mode==='native'
+    const reference=images.demo?'<figure><figcaption><h2>Tenhou · 0:45</h2><a class="source" href="https://cdn.tenhou.net/img/demo1024x768.mp4#t=45" target="_blank" rel="noopener">Demo ↗</a></figcaption><div class="pair '+(native?'native':'')+'">'+image('demo','Player hand in demo',[160,613,704,116])+'</div></figure>':''
+    content='<div class="hand">'+handCard(angle,'3D',native)+handCard(angle,'Pseudo-3D',native,true)+
+      (angle!==38?handCard(38,'Fixed 3D',native):'')+reference+'</div>'
+    notes='<b>Balanced profile</b> 0° is upright. At 90° the tiles lie face up. The side view places the player on the right.'
+  } else if(tab==='gloss'){
+    tools=buttons('view',[['ends','Near & far'],['side','Right wall'],['table','Full table']],mode)+
+      (images.demo?'<label class="demo"><input id="demo" type="checkbox" '+(showDemo?'checked':'')+'>Show reference</label>':'')+
+      '<label class="demo"><input id="indigo" type="checkbox" '+(indigo?'checked':'')+'>Indigo test</label>'+
+      '<a class="source" href="https://cdn.tenhou.net/img/demo1024x768.mp4#t=45" target="_blank" rel="noopener">Tenhou demo · 0:45 ↗</a>'
+    const views={
+      ends:[['Near wall',[578,519,339,114]],['Far hand and wall',[383,4,408,151]]],
+      side:[['Right wall',[735,61,172,493]]],
+      table:[['Table',[0,0,1024,768]]]
+    }
+    for(const [location,area] of views[mode]){
+      const compare=(name,key)=>card(name,image(key,name+' · '+location,area),'<small>'+location+'</small>')
+      const reference=showDemo?compare('Tenhou · 0:45','demo'):''
+      const count=showDemo?3:2
+      content+='<div class="grid glossViews '+(mode==='side'?'':'wide')+'" style="--n:'+count+';max-width:'+
+        (mode==='side'?204*count:1120)+'px">'+reference+compare('Previous','gloss-before')+
+          compare(indigo?'Revised · indigo':'Revised',indigo?'indigo-table':'soft-table')+'</div>'
+    }
+    notes='<b>On the wall</b> Both Slate views use the balanced shape. '+(indigo?'The right view also darkens the backing of every tile.':'Only the reflection changes. Both sets use the original teal backing.')
+    if(showDemo)notes+=' The reference shows a different hand at approximately 0:45 in the Tenhou demo.'
+  } else {
+    tools='<div class="form">'+select('region','View',Object.entries(regions).map(([k,r])=>[k,r[0]]),region)
+    const full=region==='table'
+    const maxWidth=Math.min(full?1120:w*3,Math.round(440*w/h))
+    if(tab==='corners'){
+      const choices=[['zoom',full?'Fit':'Screen crop'],['native','1:1']]
+      if(region==='left')choices.push(['detail','4× render'])
+      tools+='</div>'+buttons('view',choices,mode)
+      const native=mode==='native',detail=mode==='detail'
+      const reference=region==='left' && images.still && !detail
+      const n=reference?4:3
+      const grid=native?(w>340?'nativeGrid widest':'nativeGrid'):full?'wide':''
+      const sizing=native?'--w:'+w+'px':'max-width:calc('+maxWidth*n+'px + '+(n-1)+' * var(--gap))'
+      content='<div class="scroll"><div class="grid '+grid+(reference?' withReference':'')+'" style="--n:'+n+';'+sizing+'">'+
+        (reference?card('Tenhou',image('still','Left seat · revealed hand',[24,368,114,188]),'',
+          '<dl><dt>Revealed hand</dt><dd><a class="source" href="https://cdn.tenhou.net/img/shot2f.jpg" target="_blank" rel="noopener">Source ↗</a></dd></dl>'):'')+
+        shapes.map(s=>card(s.label,image(s.id+(detail?'-detail':'-table'),s.label+' · '+regions[region][0],detail?[0,0,456,752]:area),
+          '',metrics(s))).join('')+'</div></div>'
+      notes='<b>Tile width = 100%</b> '+(detail?'A new render at four times the original pixel density.':'These crops come from the full 3D render. ')+
+        ' The shoulder spans the curve from the face to the side. Edge depth measures its vertical reach.'
+    } else {
+      tools+=select('profile','Shape',shapes.concat(seams).map(s=>[s.id,s.label]),shape)+'</div>'+
+        buttons('view',[['pair','Side by side'],['wipe','Wipe']],mode)
+      const art=[image(shape+'-table','Ray-traced 3D',area),image(shape+'-pseudo','Pseudo-3D',area)]
+      if(mode==='wipe'){
+        content='<figure class="split" style="max-width:'+Math.min(1024,Math.round(510*w/h))+'px;--pct:'+position+'%">'+
+          '<figcaption><h2>3D</h2><h2>Pseudo-3D</h2></figcaption><div class="stage">'+art.join('')+
+          '<div class="divider"></div><input class="slider" type="range" min="0" max="100" value="'+position+'" aria-label="3D share"></div></figure>'
+      } else {
+        content='<div class="grid '+(full?'wide':'')+'" style="--n:2;max-width:calc('+maxWidth*2+'px + var(--gap))">'+
+          card('3D',art[0])+card('Pseudo-3D',art[1])+'</div>'
+      }
+      notes=mode==='wipe'?'<b>Wipe</b> Drag the divider or use the arrow keys to inspect the same pixels.':'<b>Same scene</b> Compare the exposed corners and the dark seams between neighbours.'
+    }
+  }
+  html($('.tools'),tools)
+  html($('section'),content)
+  html($('aside'),notes)
+  for(const img of document.querySelectorAll('section [data-source]'))img.src=images[img.dataset.source]
+}
+$('.tools').addEventListener('click',e=>{
+  if(e.target.matches('[data-angles]'))angle=Number(e.target.dataset.angles)
+  else if(e.target.matches('[data-view]'))modes[tab]=e.target.dataset.view
+  else return
+  const group=e.target.parentElement.classList[1]
+  render()
+  $('.'+group+' [aria-pressed=true]').focus({preventScroll:true})
+})
+$('.tools').addEventListener('change',e=>{
+  if(e.target.id==='region'){
+    region=e.target.value
+    if(region!=='left'&&modes.corners==='detail')modes.corners='zoom'
+  }else if(e.target.id==='profile')shape=e.target.value
+  else if(e.target.id==='demo')showDemo=e.target.checked
+  else if(e.target.id==='indigo')indigo=e.target.checked
+  render()
+  $('#'+e.target.id).focus({preventScroll:true})
+})
+$('section').addEventListener('input',e=>{
+  position=e.target.value
+  $('.split').style.setProperty('--pct',position+'%')
+})
+const dialog=$('dialog')
+$('section').addEventListener('click',e=>{
+  const button=e.target.closest('.open')
+  if(!button)return
+  const figure=button.closest('figure')
+  const subject=figure.querySelector('img').dataset.source==='still'?'Left seat · revealed hand':regions[region][0]
+  $('dialog h2').textContent=figure.querySelector('h2').textContent+' · '+(figure.querySelector('small')?.textContent??subject)
+  $('#detail').replaceChildren(figure.querySelector('.crop').cloneNode(true))
+  dialog.showModal()
+})
+dialog.querySelector('button').onclick=()=>dialog.close()
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
+window.addEventListener('hashchange',render)
+render()
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>チー</title>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1480eb"/><stop offset=".6" stop-color="#134bce"/><stop offset="1" stop-color="#190555"/>
+    </linearGradient>
+    <g id="letters" transform="translate(31.81 9.68) scale(1.025)" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+      <g transform="translate(0 0)"><path stroke-width="4.7" d="M5 7Q14 6 21 3M2.5 13H23.5M14 6V12Q14 20 7 23"/></g>
+      <g transform="translate(29 0)"><path stroke-width="4.7" d="M3 13H23"/></g>
+    </g>
+  </defs>
+  <path fill="#080d2c" d="M12 2H119L108 47H1Z"/>
+  <path fill="#df1687" d="M9 41H111L105 47H3Z"/>
+  <path fill="url(#panel)" stroke="#8fffff" stroke-width="2" d="M13 2H118L107 44H2Z"/>
+  <path fill="white" opacity=".15" d="M14 3H116L114 10L7 28Z"/>
+  <path fill="#8fffff" d="M13 1H49L44 5H12ZM72 42H107L106 45H67Z"/>
+  <path fill="#8fffff" d="M18 10H28L19 22H25L10 38L15 25H10ZM99 9H103L96 36H92ZM106 9H108L101 36H99Z"/>
+  <g transform="translate(3.1 0) skewX(-7)">
+    <use href="#letters" stroke="#0a0e4b" y="2"/>
+    <use href="#letters" stroke="#f9feff"/>
+  </g>
+</svg>

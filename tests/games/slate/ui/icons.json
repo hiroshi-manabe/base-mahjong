@@ -1,0 +1,102 @@
+{
+  "book": {
+    "mode": "mask",
+    "normal": "./icons/book.svg"
+  },
+  "check": {
+    "mode": "mask",
+    "normal": "./icons/check.svg"
+  },
+  "close": {
+    "mode": "mask",
+    "normal": "./icons/close.svg"
+  },
+  "collapse": {
+    "mode": "mask",
+    "normal": "./icons/collapse.svg"
+  },
+  "exit": {
+    "mode": "mask",
+    "normal": "./icons/exit.svg"
+  },
+  "expand": {
+    "mode": "mask",
+    "normal": "./icons/expand.svg"
+  },
+  "help": {
+    "mode": "mask",
+    "normal": "./icons/help.svg"
+  },
+  "history": {
+    "mode": "mask",
+    "normal": "./icons/history.svg"
+  },
+  "layers": {
+    "mode": "mask",
+    "normal": "./icons/layers.svg"
+  },
+  "next": {
+    "mode": "mask",
+    "normal": "./icons/next.svg"
+  },
+  "play": {
+    "mode": "mask",
+    "normal": "./icons/play.svg"
+  },
+  "players": {
+    "mode": "mask",
+    "normal": "./icons/players.svg"
+  },
+  "rotateCCW": {
+    "mode": "mask",
+    "normal": "./icons/rotateCCW.svg"
+  },
+  "rotateCW": {
+    "mode": "mask",
+    "normal": "./icons/rotateCW.svg"
+  },
+  "rules": {
+    "mode": "mask",
+    "normal": "./icons/rules.svg"
+  },
+  "settings": {
+    "mode": "mask",
+    "normal": "./icons/settings.svg",
+    "button": {
+      "normal": "./icons/settings-button.svg",
+      "pressed": "./icons/settings-pressed.svg"
+    }
+  },
+  "shuffle": {
+    "mode": "mask",
+    "normal": "./icons/shuffle.svg"
+  },
+  "sliders": {
+    "mode": "mask",
+    "normal": "./icons/sliders.svg"
+  },
+  "soundOff": {
+    "mode": "mask",
+    "normal": "./icons/soundOff.svg",
+    "button": {
+      "normal": "./icons/soundOff-button.svg",
+      "pressed": "./icons/soundOff-pressed.svg"
+    }
+  },
+  "soundOn": {
+    "mode": "mask",
+    "normal": "./icons/soundOn.svg",
+    "button": {
+      "normal": "./icons/soundOn-button.svg",
+      "pressed": "./icons/soundOn-pressed.svg"
+    }
+  },
+  "speed": {
+    "mode": "mask",
+    "normal": "./icons/speed.svg"
+  },
+  "window": {
+    "mode": "mask",
+    "normal": "./icons/window.svg"
+  }
+}

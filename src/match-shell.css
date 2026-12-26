@@ -125,6 +125,64 @@ body[data-screen='table'] {
   background: currentColor;
   box-shadow: none;
 }
+/* In the side lane, let only the two live switches rise above the felt.
+   Raising the whole toolbar would hide the opposite seat's button. */
+#table[data-side-controls] #game-rail {
+  z-index: auto;
+  & .rail-tools { margin-left: auto; }
+  & .rail-prefs {
+    position: absolute;
+    top: calc(var(--toolbar-height) + var(--panel-inset));
+    right: var(--panel-inset);
+    z-index: 5;
+    margin: 0;
+    display: grid;
+    gap: 6px;
+    width: var(--panel-width);
+    & button {
+      justify-content: center;
+      padding: 0;
+      height: 44px;
+      border-color: #ad8d56;
+      box-shadow: 0 2px 5px #07120fc9;
+    }
+    & button[aria-checked=false] { background: #06191bf2; }
+    & [data-pref=autoWin] {
+      flex-direction: column;
+      gap: 2px;
+    }
+  }
+}
+.count-wall { display: none; }
+#felt[data-count-wall] .count-wall {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  position: absolute;
+  top: var(--panel-inset);
+  right: var(--panel-inset);
+  width: var(--panel-width);
+  height: 96px;
+  border: 1px solid #ad8d56;
+  border-radius: 4px;
+  background: #06191bf2;
+  color: #f1e3c3;
+  font: 600 11px/1.2 var(--sans);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  & > div {
+    display: grid;
+    grid-template: repeat(7, 9px) / repeat(10, min(6px, (var(--panel-width) - 17px) / 10));
+    justify-content: center;
+    gap: 1px;
+  }
+  & i {
+    background: var(--skin-reading-tiles) calc((2% + 208%) / 3.16) 50% / 416% 104% no-repeat;
+  }
+  & .spent { opacity: .12; }
+}
+#table[data-side-controls] .count-wall { margin-top: 102px; }
 .rail-tools,
 .rail-tool {
   display: flex;
@@ -210,21 +268,36 @@ body.table-expanded #game-rail .rail-name img {
   gap: 9px;
 }
 .river-tabs {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .river-tabs button {
   padding: 6px 1px;
   font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .river-tabs button[aria-pressed='true'] {
   background: #4a5943;
   border-color: #c7ac73;
+}
+.river-avatar {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  & .portrait { width: 36px; height: 36px; object-fit: cover; }
+  & bdi { color: var(--paper); font-weight: 700; }
 }
 .river-view-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   color: #e2c88e;
+  & h3 { overflow-wrap: anywhere; }
+  & span { white-space: nowrap; }
 }
 .record-river {
   padding: 15px 8px;

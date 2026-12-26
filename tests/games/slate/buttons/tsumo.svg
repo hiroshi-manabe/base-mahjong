@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>ツモ</title>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d65335"/><stop offset=".6" stop-color="#942410"/><stop offset="1" stop-color="#621211"/>
+    </linearGradient>
+    <g id="letters" transform="translate(31.81 9.68) scale(1.025)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0 0)"><path stroke-width="3.65" d="M3 6L5 12M11 4L13 10M23 5Q22 18 8 23"/></g>
+      <g transform="translate(29 0)"><path stroke-width="3.65" d="M5 5H21M2 13H24M10 6V18Q10 22 14 22H21"/></g>
+    </g>
+  </defs>
+  <rect x=".5" y="1" width="119" height="46" rx="8" fill="#621211" stroke="#02121f"/>
+  <rect x="1.5" y="1.5" width="117" height="43" rx="6" fill="url(#panel)" stroke="#ffdb9a" stroke-width="1.5"/>
+  <path fill="#ffdb9a" opacity=".14" d="M2 31Q16 23 36 34T78 35T118 28V36Q118 44 111 44H8Q2 44 2 36Z"/>
+  <path fill="none" stroke="#ffdb9a" opacity=".72" d="M3 36Q18 29 38 38T79 39T117 35"/>
+  <path stroke="#fff" opacity=".47" d="M8 4H112"/>
+  <path fill="#ffdb9a" d="M15 18L20 23L15 28L10 23ZM105 18L110 23L105 28L100 23Z"/>
+  <use href="#letters" stroke="#621211" y="1.75"/>
+  <use href="#letters" stroke="#fffbdf"/>
+</svg>

@@ -1,22 +1,42 @@
 import { createBook } from './book.js';
-import { moon } from './catalog.js';
-import * as base from './base/foyer.js';
-import * as tsukikage from './tsukikage/foyer.js';
+import { title, setup, book, template } from './views/common.js';
+import * as classic from './views/classic.js';
+import * as illustrated from './views/illustrated.js';
+import * as artwork from './views/artwork.js';
 
-const foyer = moon ? tsukikage : base;
-export const { titleHTML, selectionHTML, lineupHTML } = foyer;
-export const { pickerHTML, installBook } = createBook(foyer.book);
+const templates = { classic, illustrated, artwork };
+const home = templates[template(title)];
+const room = templates[template(setup)];
+export const { pickerHTML, installBook } = createBook(templates[template(book)].book);
+export const { titleHTML } = home;
+export const { lineupHTML } = room;
+let detachTitle;
+
+export function installTitle(foyer) {
+  detachTitle?.();
+  detachTitle = home.installTitle?.(foyer);
+}
+
+export function releaseTitle() {
+  detachTitle?.();
+  detachTitle = undefined;
+}
+
+export function selectionHTML(rules, seats, playerName) {
+  releaseTitle();
+  return room.selectionHTML(rules, seats, playerName);
+}
+
 export { profileHTML } from './profile.js';
 export { ruleSummary } from './room.js';
 export { validSeats, drawSeats } from './content.js';
 export { themeButtons, applyTheme } from './themes.js';
 export { installMusicSettings, musicChoices } from './music-settings.js';
 export { clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './dialogue.js';
-// Shared theme controls follow Base's button defaults. Tsukikage
-// customizes those controls and the shared player profile.
-import './base/foyer.css';
+import './views/classic.css';
 import './shared.css';
-import './tsukikage/table.css';
-import './tsukikage/foyer.css';
+import './views/illustrated-table.css';
+import './views/illustrated.css';
+import './views/artwork.css';
 import './dialogue.css';
 import './catalog.css';

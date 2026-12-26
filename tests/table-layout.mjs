@@ -1,5 +1,6 @@
 // Run with node tests/table-layout.mjs. BROWSERS selects the Playwright engines.
 import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { touchViewport } from './touch-viewport.mjs';
 import { createServer } from 'vite';
@@ -18,9 +19,15 @@ const sizes = [
   [502, 375], [440, 350], [720, 710], [1080, 925], [1253, 523], [609, 499], [661, 525], [768, 850], [840, 940],
 ];
 
-async function mount() {
+export async function mount({ names, lineup, showCalledDiscards = false } = {}) {
   const { feltHTML, rackHTML } = await import('/src/table.js');
   const { railHTML } = await import('/src/match-menu.js');
+  const { game } = await import('/src/games/catalog.js');
+  const { resolveRendering } = await import('/src/games/render-options.js');
+  // Compare the measured projection against the game's declared camera,
+  // independently of the layout solver and the Canvas renderer.
+  const rendering = resolveRendering(game.table?.rendering);
+  window.expectedRiverProjection = rendering.mode === 'physical' ? rendering : null;
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;
@@ -34,8 +41,8 @@ async function mount() {
     { tiles: ['z1', 'z1', 'z1', 'z1'], calledIndex: 1 },
   ];
   const tableState = (discards, openSeat, remaining = discards < 6 ? 69 : 7, scene = 'playing') => {
-    const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
-      id, name, wind: '東南西北'[id], score: [25400, -11800, -22200, 108600][id], riichi: id !== openSeat,
+    const players = (names || ['あなた', '紅狐', '白鶴', '夜梟']).map((name, id) => ({
+      id, name, characterId: lineup?.[id], wind: '東南西北'[id], score: [25400, -11800, -22200, 108600][id], riichi: id !== openSeat,
       concealedCount: id === openSeat ? 1 : 14,
       melds: id === openSeat ? sets.map(m => ({ ...m, from: (id + 2) % 4 })) : [],
       discards: Array.from({ length: discards }, (_, i) => ({
@@ -87,7 +94,9 @@ async function mount() {
   window.showTable = (discards, openSeat, remaining, scene) => {
     const state = tableState(discards, openSeat, remaining, scene);
     const settled = state.phase === 'result';
-    document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 }, { announced: settled ? 4 : 0, drawSettled: settled });
+    document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 }, {
+      announced: settled ? 4 : 0, drawSettled: settled, showCalledDiscards,
+    });
     document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: state.shanten === 2, picker: scene === 'picker' ? 'chi' : null,
       announced: settled ? 4 : 0, drawSettled: settled });
   };
@@ -149,7 +158,7 @@ async function mount() {
   };
 }
 
-function checkGeometry(compact = false) {
+export function checkGeometry(compact = false) {
   // Reuse screen-space measurements only within this synchronous snapshot.
   const rectangles = new Map();
   const bounds = el => {
@@ -175,7 +184,8 @@ function checkGeometry(compact = false) {
     const { left, top, right, bottom } = bounds(tile.parentElement.querySelector('.river-shadow'));
     return { left, top, right, bottom, faceBottom: bounds(tile).bottom, depth: Number(getComputedStyle(tile).zIndex) };
   });
-  const controls = collect(compact ? '#felt .nameplate,#felt .riichi-pin,#felt .seat-declaration,.dora,.compass' : '#felt .nameplate,.dora,.compass');
+  const controls = collect('#felt .nameplate,.dora,.compass,.count-wall,[data-side-controls] .rail-prefs' +
+    (compact ? ',#felt .riichi-pin,#felt .seat-declaration' : ''));
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
   const handFaces = collect('.hand .mj-tile');
@@ -306,6 +316,11 @@ function checkGeometry(compact = false) {
   document.head.append(planar);
   rectangles.clear(); // The following reads use a different projection.
   const reference = new Map();
+  const authored = perspective ? window.expectedRiverProjection : null;
+  const tilt = (authored?.camera.pitch ?? 26) * Math.PI / 180;
+  const c = Math.sin(tilt), s = Math.cos(tilt);
+  const lens = document.querySelector('#felt[data-deep-wall]') ? 1.27 : 2050 / 1440;
+  const f = lens * Math.min(felt.width, 48 * shortEdges[0]) * (authored?.camera.focal ?? 1);
   for (const river of seats) {
     const seat = Number(river.dataset.inspectSeat);
     for (const tile of river.querySelectorAll('.mj-tile')) {
@@ -320,10 +335,11 @@ function checkGeometry(compact = false) {
           // Undo that effect by projecting the centre of the base to the face.
           const css = getComputedStyle(tile);
           if (perspective) {
-            const f = 2050 / 1440 * Math.min(felt.width, 48 * shortEdges[0]);
-            const c = Math.sin(26 * Math.PI / 180), s = Math.cos(26 * Math.PI / 180);
+            // The planar probe above removes the final vertical scale.
             const y = body.y + body.height / 2 - felt.y - parseFloat(css.getPropertyValue('--camera-y'));
-            const half = size[0] * (16.5 / 21) / 2;
+            const half = size[0] * (authored?.tile.thickness ?? 16.5 / 21) / 2;
+            if (authored && Math.abs(size[1] - size[0] * authored.tile.aspect) > .1)
+              return ['Incorrect authored discard aspect at seat ' + seat];
             const a = parseFloat(css.getPropertyValue('--tilt')) * Math.PI / 180;
             const projected = Math.sin(a) * parseFloat(css.getPropertyValue('--foot-x'))
               + Math.cos(a) * parseFloat(css.getPropertyValue('--river-rim'));
@@ -355,7 +371,7 @@ async function openTable(page, url) {
   await page.evaluate(mount);
 }
 
-async function resizeTable(page, width, height, host = page) {
+export async function resizeTable(page, width, height, host = page) {
   await host.setViewportSize({ width, height });
   // The dynamic viewport can update a frame later than innerHeight.
   await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
@@ -466,57 +482,59 @@ async function checkIPadRotation(browser, url) {
   } finally { await host.close(); }
 }
 
-const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
-try {
-  await server.listen();
-  for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
-    const browser = await engines[name.trim()].launch();
-    try {
-      const page = await browser.newPage();
-      const url = server.resolvedUrls.local[0];
-      await openTable(page, url);
-      if (name.trim() === 'webkit') {
-        await checkIPadRotation(browser, url);
-        await checkPhoneToolbarResize(browser, url);
-      }
-      for (const remaining of [70, 35, 34, 1, 0]) {
-        await page.evaluate(n => window.showTable(2, -1, n), remaining);
-        assert.equal(await page.locator('.round-display strong').innerText(), String(remaining));
-      }
-      for (const [width, height] of sizes) {
-        await resizeTable(page, width, height);
-        const compact = compactSizes.some(([w, h]) => width === w && height === h);
-        await page.evaluate(() => window.checkTurnSizes()).catch(cause => {
-          throw Error(`${name} ${width}×${height} during draw and discard`, { cause });
-        });
-        assert.equal(await page.locator('#felt').evaluate(f => f.hasAttribute('data-perspective')), width > height,
-          `${name} ${width}×${height} uses the game viewport for projection`);
-        assert.deepEqual(await page.evaluate(checkGeometry, compact), [], `${name} ${width}×${height} / four open kans`);
-        if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
-        if (height <= 390) await checkShortLandscape(page, name + ' ' + width + '×' + height);
-        if (compact) await checkShortPortrait(page, name, width, height);
-        for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [27, -1]]) {
-          await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
-          assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
-          if (width === 1231 && height === 715 && openSeat === 1) {
-            const widthInPlane = await page.locator('.river-anchor.seat-0 .mj-tile').first().evaluate(tile => tile.offsetWidth);
-            const opponent = await page.locator('#felt').evaluate(el => parseFloat(el.style.getPropertyValue('--opponent-width')));
-            assert(opponent >= 27 && widthInPlane >= 35 && opponent / widthInPlane >= .76,
-              `${name} 1231×715: opponents ${opponent}px, discards ${widthInPlane}px`);
-          }
-          if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {
-            const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
-            const openTile = await page.locator('.rack-anchor.seat-1 .meld-piece:not(.sideways) .mj-tile').first().boundingBox();
-            const minimum = { 390: [27, 16], 320: [17, 13], 844: [22, 12], 568: [15, 9] }[width];
-            assert(riverTile.width >= minimum[0] && Math.min(openTile.width, openTile.height) >= minimum[1],
-              `${name} ${width}px: river ${riverTile.width.toFixed(1)}px and meld ${Math.min(openTile.width, openTile.height).toFixed(1)}px`);
-          }
-          assert.equal(await page.locator('.round-display strong').innerText(), count === 2 ? '69' : '7');
-          assert.deepEqual(await page.locator('.dora-line [data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)),
-            count === 2 ? ['z5'] : ['z7', 'm9', 'p0', 's4', 's4']);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
+  try {
+    await server.listen();
+    for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
+      const browser = await engines[name.trim()].launch();
+      try {
+        const page = await browser.newPage();
+        const url = server.resolvedUrls.local[0];
+        await openTable(page, url);
+        if (name.trim() === 'webkit') {
+          await checkIPadRotation(browser, url);
+          await checkPhoneToolbarResize(browser, url);
         }
-      }
-      console.log(name + ' passed four-seat discard dimensions, melds and table layouts at ' + sizes.length + ' viewport sizes');
-    } finally { await browser.close(); }
-  }
-} finally { await server.close(); }
+        for (const remaining of [70, 35, 34, 1, 0]) {
+          await page.evaluate(n => window.showTable(2, -1, n), remaining);
+          assert.equal(await page.locator('.round-display strong').innerText(), String(remaining));
+        }
+        for (const [width, height] of sizes) {
+          await resizeTable(page, width, height);
+          const compact = compactSizes.some(([w, h]) => width === w && height === h);
+          await page.evaluate(() => window.checkTurnSizes()).catch(cause => {
+            throw Error(`${name} ${width}×${height} during draw and discard`, { cause });
+          });
+          assert.equal(await page.locator('#felt').evaluate(f => f.hasAttribute('data-perspective')), width > height,
+            `${name} ${width}×${height} uses the game viewport for projection`);
+          assert.deepEqual(await page.evaluate(checkGeometry, compact), [], `${name} ${width}×${height} / four open kans`);
+          if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
+          if (height <= 390) await checkShortLandscape(page, name + ' ' + width + '×' + height);
+          if (compact) await checkShortPortrait(page, name, width, height);
+          for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [27, -1]]) {
+            await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
+            assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
+            if (width === 1231 && height === 715 && openSeat === 1) {
+              const widthInPlane = await page.locator('.river-anchor.seat-0 .mj-tile').first().evaluate(tile => tile.offsetWidth);
+              const opponent = await page.locator('#felt').evaluate(el => parseFloat(el.style.getPropertyValue('--opponent-width')));
+              assert(opponent >= 27 && widthInPlane >= 35 && opponent / widthInPlane >= .76,
+                `${name} 1231×715: opponents ${opponent}px, discards ${widthInPlane}px`);
+            }
+            if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {
+              const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
+              const openTile = await page.locator('.rack-anchor.seat-1 .meld-piece:not(.sideways) .mj-tile').first().boundingBox();
+              const minimum = { 390: [27, 16], 320: [17, 13], 844: [22, 12], 568: [15, 9] }[width];
+              assert(riverTile.width >= minimum[0] && Math.min(openTile.width, openTile.height) >= minimum[1],
+                `${name} ${width}px: river ${riverTile.width.toFixed(1)}px and meld ${Math.min(openTile.width, openTile.height).toFixed(1)}px`);
+            }
+            assert.equal(await page.locator('.round-display strong').innerText(), count === 2 ? '69' : '7');
+            assert.deepEqual(await page.locator('.dora-line [data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)),
+              count === 2 ? ['z5'] : ['z7', 'm9', 'p0', 's4', 's4']);
+          }
+        }
+        console.log(name + ' passed four-seat discard dimensions, melds and table layouts at ' + sizes.length + ' viewport sizes');
+      } finally { await browser.close(); }
+    }
+  } finally { await server.close(); }
+}

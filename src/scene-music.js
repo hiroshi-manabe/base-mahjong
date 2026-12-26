@@ -1,11 +1,11 @@
 import { title, suite, loops, clips, tracks, sceneChoice, trackForScene, pickup } from './games/music.js';
 
-export const suiteBytes = suite.bytes;
+export const suiteBytes = suite.bytes || 0;
 
 // A fresh hand needs its chosen table track. Optional cues have a limited
 // loading budget, and a failed pack leaves that track alone for the hand.
 export async function prepare(pack, load, signal, progress) {
-  if (pack.buffer || signal?.aborted) return;
+  if (!pack.file || pack.buffer || signal?.aborted) return;
   const request = new AbortController();
   const cancel = () => request.abort();
   signal?.addEventListener('abort', cancel, { once: true });
@@ -112,7 +112,7 @@ export function createSceneMusic(context, master, table, load) {
       const music = trackForScene(next, selection, sceneMode, choices);
       const change = music !== arrangement || sceneMode !== linked;
       const entering = change || !active;
-      const inSuite = next !== 'title' && Object.hasOwn(loops, next);
+      const inSuite = ['riichi', 'selfRiichi', 'otherRiichi', 'chase', 'lastHand'].includes(next);
       const playing = next === 'table' || inSuite;
       const crossfade = enabled && sceneMode && inSuite && loop;
       active = enabled;
@@ -144,7 +144,7 @@ export function createSceneMusic(context, master, table, load) {
       // Enabling sound from the table menu can bypass the seating loader.
       if (enabled && linked && playing && !suiteRequested) void prepareSuite(load);
       if (enabled && linked && playing && !titleRequested &&
-          ['riichi', 'chase', 'lastHand'].some(id => choices?.[id] === 'title')) {
+          ['riichi', 'selfRiichi', 'otherRiichi', 'chase', 'lastHand'].some(id => choices?.[id] === 'title')) {
         void prepareTitle(load);
       }
       // Never switch mid-turn if an optional pack becomes available late.

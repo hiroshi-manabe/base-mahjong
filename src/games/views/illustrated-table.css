@@ -1,0 +1,38 @@
+:where(body[data-design="illustrated"]) .guest-face,
+:where(body[data-design="illustrated"]) img.dialogue-portrait { object-fit: cover; }
+
+/* The side plaques keep a square portrait and a vertical two-character
+   name. Size the longest style labels (five full-width glyphs) to the rail. */
+@container (min-width: 900px) and (min-height: 420px) {
+  :where(body[data-design="illustrated"]) #felt[data-side-seats="middle"]:not([data-seat-strip]) .nameplate:is(.seat-1,.seat-3):has(.guest-face) {
+    font-size: min(calc(var(--seat-width) * .19),15px);
+    & .portrait { height: calc(var(--seat-width) - 2px); flex: none; mask-image: linear-gradient(black 82%, transparent); }
+    & .seat-text { gap: .28em; padding-bottom: .18em; }
+    & .seat-name { font-size: 1.65em; letter-spacing: .06em; }
+    & .seat-style { color: #f3d499; font: 500 min(calc(var(--seat-width) * .16),13px)/1.2 var(--sans); }
+  }
+}
+@container (max-height: 249px) {
+  :where(body[data-design="illustrated"]) #felt[data-side-seats="middle"]:not([data-seat-strip]) .nameplate:is(.seat-1,.seat-3):has(.guest-face) {
+    font-size: 10px;
+    & .seat-text { gap: 2px; padding-bottom: 0; }
+    & .seat-name { font-size: 12px; letter-spacing: 0; }
+  }
+}
+body[data-design="illustrated"] .rail-name h1 { font-family: 'Tsukikage Brush',var(--serif); font-weight: 400; }
+body[data-design="illustrated"] .dialogue-speaker b { font-family: var(--serif); }
+body[data-design="illustrated"] #dialog { background: #091c21; border-color: #ae905b; }
+body[data-design="illustrated"] .dialog-title { background: #11292c; border-color: #947a53aa; color: var(--gold); }
+
+:where(body[data-design="illustrated"]) .guest-stats {
+  & strong { color: #ffe3a5; margin-right: .6em; }
+  & i { background: var(--gold); }
+  & p { grid-column: auto/-1; }
+}
+
+:where(body[data-design="illustrated"]) .score-nameplate q {
+  display: block; font: 600 1.6cqw/1.3 var(--serif); color: #fbe0b4; quotes: '「' '」';
+}
+@container (aspect-ratio < .8) {
+  :where(body[data-design="illustrated"]) .score-nameplate q { font-size: 3cqw; }
+}

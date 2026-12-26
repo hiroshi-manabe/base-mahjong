@@ -4,7 +4,7 @@
 
 [改名時](035-base-mahjong.md#turn-245)に「テーマ」と呼んでいたものを、登場人物や音楽をまとめる「作品」と、作品内で卓や牌の外観を選ぶ「テーマ」に分けた。新しい作品「ベース」の対局者は番号の付いた灰色の人物にした。01の絵を場面ごとに試し、16人の打ち方やセリフを含めてフリー対局を実装した。
 
-関連資料　[フリー対局の比較](../research/free-play.md)・[場面ごとの音楽](../base-music.md)・[対局者の画像の描画](../../src/games/base/art.js)・[16人の設定](../../src/games/base/roster.js)・[CPUの打ち筋の比較](../research/cpu-styles.md)・[セリフを入れる場面の比較](../research/character-dialogue.md)・[対局者のセリフ](../mahjong-game-design.md#対局者のセリフ)
+関連資料　[フリー対局の比較](../research/free-play.md)・[場面ごとの音楽](../base-music.md)・[対局者の画像の描画](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/art.js)・[16人の設定](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/roster.js)・[CPUの打ち筋の比較](../research/cpu-styles.md)・[セリフを入れる場面の比較](../research/character-dialogue.md)・[対局者のセリフ](../mahjong-game-design.md#対局者のセリフ)
 
 <a name="turn-250"></a>
 
@@ -614,7 +614,7 @@ Recomposed at 1536 × 1024 (3:2), matching the existing call artwork’s aspect 
 
 </details>
 
-**編集注**　[対局画面の描画](../../src/games/base/art.js)ではリーチに横長の画像（1983 × 793）、鳴き・和了・役満に3対2の画像（1536 × 1024）を使う。
+**編集注**　[対局画面の描画](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/art.js)ではリーチに横長の画像（1983 × 793）、鳴き・和了・役満に3対2の画像（1536 × 1024）を使う。
 
 <a name="turn-263"></a>
 
@@ -886,7 +886,7 @@ All 113 unit tests and all four GitHub Actions suites passed. I also tested 16 c
 
 </details>
 
-**編集注**　通常時は[記録270](#turn-270)で選んだC案をSVGで描く。リーチ・鳴き・和了・役満にはそれぞれ[場面ごとの絵に各人の番号を重ねる方法](../../src/games/base/art.js)を採用した。
+**編集注**　通常時は[記録270](#turn-270)で選んだC案をSVGで描く。リーチ・鳴き・和了・役満にはそれぞれ[場面ごとの絵に各人の番号を重ねる方法](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/art.js)を採用した。
 
 ---
 

@@ -1,0 +1,9 @@
+{
+  "title": {
+    "template": "classic",
+    "subtitle": "四人打ちリーチ麻雀",
+    "emblem": ["s1", "z7", "p1"]
+  },
+  "setup": { "template": "classic", "caption": "style" },
+  "book": { "template": "classic", "caption": "style" }
+}

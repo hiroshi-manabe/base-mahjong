@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320">
+  <defs>
+    <pattern id="tide" width="92" height="58" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#61c9c4" stroke-width="5" opacity=".35">
+        <path d="M0 56a46 46 0 0 1 92 0M14 55a32 32 0 0 1 64 0M28 55a18 18 0 0 1 36 0"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect x="23" y="23" width="194" height="274" rx="15" fill="url(#tide)" stroke="#94d3c7" stroke-width="6" stroke-opacity=".78"/>
+  <circle cx="120" cy="160" r="68" fill="#103a4b" stroke="#81dacc" stroke-width="7"/>
+  <circle cx="120" cy="153" r="36" fill="#ffe6a2"/>
+  <path d="M60 171q30-20 60 0t60 0v21q-60 58-120 0" fill="#103a4b"/>
+  <path d="M63 168q28-18 57 0t57 0M76 190q22-15 44 0t44 0" fill="none" stroke-linecap="round" stroke="#81dacc" stroke-width="10"/>
+</svg>

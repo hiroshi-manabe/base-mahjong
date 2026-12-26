@@ -10,7 +10,7 @@ async function mount() {
   const { railHTML } = await import('/src/match-menu.js');
   const { feltHTML, rackHTML } = await import('/src/table.js');
   const { showDialogue, resetDialogue, showWinDialogue } = await import('/src/games/current.js');
-  const { lines } = await import('/src/games/base/dialogue-lines.js');
+  const { lines } = await import('/src/games/voice.js');
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
   document.querySelector('#match-screen').hidden = false;

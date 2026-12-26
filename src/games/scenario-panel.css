@@ -1,0 +1,19 @@
+#game-rail .scenario-tool {
+  color: var(--gold);
+  gap: 1px;
+  white-space: nowrap;
+}
+.scenario-tool b { font-size: 13px; border-bottom: 2px solid currentColor; }
+.scenario-panel { display: grid; gap: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.scenario-panel :is(h3,h4,p,ol) { margin: 0; }
+.scenario-panel :is(h3,h4,summary) { color: var(--gold); }
+.scenario-panel :is(section,details) { border-top: 1px solid var(--line); padding-top: 9px; }
+.scenario-panel summary { cursor: pointer; padding: 6px 0; }
+.scenario-panel .btn { justify-self: start; }
+.scenario-panel ol { padding-left: 1.6em; }
+.scenario-tiles, .scenario-swaps { display: flex; flex-wrap: wrap; margin-top: 6px; gap: 2px; }
+.scenario-tiles { --tile-w: min(28px, 5vw); }
+.scenario-swaps { --tile-w: 27px; gap: 5px; }
+.scenario-swaps button { padding: 4px 6px; border-radius: 5px; background: #ffffff12; }
+.scenario-swaps button:is(:hover,:focus-visible) { outline: 2px solid var(--gold); }
+.scenario-conditions { font-size: .9em; border-left: 2px solid var(--gold); padding-left: 10px; }

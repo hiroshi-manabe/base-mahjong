@@ -4,7 +4,7 @@ import Majiang from '../src/engine/core.js'
 import { coreRuleOptions } from '../src/engine/rules.js'
 import { MatchPlayer } from '../src/engine/cpu/player.js'
 import { Position } from '../src/engine/cpu/position.js'
-import { playersFor } from '../src/games/players.js'
+import { cpuPlayersFor } from '../src/games/players.js'
 
 function eachLevel(name, check) {
   for (const level of ['easy','normal','strong']) test(`${level} – ${name}`, () => check(level))
@@ -14,7 +14,7 @@ function eachLevel(name, check) {
 // three consecutive discards. Replay public turns up to that choice.
 function deal(level, { rounds = 15, called = false, middle = false, enabled = true,
   scores, riichi = false } = {}) {
-  const cpu = new MatchPlayer(playersFor('base')[0], level)
+  const cpu = new MatchPlayer(cpuPlayersFor('base')[0], level)
   const rule = Majiang.rule(coreRuleOptions({ length:'south', redFives:false,
     ...(scores ? {} : { points:'25/25', uma:'none' }) }))
   rule['流し満貫あり'] = enabled

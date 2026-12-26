@@ -3,3 +3,6 @@ dist/
 .DS_Store
 .playwright/
 test-results/
+
+# Local studies, captures, drafts and generated reports
+/output/

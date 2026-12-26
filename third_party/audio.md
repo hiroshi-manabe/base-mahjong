@@ -16,7 +16,7 @@ The eight one-second slots of `draw-calls.mp3` alternate テンパイ and ノー
 
 ## Tsukikage
 
-The files in `public/audio/tsukikage/voice/` are original Japanese speech synthesized with **VOICEVOX Nemo**. The nine underlying [voice libraries and their providers](https://voicevox.hiroshiba.jp/nemo/) appear below. The [rendering script](../scripts/render-tsukikage-voice.mjs) sets pace, pitch, expression and resampling for each of the sixteen characters. These are synthetic performances. The providers recorded the voice libraries and did not play the game characters.
+The files in `public/audio/tsukikage/voice/` are original Japanese speech synthesized with **VOICEVOX Nemo**. The nine underlying [voice libraries and their providers](https://voicevox.hiroshiba.jp/nemo/) appear below. The [rendering script](../scripts/render-tsukikage-voice.mjs) sets pace, pitch, expression and resampling for the sixteen guests and the player’s dedicated avatar. These are synthetic performances. The providers recorded the voice libraries and did not play the game characters.
 
 | Library | Provider | Character files |
 | --- | --- | --- |
@@ -27,10 +27,10 @@ The files in `public/audio/tsukikage/voice/` are original Japanese speech synthe
 | 女声5 | たけだまり | calico |
 | 女声6 | 藤田昌代 | rabbit, kotone |
 | 男声1 | レナード・ジン | traveler, stag, otter |
-| 男声2 | かちょゴリラ | owl, wolf |
+| 男声2 | かちょゴリラ | owl, wolf, wayfarer |
 | 男声3 | 待ち人 | tanuki, bear, raven |
 
-Each `<id>.mp3` starts with the eight calls in the order above, followed by a greeting at 8 s. Each `<id>-dialogue.mp3` contains 30 phrases. The [cue sheet](../src/games/tsukikage/cues.js) indexes these by event, speaker and line. Both games use the same narrator for scoring.
+Each `<id>.mp3` starts with the eight calls in the order above. The player-only 旅の客 recording (`wayfarer.mp3`) ends there. Use `node scripts/render-tsukikage-voice.mjs --avatars-only` to regenerate it separately. For each of the sixteen guests, a greeting follows at 8 s and `<id>-dialogue.mp3` contains 30 phrases. The [cue sheet](../src/games/tsukikage/cues.json) indexes these by event, speaker and line. Both games use the same narrator for scoring.
 
 ## Spoken forms and license
 

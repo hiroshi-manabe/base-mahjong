@@ -1,0 +1,68 @@
+/* The frame is anchored to a seat in the table plane. Only its contents
+   move. Resizing the table never changes the actor's side. */
+#table-fx .seat-announcement {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(31cqw, 50cqh, 390px);
+  height: min(17cqw, 23cqh, 185px);
+  overflow: visible;
+  display: grid;
+  place-items: center;
+  --letter: clamp(18px, min(4.5cqw, 8cqh), 68px);
+}
+#table-fx .seat-announcement[data-motion="stamp"] {
+  --letter: clamp(20px, min(5.3cqw, 15cqh), 82px);
+  height: min(14cqw, 16cqh, 130px);
+  &[data-anchor="seat"].actor-0 { top: 90%; }
+}
+#table-fx .seat-announcement[data-anchor="seat"] {
+  &.actor-0 { top: 87%; }
+  &.actor-2 { top: 13%; }
+  &.actor-1 { left: 85%; }
+  &.actor-3 { left: 15%; }
+}
+#table-fx .seat-announcement .call-stroke {
+  position: static;
+  transform: none;
+  color: ivory;
+  filter: none;
+  font: 800 var(--letter)/1.05 var(--sans);
+  text-shadow: 0 .045em .04em #03141c, 0 0 .18em #021921, 0 0 .08em #021921;
+  &::before { content: none; }
+}
+#table-fx .seat-announcement[data-motion="stamp"] .call-stroke {
+  transform: skewX(-9deg);
+  color: #fff3aa;
+  text-shadow: .03em .05em #bc342c, .05em .1em #5e0521, 0 0 .2em #ff3542, 0 0 .05em #10082c;
+}
+#table-fx .seat-announcement[data-motion] .call-stroke:has(> img) {
+  display: grid;
+  place-items: center;
+  font-size: 0;
+  text-shadow: none;
+  transform: none;
+  & img {
+    width: auto;
+    height: min(11cqh, 6.3cqw, 88px);
+    max-width: min(28cqw, 44cqh, 365px);
+    object-fit: contain;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #table-fx .seat-announcement[data-motion="shrink"] .call-stroke {
+    animation: shrink-call min(250ms, var(--call-duration)) linear both;
+  }
+}
+@keyframes shrink-call {
+  from { scale: 2.2; }
+  to { scale: 1; }
+}
+[data-target="table.phase"] {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}

@@ -1,19 +1,25 @@
 # ベース麻雀 · Base Mahjong
 
-[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [開発者と Codex の対話](docs/conversations/README.md)
+[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [開発者と Codex の対話](docs/conversations/README.md)
 
 ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。三人のCPUと対局でき、アカウント登録は不要です。
 
-タイトルで「ベース」と「月影」を切り替えられます。各作品のフリー対局には打ち方の異なる16人がいます。自分の席を含めて一人ずつ指定することも、ランダムに決めることもできます。
+タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手3人を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
+
+**プレイヤー名**は「環境設定」またはフリー対局の自分の席にある「名前変更」から、8文字まで入力できます。文字盤でかな・カナ・英字・数字・記号・漢字を選ぶか、「直接入力」で端末のキーボードを使います。空欄で保存すると「あなた」に戻ります。同じブラウザで作品ごとに保存し、次に始める対局から使います。中断した対局と過去の成績には当時の名前が残ります。成績を書き出すと、その名前も含まれます。[作品ごとの設定方法](docs/game-screens.md#アバターと名前入力)
 
 | 作品 | 対局者 | 卓のテーマ |
 | --- | --- | --- |
-| [ベース](https://hiroshi-manabe.github.io/base-mahjong/?game=base) | [01〜16の番号で見分ける対局者](docs/base-cpu.md) | 若竹・青海・墨・紫苑 |
+| [ベース](https://hiroshi-manabe.github.io/base-mahjong/?game=base) | [01〜16と物語で加わる17・18](docs/base-cpu.md) | 若竹・青海・墨・紫苑 |
 | [月影](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) | [湖畔の宿に集まる紅狐・旅人・白鶴・夜梟ほか12人](docs/tsukikage.md) | 月夜・紅葉・藤波・雪明り |
+
+自分のアバターと同じ雀士とも対戦できます。例えば「月影」で[自分と対面に紅狐を選べます](docs/tsukikage-avatar-room.webp)。相手3人はそれぞれ別の雀士です。打ち方のタイプやグラフはCPU用で、自分の席には付きません。
 
 両作品のフリー対局で席を選び、対局者を押すと、立ち絵と「通常」「うれしい」「悲しい」の肖像を確認できます。立ち絵を押すと拡大します。[点棒移動](docs/tsukikage-reactions.webp)では、和了した人、放銃した人、責任払いをした人の表情が変わります。
 
-「ベース」のタイトル下部にある「雀士一覧」から、01〜16の立ち絵・表情・打ち方と、立直・鳴き・和了・役満の絵を確認できます。セリフは場面ごとに選んで読めます。「同卓成績」では、その人と対戦したときの自分の成績を表示します。一覧で人物を切り替えても配席は変わりません。
+「ベース」のタイトルから**物語「17番目の雀士」**を選ぶと、01の席で全三章を遊べます。第一章は一局戦を終えると次に進みます。第二章の一局戦で2位以内に入ると速攻型の17、第三章の東風戦で1位になると逆転を狙う18を、フリー対局の自分の席にも相手の席にも選べます。再挑戦と章の選び直しができます。物語の続きと成績はフリー対局とは別に同じブラウザに保存されます。
+
+「ベース」のタイトル下部にある「雀士一覧」から、解放条件や各人の立ち絵・表情・打ち方と、立直・鳴き・和了・役満の絵を確認できます。セリフは場面ごとに選んで読めます。「同卓成績」では、その人と対戦したときの自分の成績を表示します。一覧で人物を切り替えても配席は変わりません。
 
 「月影」の[雀士帖](docs/tsukikage-portraits.webp)では、人物ごとに立直・鳴き・和了・役満の絵を見たり、セリフを選んで声を聴いたりできます。対局中にセリフを話すのは他家の3人です。自分が選んだ人物も、立直やロンなどの発声をします。
 
@@ -23,10 +29,17 @@
 
 ## 実装を参照するには
 
+[デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/)で星待麻雀、碧岸麻雀、雷閃麻雀、彩光麻雀、藍の卓を試せます。各作品の「実装を見る」から、対応する設定の抜粋を確認できます。プレイヤー名、中断局、成績は本編と分けて保存します。[収録作品とローカルでの起動方法](docs/demo-gallery.md)
+
 [設計ガイド](docs/mahjong-game-design.md#実装を参照する際の注意点)では、対局中に起きた問題、採用した処理、検証方法を項目ごとに説明しています。過去の比較画像や開発記録には当時の名称が残っています。
 
 | 調べたいこと | 実装と確認方法 |
 | --- | --- |
+| 新しい作品を作る | [最小の作品と追加手順](docs/game-customization.md)・[画面の設定](docs/game-screens.md)・[UI画像と書体](docs/game-ui.md)・[画面遷移と配牌](docs/game-transitions.md)・[部分的な JavaScript 拡張](docs/game-extension-api.md)・[実装計画と検証結果](docs/game-customization-plan.md)。`npm run dev -- --mode framework` で検証用の作品も選べます。 |
+| 宣言・和了・精算の演出を選ぶ | [レベル1の設定と試し再生](docs/game-effects.md)・[点差と同牌の確認](docs/game-assists.md)・[彩光麻雀の設定例](tests/games/atelier/game.json) |
+| 物語や大会から対局を呼び出す | [独自モードの登録と再開](docs/game-modes.md)・[台本と JavaScript の併用](docs/game-scripting.md)・[ベースの三章の台本](src/games/base/number-17.story)・[星待麻雀の二章の台本](tests/games/journey/journey.story)を参照してください。検証用の作品「星待麻雀」は上記の開発サーバーで `?game=journey` を指定すると開けます。 |
+| 課題対局や練習問題を作る | [課題・星・解放](docs/game-challenges.md)・[配牌、ツモ、手牌公開、交換](docs/game-scenario.md)・[対戦相手の思考エンジン](docs/game-cpu.md)。星待麻雀の「課題対局」で[5つの設定例](tests/games/journey/stations.json)を試せます。 |
+| 物語で仲間を増やす | [雀士の登場と解放](docs/game-modes.md#雀士の登場と解放)・[台本での操作](docs/game-scripting.md#仲間とフリー対局の解放)。星待麻雀の第二章で一時的な交代と、クリア後のフリー対局への追加を確認できます。 |
 | 作品とテーマ | [作品別の画面](src/games/current.js)、[人物と打ち方](docs/base-cpu.md)、[卓布と牌背](src/games/themes.js)、[場面ごとの選曲](docs/base-music.md)を参照してください。 |
 | ルールとCPUの動作 | [卓の設定](src/engine/rules.js)、[精算と延長の条件](src/engine/scoring.js)、[対局の進行](src/engine/match.js)、[待ち牌の判定](src/engine/core.js)、[CPUの探索と対戦結果](docs/base-cpu.md)を参照してください。 |
 | 対局と画面の同期 | [画面からの操作](src/main.js)と[ワーカーとの通信](src/engine/index.js)を追うと、宣言や演出の完了後に対局を進める手順が分かります。[タイミングのテスト](tests/table-pacing.mjs)で確認できます。 |
@@ -36,13 +49,13 @@
 
 1. タイトルで作品を選び、「フリー対局」を押します。
 2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
-3. [対局者の欄](docs/base-room.webp)で席を押し、人物を選ぶと打ち方の説明とグラフが出ます。既に別の席にいる人を選ぶと、二人を入れ替えられます。自分の席の打牌は自由です。
+3. [対局者の欄](docs/base-avatar-room.webp)で自分の席を押すと、[アバターの選択画面](docs/base-personal-avatar.png)が開きます。相手の席では打ち方の説明とグラフを確認できます。既にほかの相手の席にいる雀士を選ぶと、その二人を入れ替えられます。
 4. 相手3人を先に抽選したいときは「シャッフル」を押します。「ランダム」のままにした席は対局開始時に決まります。
 5. 「対局開始」を押すと、[開局画面](docs/base-intro.webp)に東家から順に四人が並びます。起家は抽選です。
 
 ![対局者の一覧と08の立ち絵、表情、打ち方](docs/base-portraits.webp)
 
-鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も各席の名札を押すと確認できます。
+鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も相手の名札を押すと確認できます。
 
 フリー対局の「CPUの強さ」で、相手3人の強さを「入門」「標準」「強い」から選べます。初期設定は「標準」です。「強い」では、有効牌を引いた後の打牌や、誰から和了すれば順位が上がるかも検討します。全段階で、各自の手牌と公開情報だけを使います。対局速度は別に設定できます。[点差によって鳴きを変える例](docs/base-cpu.md#同じ手牌で選択が変わる例)・[CPU同士の対戦成績](docs/base-cpu.md#対戦成績)
 
@@ -146,7 +159,7 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 ## Development
 
-Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 numbered players or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
+Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
 
 The [loading screen](index.html) selects a game by URL or the last title opened, and the [catalog](src/games/catalog.js) supplies its name and storage keys. The interface and worker use the same [roster selection](src/games/players.js). See [Tsukikage](docs/tsukikage.md), the [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) in Japanese.
 
@@ -170,6 +183,8 @@ npm test
 npm run build
 npm run preview
 ```
+
+[Play the five examples](https://hiroshi-manabe.github.io/base-mahjong/demo/) or [run them locally](docs/demo-gallery.md) with `npm run build:site` followed by `npm run preview:gallery`. The gallery lives under `/demo/` and keeps its own saves. The default `npm run build` still includes only Base and Tsukikage.
 
 For end-to-end play, refresh recovery, scoring, and touch controls in Chromium, Firefox, and WebKit:
 

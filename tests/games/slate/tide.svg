@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750">
+  <defs>
+    <radialGradient id="sea" cy=".43" r=".76">
+      <stop stop-color="#1b5a68"/><stop offset=".58" stop-color="#0b3445"/><stop offset="1" stop-color="#051726"/>
+    </radialGradient>
+    <pattern id="nodes" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r=".8" fill="#91d8ce" opacity=".2"/>
+    </pattern>
+    <path id="line" d="M-100 355Q28 376 127 226T377 111T531 -130"/>
+    <g id="bank" fill="none" stroke="#80d9db" stroke-width="1">
+      <use href="#line"/><use href="#line" x="8" y="14"/><use href="#line" x="18" y="27"/>
+      <use href="#line" x="32" y="39"/><use href="#line" x="54" y="48"/>
+    </g>
+  </defs>
+  <rect width="1000" height="750" fill="url(#sea)"/>
+  <rect width="1000" height="750" fill="url(#nodes)"/>
+  <g opacity=".18">
+    <use href="#bank"/><use href="#bank" transform="rotate(180 500 375)"/>
+    <use href="#bank" x="-144" y="-46"/><use href="#bank" transform="rotate(180 500 375) translate(-144 -46)"/>
+  </g>
+  <g fill="none" stroke="#5cd6d6" opacity=".14" stroke-width="1">
+    <circle cx="500" cy="338" r="253"/><circle cx="500" cy="338" r="264" stroke-dasharray="1 4"/>
+    <circle cx="500" cy="338" r="334"/>
+  </g>
+</svg>

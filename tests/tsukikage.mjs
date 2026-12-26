@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 import { games } from '../src/games/catalog.js';
-import { lineClip } from '../src/games/tsukikage/speech.js';
+import { speechFor } from '../src/games/speech.js';
+const { lineClip } = speechFor(games.tsukikage);
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
 import { touchViewport } from './touch-viewport.mjs';
 
@@ -115,7 +116,7 @@ async function check(name, url) {
   const switchTo = async id => {
     await Promise.all([
       host.waitForURL(new URL('?game=' + id, url).href),
-      click('.work-switch a[href]'),
+      click(`.work-switch a[href$="?game=${id}"]`),
     ]);
     page = await game();
     await page.locator(`body[data-game="${id}"]`).waitFor();
@@ -123,7 +124,7 @@ async function check(name, url) {
   try {
     await host.goto(url);
     page = await game();
-    await page.locator('.work-switch a[href]').waitFor();
+    await page.locator('.work-switch a[href$="?game=tsukikage"]').waitFor();
     assert.equal(requests.length, 0, 'Base loaded the other title’s media');
     await switchTo('tsukikage');
     assert.match(await host.title(), /月影麻雀/);
@@ -180,14 +181,31 @@ async function check(name, url) {
     assertPlayback(await page.evaluate(() => window.heard[2]), 'crane', 'yakuman');
     await command('close');
     await command('choose');
+    assert((await page.locator('[data-pick="0"] img').getAttribute('src')).endsWith('wayfarer-face.webp'));
+    await click('[data-pick="0"]');
+    assert.equal(await page.locator('.personal-avatars [aria-pressed=true]').getAttribute('data-candidate'),'wayfarer');
+    assert.equal(await page.locator('.guest-list button').count(),16);
+    assert.equal(await page.locator('.guest-detail dl,[data-opponent]').count(),0);
+    for (const pose of ['call','riichi','win','yakuman','rest']) {
+      await click('[data-guest-pose="'+pose+'"]');
+      const picture = page.locator('.guest-picture img');
+      assert((await picture.getAttribute('src')).endsWith('wayfarer-'+pose+'.webp'));
+      await picture.evaluate(img=>img.decode());
+      assert.equal(await page.locator('[data-quote] option:not([data-kind=formal])').count(),0);
+    }
+    await click('[data-confirm-pick]');
     const sit = await page.locator('[data-cmd=sit]').boundingBox();
     assert(sit.y + sit.height <= 503, 'Start control below short portrait screen');
     await page.getByLabel('CPUの強さ').selectOption('easy');
     await click('[data-shuffle]');
-    assert.equal(new Set(await get(prefix + 'tsukikage.seats')).size, 4);
+    const shuffled = await get(prefix + 'tsukikage.seats');
+    assert.equal(shuffled[0], 'wayfarer');
+    assert(!shuffled.slice(1).includes('wayfarer'));
+    assert.equal(new Set(shuffled.slice(1)).size, 3);
     await click('[data-randomize]');
     for (const [seat, id] of lineup.entries()) {
       await click(`[data-pick="${seat}"]`);
+      assert.equal(await page.locator('[data-candidate="wayfarer"]').count(),seat === 0 ? 1 : 0);
       await click(`[data-candidate="${id}"]`);
       await click('[data-confirm-pick]');
     }

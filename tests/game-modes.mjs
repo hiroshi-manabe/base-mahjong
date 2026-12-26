@@ -1,0 +1,383 @@
+import assert from 'node:assert/strict';
+import { readGames } from '../scripts/game-files.mjs';
+import { chromium, webkit, firefox } from 'playwright';
+import { withGames, finishHand, humanDealer } from './framework-server.mjs';
+import { checkJourneyScenes } from './journey-scenes.mjs';
+
+const key = 'base-mahjong.journey.v1.';
+
+async function openingSeats(page) {
+  await humanDealer(page);
+  // Story modes choose the dealer before launching the worker. Provide
+  // that option in the story's own setup so saves agree with the table.
+  await page.route('**/tests/games/journey/ticket.js',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:`import ticket from './ticket.js?original';
+      const matches = Object.fromEntries(Object.entries(ticket.matches).map(([id,plan])=>
+        [id,ctx=>({...plan(ctx),firstDealer:0})]));
+      export default {...ticket,matches};`,
+  }));
+}
+
+// A broken game module still has usable host controls. Its delayed work
+// must lose access to both the new screen and the saved match.
+async function checkFailure(browser,url) {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/tests/games/journey/journey.story*', route => route.fulfill({
+      contentType:'text/javascript',
+      body:`let previous;
+        export default function story(ctx) {
+          if (!previous) {
+            previous = ctx;
+            throw Error('failed to render');
+          }
+          if (!previous.signal.aborted || previous.progress.save({wrong:true}) ||
+              previous.navigation.close() || previous.matches.play({}) ||
+              ctx.navigation.canOpen('story','start') || ctx.navigation.canOpen('missing','start') ||
+              !ctx.navigation.canOpen('notebook','start') ||
+              ctx.navigation.open('story','start') || ctx.navigation.open('missing','start'))
+            throw Error('inactive or invalid action accepted');
+          ctx.layer.textContent = 'Recovered';
+        }`,
+    }));
+    await page.goto(url+'?game=journey');
+    await page.locator('[data-cmd=mode]').first().click();
+    const layer = page.locator('[data-mode-content]');
+    await layer.locator('[role=alert]').waitFor();
+    await layer.locator('button').click();
+    await layer.getByText('Recovered').waitFor();
+    await page.locator('[data-mode-home]').click();
+    await page.locator('#foyer [data-cmd=choose]').waitFor();
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key+'mode.story'),null);
+  } finally { await page.close(); }
+}
+
+async function exercise(browser, url, touch) {
+  const page = await browser.newPage({viewport:touch ? {width:375,height:515} : {width:1152,height:720},
+    hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
+  page.setDefaultTimeout(16000);
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  const read = field=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key+field);
+  const story = ()=>read('mode.story');
+  const frame = async ()=>{
+    if (!touch) return page.mainFrame();
+    return (await page.waitForSelector('#play-viewport')).contentFrame();
+  };
+  let f;
+  const click = sel=>f.locator(sel).first().click();
+  const ready = ()=>f.locator('.hand-tile[data-action]:enabled').first().waitFor();
+  const reload = async ()=>{ await page.reload(); f = await frame(); };
+  const shot = async name=>{
+    if (process.env.MODE_SHOTS) await page.screenshot({path:process.env.MODE_SHOTS+'/'+(touch?'phone':'desktop')+'-'+name+'.png'});
+  };
+  try {
+    await openingSeats(page);
+    await page.addInitScript(key=>{
+      if (!localStorage.getItem(key+'prefs')) localStorage.setItem(key+'prefs',JSON.stringify({
+        speed:2,muted:true,music:false,autoWin:false,noCalls:true,confirm:false,concise:true,
+      }));
+    },key);
+    await page.goto(url+'?game=journey');
+    f = await frame();
+    if (!touch) await checkJourneyScenes(page);
+    await click('#foyer [data-cmd=choose]');
+    await click('input[value=south]');
+    await click('[data-cmd=sit]');
+    await ready();
+    await click('[data-cmd=table-menu]');
+    await click('.table-exit');
+    await f.locator('[data-cmd=resume]').waitFor();
+    const free = await Promise.all(['checkpoint','rules','log'].map(read));
+    assert.equal(free[0].rules.length,'south');
+    assert.equal(free[0].firstDealer,0);
+    await click('[data-cmd=mode]');
+    await f.locator('[data-journey=play]').waitFor();
+    assert(await f.evaluate(()=>{
+      const form = document.createElement('form');
+      form.id = 'rule-editor';
+      document.querySelector('[data-mode-content]').append(form);
+      const ignored = form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+      form.remove();
+      return ignored;
+    }));
+    await shot('story');
+    await click('[data-journey=talk]');
+    await f.locator('[data-scene=talk]').waitFor();
+    await click('[data-journey=continue]');
+    await f.locator('.j-page p').filter({hasText:'星の透かし'}).waitFor();
+    const conversation = await story();
+    await reload();
+    await f.locator('.j-page p').filter({hasText:'星の透かし'}).waitFor();
+    assert.deepEqual(await story(),conversation);
+    await shot('conversation');
+    await click('[data-journey=continue]');
+    await f.locator('[data-journey=play]').waitFor();
+    await click('[data-journey=notebook]');
+    await f.locator('[data-scene=notebook]').waitFor();
+    await reload();
+    await click('[data-journey=back]');
+    await f.locator('[data-journey=play]').waitFor();
+    await click('[data-mode-back]');
+    await click('[data-guest-book]');
+    await click('[data-candidate=hotaru]');
+    await click('[data-entry=challenge]');
+    const oldButton = await f.waitForSelector('[data-mode-home]');
+    await f.locator('[data-journey=play]').evaluate(b=>{b.click();b.click();});
+    await ready();
+    await oldButton.evaluate(b=>b.click());
+    assert.equal(await f.locator('body').getAttribute('data-screen'),'table');
+    const started = (await story()).active;
+    assert.equal(started.lineup[2],'hotaru');
+    assert.equal(started.firstDealer,0);
+    assert.equal(started.checkpoint.rules.length,'single');
+    const before = started.checkpoint;
+    await reload();
+    await ready();
+    const resumed = (await story()).active;
+    assert.equal(resumed.attemptId,started.attemptId);
+    assert.deepEqual(resumed.checkpoint,before);
+    await click('[data-cmd=table-menu]');
+    await click('.table-exit');
+    await click('[data-journey=resume]');
+    await ready();
+    assert.equal((await story()).active.checkpoint.record.id,before.record.id);
+    await finishHand(f);
+    const result = (await story()).active.final.record;
+    assert.equal(result.id,before.record.id);
+    assert.equal(await read('final'),null);
+    await reload();
+    await f.locator('.score-final .standing').first().waitFor();
+    assert.equal(await f.locator('.score-final .standing').count(),4);
+    await shot('standings');
+    // Fail the scene commit only, after confirmation was safely recorded.
+    // A retry must not start a second match or lose the original standings.
+    await f.evaluate(key=>{
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(k,value) {
+        if (k===key && JSON.parse(value).receipt) {
+          Storage.prototype.setItem = save;
+          throw new DOMException('Full','QuotaExceededError');
+        }
+        return save.call(this,k,value);
+      };
+    },key+'mode.story');
+    await click('.score-final [data-cmd=title]');
+    await f.locator('[data-mode-content] [role=alert]').waitFor();
+    const pending = await story();
+    assert.equal(pending.active.confirmed,true);
+    assert.equal(pending.active.final.record.id,result.id);
+    assert.equal(pending.receipt,undefined);
+    await click('[data-mode-content] button');
+    await f.locator('[data-journey=back]').waitFor();
+    const settled = await story();
+    assert.equal(settled.receipt.matchId,result.id);
+    assert.equal(settled.active,null);
+    const player = result.standings.find(p=>p.id===0);
+    assert.deepEqual(settled.progress.challenges.hotaru,{
+      rank:player.rank,score:player.score,rivalRank:result.standings.find(p=>p.id===2).rank
+    });
+    assert.equal(settled.progress.chapter,1);
+    assert.equal(settled.progress.scene,undefined);
+    await reload();
+    await f.locator('[data-journey=back]').waitFor();
+    assert.deepEqual(await story(),settled);
+    await shot('outcome');
+    await click('[data-mode-stats]');
+    await f.locator('.stat-body p').filter({hasText:'全1戦'}).first().waitFor();
+    await click('#dialog [data-cmd=close]');
+    await click('[data-mode-back]');
+    await f.locator('[data-entry=challenge]').waitFor();
+    assert.equal(await f.evaluate(()=>document.activeElement.dataset.characterId),'hotaru');
+    await click('#dialog [data-cmd=close]');
+    await click('#foyer [data-cmd=stats]');
+    await f.locator('.stat-body p').filter({hasText:'全0戦'}).first().waitFor();
+    await click('#dialog [data-cmd=close]');
+    assert.deepEqual(await Promise.all(['checkpoint','rules','log'].map(read)),free);
+    await click('[data-cmd=resume]');
+    await ready();
+    assert.deepEqual(await read('checkpoint'),free[0]);
+    await click('[data-cmd=table-menu]');
+    await click('.table-exit');
+    await click('[data-cmd=mode]');
+    await click('[data-journey=play]');
+    await ready();
+    const chapter = (await story()).active;
+    assert.notEqual(chapter.attemptId,started.attemptId);
+    assert.deepEqual(chapter.lineup,['minato','mio','saku','hotaru']);
+    await finishHand(f);
+    await click('.score-final [data-cmd=title]');
+    await f.locator('[data-scene=cleared],[data-scene=retry]').waitFor();
+    const ended = await story();
+    assert.equal(ended.receipt.matchId,chapter.checkpoint.record.id);
+    assert.equal(ended.progress.scene,ended.recent.standings[0].id===0?'cleared':'retry');
+    assert.deepEqual(ended.progress.challenges,settled.progress.challenges);
+    assert.deepEqual(await read('checkpoint'),free[0]);
+    assert.deepEqual(errors,[]);
+    console.log(browser.browserType().name(),'nested modes, story settlement, reload, roster return and free play passed');
+  } catch(e) {
+    console.log(errors,(await f?.locator('body').innerText({timeout:1500}).catch(()=>''))?.slice(-350));
+    await shot('failed');
+    throw e;
+  } finally { await page.close(); }
+}
+
+// Register the no-JavaScript example in this test catalogue only.
+async function checkSimpleStory(browser,url) {
+  const page = await browser.newPage({viewport:{width:375,height:515}});
+  page.setDefaultTimeout(9000);
+  try {
+    await page.goto(url+'?game=journey');
+    await page.locator('[data-mode-id=short]').click();
+    const right = page.locator('[data-story-choice="1"]');
+    await right.waitFor();
+    assert.equal(await page.locator('[data-story-speaker]').textContent(),'澪');
+    assert.equal(await page.locator('[data-story-actor=mio]').getAttribute('data-position'),'left');
+    if (process.env.MODE_SHOTS) await page.screenshot({path:process.env.MODE_SHOTS+'/simple.png'});
+    await right.click();
+    await page.locator('[data-story-actor=mio][data-face=happy]').waitFor();
+    await page.reload();
+    await page.locator('[data-story-actor=mio][data-face=happy]').waitFor();
+    await page.setViewportSize({width:502,height:375});
+    const first = page.locator('[data-story-choice="0"]');
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.story-window p').filter({hasText:'ホームに'}).waitFor();
+    assert.equal(await page.locator('[data-story-actor]').count(),0);
+    await first.click();
+    await page.locator('#foyer [data-cmd=choose]').waitFor();
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key+'mode.story'),null);
+  } finally { await page.close(); }
+}
+
+// Use an isolated browser profile with an older chapter-one clear. Play as
+// the recruited guest and supply a deterministic first place after suspension,
+// so the unlock and restart path does not depend on the randomly dealt tiles.
+async function checkUnlocks(browser,url,touch) {
+  const page = await browser.newPage({viewport:touch ? {width:375,height:515} : {width:1152,height:720},
+    isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  const screen = async()=>touch ? (await page.waitForSelector('#play-viewport')).contentFrame() : page.mainFrame();
+  let f;
+  const click = s=>f.locator(s).first().click();
+  const count = async(s,n)=>assert.equal(await f.locator(s).count(),n,s);
+  const shot = async name=>{
+    if (process.env.MODE_SHOTS) await page.screenshot({path:process.env.MODE_SHOTS+'/'+(touch?'phone':'desktop')+'-'+name+'.png'});
+  };
+  const read = field=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key+field);
+  try {
+    await openingSeats(page);
+    await page.addInitScript(key=>{
+      if (window !== top || localStorage.getItem(key+'mode.story')) return;
+      localStorage.setItem(key+'prefs',JSON.stringify({speed:2,muted:true,concise:true}));
+      localStorage.setItem(key+'journey.seats',JSON.stringify(['rin','gaku','mio','saku']));
+      localStorage.setItem(key+'mode.story',JSON.stringify({version:1,active:null,
+        progress:{chapter:1,scene:'cleared',rank:1,score:32000}}));
+    },key);
+    await page.goto(url+'?game=journey');
+    f = await screen();
+    await click('[data-guest-book]');
+    await count('[data-candidate]',4);
+    await count('[data-silhouette]',1);
+    assert.doesNotMatch(await f.locator('#dialog').innerText(),/凛|岳/);
+    await shot('silhouette');
+    await click('#dialog [data-cmd=close]');
+    await click('#foyer [data-cmd=stats]');
+    await f.locator('[data-filter=opponent]').waitFor();
+    await count('[data-filter=opponent] option',5);
+    await click('#dialog [data-cmd=close]');
+    await click('[data-mode-id=story]');
+    await click('[data-journey=next]');
+    await click('[data-journey=talk]');
+    await click('[data-journey=swap]');
+    await f.locator('[data-player=rin]').waitFor();
+    await shot('guest');
+    await click('[data-mode-home]');
+    await click('[data-guest-book]');
+    await click('[data-candidate=gaku]');
+    await count('[data-restriction]',1);
+    await count('[data-entry=challenge]',0);
+    assert.equal(await f.locator('[data-candidate=gaku]').innerText(),'岳');
+    await shot('revealed');
+    await click('#dialog [data-cmd=close]');
+    await click('#foyer [data-cmd=choose]');
+    await click('[data-shuffle]');
+    assert.doesNotMatch(await f.locator('[data-lineup]').innerText(),/凛|岳/);
+    await click('[data-pick="0"]');
+    await count('[data-unavailable]',2);
+    await count('[data-candidate=rin]',0);
+    await click('#dialog [data-cmd=close]');
+    await reload();
+    await click('[data-mode-id=story]');
+    await f.locator('[data-player=rin]').waitFor();
+    await click('[data-journey=play]');
+    await f.locator('.hand-tile[data-action]:enabled').first().waitFor();
+    await click('[data-cmd=table-menu]');
+    await click('.table-exit');
+    await f.locator('[data-journey=resume]').waitFor();
+    const {active,roster} = await read('mode.story');
+    assert.equal(active.firstDealer,0);
+    assert.deepEqual(active.lineup,['rin','minato','gaku','mio']);
+    assert.deepEqual(roster.party,['rin']);
+    await f.evaluate(async()=>{
+      const {game} = await import('/src/games/catalog.js');
+      const {modeSession} = await import('/src/games/mode-session.js');
+      const session = modeSession(game,game.modes.find(m=>m.id==='story'),localStorage);
+      const {checkpoint:{gameId,lineup,names,rules,record}} = session.active;
+      const standings = [37000,24000,21000,18000].map((score,id)=>({id,score,rank:id+1,points:[47,4,-19,-32][id]}));
+      if (!session.finish({phase:'finished',standings,record:{...record,gameId,lineup,names,rules,standings,
+        date:Date.now(),legacy:false,partial:false}})) throw Error('Unable to prepare story result');
+      session.confirm();
+    });
+    await reload();
+    await f.locator('[data-journey=restart]').waitFor();
+    assert.match(await f.locator('.journey-ticket').innerText(),/フリー対局.*凛.*岳/);
+    await shot('unlocked');
+    await click('[data-journey=restart]');
+    await f.locator('[data-player=minato]').waitFor();
+    assert.deepEqual((await read('mode.story')).roster.party,[]);
+    await click('[data-mode-home]');
+    await reload();
+    await click('[data-guest-book]');
+    await count('[data-candidate]',6);
+    await click('[data-candidate=gaku]');
+    await count('[data-entry=challenge]',1);
+    await count('[data-restriction]',0);
+    await click('#dialog [data-cmd=close]');
+    await click('#foyer [data-cmd=choose]');
+    for (const [seat,id] of ['rin','gaku'].entries()) {
+      await click('[data-pick="'+seat+'"]');
+      await click('[data-candidate='+id+']');
+      await click('[data-confirm-pick]');
+    }
+    assert.deepEqual((await read('journey.seats')).slice(0,2),['rin','gaku']);
+    await shot('free-seats');
+    await click('[data-cmd=sit]');
+    await f.locator('.hand-tile[data-action]:enabled').first().waitFor();
+    assert.deepEqual((await read('checkpoint')).lineup.slice(0,2),['rin','gaku']);
+    assert.deepEqual(errors,[]);
+    console.log(browser.browserType().name(),'hidden, guest, unlocked, restarted and new free-play seats passed');
+  } finally {await page.close();}
+  async function reload() { await page.reload(); f = await screen(); }
+}
+
+await withGames(async url=>{
+  for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
+    const browser = await ({chromium,webkit,firefox})[name].launch();
+    try {
+      if (name==='chromium') await checkFailure(browser,url);
+      await checkUnlocks(browser,url,name==='webkit');
+      await checkSimpleStory(browser,url);
+      await exercise(browser,url,name==='webkit');
+    }
+    finally { await browser.close(); }
+  }
+},()=>{
+  const registry=readGames(true);
+  registry.games.journey.modes.push({id:'short',label:'小話',apiVersion:1,module:'./short.story',
+    entries:['start'],links:[{screen:'title',entry:'start'}]});
+  return registry;
+});

@@ -1,0 +1,69 @@
+[
+  {
+    "id": "crossing",
+    "title": "三つの路線",
+    "description": "萬子・筒子・索子で同じ順子をそろえよう。三色を待てる形を残して、最初の一枚を切る。相手はツモ切りの練習用CPU。",
+    "match": {
+      "format": "single", "firstDealer": 0, "opponents": ["mio","saku","hotaru"],
+      "cpu": [{"engine":"practice"},{"engine":"practice"},{"engine":"practice"}],
+      "scenario": {
+        "hands": {"0":["m1","m2","m3","p1","p2","p3","s1","s2","m7","m8","m9","p8","p8"]},
+        "draws": ["z3","z2","z1","z4","s3"], "indicator":"p7"
+      }
+    },
+    "objectives": [
+      {"type":"win","yaku":["三色同順"]},
+      {"type":"win","method":"tsumo","maxTurn":2},
+      {"type":"win","minDora":2,"doraTypes":["ドラ"]}
+    ],
+    "reward":{"unlock":"rin"}
+  },
+  {
+    "id": "signal",
+    "title": "信号を読む",
+    "description": "対面の朔はもう聴牌。卓の「特殊」で手牌と待ちを確かめ、危険な牌を切らずに一局を終えよう。",
+    "match": {
+      "format":"single", "firstDealer":0, "opponents":["mio","saku","hotaru"],
+      "cpu":[{"strength":"easy"},{"strength":"strong"},{"engine":"stock"}],
+      "scenario": {
+        "hands":{"2":["p2","p3","p4","s3","s4","s5","m3","m4","m5","m6","m7","p7","p7"]},
+        "draws":["m8"], "reveal":{"hands":[2],"waits":[2],"next":3}
+      }
+    },
+    "objectives":[{"type":"noDealIn"},{"type":"rank","max":2},{"type":"win","open":false}]
+  },
+  {
+    "id": "transfer",
+    "title": "乗り換えの一手",
+    "description": "卓の「特殊」から、手の内の一枚と次のツモ牌を交換できる。配り直しを選ぶと最初の13枚がすべて替わる。ドラを手に残して和了しよう。",
+    "match": {
+      "format":"single", "firstDealer":0, "opponents":["mio","saku","hotaru"],
+      "scenario":{
+        "hands":{"0":["m1","m2","m3","m4","m5","m6","p2","p3","s7","s8","s9","z6","z3"]},
+        "draws":["z4","z6"], "indicator":"z5", "reveal":{"next":3},"exchange":2,"redeal":1
+      }
+    },
+    "objectives":[{"type":"win"},{"type":"win","minDora":2},{"type":"win","yaku":["一発"]}]
+  },
+  {
+    "id": "express",
+    "title": "夜行急行",
+    "requires":["crossing"],
+    "description": "筒子が集まりやすい凛との勝負。立直して鳴かれずに一発目のツモを迎えると、山に残る和了牌を引き寄せられる。",
+    "match": {
+      "format":"single","opponents":["mio","rin","saku"],
+      "scenario":{"hands":{"0":["m1","m2","m3","m4","m5","m6","m7","m8","m9"]},
+        "ippatsu":[0],"favor":{"player":2,"tiles":["p2","p3","p4","p5","p6"],"uses":3,"chance":0.65}}
+    },
+    "objectives":[{"type":"win","riichi":true},{"type":"win","yaku":["一発"]},{"type":"win","yaku":["一気通貫"],"minLimit":"跳満"}]
+  },
+  {
+    "id": "terminus",
+    "title": "朝凪の終着駅",
+    "requires":["express"],
+    "description": "ここからは特別な能力のない東風戦。旅の仲間を相手に、首位で終着駅へ。",
+    "match":{"format":"east","theme":"dawn","strength":"strong","opponents":["mio","rin","saku"]},
+    "objectives":[{"type":"rank","max":1},{"type":"noDealIn"},{"type":"win","count":2}],
+    "reward":{"unlock":"gaku"}
+  }
+]

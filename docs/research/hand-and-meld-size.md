@@ -21,7 +21,7 @@
 | 作品と資料 | 画像からの観察 |
 | --- | --- |
 | 麻雀 雷神 -Rising- HD・iPad、[2010年9月6日の製品発表](https://prtimes.jp/main/html/rd/p/000000078.000001348.html) | [四人卓の画像](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg)では、下家の白のポンを右上に寄せ、残る10枚までの間を空けている。現行版の配置は未確認。 |
-| セガNET麻雀 MJ・[公式ガイド](https://sega-mj.com/players/gameguide/manual/operation/assist/) | [下家が門前の例](https://sega-mj.com/players/gameguide/manual/image/screenshot/5/01.jpg)と[ポンのある例](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/01.jpg)では、下家の手牌は右下から並び、副露は右上にある。画像幅586pxで手牌の縦方向の間隔はどちらも約14px。別の局面で、同一局の連続画像ではない。 |
+| セガNET麻雀 MJ・[公式ガイド](https://sega-mj.com/players/gameguide/manual/operation/assist/) | [下家が門前の例](https://sega-mj.com/players/gameguide/manual/image/screenshot/5/01.jpg)と[副露のある例](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/01.jpg)では、下家の手牌は右下から並び、副露は右上にある。画像幅586pxで手牌の縦方向の間隔はどちらも約14px。別の局面で、同一局の連続画像ではない。 |
 | 麻雀格闘倶楽部Sp・スマートフォン版 | [公式の対局画面](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg)では対面の手牌10枚と左奥の槓の間に空きがある。[2023年9月7日の公式案内](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2023/0907/index.html)にある[牌の大きさの2段階設定](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/news/info/2023/0907/update/img/img4.jpg)は利用者が選択する。副露に応じた自動縮小の有無は不明。 |
 
 各画像の撮影モードとビルド番号は不明。端に寄せた配置から、手牌の最大寸法や空きが尽きたときの処理までは判断できない。
@@ -43,7 +43,7 @@
 | 同じ天鳳の手前の席。スマートフォン版と牌譜再生の比較 | [2017年1月25日のテストプレイ記事](https://mj-news.net/game-app/tenhou/2017012558251)の[横画面](https://s3-ap-northeast-1.amazonaws.com/img.mj-news.net/wp-content/uploads/2017/01/25203902/IMG_1093.png)では右下にポンした發があり、縦牌は手前の手牌の約6割の幅。上記の HTML5 版牌譜で西家を手前にした場合は、手牌も副露も1,280 × 720 で43px。画面の向き、版、対局と牌譜の違いを切り分けられない。 |
 | 麻雀格闘倶楽部Sp・[公式対局画面](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg)と[2022年の公式大会](https://www.konami.com/amusement/corporate/ja/news/release/20221017emp/) | 幅1,138pxの対局画面では、対面の手牌10枚が約301px、暗槓の両端が各約32px。[準決勝第1試合の観戦記](https://p.eagate.573.jp/game/emp/tournament/season/2022/01/report/13.html)の[東一局の和了時](https://eacache.s.konaminet.jp/game/emp/tournament/season/2022/01/report/img/13/04.jpg)は幅730pxで対面の手牌が約22～23px、發の加槓の縦牌が約19～20px。後者は対局者の操作画面と分けて扱う。 |
 
-左右の席では奥行きによっても差が生じる。[MJ の下家](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/01.jpg)は右上のポンとその近くの手牌の間隔がともに約12～13px。[雷神 HD の下家](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg)は白のポンの縦牌が約15px、手前寄りの手牌が約22pxで、同じ手牌列でも手前ほど間隔が広い。[麻雀一番街 PC 版の東三局](https://www.4gamer.net/games/640/G064036/SS/002.jpg)でも下家の副露は奥にある。こうした画像だけでは副露を投影前に縮小したかどうかは判定できない。
+左右の席では奥行きによっても差が生じる。[MJ の下家](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/01.jpg)は右上の副露とその近くの手牌の間隔がともに約12～13px。[雷神 HD の下家](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg)は白のポンの縦牌が約15px、手前寄りの手牌が約22pxで、同じ手牌列でも手前ほど間隔が広い。[麻雀一番街 PC 版の東三局](https://www.4gamer.net/games/640/G064036/SS/002.jpg)でも下家の副露は奥にある。こうした画像だけでは副露を投影前に縮小したかどうかは判定できない。
 
 ## 比較と考察
 

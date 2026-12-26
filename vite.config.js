@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
+import { readGallery, readGames } from './scripts/game-files.mjs';
+import { entries } from './gallery/entries.mjs';
+import { gamePlugin } from './scripts/game-plugin.mjs';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export const configFor = read => ({
   base: './',
   // Concurrent test servers must not replace one another's optimized dependencies.
   cacheDir: process.env.LAYOUT_WORKER ? 'node_modules/.vite-layout-' + process.env.LAYOUT_WORKER : undefined,
-  plugins: [{
+  plugins: [gamePlugin(read), {
     name: 'embed-tile-faces',
     transformIndexHtml: {
       order: 'pre',
@@ -18,5 +21,8 @@ export default defineConfig({
     },
   }],
   optimizeDeps: { include: ['@kobalab/majiang-core', '@kobalab/majiang-ai'] },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [gamePlugin(read)] },
 });
+
+export default defineConfig(({mode}) => configFor(() => mode === 'gallery'
+  ? readGallery(Object.keys(entries)) : readGames(mode === 'framework')));

@@ -2,8 +2,11 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
-import { roster } from '../src/games/tsukikage/roster.js';
-import { lineClip, auditions } from '../src/games/tsukikage/speech.js';
+import { games } from '../src/games/catalog.js';
+import { speechFor } from '../src/games/speech.js';
+const { lineClip, auditions } = speechFor(games.tsukikage);
+
+const roster = games.tsukikage.players;
 
 // Check the bytes shipped to players, independently of which voices or
 // rare hands a single match happens to exercise.
@@ -11,13 +14,23 @@ async function checkMedia(page) {
   const files = {};
   const poses = ['rest', 'riichi', 'call', 'win', 'yakuman'];
   for (const person of roster) {
+    const declarations = [];
     for (const pose of poses) {
       for (const [, kind, choices] of auditions(person, pose)) {
         for (const text of choices) {
           const { file, offset, duration } = lineClip(person.id, kind, text);
+          if (person.avatarOnly) {
+            assert.equal(kind, 'formal');
+            assert.equal(file, 'tsukikage/voice/' + person.id);
+            declarations[offset] = text;
+          }
           (files[file] ??= []).push({ offset, duration, text });
         }
       }
+    }
+    if (person.avatarOnly) {
+      assert.deepEqual(declarations, ['チー', 'ポン', 'カン', 'リーチ', 'ロン', 'ツモ', 'テンパイ', 'ノーテン']);
+      assert.equal(lineClip(person.id, 'greeting'), undefined);
     }
   }
   const pictures = roster.flatMap(({ id }) =>
@@ -50,8 +63,8 @@ async function checkMedia(page) {
     }
     return count;
   }, { files, pictures });
-  assert.equal(checked, 624);
-  assert.equal(pictures.length, 144);
+  assert.equal(checked, 624 + 8);
+  assert.equal(pictures.length, 17 * 9);
   console.log('chromium: decoded ' + checked + ' Tsukikage clips and ' + pictures.length + ' images');
 }
 

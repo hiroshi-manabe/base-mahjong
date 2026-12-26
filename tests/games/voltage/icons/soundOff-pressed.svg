@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" stroke-linejoin="round">
+  <defs>
+  <linearGradient id="plate" x2="0" y2="1">
+  <stop stop-color="#181448"/>
+  <stop offset=".5" stop-color="#081034"/>
+  <stop offset="1" stop-color="#28357a"/>
+  </linearGradient>
+  </defs>
+  <path fill="#b65335" stroke="#070c33" stroke-width="1.6" d="M1 10 10 1H39V30L30 39H1Z"/>
+  <g transform="translate(0 2.4)">
+  <path fill="#fff76b" d="M1.8 9.6 10 1.8h28.2v26L30 36H1.8Z"/>
+  <path fill="url(#plate)" d="M3.7 10.7 11 3.6h25.4v23.2L29 34.1H3.7Z"/>
+  <path fill="#152350" d="M4.6 11.2 11.5 4.6h23.9v2.7L4.6 20Z"/>
+  <path fill="#f4feff" d="M2 10 10 2h15L10 4Z"/>
+  <path fill="#f4feff" d="M20 36H30L38 28 29.5 33Z"/>
+  <path fill="#fff76b" d="M4 32h2l-1.5 3h-2ZM8 32h2l-1.5 3h-2ZM12 32h2l-1.5 3h-2Z"/>
+  <g transform="translate(7 5.6) scale(1.081)">
+  <path fill="#f4feff" stroke="#070c33" stroke-width="1.4" d="M1 7.8h4L11.7 3h1v18h-1L5 16.2H1Z"/>
+  <path fill="#47f3ff" d="M2 12h3.5l6-4.5v12L5.3 15H2Z"/>
+  <path d="M14.5 7.7 22 16.3M22 7.7 14.5 16.3" fill="none" stroke="#070c33" stroke-width="5.1"/>
+  <path d="M14.5 7.7 22 16.3M22 7.7 14.5 16.3" fill="none" stroke="#ff6380" stroke-width="3.1"/>
+  </g>
+  </g>
+</svg>

@@ -16,9 +16,9 @@ function discardActions(game, riichi) {
   }))
 }
 
-function callActions(melds, fromDiscard) {
+function callActions(melds, fromDiscard, ownerId) {
   return melds.map(m => {
-    const data = meldInfo(m, 0)
+    const data = meldInfo(m, ownerId)
     return choice(data.kind, fromDiscard ? { fulou: m } : { gang: m }, {
       tiles: data.tiles, calledIndex: data.calledIndex, from: data.from,
     })
@@ -27,14 +27,14 @@ function callActions(melds, fromDiscard) {
 
 // Game is the final arbiter of all four replies. Read its own legality predicates so
 // seat order, furiten and the red/non-red discard choice agree with adjudication.
-export function legalActions(game, msg) {
-  const seat = game.model.player_id.indexOf(0)
+export function legalActions(game, msg, playerId = 0) {
+  const seat = game.model.player_id.indexOf(playerId)
   const draw = msg.zimo || msg.gangzimo
   if (draw?.l === seat) {
     const actions = discardActions(game, false)
     if (game.allow_hule()) actions.push(choice('tsumo', { hule: '-' }))
     if (game.allow_pingju()) actions.push(choice('abort', { daopai: '-' }))
-    return [...actions, ...discardActions(game, true), ...callActions(game.get_gang_mianzi(), false)]
+    return [...actions, ...discardActions(game, true), ...callActions(game.get_gang_mianzi(), false, playerId)]
   }
   if (msg.fulou?.l === seat && !/^.[0-9]{4}/.test(msg.fulou.m)) return discardActions(game, false)
   if (msg.hule || msg.pingju) return [choice('next', {})]
@@ -47,7 +47,7 @@ export function legalActions(game, msg) {
   if (discard) {
     actions.push(...callActions([
       ...game.get_gang_mianzi(seat), ...game.get_peng_mianzi(seat), ...game.get_chi_mianzi(seat),
-    ], true))
+    ], true, playerId))
   }
   if (actions.length) actions.push(choice('pass', {}))
   return actions

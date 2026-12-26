@@ -7,7 +7,7 @@ import Majiang from '../../src/engine/core.js'
 import { TableGame } from '../../src/engine/match.js'
 import { coreRuleOptions } from '../../src/engine/rules.js'
 import { MatchPlayer } from '../../src/engine/cpu/player.js'
-import { playersFor } from '../../src/games/players.js'
+import { cpuPlayersFor } from '../../src/games/players.js'
 import { southFourWall } from './wall.mjs'
 
 const hand = 'm23467p23477s34z1'
@@ -46,7 +46,7 @@ class Seat extends MatchPlayer {
 }
 
 export function playOffer(seed, gap, call) {
-  const players = Array.from({ length: 4 }, () => new Seat(playersFor('base')[0], 'strong'))
+  const players = Array.from({ length: 4 }, () => new Seat(cpuPlayersFor('base')[0], 'strong'))
   // The initial dealer (id 0) is South in South 4.
   players[0].call = call
   const rule = Majiang.rule(coreRuleOptions({ length: 'south', redFives: false }))

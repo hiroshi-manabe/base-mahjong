@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>九種九牌</title>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#24627a"/><stop offset=".6" stop-color="#17425a"/><stop offset="1" stop-color="#071d31"/>
+    </linearGradient>
+    <g id="letters" transform="translate(15.08 12.66) scale(0.795)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0 0)"><path stroke-width="2.3" d="M2 8H18L16 21Q16 23 18 23H21Q24 23 24 18M11 2Q10 20 2 23"/></g>
+      <g transform="translate(29 0)"><path stroke-width="1.95" d="M2 4L9 2M2 9H9M6 4V24M6 9L2 18M6 11L9 15M12 3L22 2M10 6H24M17 3V23M11 9H23V16H11ZM11 12.5H23M11 19.5H23M10 23H24"/></g>
+      <g transform="translate(58 0)"><path stroke-width="2.3" d="M2 8H18L16 21Q16 23 18 23H21Q24 23 24 18M11 2Q10 20 2 23"/></g>
+      <g transform="translate(87 0)"><path stroke-width="1.95" d="M4 3V14Q4 20 2 23M4 9H10M8 2V9M4 14H8V23M17 2L16 5M12 5H23V14H12ZM13 9.5H22M18 5V11Q18 16 13 18M10 19H24M20 15V24"/></g>
+    </g>
+  </defs>
+  <rect x=".5" y="1" width="119" height="46" rx="8" fill="#071d31" stroke="#02121f"/>
+  <rect x="1.5" y="1.5" width="117" height="43" rx="6" fill="url(#panel)" stroke="#eed39c" stroke-width="1.5"/>
+  <path fill="#eed39c" opacity=".14" d="M2 31Q16 23 36 34T78 35T118 28V36Q118 44 111 44H8Q2 44 2 36Z"/>
+  <path fill="none" stroke="#eed39c" opacity=".72" d="M3 36Q18 29 38 38T79 39T117 35"/>
+  <path stroke="#fff" opacity=".47" d="M8 4H112"/>
+
+  <use href="#letters" stroke="#071d31" y="1.75"/>
+  <use href="#letters" stroke="#fff2cd"/>
+</svg>

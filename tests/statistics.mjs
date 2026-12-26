@@ -78,14 +78,15 @@ async function check(engine,width,height){
       assert.equal(await $('.match-row').count(),16)
       await $('[data-filter=recent]').selectOption('10')
       assert.equal(await $('.match-row').count(),10)
-      await $('[data-filter=opponent]').selectOption(playersFor(id)[0].id)
+      const visible = playersFor(id).filter(p=>!p.avatarOnly && (p.availability?.visibility ?? 'visible')==='visible').map(p=>p.id)
+      assert.deepEqual(await $('[data-filter=opponent] option').evaluateAll(nodes=>nodes.map(n=>n.value)), ['', ...visible])
+      await $('[data-filter=opponent]').selectOption(visible.at(-1))
       assert.equal(await $('.match-row').count(),0)
       await f.locator('#dialog [data-cmd=close]').click()
       // Both games expose the same read-only roster, distinct from seating.
       await f.locator('#foyer [data-guest-book]').click()
       const opponent = playersFor(id)[1].id
-      assert.deepEqual(await f.locator('[data-candidate]').evaluateAll(nodes=>nodes.map(n=>n.dataset.candidate)),
-        playersFor(id).map(p=>p.id))
+      assert.deepEqual(await f.locator('[data-candidate]').evaluateAll(nodes=>nodes.map(n=>n.dataset.candidate)), visible)
       assert.equal(await f.locator('[data-confirm-pick]').count(),0)
       await f.locator('[data-guest-pose=call]').click()
       await f.locator('[data-candidate="'+opponent+'"]').click()

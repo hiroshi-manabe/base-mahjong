@@ -90,8 +90,9 @@ V radiance(const Scene &S, const Ray &r, const Hit &hit, RNG &rng) {
   const double extent = alongX ? t.h.x : (t.raised ? t.h.z : t.h.y);
   const double gap = (extent - abs(sy)) / t.width;
   const double signedRound = copysign(1., sy * heightDir.y);
+  const double shoulder = hit.local.z < 0 ? t.backRad : (alongX ? t.rad : t.endRad);
   const double ny =
-      signedRound * (.695 * abs(n.y) + .086 * exp(-sq((gap * t.width * .083 / t.rad - .079) / .031)));
+      signedRound * (.695 * abs(n.y) + .086 * exp(-sq((gap * t.width * .083 / shoulder - .079) / .031)));
   const V micro = V{n.x, ny, z}.unit();
   const V reflection = micro * (2 * micro.dot(vi)) - vi;
   double strip = exp(-sq((reflection.y - .082) / .444) - sq(reflection.x / .97)) *

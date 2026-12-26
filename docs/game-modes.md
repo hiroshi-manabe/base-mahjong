@@ -1,0 +1,208 @@
+# レベル2の独自モードと対局の呼び出し
+
+作品に物語、大会、課題対局などを追加できる。[課題対局](game-challenges.md)は JSON だけで作れる。独自の流れを持つモードは JavaScript または[物語の台本](game-scripting.md)で実装する。台本には必要な部分だけ JavaScript を組み込める。対局には共通の卓、ルール判定、CPU、発声、演出、精算を使う。章や報酬の条件は作品で決める。
+
+[検証用の作品「星待麻雀」](../tests/games/journey/game.json)は二章の物語、人物別の挑戦、旅の手帳と[5つの課題](../tests/games/journey/stations.json)を持つ。手元で `npm run dev -- --mode framework` を実行し、表示された URL の末尾に `?game=journey` を付ける。通常のビルドにはこの作品を含めない。月影には独自モードを登録していない。
+
+## ベースの物語「17番目の雀士」
+
+通常の「ベース」のタイトルで選択できる。[対局条件](../src/games/base/game.json)と[台本](../src/games/base/number-17.story)を分け、共通の章画面と作品の立ち絵を使う。三章とも自分の席は01、CPU は標準。開始時の親は抽選する。
+
+対局中と成績には作品の[プレイヤー名](mahjong-game-design.md#表示名と人物の区別)を使う。名前を変えても、台本内の呼びかけや肖像、発声は01のままになる。
+
+| 章 | 下家・対面・上家 | 達成条件 | 結果 |
+| --- | --- | --- | --- |
+| いつもの卓 | 02・03・04 | 一局戦を終える | 第二章が開く |
+| 挑戦者 | 17・04・02 | 一局戦で2位以内 | 第三章と17を解放 |
+| 最後の一席 | 17・18・05 | 東風戦で1位 | 18を解放 |
+
+成績は物語の画面上部で確認できる。条件に届かない場合は対局からやり直すか、開いた章を選び直す。中断した対局がある場合は、同じ入口から対局を再開する。解放済みの人物はフリー対局の自分と相手の両方の席に指定でき、抽選にも参加する。[操作試験](../tests/base-story.mjs)は `node tests/base-story.mjs` で実行する。
+
+## 星待麻雀の利用例
+
+| 入口 | 対局の条件 | 作品が結果を使う場面 |
+| --- | --- | --- |
+| タイトルの「物語」、フリー対局の最終結果の「物語へ」 | 章ごとに相手と卓のテーマを指定して一局戦 | 1位なら次の章または結末へ。ほかの順位では再戦を選べる |
+| 雀士一覧の「この人に挑戦」 | 選択した人物を対面に置く | 自分と相手の最終順位で勝敗を決める。章の進行を変えない |
+| 物語の「旅の手帳」 | 対局を行わない別モード | 呼び出し元から受け取った章、対局数、1位の回数を表示する |
+
+対局から戻る場所と、モードを閉じたときに戻る場所は異なる。挑戦なら、卓からまず勝敗の画面に戻り、そこで「戻る」を押すと元の雀士の紹介欄に戻る。
+
+## 登録と入口
+
+`game.json` に `modes` を追加する。配列を同じ作品内の JSON ファイルに移し、`"modes": "./modes.json"` としてもよい。以下は [星待麻雀の登録](../tests/games/journey/game.json)の抜粋。
+
+```json
+{
+  "modes": [
+    {
+      "id": "story", "label": "物語", "apiVersion": 1,
+      "module": "./journey.story", "entries": ["start", "challenge"],
+      "links": [
+        { "screen": "title", "entry": "start" },
+        { "screen": "book", "entry": "challenge", "label": "この人に挑戦" },
+        { "screen": "final", "entry": "start", "label": "物語へ" }
+      ]
+    },
+    {
+      "id": "notebook", "label": "旅の手帳", "apiVersion": 1,
+      "module": "./notebook.js", "entries": ["start"]
+    }
+  ]
+}
+```
+
+- `id` は作品内、`entries` の各 ID はそのモード内で一意にする。同じモードの入口は進行と成績を共有する。別々に中断できるようにしたい場合はモードを分ける。
+- `links` は任意。標準ボタンの設置先は `title`、`book`、`final` の3か所。ボタンの `label` を省くとモード名を使う。雀士一覧からは `params.characterId` に表示中の人物 ID が入る。[画像で作るタイトル](game-screens.md)では `command: "mode"` と `modeId`、`entry` で領域を直接指定できる。
+- `challenges` と `module` はどちらか一方を指定する。前者には課題の配列または同じ作品内の JSON ファイルの相対パスを指定する。課題の選択、進行と結果の表示は共通の画面を使う。
+- `module` は作品のルートからの相対パス。作品と一緒に検査・ビルドする信頼済みのモジュールに限る。共通側は登録された ID からモジュールを選び、必要なときに読み込む。HTML の描画領域や結果の項目制限は、同じページで動くコードを隔離する仕組みではない。
+- [表示や演出の拡張](game-extension-api.md)の `extensions[].mode` は表示への関わり方を示す。独自モードとは別に指定できる。
+
+## 対局を呼び出す
+
+JavaScript のモードでは、コンテキストを一つ受け取る関数を既定エクスポートにする。下の最小例を `story.js` に保存し、`module` に `./story.js` を指定すると使える。星待麻雀では[台本](../tests/games/journey/journey.story)から [対局条件と切符の描画](../tests/games/journey/ticket.js)を読み込み、章と挑戦の結果を分けている。
+
+```js
+export default function ({ layer, signal, progress, matches }) {
+  const result = matches.result;
+  if (result) {
+    const next = { ...progress.read(), rank: result.player.rank };
+    if (!progress.applyResult(result.matchId, next)) return;
+  }
+
+  const { rank } = progress.read();
+  const message = document.createElement('p');
+  message.textContent = rank ? '前回の順位　' + rank + '位' : '終列車の切符';
+  const button = document.createElement('button');
+  button.textContent = matches.suspended ? '再開' : '対局開始';
+  button.addEventListener('click', () => {
+    if (matches.suspended) return matches.resume();
+    matches.play({
+      player: 'minato', opponents: ['mio', 'saku', 'hotaru'],
+      format: 'single', strength: 'normal', theme: 'night',
+      statistics: 'separate',
+    });
+  }, { signal });
+  layer.replaceChildren(message, button);
+}
+```
+
+`matches.play(options, nextProgress)` は開始要求を受理すると `true` を返し、作品の画面を終了する。最終順位の確認後に同じ入口を**再び呼び出す**。読み込み直しても同じ経路で結果を受け取れるよう、対局中は呼び出し元の関数や Promise を維持しない。第2引数に進行全体を渡すと、対局開始と同じ書き込みで保存できる。省略すると現在の進行を維持する。
+
+| 指定 | 値と省略時の動作 |
+| --- | --- |
+| `player`、`opponents` | アバターの人物 ID と、下家・対面・上家の順の3要素。省略時は先頭の使用可能なアバターと抽選の三人。`null` の席は抽選する。相手三人の ID は互いに異なる必要がある。アバターは相手の一人と同じ ID にできる |
+| `firstDealer` | 起家の席。自分から下家、対面、上家の順で 0〜3。省略時は抽選 |
+| `cpu` | 下家、対面、上家の順に[思考エンジンと強さ](game-cpu.md)を指定する。省略時と `null` の席では人物と卓の指定を引き継ぐ |
+| `scenario` | [特殊対局の条件](game-scenario.md)。配牌やツモの指定、手牌や待ちの開示、交換や配り直しを指定する。課題の詳細または対局前の確認画面に条件が出る。省略時は通常の対局 |
+| `format`、`strength` | `single`、`east`、`south` と `easy`、`normal`、`strong`。省略時は作品の標準設定 |
+| `rules` | [対局ルール](../src/engine/rules.js)の部分指定。例は `{ openTanyao: false }`。局数と強さには専用の引数を使う |
+| `theme` | 作品内の卓のテーマ ID。省略時は先頭のテーマ。フリー対局の好みは上書きしない |
+| `statistics` | 既定値 `separate` はモード専用の成績に記録。`none` は集計しない |
+| `attemptId` | 省略時は自動発行。作品が指定する場合は挑戦ごとに異なる128文字以内の文字列。再開は新規の開始と区別する |
+
+同じモードで対局中または未反映の結果があるとき、再度の開始要求は `false` になる。他の入口から開き直しても、保存された入口と引数を優先する。進行中の卓や局ごとの精算からさらに卓を起動する操作は用意していない。
+
+## 雀士の登場と解放
+
+作品内に登場する雀士は、後の章で初めて出会う人物も含めて最初から `game.json` の `players` に登録しておく。画面、成績、CPU が同じ人物 ID を使う。次は[星待麻雀の一覧](../tests/games/journey/game.json)から項目を絞った一人分の例。
+
+```json
+{
+  "id": "rin",
+  "name": "凛",
+  "availability": {
+    "visibility": "silhouette",
+    "playable": false,
+    "opponent": false,
+    "hint": "物語の第二章で１位になると選べます。"
+  }
+}
+```
+
+| 項目 | 初期値と扱い |
+| --- | --- |
+| `visibility` | `visible`（既定）は人物紹介を表示、`silhouette` は匿名の枠と条件だけを表示、`hidden` は一覧から除外する。公開前はどちらの席の抽選にも含めない |
+| `playable` | フリー対局の自分の席に指定・抽選できるか。公開済みの人物で省略すると真、ほかは偽 |
+| `opponent` | 相手の席への指定・抽選と、一覧からの挑戦を許すか。省略時の扱いは `playable` と同じ |
+| `hint` | 未解放の理由や条件を示す短い文。シルエットの段階でも表示するので、名前を伏せる場合は文面にも注意する |
+
+開始時にアバター一人以上と異なる相手三人以上を選べることをビルド時に検査する。アバターの選択と相手の選択は独立している。席の交換は相手同士に限る。以前の希望席が条件に合わない場合、その席を抽選に戻す。対局中の配席と過去の成績は変えない。
+
+後に対戦相手として解放する人物は `availability.opponent: false` で始める。常に自分専用にする人物には [`avatarOnly: true`](game-screens.md#アバターと名前入力) を指定する。物語で招待する相手にも使えず、両方の役割を解放する操作でも自分の席だけが対象になる。作品「ベース」の物語はフリー対局の初期アバター「00」とは別に、主人公を「01」に指定している。
+
+独自モードでは `matches.play` に人物 ID を明記すれば未公開の人物をゲストや対戦相手として起用できる。その対局だけに適用される。指定を省略した席や `null` で抽選する席では未解放の人物を除く。作品独自の選択画面では、`ctx.players` に全登録人物が含まれるので、表示前に次の API で条件を確認する。
+
+| JavaScript | 動作 |
+| --- | --- |
+| `ctx.roster.get(id)` | 現在の公開範囲、両方の席の可否、説明文を返す |
+| `ctx.roster.reveal(id)` | 人物紹介を公開する。各席の設定は維持する |
+| `ctx.roster.unlock(id)` | 人物紹介を公開し、両方の席で使えるようにする。第2引数が `'playable'` なら自分だけ、`'opponent'` なら相手だけ追加する。既存の権利は取り消さない |
+| `ctx.roster.recruit(id)`、`ctx.roster.dismiss(id)` | このモードの仲間に加える、または外す。フリー対局の状態には影響しない |
+| `ctx.roster.has(id)`、`ctx.roster.party` | 仲間かどうかと、加入順の人物 ID 一覧。仲間をどの席に配置するかは作品で決める |
+| `ctx.roster.clearParty()` | モードの仲間を全員外す。最初から遊び直す場合などに使う |
+
+変更は次の進行保存、対局開始、結果反映のいずれかで確定する。JavaScript のモードで画面だけを閉じる場合は、先に `ctx.progress.save(next)` を呼ぶ。[台本](game-scripting.md#仲間とフリー対局の解放)では入力待ちや終了時に自動で保存する。次の例は対局結果と解放を一度の保存で確定する。
+
+```js
+function settleChapter(ctx) {
+  const result = ctx.matches.result;
+  if (!result) return false;
+  const next = ctx.progress.read();
+  if (result.player.rank === 1) {
+    ctx.roster.unlock('rin');
+    next.cleared = true;
+  }
+  return ctx.progress.applyResult(result.matchId, next);
+}
+```
+
+仲間は同じモードの各入口で共有する。公開・解放は同じ作品の全モードとフリー対局に反映する。解放の記録は、与えたモードの保存データ内で章の進行と分けて保持する。作品内の登録済みモードの記録を合算するため、進行を初期化しても解放は維持される。モードの削除、ID の変更、ブラウザの保存データの消去では引き継がれない。成績のバックアップに進行と解放は含まれない。
+
+## 画面と進行の操作
+
+| 引数 | 使い方 |
+| --- | --- |
+| `entry`、`params`、`players` | 入口 ID、引数のコピー、作品の人物の `id` と `name` の一覧 |
+| `prefs` | 起動時の音量、消音、BGM、効果音、簡略演出の設定 |
+| `layer`、`signal` | 専用の DOM 要素と `AbortSignal`。入力、タイマー、音声、購読を画面終了時に止める。非同期処理の再開時は `signal.aborted` を確認する |
+| `navigation.canOpen(id, entry)` | 指定の入口を現在の呼び出し経路から開けるか確認する。別モードへの移動を記録する前に使う |
+| `navigation.open(id, entry, params)` | 同じ作品の別モードを開く。`params` は省略可。未登録の入口、呼び出し中のモードへの循環は拒否する |
+| `navigation.close()` | 一つ前の画面に戻る。共通の「戻る」と同じ。呼び出し元も再描画する |
+| `progress.read()`、`progress.save(next)` | 進行のコピーを読む。初期値は `{}`。保存はオブジェクト全体を置き換える。引数と進行は JSON で保持できるオブジェクトを使う |
+| `matches.suspended`、`matches.resume()` | 保存した挑戦の有無と再開操作。再開時に配席や起家を抽選し直さない |
+| `matches.interruption` | 卓から直接戻った理由。中断は `suspended`、配牌前の取り消しは `cancelled`、読み込み等の失敗は `failed`。それ以外は `null`。再開可否は `suspended` で判定する |
+| `matches.result`、`progress.applyResult(matchId, next)` | 未反映の確定結果と、進行の更新を確定する操作。結果がなければ `null`。対象外の ID、反映済みの結果には `false` を返す |
+| `statistics.read()` | このモードの `{ matches, temporary }` を非同期で取得する。`temporary` は一時保存しかできなかったときに真 |
+| `statistics.exportBackup()`、`statistics.importBackup(raw)` | 成績の JSON 文字列の書き出しと取り込み。いずれも非同期。取り込み時には追加件数を返す。進行や中断局は含まない |
+
+画面の初期化にはモジュール取得を含めて2.5秒の期限がある。非同期の初期化関数は最初の画面を用意した時点で完了させ、長い進行は入力やタイマーに応じて行う。読み込み失敗時には共通の再試行と退出操作を残す。
+
+## 中断、再開、成績
+
+一局の和了や流局ではまだ章を進めない。連荘や延長を含めて対局全体の最終順位が確定したら、共通側が結果を保存する。プレイヤーが最終結果を確認した後で、作品に読み取り専用の `matches.result` を渡す。
+
+- `status` は `finished`。`attemptId` は開始要求の識別子、`matchId` は実際の対局の識別子。`gameId`、`modeId`、`rules`、`lineup`、`names` も含む。
+- `standings` は順位順。各行の `id` は席、`characterId` は人物、`rank` は順位、`score` は持ち点、`points` は順位点を含む精算値。`player` は自分の行。
+- `hands` には公開済みの局別の和了者、役、点数などを含む。[公開用の記録](../src/statistics/storage.js)から項目を選び、他家の非公開の手牌、牌山、CPU の内部状態は渡さない。配牌の指定は開始時の `scenario` で行う。進行中の局面の書き換えには対応しない。
+
+| 中断した時点 | 再開する処理 |
+| --- | --- |
+| 対局開始前 | 作品が保存した場面や選択内容を復元する |
+| 配牌後 | 同じ配席、ルール、CPU の互換情報、中断局から復元する |
+| 最終結果の確認前 | 保存した順位を再表示する。再対局や再精算はしない |
+| 確認後、進行への反映前 | 未反映の結果をもう一度作品に渡す |
+| 反映後 | 更新済みの場面から再開する。処理済みの結果は渡さない |
+
+[保存処理](../src/games/mode-session.js)は、作品とモードごとに一組の進行、中断局、未反映の結果を扱う。`applyResult` は次の進行と処理済み ID を一回の書き込みで保存する。報酬もこの進行に含める。保存に失敗すると元の結果が残るため、別の保存領域への加算や外部送信をこの操作の前に行うと重複しうる。別タブで保存内容が変わった場合は古い内容の上書きを拒否する。
+
+呼び出し経路はタブごとに保持する。別のタブで開く場合は同じモードの入口から再開する。成績は作品とモードごとに別のデータベースを使う。起動時の再登録では対局 ID が同じ記録を重複させない。モード別のバックアップは第2版で、作品とモードが一致する場合だけ取り込む。フリー対局は従来の第1版を使う。
+
+## 最初の試作と合格条件
+
+- [台本の変換](../tests/story-compiler.test.js)と[進行](../tests/story-runner.test.js)では命令と JavaScript の構文、選択の二重実行、結果の反映、読み直し時の表示と処理を確認する。
+- [入口の検査](../tests/game-mode-links.test.js)では未登録の入口、重複、作品外のモジュールを拒否し、通常版の作品一覧に星待麻雀が入らないことを確認する。
+- [中断と結果](../tests/mode-session.test.js)と[成績](../tests/mode-statistics.test.js)では不正な対局条件、保存失敗、別タブの更新、結果の二重反映、集計対象外の対局、バックアップの混入を検査する。
+- `node tests/game-modes.mjs` ではフリー対局を中断し、雀士一覧から挑戦する。対局中と最終結果で再読込し、進行更新の失敗から復帰する。成績と元の中断局を確かめ、物語からも実際に対局する。[章の分岐](../tests/journey-scenes.mjs)は順位を指定して再戦、進級、結末を両方のテーマで確認する。
+- `node tests/game-registration.mjs` では検証用ビルドの配信先で、フリー対局の最終結果から物語へ入り、元の最終結果と操作位置に戻れることを確認する。
+- `node tests/challenge-play.mjs` は課題の選択、和了と報酬、開示内容、交換、配り直し、独自モードによる特殊対局の確認と再開を検査する。`node tests/cpu-policy.mjs` は作品専用の CPU を起動し、中断からの復元と応答停止時の代替処理を検査する。

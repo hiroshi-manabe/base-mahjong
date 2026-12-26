@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-120 -160 240 320" width="240" height="320">
+  <circle r="102" fill="#0d3047"/><circle r="91" fill="none" stroke="#a2e4d8" stroke-width="5"/>
+  <g id="petals" fill="#d2f7e9">
+    <path id="petal" d="M0-84Q-21-70 0-45Q21-70 0-84"/>
+    <use xlink:href="#petal" transform="rotate(22.5)"/><use xlink:href="#petal" transform="rotate(45)"/><use xlink:href="#petal" transform="rotate(67.5)"/>
+  </g>
+  <use xlink:href="#petals" transform="rotate(90)"/><use xlink:href="#petals" transform="rotate(180)"/><use xlink:href="#petals" transform="rotate(270)"/>
+  <circle r="39" fill="#b72b3b" stroke="#fff3cf" stroke-width="5"/>
+  <path fill="#fff1d7" d="M0-29Q4-4 29 0Q4 4 0 29Q-4 4-29 0Q-4-4 0-29"/>
+</svg>

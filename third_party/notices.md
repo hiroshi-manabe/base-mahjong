@@ -10,6 +10,10 @@ The glyph 么 (U+4E48) in `src/art/ma-shan-zheng.woff` is from Ma Shan Zheng. Th
 
 The katakana in call and yaku banners use a subset of Kaisei Tokumin ExtraBold in `src/art/kaisei-kana.woff`. Copyright 2020 The Kaisei Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Kaisei project](https://github.com/Font-Kai/Kaisei) · [Bundled license](Kaisei-OFL.txt)
 
+## Framework samples
+
+The optional Slate sample uses [Source Han Serif JP](https://github.com/adobe-fonts/source-han-serif) 1.000 Bold for its graphical labels and glyph sheet and Medium for the subset font Slate Reading. The optional Voltage sample uses [Source Han Sans JP](https://github.com/adobe-fonts/source-han-sans) 1.004 Heavy for its title, labels and glyph sheet and Medium for the subset font Voltage Reading. Copyright © 2017 (Serif) and © 2014, 2015 (Sans) Adobe Systems Incorporated. Both families are licensed under the [SIL Open Font License, Version 1.1](SourceHan-OFL.txt). The reserved font name is Source.
+
 ## Riichi rules engine and computer opponents
 
 This game includes @kobalab/majiang-core 1.4.1 and @kobalab/majiang-ai 1.3.0 by Satoshi Kobayashi. Both packages carry the following license. [majiang-core](https://github.com/kobalab/majiang-core) · [majiang-ai](https://github.com/kobalab/majiang-ai)

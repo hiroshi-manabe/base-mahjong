@@ -1,0 +1,25 @@
+#game-rail [data-extension="slate-scores"] {
+  & button {
+    background: #173947;
+    border-color: #497987;
+    color: #dcebef;
+    &:is(:hover,[aria-expanded=true]) { background: #205965; }
+  }
+  & aside {
+    background: #0a2936fa;
+    border-color: #60959f;
+    color: #dcebef;
+    padding: 9px 13px 10px;
+    pointer-events: none;
+    & strong { display: block; padding-bottom: 4px; border-bottom: 1px solid #41616c; }
+    & div {
+      display: grid;
+      grid-template-columns: 10.5em minmax(5em, auto) minmax(5em, auto);
+      align-items: baseline;
+      gap: 6px;
+      padding-top: 3px;
+      & > :first-child { overflow: hidden; text-overflow: ellipsis; }
+      & :not(:first-child) { text-align: right; }
+    }
+  }
+}

@@ -1,7 +1,7 @@
-// A touch device can be locked in either orientation. Give the whole game
-// one persistent viewport, including media queries, native dialogs and hit
-// testing. Reuse the already downloaded atlas and run the engine only once.
-function touchViewport() {
+// A touch device or the game itself can require a particular orientation.
+// Give the whole game one persistent viewport, including media queries,
+// native dialogs and hit testing. Reuse the already downloaded atlas.
+function gameViewport() {
   const area = document.createElement('div');
   area.id = 'play-area';
   const frame = document.createElement('iframe');
@@ -26,8 +26,8 @@ function touchViewport() {
   document.body.append(area);
 }
 
-if (window === top && matchMedia('(any-pointer: coarse)').matches) {
-  touchViewport();
+if (document.documentElement.dataset.viewport === 'game' || (window === top && matchMedia('(any-pointer: coarse)').matches)) {
+  gameViewport();
 } else {
   const host = window.frameElement?.id === 'play-viewport' ? parent : window;
   // The atlas is inline, but the browser still has to decode its engraved images.

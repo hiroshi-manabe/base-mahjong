@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0c1119">
+    <title>画面遷移の比較 | ベース麻雀</title>
+    <link rel="stylesheet" href="./transitions-viewer.css">
+    <script type="module" src="./transitions-viewer.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1><b>LAB</b> 画面遷移</h1>
+      <div class="group works" role="group" aria-label="作品">
+        <button data-game="slate"><img src="./games/slate/mark.svg" alt="">碧岸麻雀</button>
+        <button data-game="voltage"><img src="./games/voltage/mark.svg" alt="">雷閃麻雀</button>
+      </div>
+      <div class="group levels" role="group" aria-label="比較範囲">
+        <button data-level="both" title="2つの実装を並べる">並べる</button>
+        <button data-level="1" title="作品設定のみ">L1</button>
+        <button data-level="2" title="作品設定と JavaScript 拡張">L2</button>
+      </div>
+    </header>
+    <main>
+      <div class="toolbar">
+        <div class="routes" role="group" aria-label="再生区間">
+          <button data-scene="start">開局</button>
+          <button data-scene="quick">すぐ打つ</button>
+          <button data-scene="ron">ロン</button>
+          <button data-scene="win">ツモ</button>
+          <button data-scene="yakuman">役満</button>
+          <button data-scene="draw">流局</button>
+          <button data-scene="next">次局</button>
+          <button data-scene="resume">中断と再開</button>
+          <button data-scene="menu">メニュー</button>
+        </div>
+        <div class="actions">
+          <label><input type="checkbox" id="auto" checked>自動操作</label>
+          <button id="replay">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2v6h6M2 8a8 8 0 1 1 1 6"/></svg>
+            もう一度
+          </button>
+        </div>
+      </div>
+      <div class="info">
+        <strong id="route"></strong>
+        <span id="status" role="status"></span>
+      </div>
+      <div id="comparison"></div>
+      <template id="pane">
+        <section>
+          <div class="heading">
+            <h2><b></b> <span></span></h2>
+            <output></output>
+            <time></time>
+          </div>
+          <div class="stage"></div>
+          <ol tabindex="0"></ol>
+        </section>
+      </template>
+      <footer>
+        <p>画面に触れると自動操作を終了します。対局と設定は保存されません。</p>
+        <p id="random">新しい局の配牌は各卓で抽選します。</p>
+        <p>履歴は各画面の最初の表示からの経過時間です。操作待ちと読み込みを含みます。</p>
+      </footer>
+    </main>
+  </body>
+</html>

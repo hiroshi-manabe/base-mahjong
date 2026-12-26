@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>見送り</title>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1e4354"/><stop offset=".6" stop-color="#0f2838"/><stop offset="1" stop-color="#041321"/>
+    </linearGradient>
+    <g id="letters" transform="translate(23.88 11.82) scale(0.86)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0 0)"><path stroke-width="2.3" d="M6 3H20V16H6ZM7 7H19M7 11.5H19M10 16Q10 22 2 24M16 16V22Q16 23 18 23H21Q24 23 24 20"/></g>
+      <g transform="translate(29 0)"><path stroke-width="2.3" d="M3 3L6 6M2 12H6V20L2 23M6 20Q8 23 14 23H24M12 2L14 6M21 2L19 6M10 6H23M9 12H24M16.5 6V11Q16.5 16 10 19M17 13L23 19"/></g>
+      <g transform="translate(58 0)"><path stroke-width="3" d="M7 3Q5.5 10 7 14L10 9M19 3Q23 19 9 23"/></g>
+    </g>
+  </defs>
+  <rect x=".5" y="1" width="119" height="46" rx="8" fill="#041321" stroke="#02121f"/>
+  <rect x="1.5" y="1.5" width="117" height="43" rx="6" fill="url(#panel)" stroke="#79a7b8" stroke-width="1.5"/>
+  <path fill="#79a7b8" opacity=".14" d="M2 31Q16 23 36 34T78 35T118 28V36Q118 44 111 44H8Q2 44 2 36Z"/>
+  <path fill="none" stroke="#79a7b8" opacity=".72" d="M3 36Q18 29 38 38T79 39T117 35"/>
+  <path stroke="#fff" opacity=".47" d="M8 4H112"/>
+
+  <use href="#letters" stroke="#041321" y="1.75"/>
+  <use href="#letters" stroke="#e2f1f7"/>
+</svg>

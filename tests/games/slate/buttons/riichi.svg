@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>リーチ</title>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#dc9236"/><stop offset=".6" stop-color="#a55c17"/><stop offset="1" stop-color="#673513"/>
+    </linearGradient>
+    <g id="letters" transform="translate(20.52 10.78) scale(0.94)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0 0)"><path stroke-width="3.65" d="M6 3V14M20 3V11Q20 21 10 23"/></g>
+      <g transform="translate(29 0)"><path stroke-width="3.65" d="M3 13H23"/></g>
+      <g transform="translate(58 0)"><path stroke-width="3.65" d="M5 7Q14 6 21 3M2.5 13H23.5M14 6V12Q14 20 7 23"/></g>
+    </g>
+  </defs>
+  <rect x=".5" y="1" width="119" height="46" rx="8" fill="#673513" stroke="#02121f"/>
+  <rect x="1.5" y="1.5" width="117" height="43" rx="6" fill="url(#panel)" stroke="#fce7a6" stroke-width="1.5"/>
+  <path fill="#fce7a6" opacity=".14" d="M2 31Q16 23 36 34T78 35T118 28V36Q118 44 111 44H8Q2 44 2 36Z"/>
+  <path fill="none" stroke="#fce7a6" opacity=".72" d="M3 36Q18 29 38 38T79 39T117 35"/>
+  <path stroke="#fff" opacity=".47" d="M8 4H112"/>
+
+  <use href="#letters" stroke="#673513" y="1.75"/>
+  <use href="#letters" stroke="#fffbe6"/>
+</svg>

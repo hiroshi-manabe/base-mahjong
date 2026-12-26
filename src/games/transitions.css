@@ -1,0 +1,161 @@
+.game-transition,
+[data-target="screen.transition"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.game-transition, .transition-bridge {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--scene-image,none) center / cover, var(--scene-color,#031018);
+}
+#dialog > .game-transition { position: absolute; border-radius: inherit; }
+.game-transition[data-part=out] { pointer-events: auto; }
+#table [data-deal-hidden] { visibility: hidden !important; }
+#table[data-dealt] :is(.hand-state,.rack-foot) { visibility:hidden; }
+
+#table #round-intro:is([data-step],[data-arriving]) {
+  --ice:var(--table-skin-accent,#ffdf92);
+  color:var(--table-skin-text,#f9fcff);
+  background:transparent;
+  isolation:isolate;
+  & > .opening-skip {
+    z-index: 5;
+    background:var(--table-skin-panel,#061322);
+    color:var(--ice);
+    border-color:var(--table-skin-edge,#7d9198);
+    top:auto;
+    bottom:2%;
+    padding:.45em .75em;
+    font:600 clamp(12px,2cqh,17px)/1.4 system-ui,sans-serif;
+  }
+  & > [data-target] { z-index: 1; }
+  &[data-step=seats], &[data-arriving=seats] {
+    background: radial-gradient(ellipse at 50% 44%,transparent 0%, #0006 80%),
+      var(--scene-image,none) center / cover, var(--scene-color,#06192b);
+  }
+  &[data-step=seats] { animation: deal-seats-fade var(--span) both; }
+  &[data-step=round]:not([data-center-round]) {
+    background: #010a1670;
+    animation: deal-round-fade var(--span) both;
+  }
+}
+/* Each step reuses the overlay. Reusing the animation name would carry
+   its finished, transparent state over from the lineup to the banner. */
+@keyframes deal-round-fade { 0%,82% { opacity:1 } 100% { opacity:0 } }
+@keyframes deal-seats-fade { 0%,75% { opacity:1 } 100% { opacity:0 } }
+@keyframes deal-enter { from { opacity:0; translate:0 2cqh } }
+.deal-roster {
+  position:relative;
+  width:min(91cqw, 152cqh);
+  height:min(84cqh, 80cqw);
+  font: 700 min(3.6cqw,5.5cqh)/1.35 var(--serif);
+}
+.deal-heading, .deal-round {
+  text-align:center;
+  font-family:var(--serif);
+  text-shadow:0 .1em .3em #0008;
+  & small {
+    display:block;
+    letter-spacing:.25em;
+    font:600 .42em/1.9 system-ui,sans-serif;
+    color:var(--ice);
+    text-indent:.25em;
+  }
+}
+.deal-card {
+  display:grid;
+  position:relative;
+  align-content:center;
+  justify-content:center;
+  grid-template-columns:auto minmax(0,max-content);
+  text-align:center;
+  column-gap:.5em;
+  line-height:1.15;
+  background:linear-gradient(115deg,#ffffff0a,transparent),var(--table-skin-panel,#061823);
+  border:1px solid var(--table-skin-edge,#60868a);
+  border-radius:.18em;
+  box-shadow:0 .22em .75em #0006;
+  animation:deal-enter min(260ms,var(--span) * .18) calc(var(--span) * .04 * var(--i)) both;
+  & b { color:var(--ice); font-weight:600; }
+  & span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  & small {
+    grid-column:1 / -1;
+    color:var(--table-skin-muted,#cedeec);
+    margin-top:.55em;
+    font:600 .48em/1.3 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  &[data-player="0"] { border-color:var(--ice); box-shadow:0 0 .4em color-mix(in srgb,var(--ice),transparent 70%); }
+}
+.deal-portrait { width:1.6em; height:1.6em; object-fit:contain; grid-column:1 / -1; justify-self:center; }
+.deal-roster[data-layout=compass] {
+  display:grid;
+  grid-template:repeat(3,1fr) / repeat(3,1fr);
+  gap:3%;
+  & .deal-heading { grid-area:2/2; align-self:center; }
+  & [data-player="0"] { grid-area:3/2; }
+  & [data-player="1"] { grid-area:2/3; }
+  & [data-player="2"] { grid-area:1/2; }
+  & [data-player="3"] { grid-area:2/1; }
+  & .deal-portrait { font-size:.7em; }
+}
+.deal-roster[data-layout=lineup] {
+  display:grid;
+  gap:2%;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:28% 62%;
+  align-content:center;
+  & .deal-heading { grid-column:1 / -1; font-size:1.25em; align-self:center; }
+  & .deal-card {
+    border-top: .1em solid var(--ice);
+    padding:0 .25em;
+    background:linear-gradient(162deg,#1d429c 0%,var(--table-skin-panel,#051129) 72%);
+  }
+  & .deal-portrait { width:100%; height:4.5em; margin-bottom:.45em; }
+}
+.deal-round {
+  background: linear-gradient(90deg,transparent,var(--scene-color,#041a2d) 22% 78%,transparent);
+  border-block:1px solid var(--ice);
+  padding:.18em 0 .38em;
+  width:100%;
+  font-size:min(9cqw,14cqh);
+  letter-spacing:.05em;
+  & strong { display:block; line-height:1.15; }
+  &[data-layout=badge] {
+    width:auto;
+    padding:.28em .85em .5em;
+    background:var(--scene-color,#051627);
+    border:1px solid var(--ice);
+    border-radius:.1em;
+    font-size:min(6cqw,10cqh);
+    box-shadow:0 .15em .65em #0006;
+  }
+}
+@container (aspect-ratio < 1) {
+  .deal-roster { height:min(78cqh,120cqw); font-size:4.4cqw; }
+  .deal-roster[data-layout=lineup] {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:16% 38% 38%;
+  }
+  .deal-roster[data-layout=compass] .deal-card { column-gap:.22em; }
+  .deal-card small { font-size:.58em; }
+}
+
+#round-intro .deal-continue {
+  position:absolute;
+  bottom:3%;
+  z-index:3;
+  padding:.48em 2em;
+  line-height:1.2;
+  font-size:max(12px,min(2.25cqw,3cqh));
+  font-weight:700;
+  color:var(--scene-color,#061823);
+  background:var(--ice);
+  border-radius:.18em;
+  border:1px solid #fff9;
+}
+#round-intro:has(.deal-continue) .deal-roster { height:min(74cqh,72cqw); top:-5%; }

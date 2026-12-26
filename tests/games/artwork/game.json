@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "id": "artwork",
+  "mark": "./indigo.svg",
+  "title": "藍の卓",
+  "players": [
+    {
+      "id": "a",
+      "name": "一"
+    },
+    {
+      "id": "b",
+      "name": "二"
+    },
+    {
+      "id": "c",
+      "name": "三"
+    },
+    {
+      "id": "d",
+      "name": "四"
+    }
+  ],
+  "screens": "./screens.json"
+}

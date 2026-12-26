@@ -1,0 +1,22 @@
+{
+  "title": {
+    "template": "illustrated",
+    "subtitle": "TSUKIKAGE",
+    "seal": "月影",
+    "background": "art/fox-host.webp",
+    "preview": "./preview.webp",
+    "featured": ["fox", "traveler", "crane", "owl"],
+    "bookSubtitle": "絵と声"
+  },
+  "setup": {
+    "template": "illustrated",
+    "background": "art/moon-lake.webp",
+    "seatBackground": "art/brocade-table.webp",
+    "images": {
+      "single": "art/room-single.webp",
+      "east": "art/room-east.webp",
+      "south": "art/room-south.webp"
+    }
+  },
+  "book": { "template": "illustrated", "heading": "月影の十六人" }
+}

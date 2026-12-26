@@ -1,0 +1,278 @@
+{
+  "formatVersion": 1,
+  "id": "yako",
+  "title": "夜行零時",
+  "players": [
+    {
+      "id": "a",
+      "name": "杏",
+      "stats": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "id": "b",
+      "name": "笠",
+      "stats": [
+        1,
+        3,
+        3,
+        5,
+        4
+      ]
+    },
+    {
+      "id": "c",
+      "name": "鶴",
+      "stats": [
+        2,
+        3,
+        4,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "d",
+      "name": "梟",
+      "stats": [
+        2,
+        2,
+        5,
+        2,
+        2
+      ]
+    }
+  ],
+  "design": "illustrated",
+  "extensions": [
+    {
+      "id": "riichi",
+      "apiVersion": 1,
+      "target": "table.riichi",
+      "mode": "replace",
+      "module": "./riichi.js"
+    }
+  ],
+  "screens": {
+    "title": {
+      "featured": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "background": "art/fox-host.webp",
+      "subtitle": "YAKO"
+    },
+    "setup": {
+      "background": "art/moon-lake.webp"
+    }
+  },
+  "art": {
+    "ids": {
+      "a": "fox",
+      "b": "traveler",
+      "c": "crane",
+      "d": "owl"
+    },
+    "portraits": "art/tsukikage/{id}-{pose}.webp",
+    "standing": "art/tsukikage/{id}-standing.webp"
+  },
+  "themes": [
+    [
+      "ice",
+      "氷青",
+      "ice",
+      "#124451",
+      "art/tsukikage/yuki.webp"
+    ],
+    [
+      "vine",
+      "紫電",
+      "purple",
+      "#352740",
+      "art/tsukikage/fuji.webp"
+    ]
+  ],
+  "finishes": {
+    "ice": [
+      "氷青",
+      "#458fa3"
+    ],
+    "purple": [
+      "藤色",
+      "#9472bd"
+    ]
+  },
+  "themeOptions": {
+    "ice": {
+      "music": "japanese",
+      "accent": "#91f3f8"
+    },
+    "vine": {
+      "music": "lounge",
+      "accent": "#d7b7ff",
+      "standing": "art/tsukikage/{id}-rest.webp"
+    }
+  },
+  "music": {
+    "clips": {
+      "win": [
+        105.6,
+        2.78,
+        0.76,
+        "Oboro2・琴"
+      ],
+      "lose": [
+        108.6,
+        2.7,
+        0.4,
+        "Shizima3・余韻"
+      ],
+      "limit": [
+        113.61,
+        3.3,
+        0.44,
+        "Win2・短奏"
+      ],
+      "first": [
+        111.6,
+        5.35,
+        0.45,
+        "Win2・全奏"
+      ],
+      "end": [
+        117.2,
+        4.05,
+        0.48,
+        "Shizima3・終奏"
+      ],
+      "draw": [
+        121.4,
+        0.5,
+        0.33,
+        "Shizima3・一音"
+      ]
+    },
+    "defaultTrack": "japanese",
+    "loops": {
+      "title": [
+        0,
+        null,
+        0.42,
+        "Shizima3"
+      ],
+      "riichi": [
+        0,
+        30,
+        0.39,
+        "Amenoshita3 A"
+      ],
+      "chase": [
+        30,
+        30,
+        0.35,
+        "Amenoshita3 B"
+      ],
+      "lastHand": [
+        60.2,
+        45.1764705882353,
+        0.33,
+        "Oboro2"
+      ]
+    },
+    "suite": {
+      "file": "scenes/suite-v2.mp3",
+      "bytes": 1464912
+    },
+    "title": {
+      "file": "scenes/title-v1.mp3",
+      "bytes": 469080
+    },
+    "tracks": {
+      "japanese": {
+        "file": "music/table.mp3",
+        "bytes": 3389857,
+        "gain": 0.3,
+        "label": "Oboro",
+        "preview": {
+          "file": "base/table-preview.mp3",
+          "bytes": 97244
+        }
+      },
+      "lounge": {
+        "file": "music/lounge.mp3",
+        "bytes": 4308591,
+        "gain": 0.74,
+        "label": "Airport Lounge",
+        "preview": {
+          "file": "base/lounge-preview.mp3",
+          "bytes": 97244
+        }
+      }
+    },
+    "pickups": {
+      "lastHand": 20.58
+    },
+    "credits": [
+      {
+        "category": "対局BGM",
+        "title": "Oboro",
+        "artist": "PeriTune（むつき醒）",
+        "url": "https://peritune.com/blog/2019/04/08/oboro/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      {
+        "category": "対局BGM",
+        "title": "Airport Lounge",
+        "artist": "Kevin MacLeod",
+        "url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "note": "MP3再圧縮"
+      },
+      {
+        "category": "場面別の音楽",
+        "title": "Shizima3（ピアノ）",
+        "artist": "PeriTune（むつき醒）",
+        "url": "https://peritune.com/blog/2018/06/17/shizima3/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "note": "抜粋・音量調整・フェード・MP3再圧縮"
+      },
+      {
+        "category": "場面別の音楽",
+        "title": "Amenoshita3",
+        "artist": "PeriTune（むつき醒）",
+        "url": "https://peritune.com/blog/2020/08/13/amenoshita3/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "note": "抜粋・音量調整・フェード・MP3再圧縮"
+      },
+      {
+        "category": "場面別の音楽",
+        "title": "Oboro2",
+        "artist": "PeriTune（むつき醒）",
+        "url": "https://peritune.com/blog/2019/04/10/oboro2/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "note": "抜粋・音量調整・フェード・MP3再圧縮"
+      },
+      {
+        "category": "場面別の音楽",
+        "title": "Win2",
+        "artist": "PeriTune（むつき醒）",
+        "url": "https://peritune.com/blog/2016/11/12/winlose1-3/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "note": "抜粋・音量調整・フェード・MP3再圧縮"
+      }
+    ]
+  }
+}

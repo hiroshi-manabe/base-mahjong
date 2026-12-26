@@ -59,5 +59,7 @@ test('recent is applied after format, CPU and opponent filters, excluding the pl
   assert.equal(s.pairRun,2)
   assert.deepEqual(s.cumulative,[.1,.2,.3])
   assert.equal(select(games,{opponent:'a'}).length,0)
+  const shared = {...games[0],lineup:['a','b','a','d']}
+  assert.deepEqual(select([...games,shared],{opponent:'a'}),[shared])
   assert.deepEqual(select(games,{opponent:'d',recent:1,strength:'easy'}),[games[0]])
 })

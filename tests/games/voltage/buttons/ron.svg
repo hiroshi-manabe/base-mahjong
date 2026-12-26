@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>ロン</title>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff276"/><stop offset=".6" stop-color="#ffce2c"/><stop offset="1" stop-color="#cf302b"/>
+    </linearGradient>
+    <g id="letters" transform="translate(31.81 9.68) scale(1.025)" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+      <g transform="translate(0 0)"><path stroke-width="4.7" d="M4 22V5H22V22M5 20H21"/></g>
+      <g transform="translate(29 0)"><path stroke-width="4.7" d="M3 5L9 8.5M4 22Q18 20 23 6"/></g>
+    </g>
+  </defs>
+  <path fill="#080d2c" d="M12 2H119L108 47H1Z"/>
+  <path fill="#df1687" d="M9 41H111L105 47H3Z"/>
+  <path fill="url(#panel)" stroke="#fff9b7" stroke-width="2" d="M13 2H118L107 44H2Z"/>
+  <path fill="white" opacity=".15" d="M14 3H116L114 10L7 28Z"/>
+  <path fill="#fff9b7" d="M13 1H49L44 5H12ZM72 42H107L106 45H67Z"/>
+  <path fill="#fff9b7" d="M18 10H28L19 22H25L10 38L15 25H10ZM99 9H103L96 36H92ZM106 9H108L101 36H99Z"/>
+  <g transform="translate(3.1 0) skewX(-7)">
+    <use href="#letters" stroke="#ffed88" y="2"/>
+    <use href="#letters" stroke="#360935"/>
+  </g>
+</svg>

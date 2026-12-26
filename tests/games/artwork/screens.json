@@ -1,0 +1,25 @@
+{
+  "title": {
+    "template": "artwork",
+    "landscape": {
+      "canvas": [1080, 560],
+      "background": "./landscape.svg",
+      "controls": [
+        { "command": "choose", "label": "フリー対局", "rect": [670, 146, 320, 94], "images": { "normal": "./start.svg", "pressed": "./down.svg" } },
+        { "command": "resume", "label": "つづきから", "rect": [670, 265, 320, 94], "images": { "disabled": "./off.svg" } },
+        { "command": "stats", "label": "成績", "rect": [670, 384, 320, 94] }
+      ]
+    },
+    "portrait": {
+      "canvas": [600, 700],
+      "background": "./portrait.svg",
+      "controls": [
+        { "command": "choose", "label": "フリー対局", "rect": [140, 312, 320, 94], "images": { "normal": "./start.svg", "pressed": "./down.svg" } },
+        { "command": "resume", "label": "つづきから", "rect": [140, 431, 320, 94], "images": { "disabled": "./off.svg" } },
+        { "command": "stats", "label": "成績", "rect": [140, 550, 320, 94] }
+      ]
+    }
+  },
+  "setup": { "template": "illustrated" },
+  "book": { "template": "illustrated" }
+}

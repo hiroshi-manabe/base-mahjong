@@ -1,0 +1,276 @@
+/* Leave the full hand readable while the offered combinations stand out. */
+.hand-tile.call-muted { filter: brightness(.8); }
+
+/* Logical dimensions. A small responsive viewport keeps the built-in
+   compact layout. Fixed games meet these breakpoints before scaling. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 540px) {
+  #match-screen #table[data-work-toolbar] { --toolbar-height: var(--work-toolbar); }
+  #match-screen #table[data-work-hand] #rack {
+    --hand-row: round(up, calc(var(--work-hand) * 1.53), 1px);
+    & .rack-pieces { --hand-limit: var(--work-hand); }
+  }
+  #table[data-work-hub] #felt .ground {
+    --hub-width: var(--work-hub-width);
+    --hub-height: var(--work-hub-height);
+  }
+  #table[data-work-hub] #felt {
+    & .table-score { font-size: clamp(11px, calc(var(--work-hub-width) / 12), 20px); }
+    & .center-seat:is(.seat-1,.seat-3) .table-score.long-score {
+      font-size: clamp(10px, calc(var(--work-hub-width) / 15), 17px);
+    }
+    & .round-display strong { font-size: min(23px, calc(var(--work-hub-height) / 4)); }
+  }
+  #table[data-work-edge] #felt .ground { --edge-gap: var(--work-edge); --min-camera-gap: var(--work-edge); }
+  #match-screen #table[data-floating-actions] #rack {
+    grid-template-rows: 0 var(--hand-row);
+    gap: 0;
+    padding-block: 9px;
+    & :is(.rack-header,.rack-foot) {
+      position: absolute;
+      grid-area: auto;
+      bottom: calc(100% + 6px);
+      gap: 8px;
+      width: max-content;
+      max-width: min(42vw, 480px);
+      padding: 3px;
+      border-radius: 4px;
+      background: #081724dc;
+      align-items: center;
+    }
+    & .rack-header { left: 8px; }
+    & .rack-foot { right: 8px; }
+    & .rack-foot:has(.call-btn) .hand-state { display:none; }
+    & .call-actions { flex-wrap: wrap; justify-content: flex-end; }
+  }
+}
+
+/* The 44px controls share the lower edge of a projected wall. Keep the
+   same shorter track while waiting for a decision, showing calls or
+   choosing tiles. On shorter tables keep the badge clear of the left
+   player's last kan by retaining the full row. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 695px) {
+  #table[data-wall-overlap] #rack {
+    /* Determine the shelf before measuring the camera. A rule conditional
+       on its result could keep switching between two different heights. */
+    --overlap: round(down, min(var(--wall-action-overlap), 4.2dvh, .8 * var(--wall-size, 3vw) + 4px), 1px);
+    grid-template-rows: calc(var(--action-row) - var(--overlap)) var(--hand-row);
+    z-index: 5;
+    & :is(.rack-header,.rack-foot) {
+      align-self: end;
+      min-height: var(--action-row);
+    }
+    & > .inner-frame {
+      top: calc(3px - var(--overlap));
+      border-color: transparent;
+      box-shadow: none;
+    }
+    /* Keep the permanent information below the tile bodies. The player's
+       button fits the outside lane, even with a declaration beside it. */
+    & .nameplate {
+      width: min(108px, 11cqw);
+      & .portrait { width: 40px; }
+      & .seat-text { min-width: 0; }
+      & .seat-role, & .seat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+      & :is(.riichi-pin,.seat-declaration) {
+        position: absolute;
+        bottom: 0;
+        margin-left: 6px;
+        padding: 2px 5px;
+      }
+      &:has(.riichi-pin,.seat-declaration) { margin-right: 66px; }
+    }
+    & :is(.turn-message,.hand-state) {
+      align-self: end;
+      min-height: calc(var(--action-row) - var(--overlap));
+    }
+    & .hand-state .waits { --tile-w: 12px; padding-block: 1px; }
+    & .wait-preview {
+      bottom: calc(100% + var(--overlap) + 5px);
+      left: 1.2cqw;
+      transform: none;
+      max-width: 36cqw;
+    }
+    & .wait-sheet { max-width: 100%; }
+    & .rack-foot:has(.call-btn) { padding-right: min(7cqw, 84px); }
+    & .call-btn:not(:hover,:active,:focus-visible) { opacity: .92; }
+  }
+  /* The break position is configurable. Use the opposite corner when
+     the indicator or a new kan indicator is on the left. */
+  #table[data-wall-overlap] .table-surface:has([data-run="3"] [data-indicator],
+      [data-run="0"] > :nth-child(-n+7) [data-indicator]) + #rack .wait-preview {
+    left: auto;
+    right: 1.2cqw;
+  }
+  /* Standard side racks can extend into the lower left corner. Keep
+     the full-height button in the outside lane without resizing the felt. */
+  #table[data-wall-overlap] .table-surface:has(> #felt:not([data-deep-wall])) + #rack .nameplate {
+    width: min(76px, 7.5cqw);
+    margin-left: -1vw;
+    & .portrait { display: none; }
+  }
+}
+
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 540px) {
+  #match-screen #table[data-bottom-rail] {
+    & #game-rail { order: 1; }
+    & #game-rail [data-target="table.tools"] aside { top: auto; bottom: calc(100% + 4px); }
+    & #felt .nameplate.seat-2 {
+      top: 6px;
+      left: auto;
+      right: 10px;
+      translate: 0;
+    }
+  }
+  #table[data-seat-scores] #felt .center-seat {
+    position: absolute;
+    grid-area: auto;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    & .seat-label { display: none; }
+    &.seat-0 { top: 86%; }
+    &.seat-2 { top: 14%; rotate: 180deg; }
+    &.seat-1 { left: 86%; rotate: -90deg; }
+    &.seat-3 { left: 14%; rotate: 90deg; }
+    &:is(.seat-1,.seat-3) { flex-direction: row; gap: 3px; }
+    & .long-score { font-size: 12px; }
+  }
+}
+
+/* Presentation is independent of the rectangle allocated to each component.
+   Keep the measured rack, wall and hit targets intact in both modes. */
+#match-screen #table[data-continuous] {
+  background: var(--cloth, #143c42);
+  & :is(#felt,#rack,#game-rail) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  & #felt::after, & .rack-pieces::before, & .rack-pieces::after { display: none; }
+  & :is(#felt,#rack) > .inner-frame { border-color: transparent; box-shadow: none; }
+  & #game-rail { z-index: 6; }
+}
+.rail-inspect, .table-summary, .hub-counters { display: none; }
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 695px) {
+  #table[data-hub-labels] {
+    & .rail-inspect {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      & button {
+        border: 1px solid #ffffff40;
+        background: #06161e70;
+        border-radius: 4px;
+        padding: 0 10px;
+        height: min(38px,var(--toolbar-height));
+        font: 600 13px var(--sans);
+        white-space: nowrap;
+        color: inherit;
+      }
+      & button:is(:hover,:focus-visible,[aria-pressed=true]) { background: #406272; }
+    }
+    & #felt .center-seat {
+      display: grid;
+      grid-template: auto auto / auto auto;
+      gap: 0 3px;
+      width: 82px;
+      height: 30px;
+      align-content: center;
+      justify-content: center;
+      & .seat-identity { display: contents; }
+      & .wind { grid-row: 1 / 3; font-size: 15px; }
+      & .seat-label {
+        display: block;
+        grid-area: 2 / 2;
+        max-width: 52px;
+        font: 600 10px/1.05 var(--sans);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      & .table-score { grid-area: 1 / 2; font-size: 14px; }
+      & .table-score.long-score { font-size: 11px; }
+      &.seat-1 { left: 88%; }
+      &.seat-3 { left: 12%; }
+    }
+    & #felt .round-display {
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 4px;
+      & b { font-size: 14px; }
+      & strong { font-size: 16px; }
+      & .hub-counters {
+        display: flex;
+        grid-column: span 2;
+        justify-content: center;
+        gap: 7px;
+        color: inherit;
+        & span { display: flex; align-items: center; gap: 3px; font: 600 11px/1 var(--sans); }
+        & .stick { width: 14px; height: 5px; box-shadow: 0 0 0 1px #0003; }
+      }
+    }
+    /* Badges continue to provide stable anchors for speech and cut-ins.
+       Leave the score buttons and the wall inspector available at all times. */
+    &:not(:has(.rail-inspect [aria-pressed=true])) {
+      & .nameplate:not(:has(.seat-declaration)) { visibility: hidden; }
+      &[data-tiles-wall] #felt > .dora { visibility: hidden; }
+      & #felt:not(:has(.seat-declaration)) .table-summary {
+        display: grid;
+        position: absolute;
+        top: 7px;
+        right: 12px;
+        z-index: 2;
+        text-align: end;
+        color: #fff;
+        text-shadow: 0 1px 3px #00101a;
+        background: #001e2c42;
+        padding: 3px 7px;
+        font: 500 12px/1.65 var(--sans);
+        border-radius: 5px;
+      }
+    }
+  }
+}
+
+/* Split the toolbar over the two outside lanes at wide aspect ratios.
+   Neither the transparent centre nor the gap below it intercepts clicks.
+   A custom tool can have arbitrary width. Fall back to the regular rail
+   if one is present, or if the game needs the wall's outside lanes. */
+@media (min-width: 960px) and (min-height: 540px) and (min-aspect-ratio: 5/3) {
+  #match-screen #table[data-corner-rail]:not([data-hub-labels]):not(:has([data-target="table.tools"])) {
+    & #game-rail {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 6;
+      padding-inline: 10px;
+      pointer-events: none;
+      gap: 7px;
+      background: transparent;
+      box-shadow: none;
+      border: none;
+      & .table-type, & h1 { display: none; }
+      & .rail-name img { width: 31px; height: 31px; }
+      & .rail-prefs, & .rail-tools {
+        pointer-events: auto;
+        margin: 0;
+        padding: 1px;
+        gap: 2px;
+        border-radius: 6px;
+        background: var(--panel, #0d1c25);
+      }
+      & .rail-tools { margin-left: auto; }
+      & .rail-tool { width: 37px; height: 35px; padding: 0; }
+      & .rail-tool span:not(.icon) { display: none; }
+    }
+    & #felt .dora { top: calc(var(--toolbar-height) + 5px); left: 10px; }
+    & #felt .nameplate.seat-2 {
+      top: calc(var(--toolbar-height) + 5px);
+      right: 11px;
+      left: auto;
+      translate: 0;
+      --far-portrait: 44px;
+      width: min(16cqw,175px);
+    }
+    & #rack { padding-block: 4px 7px; }
+  }
+}

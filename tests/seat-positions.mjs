@@ -26,7 +26,7 @@ const sizes = [
 ];
 
 async function mount() {
-  const { feltHTML, rackHTML, names } = await import('/src/table.js');
+  const { feltHTML, rackHTML, names, openingHTML } = await import('/src/table.js');
   const { railHTML } = await import('/src/match-menu.js');
   document.body.dataset.screen = 'table';
   document.querySelector('#foyer').hidden = true;
@@ -36,7 +36,7 @@ async function mount() {
   const hand = 'm5 m6 m7 m9 m9 p2 p3 p4 p7 p7 s3 s4 s5'.split(' ');
   const pon = (tile, from) => ({ kind: 'pon', tiles: Array(3).fill(tile), calledIndex: 1, from });
   const calls = [[], [pon('z1', 3), pon('s6', 0), pon('m4', 2)], [], [pon('z7', 1)]];
-  window.showSeats = (turn = 0, open = false, reveal = false, discardCount = 18, numbered = false) => {
+  window.showSeats = (turn = 0, open = false, reveal = false, discardCount = 18, numbered = false, nickname = '') => {
     const players = names.map((name, id) => {
       const melds = open ? calls[id] : [];
       const riichi = !melds.length;
@@ -51,6 +51,13 @@ async function mount() {
       players, hand, turn, phase: reveal ? 'result' : 'playing', roundWind: '東', handNumber: 1,
       honba: 2, riichiSticks: open ? 2 : 4, dora: ['p8', 'm3', 's7', 'z2', 'p5'], actions: [], remaining: reveal ? 0 : 3,
     };
+    if (nickname) {
+      players[0].name = nickname;
+      const intro = document.createElement('div');
+      intro.innerHTML = openingHTML({ ...state, rules: { length: 'east' } });
+      if (intro.querySelector('.self .opening-player bdi')?.textContent !== nickname)
+        throw Error('Player name missing or interpreted as markup in the opening');
+    }
     if (reveal) {
       state.result = { title: '流局', deltas: [0, 0, 0, 0],
         revealed: players.map(p => ({ id: p.id, hand: hand.slice(0, p.concealedCount) })) };
@@ -152,7 +159,47 @@ function checkSeats([placement, minWidth]) {
       obstacles.push(bounds(badge), picture, tag);
     }
   }
+  const nickname = '<i>雀士&🎴東';
+  window.showSeats(0, false, false, 6, true, nickname);
+  if (document.querySelector('#rack .seat-style') || felt.querySelectorAll('.seat-style').length !== 3)
+    throw Error('Only the three CPU seats should have a playing style');
+  const seat = felt.querySelector('.center-seat.seat-0');
+  for (const name of [seat.querySelector('.seat-label'), document.querySelector('#rack .seat-name')]) {
+    if (name.textContent !== nickname || name.children.length || name.clientWidth < 1)
+      throw Error('Player name missing or interpreted as markup on the table');
+    if (name.clientWidth > name.parentElement.clientWidth + 1)
+      throw Error('Nickname exceeds its label');
+  }
+  if (seat.scrollWidth > seat.clientWidth + 1 || seat.clientWidth > seat.parentElement.clientWidth + 1 ||
+      overlap(bounds(seat.querySelector('.seat-label')), bounds(seat.querySelector('.table-score'))))
+    throw Error('Nickname obscures the score or overflows the centre');
   window.showSeats();
+}
+
+async function checkSharedAvatar() {
+  const { roster } = await import('/src/games/content.js');
+  const { openingHTML } = await import('/src/table.js');
+  const { menuHTML } = await import('/src/match-menu.js');
+  const person = roster[1];
+  const players = [person, ...roster.slice(0, 3)].map(({id: characterId, name}, id) =>
+    ({ id, characterId, name: id ? name : 'あなた', wind: '東南西北'[id], score: 25000, melds: [], discards: [] }));
+  const state = { players, dora: ['p4'], rules: {length:'east'}, roundWind: '東', handNumber: 1 };
+  const panel = document.createElement('div');
+  panel.innerHTML = openingHTML(state);
+  const seat = panel.querySelector('.opening-seat.self');
+  if (!seat.querySelector('.opening-player').textContent.includes(person.name) ||
+      seat.textContent.includes(person.style) || seat.querySelector('.opening-ribbon').textContent !== 'あなた')
+    throw Error('An avatar should introduce the player without assigning the CPU style');
+  if (seat.querySelector('.base-art') &&
+      !panel.querySelectorAll('.opening-seat')[2].textContent.includes(person.style))
+    throw Error('Opponent sharing the avatar lost its own playing style');
+  panel.innerHTML = menuHTML('rivers', state, null, null, null, 0);
+  if (panel.querySelector('.river-avatar bdi')?.textContent !== person.name ||
+      panel.querySelector('dl') || panel.textContent.includes(person.style))
+    throw Error('Personal discard viewer must show only the avatar identity');
+  panel.innerHTML = menuHTML('rivers', state, null, null, null, 2);
+  if (panel.querySelectorAll('dd').length !== 5 || !panel.textContent.includes(person.style))
+    throw Error('Opponent discard viewer must keep its full profile');
 }
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
@@ -164,6 +211,7 @@ try {
       const page = await browser.newPage({ reducedMotion: 'reduce' });
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+      await page.evaluate(checkSharedAvatar);
       await page.evaluate(mount);
       for (const [width, height, placement, minWidth] of sizes) {
         await page.setViewportSize({ width, height });
@@ -171,7 +219,10 @@ try {
         try { await page.evaluate(checkSeats, [placement, minWidth]); }
         catch (cause) { throw Error(`${name} ${width}×${height}`, { cause }); }
       }
-      console.log(name + ' kept side portraits clear of hands and rivers across viewport changes, draws and reveals');
+      await page.goto(server.resolvedUrls.local[0] + '?game=tsukikage');
+      await page.locator('body[data-game="tsukikage"][data-screen="title"] #foyer button').first().waitFor();
+      await page.evaluate(checkSharedAvatar);
+      console.log(name + ' seat geometry and independent avatar and CPU profiles passed');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }

@@ -1,6 +1,6 @@
 # 第47章　対局成績の集計単位と記録の範囲
 
-2026年12月23日（日本時間）　·　[← 前章](046-pao.md)　·　[会話の目次](README.md)
+2026年12月23日（日本時間）　·　[← 前章](046-pao.md)　·　[会話の目次](README.md)　·　[次章 →](048-customization.md)
 
 前章で扱った責任払いは、失点額だけでは放銃を判定できない例でもある。成績を保存するにあたり、対局・局・和了のどれを集計単位とするかを検討した。
 
@@ -259,8 +259,33 @@ No implementation changes made.
 
 > 実装のほとんどは共通にして、作品ごとの違いはプレゼンテーションのカスタマイズという感じで。
 
-**編集注**　この記録の作成時点では依頼までを収録した。返信は次回の更新時に確認する。
+**Codex の回答要旨**　成績を総合・詳細・推移・役別・対局履歴の5画面に分けた。集計と保存の処理を共用し、成績は作品ごとに分けた。対戦相手などによる絞り込みと、JSON形式での書き出し・読み込みにも対応した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and published Levels 1–3 in both [Base Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?game=base) and [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage).
+
+The **「成績」** button opens five sections.
+
+| Section | Features |
+|---|---|
+| 総合成績 | Placement distribution, averages, playing-style radar chart |
+| 詳細成績 | Win, deal-in, riichi, meld and draw statistics |
+| 成績推移 | Placement and cumulative score graphs |
+| 役別記録 | Yaku collection, yakuman hands and personal records |
+| 対局履歴 | Match results and individual hand summaries |
+
+Both games share the calculation, storage and interface implementation, with customized presentation and separate records.
+
+Statistics support opponent, difficulty, match format and recent-match filters, plus JSON export and import. Records are stored locally and start accumulating with this release.
+
+**Verification completed.** All 259 unit tests and GitHub Actions checks passed. Both deployed games were verified in desktop Chromium and mobile-sized WebKit.
+
+[Commit](https://github.com/hiroshi-manabe/base-mahjong/commit/56666ead02efb27d275ea4fc9477a24050784e2c) · [Statistical definitions](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/mahjong-game-design.md#対局成績の集計単位) · [Comparison research](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/research/statistics.md)
+
+</details>
 
 ---
 
-[← 前章](046-pao.md)　·　[会話の目次](README.md)
+[← 前章](046-pao.md)　·　[会話の目次](README.md)　·　[次章 →](048-customization.md)

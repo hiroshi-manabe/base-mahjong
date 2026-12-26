@@ -6,6 +6,8 @@ import { createServer } from 'vite';
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 await server.listen();
 const engines = { chromium, firefox, webkit };
+const initialIds = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, '0'));
+const candidateIds = locator => locator.evaluateAll(nodes => nodes.map(n => n.dataset.candidate));
 async function check(name) {
   const browser = await engines[name].launch();
   try {
@@ -21,7 +23,8 @@ async function check(name) {
       await page.setViewportSize({width,height});
       await click('[data-guest-book]');
       const book = page.getByRole('dialog', {name:'雀士一覧'});
-      assert.equal(await book.locator('[data-candidate]').count(), 16);
+      assert.deepEqual(await candidateIds(book.locator('[data-candidate]')), initialIds);
+      assert.equal(await book.locator('[data-silhouette]').count(), 2);
       assert.equal(await book.locator('[data-confirm-pick],[data-candidate=""],.choices small').count(), 0);
       await click('[data-candidate="16"]');
       assert.equal(await book.locator('.base-profile dd').count(), 5);
@@ -59,20 +62,29 @@ async function check(name) {
     await page.waitForSelector('body[data-finish="jade"]');
     await page.keyboard.press('Escape');
     await command('choose');
+    assert.equal(await page.locator('[data-pick="0"] .numbered text').textContent(),'00');
     const sit = await page.locator('[data-cmd="sit"]').boundingBox();
     assert(sit.y + sit.height <= 502, 'SE start button below the fold');
-    const pick = async (seat, id) => {
+    const pick = async (seat, id, eligible = initialIds) => {
       await click('[data-pick="' + seat + '"]');
-      assert.equal(await page.locator('.choices button').count(), 16);
+      assert.equal(await page.locator('[data-candidate="00"]').count(),seat === 0 ? 1 : 0);
+      assert.equal(await page.locator('.choices [data-unavailable]').count(),0);
+      assert.deepEqual(await candidateIds(page.locator('.choices button')), eligible);
+      assert(await page.locator('.choices button small').evaluateAll(badges => badges.every(badge => {
+        const label = badge.parentElement.querySelector('span').getBoundingClientRect();
+        return badge.getBoundingClientRect().bottom <= label.top + 1;
+      })), 'Seat badge overlaps a style label');
       await click('[data-candidate="' + id + '"]');
       if (id) {
         const stats = page.locator('.base-profile dd');
-        assert.equal(await stats.count(), 5);
-        assert(await stats.last().evaluate(el => {
+        assert.equal(await stats.count(), seat === 0 ? 0 : 5);
+        const detail = seat === 0 ? page.locator('.portrait-faces') : stats.last();
+        assert(await detail.evaluate(el => {
           const chart = el.getBoundingClientRect();
           const confirm = document.querySelector('[data-confirm-pick]').getBoundingClientRect();
-          return chart.bottom < innerHeight && (chart.bottom <= confirm.top || chart.right <= confirm.left);
-        }), 'Style hidden under confirm or outside screen');
+          return chart.bottom < innerHeight && (chart.bottom <= confirm.top || chart.right <= confirm.left)
+            && confirm.bottom <= el.closest('.dialog-body').getBoundingClientRect().bottom + 1;
+        }), 'Portrait, style or confirm button outside the visible picker');
         assert.deepEqual(await page.locator('.portrait-faces text').allTextContents(), [id, id, id]);
         const art = page.locator('.standing-open .standing-art');
         assert((await art.getAttribute('src')).endsWith(id + '-standing.webp'));
@@ -92,20 +104,26 @@ async function check(name) {
       }
       await click('[data-confirm-pick]');
     };
+    await pick(0, '00');
     await pick(0, '');
     await click('[data-shuffle]');
     const shuffled = await storage('base.seats');
     assert.equal(shuffled[0], null);
-    assert.equal(new Set(shuffled).size, 4);
+    assert.equal(new Set(shuffled.slice(1)).size, 3);
+    assert(shuffled.slice(1).every(id => initialIds.includes(id)));
     await click('[data-randomize]');
     assert.deepEqual(await storage('base.seats'), [null, null, null, null]);
     await pick(0, '16');
     await pick(1, '04');
-    await pick(2, '04');
-    assert.equal((await storage('base.seats'))[2], '04');
+    await pick(2, '16');
+    assert.deepEqual(await storage('base.seats'), ['16', '04', '16', null]);
+    await pick(1, '16');
+    assert.deepEqual(await storage('base.seats'), ['16', '16', '04', null]);
+    await pick(0, '04');
+    assert.deepEqual(await storage('base.seats'), ['04', '16', '04', null]);
     await pick(1, '');
     await pick(3, '02');
-    assert.deepEqual(await storage('base.seats'), ['16', null, '04', '02']);
+    assert.deepEqual(await storage('base.seats'), ['04', null, '04', '02']);
     await page.reload();
     await command('choose');
     assert.match(await page.locator('[data-pick="3"]').innerText(), /鳴き速攻/);
@@ -137,8 +155,9 @@ async function check(name) {
     await hand.waitFor();
     const { lineup, rules } = await storage('checkpoint');
     assert.deepEqual([rules.level, rules.points, rules.uma, rules.target], ['strong','30/30','5-10',35000]);
-    assert.equal(new Set(lineup).size, 4);
-    assert.deepEqual([lineup[0], ...lineup.slice(2)], ['16','04','02']);
+    assert.equal(new Set(lineup.slice(1)).size, 3);
+    assert(initialIds.includes(lineup[1]));
+    assert.deepEqual([lineup[0], ...lineup.slice(2)], ['04','04','02']);
     const verifySeats = async (first = 0) => {
       assert.deepEqual(await page.evaluate(start => [0,1,2,3].slice(start).map(seat => {
         const portrait = document.querySelector('.nameplate.seat-' + seat + ' .numbered');
@@ -180,8 +199,7 @@ async function check(name) {
     assert.match(table, /35,000点/);
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(async () => {
-      const { illustration, standing } = await import('/src/games/base/art.js');
-      const { roster } = await import('/src/games/base/roster.js');
+      const { illustration, standing, roster } = await import('/src/games/content.js');
       const holder = document.createElement('div');
       const portraits = new Set();
       for (const { id } of roster) {
@@ -203,6 +221,26 @@ async function check(name) {
       await Promise.all([...poses].map(src => { const image = new Image(); image.src = src; return image.decode(); }));
       return poses.size;
     }), 4);
+    // Unlocking both roles widens the roster without changing a saved table.
+    const checkpoint = await storage('checkpoint');
+    await page.evaluate(async () => {
+      const { game } = await import('/src/games/catalog.js');
+      const { modeSession } = await import('/src/games/mode-session.js');
+      const session = modeSession(game, game.modes.find(m => m.id === 'story'), localStorage);
+      session.roster.unlock('17');
+      session.roster.unlock('18');
+      session.save(session.read());
+    });
+    await page.setViewportSize({ width: 375, height: 502 });
+    await page.reload();
+    await command('choose');
+    const unlocked = [...initialIds, '17', '18'];
+    await pick(0, '17', unlocked);
+    await pick(1, '17', unlocked);
+    assert.deepEqual(await storage('base.seats'), ['17', '17', '04', '02']);
+    await pick(1, '18', unlocked);
+    assert.deepEqual(await storage('base.seats'), ['17', '18', '04', '02']);
+    assert.deepEqual(await storage('checkpoint'), checkpoint);
     assert.deepEqual(errors, []);
     console.log(name + ': styles, artwork, themes, manual and random seats, swap, layout and replay passed');
   } finally { await browser.close(); }

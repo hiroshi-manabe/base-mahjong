@@ -1,0 +1,230 @@
+/* A bright scoreboard on top of the winning character's illustration.
+   Keep the touch controls on the host's untransformed hit rectangles. */
+#dialog:has(.surge-result) {
+  --score-gold: #ffec77;
+  --score-line: #88baff5e;
+  color: #f7fbff;
+  & .score-scene {
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+  & .score-controls button {
+    background: linear-gradient(160deg,#253d86,#091444);
+    border: 1px solid #79ecff;
+    color: white;
+    min-height: 40px;
+    box-shadow: inset 0 0 1em #3259aa58;
+    font: 700 clamp(13px,2cqw,22px)/1.25 var(--sans);
+    transform: none;
+  }
+  & .score-controls .score-primary {
+    background: linear-gradient(155deg,#fff9bf,#ffde47 66%,#ffb424);
+    color: #141b4d;
+    text-shadow: none;
+    border-color: #fff9b4;
+    box-shadow: inset 0 -3px #f8991d, 0 0 15px #ffbd3e40;
+  }
+  & .score-primary .icon { color: inherit; }
+  & .score-review, & .standings {
+    border-color: #78e2ff;
+    border-radius: 0;
+    background: linear-gradient(145deg,#173673,#091335 67%,#2b1252);
+  }
+  & .score-player { background: #060d32d9; }
+  & .score-final-title { margin-inline: auto; }
+  & .score-final-title .score-brush {
+    font: italic 900 min(8cqw,10cqh)/1.12 var(--sans);
+    text-shadow: 0 .25cqw #b45200,0 0 2cqw #ffa72f66;
+  }
+  & .score-final-hero { padding-top: 1.5cqw; }
+  & .score-final-hero .score-player { display: none; }
+  & .score-yaku { display: flex; flex-direction: column; background: #102158; color: #edf8ff; }
+  & .score-total { margin-top: auto; padding-top: .25em; border-color: #75c7fa; color: #7edfff; }
+  & .score-pay { background: transparent; }
+  & .draw-account, & .delta, & .standing {
+    background: linear-gradient(115deg,#233a7a,#0d1d4d);
+    border: 1px solid #5880ce;
+  }
+  & :is(.draw-account, .delta, .standing)[data-seat="0"] {
+    background: linear-gradient(115deg,#51258c,#31205e);
+    border-color: #ce9aff;
+  }
+  & .surge-result[data-shift="1"] [data-seat="0"] { border-color: #ffe46f; }
+  & .surge-result[data-shift="-1"] [data-seat="0"] { border-color: #77caff; }
+  & .draw-account.loss strong, & .delta .loss { color: #99ddff; }
+  & .draw-account.gain strong, & .delta .gain { color: #ffe779; }
+  & .draw-account:has([data-declaration="tenpai"]) { border-color: #ffe779; }
+  & .payment-balance > span { color: #bbd8ff; font-size: .79em; }
+  & .draw-reason small, & .draw-context { color: #b3dfff; }
+  & .score-award {
+    font: italic 850 min(4.7cqw,40cqw / var(--figures))/1.18 var(--sans);
+    text-shadow: 0 .095em #8e4327, 0 0 .5em #ef904357;
+    & strong { font-size: 1.24em; }
+    & span { display: inline; font-size: .6em; }
+  }
+  & .score-verdict {
+    padding: .75cqw 2.5cqw .75cqw 1cqw;
+    margin-bottom: 1.2cqw;
+    border-left: .35cqw solid #66eafa;
+    background: linear-gradient(105deg,#1b3270e8,#090d2dc2 55%,#540f57d9);
+    clip-path: polygon(0 0,100% 0,98% 100%,0 100%);
+  }
+  & .score-verdict .portrait { width: 6cqw; height: 6cqw; }
+  & .score-win::before { background: linear-gradient(135deg,#050c2eda,#0a1646a3 36%,#100a34df 80%); }
+  & .surge-change {
+    flex: none;
+    align-self: flex-start;
+    position: relative;
+    margin-top: auto;
+    padding: .28em 2em .28em 2.9em;
+    color: #fff1a4;
+    background: url('./mark.svg') no-repeat 1em center / 1.5em,
+      linear-gradient(110deg,#7c155e,#b01766 80%,#6e2990 80%,#6e2990 83%,#fb397f 83%);
+    clip-path: polygon(0 0,100% 0, calc(100% - 1em) 100%,0 100%);
+    font: italic 800 clamp(12px,1.65cqw,20px)/1.3 var(--sans);
+    & span { color: white; margin-right: .78em; font-size: .85em; }
+    & b { font: italic 800 1.1em/1.3 system-ui,sans-serif; }
+  }
+  & .surge-result[data-shift="-1"] .surge-change {
+    background-image: url('./mark.svg'),linear-gradient(110deg,#0e2480,#1055be 80%,#1577ca 80%,#1577ca 83%,#0987db 83%);
+    color: #c4efff;
+  }
+  & .surge-result > .score-scroll { margin-top: 0; }
+  & .score-final::before { background: linear-gradient(125deg,#091029e8,#13256baa,#14153bdd); }
+  & .standing {
+    &[data-seat="0"] { --rank: var(--rank-0); --result: var(--value-0); }
+    &[data-seat="1"] { --rank: var(--rank-1); --result: var(--value-1); }
+    &[data-seat="2"] { --rank: var(--rank-2); --result: var(--value-2); }
+    &[data-seat="3"] { --rank: var(--rank-3); --result: var(--value-3); }
+    & strong { color: var(--result); }
+  }
+}
+body #dialog[data-board-draw]:not([data-draw-details]):has(.surge-result) {
+  border-radius: 5px;
+  border: 1px solid #88cfff;
+  background: radial-gradient(ellipse at center,#293476f2,#091239fa 73%),
+    url('./circuit.svg') center/cover;
+  box-shadow: 0 5px 24px #060822b5, inset 0 0 24px #137fc957;
+  & .draw-reason b { font: italic 900 1.95em/1.24 var(--sans); text-shadow: 0 .08em #a84712; }
+  & .draw-context span, & .draw-reason small { color: #c9dfff; }
+  & .draw-account {
+    border-radius: 0;
+    border-top-width: 3px;
+    box-shadow: inset 0 .25em 1em #006cbd26;
+  }
+  & .draw-account.gain { border-top-color: #ffe779; }
+  & .draw-account.loss { border-top-color: #85ccff; }
+  & .draw-account strong { font-style: italic; }
+  & .draw-account em { color: #c6ddff; }
+  & .draw-account.gain em { color: #fff7a6; }
+  & .draw-account small { color: #c9dfff; }
+}
+
+/* Keep the ordering of rows in the document. On a broad screen the
+   position around the player's rank matches that seat on the table. */
+@media (min-width: 860px) and (min-height: 520px) {
+  #dialog:has(.surge-result) .score-final[data-standings="seats"] {
+    & .score-scroll { padding-block: .9cqw; }
+    & .score-final-hero {
+      position: absolute;
+      left: 39.5%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 21%;
+      padding: 0;
+    }
+    & .score-final-title .score-brush { font-size: min(6.4cqw,9cqh); }
+    & .score-final-title > span { font-size: min(1.65cqw,2.75cqh); }
+    & .standings {
+      width: min(78cqw,120cqh);
+      padding: 0;
+      grid-template-columns: repeat(3,minmax(0,1fr));
+      grid-template-areas: ". across ." "left . right" ". self .";
+      gap: .78cqw;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+    & .score-standing-label { text-align: center; color: #c1ddff; }
+    & .score-standing-label h4 { font: italic 800 1.45em/1.35 var(--sans); }
+    & .standing {
+      position: relative;
+      grid-template-columns: 45% minmax(0,1fr);
+      grid-template-rows: auto auto auto;
+      grid-template-areas: "portrait rank" "portrait name" "balance score";
+      gap: .3cqw;
+      border-left-width: .36cqw;
+      padding: .68cqw;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 3px 9px #05093088;
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 16%;
+        background: linear-gradient(115deg,transparent 51%,#fff2 51% 58%,transparent 58% 63%,#fff2 63%);
+        pointer-events: none;
+      }
+      & > * { position: relative; }
+    }
+    & .standing .portrait {
+      grid-area: portrait; width: 6.35cqw; height: 6.35cqw; justify-self: center;
+      border: 1px solid #88dfff;
+    }
+    & .standing b { grid-area: rank; color: #b9e6ff; font-style: italic; }
+    & .standing > span:not(.standing-score) { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .standing .standing-score { grid-area: balance; font-size: 1.58cqw; text-align: center; }
+    & .standing strong { grid-area: score; text-align: center; font-size: 2.1cqw; }
+    & .standing:nth-child(1 of .standing) {
+      background: linear-gradient(120deg,#844025,#761456 70%,#440b4e);
+      border-color: #ffdc75;
+      box-shadow: 0 0 1.5cqw #ff785c38,inset 0 0 1.3cqw #ffa43133;
+      & b { color: #fff1a4; }
+      & .portrait { border-color: #ffd376; }
+    }
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #dialog .score-final.arriving .surge-result .standing {
+    animation: surge-panel .26s calc(55ms * (var(--rank) - 1)) ease-out backwards;
+  }
+  #dialog .surge-change { animation: surge-ribbon .24s ease-out; }
+  @keyframes surge-panel { from { opacity: .25; scale: .94; } }
+  @keyframes surge-ribbon { from { transform: translateX(-28%); opacity: .2; } }
+}
+
+/* The study viewer can be smaller than the game's fixed landscape
+   resolution. Stack the yaku and four-seat ledger on narrow embeds. */
+@container (width < 640px) {
+  #dialog .score-win .surge-result {
+    & .score-nameplate, & .score-yaku { font-size: max(12px,2.4cqw); }
+    & .delta, & .delta small, & .score-pay-title { font-size: max(10px,2cqw); }
+    & .delta strong { font-size: max(13px,2.6cqw); }
+    & .payment-balance > span { font-size: .9em; }
+  }
+}
+@container (width < 490px) {
+  #dialog .score-win .surge-result {
+    & .score-review { grid-template-columns: 100%; }
+    & .score-award { font-size: min(5cqw,35cqw / var(--figures)); }
+    & .delta, & .delta small, & .score-pay-title { font-size: max(11px,2.8cqw); }
+    & .delta strong { font-size: max(14px,3.7cqw); }
+  }
+}
+
+@container (width < 700px) {
+  #dialog .score-final .surge-result {
+    & .score-final-title > span, & .score-standing-label { font-size: max(12px,2.5cqw); }
+    & .score-standing-label h4 { font-size: 1.1em; }
+    & .score-standing-label span { display: none; }
+    & .standing {
+      grid-template-columns: 17% 19% minmax(0,1fr) auto;
+      font-size: max(11px,2.4cqw);
+      padding-block: 1.2cqw;
+      & .portrait { width: 6.3cqw; height: auto; aspect-ratio: 1; }
+      & strong { font-size: 1.15em; }
+      & > b { font-size: 1.4em; }
+    }
+  }
+}

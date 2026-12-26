@@ -4,9 +4,12 @@ import doraDiscardURL from './audio/dora-discard.wav?inline';
 import tableTilesURL from './audio/table-tiles.wav?inline';
 import { createTableMusic, playMusicSample } from './music.js';
 
-import { moon } from './games/catalog.js';
+import { game } from './games/catalog.js';
+import { strikeFor } from './games/strike-options.js';
+import { voiceFile } from './games/voice.js';
 
-const { voiceFile } = moon ? await import('./games/tsukikage/speech.js') : {};
+const castVoices = game.speech?.voices;
+const hasSpeech = Boolean(castVoices || game.speech?.seats);
 let voices = [];
 let lineRequest = 0;
 
@@ -97,7 +100,7 @@ function makeRiichiAccent() {
   return buffer;
 }
 
-const options = { muted: false, volume: 0.68, voice: true, dialogue: true, dialogueVoice: true, effects: true, music: true, sceneMusic: true, musicTrack: defaultTrack, musicVolume: 0.36 };
+const options = { muted: false, volume: 0.68, voice: hasSpeech, dialogue: true, dialogueVoice: true, effects: true, music: true, sceneMusic: true, musicTrack: defaultTrack, musicVolume: 0.36 };
 const recordings = new Map();
 const scoreDownloads = new WeakMap();
 const impactBuffers = new Map();
@@ -122,18 +125,34 @@ let voiceGeneration = 0;
 let cancelNarration;
 let riichiAccent;
 const impactSamples = new Map();
+const customStrikes = new Map();
 let lastDiscard = 0;
 
-// Both recordings are bundled. Decode once, before the first turn.
+// Decode the bundled strikes even if the game supplies its own. A delayed or
+// missing override must not silence an impact or play after its tile lands.
 function loadImpact(url) {
   if (!impactSamples.has(url)) {
-    impactSamples.set(url, fetch(url).then(response => response.arrayBuffer())
+    impactSamples.set(url, fetch(url).then(response => {
+      if (!response.ok) throw new Error('Sound unavailable');
+      return response.arrayBuffer();
+    })
       .then(bytes => context.decodeAudioData(bytes)).catch(() => {
         impactSamples.delete(url);
         return null;
       }));
   }
   return impactSamples.get(url);
+}
+
+function prepareStrikes() {
+  loadImpact(tableTilesURL);
+  loadImpact(doraDiscardURL);
+  for (const [key, path] of Object.entries(game.sounds || {})) {
+    const kind = key === 'dora' ? 'doraDiscard' : key;
+    if (customStrikes.has(kind)) continue;
+    customStrikes.set(kind, null);
+    loadImpact(new URL('audio/' + path, document.baseURI).href).then(buffer => customStrikes.set(kind, buffer));
+  }
 }
 
 function updateMusic() {
@@ -171,6 +190,8 @@ function configure(next = {}) {
   for (const key of ['muted', 'voice', 'dialogue', 'dialogueVoice', 'effects', 'music', 'sceneMusic']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }
+  // Older preferences can enable speech even when this game has no voices.
+  if (!hasSpeech) options.voice = false;
   for (const key of ['volume', 'musicVolume']) {
     if (Number.isFinite(next[key])) options[key] = Math.max(0, Math.min(1, next[key]));
   }
@@ -280,7 +301,7 @@ function unlock() {
     master = context.createGain();
     master.gain.value = options.muted ? 0 : options.volume;
     master.connect(context.destination);
-    music = createTableMusic(context, master);
+    if (defaultTrack) music = createTableMusic(context, master);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clear();
       updateMusic();
@@ -293,12 +314,9 @@ function unlock() {
   if (context.state !== 'running' && !resuming) {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
   }
-  if (options.effects && !options.muted && options.volume) {
-    loadImpact(tableTilesURL);
-    loadImpact(doraDiscardURL);
-  }
+  if (options.effects && !options.muted && options.volume) prepareStrikes();
   if (options.voice && !options.muted && options.volume && !document.hidden) {
-    if (moon) warmCast();
+    if (castVoices) warmCast();
     else seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
   }
   updateMusic();
@@ -308,13 +326,13 @@ function unlock() {
 function warmCast() {
   if (!context || options.muted || !options.volume || !options.voice || document.hidden) return;
   for (const file of voices) if (file) loadRecording(file, 'high');
-  if (options.dialogue && options.dialogueVoice) {
+  if (game.speech?.recording && options.dialogue && options.dialogueVoice) {
     for (const file of voices.slice(1)) if (file) loadRecording(file + '-dialogue');
   }
 }
 
 function setLineup(ids) {
-  if (!moon) return;
+  if (!castVoices) return;
   stopLine();
   voices = (ids || []).map(voiceFile);
   trimVoices();
@@ -325,7 +343,7 @@ function setLineup(ids) {
 // decoded tracks for the current table and the active audition only.
 function trimVoices(preview) {
   for (const file of recordings.keys()) {
-    if (!file.startsWith('tsukikage/voice/') || file === preview) continue;
+    if (!game.players.some(p => voiceFile(p.id) === file.replace(/-dialogue$/, '')) || file === preview) continue;
     const speaker = file.replace(/-dialogue$/, '');
     if (!voices.includes(speaker)) recordings.delete(file);
   }
@@ -352,6 +370,7 @@ async function speakLine(clip, seat) {
 // Explicit previews in the guest book are independent of in-game speech
 // switches. The master volume and mute control always apply.
 async function previewVoice(clip, signal, started) {
+  if (!castVoices) return 'この作品には音声の試聴がありません。';
   if (options.muted || !options.volume) return '試聴には消音を解除し、全体音量を上げてください。';
   const session = generation;
   await unlock();
@@ -409,10 +428,10 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
   }
   live.add(source);
   const speech = ['voice', 'line', 'preview'].includes(group);
-  if (speech) music.duck(true);
+  if (speech) music?.duck(true);
   source.onended = () => {
     live.delete(source);
-    if (speech) music.duck([...live].some(other => ['voice', 'line', 'preview'].includes(other.group)));
+    if (speech) music?.duck([...live].some(other => ['voice', 'line', 'preview'].includes(other.group)));
     source.disconnect();
     level.disconnect();
     pan?.disconnect();
@@ -428,7 +447,7 @@ async function menu(kind) {
     unlock();
     if (context) {
       loadRecording('yaku-ja');
-      if (!moon) loadRecording('draw-calls');
+      if (!castVoices) loadRecording('draw-calls');
     }
   }
   if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
@@ -454,7 +473,7 @@ async function scheduleDeclaration(call, seat) {
   // A late meld voice must never play over the next decision. The win
   // sequence can explicitly wait for a cold recording before reading yaku.
   const winning = call === 'ron' || call === 'tsumo';
-  const file = moon ? voices[speaker] : `seat-${speaker}`;
+  const file = castVoices ? voices[speaker] : `seat-${speaker}`;
   if (!file) return;
   const buffer = await readyForCue(loadRecording(file, 'high'), winning ? declarationWaitMs : 120);
   if (!buffer || context.state !== 'running' || request !== generation ||
@@ -521,10 +540,10 @@ function narrateYaku(yaku, options = {}) {
 
 function drawDeclaration(seat, tenpai, signal) {
   return speakCue(async () => {
-    const file = moon ? voices[seat] : 'draw-calls';
+    const file = castVoices ? voices[seat] : 'draw-calls';
     if (!file) return;
     const buffer = await scoreRecording(file, signal, 'high');
-    return buffer && { buffer, offset: (moon ? 6 : seat * 2) + (tenpai ? 0 : 1), duration: 1, after: lastDeclaration + 0.52 };
+    return buffer && { buffer, offset: (castVoices ? 6 : seat * 2) + (tenpai ? 0 : 1), duration: 1, after: lastDeclaration + 0.52 };
   }, { signal, seat, wait: declarationWaitMs });
 }
 
@@ -558,11 +577,19 @@ function tap(kind, seat, delay, scale = 1) {
   });
 }
 
-function effect(kind, seat = 0) {
+function effect(kind, seat = 0, grade) {
   if (!context || context.state !== 'running' || options.muted ||
       !options.volume || document.hidden) return;
   if (kind === 'deal' && options.voice) loadRecording('yaku-ja');
   if (!options.effects) return;
+  // A replacement is the whole event, even if the built-in sound layers
+  // several taps. A custom pon should never be heard in a tsumo flourish.
+  const { standard, buffer: custom } = strikeFor(customStrikes, kind, grade);
+  if (custom) {
+    play(custom, { group: 'effect', seat, gain: impacts.discard.gain, time: context.currentTime });
+    return;
+  }
+  kind = standard;
   if (kind === 'deal') {
     [0, 0.046, 0.095, 0.18, 0.222, 0.27].forEach((t, i) => tap('draw', i % 4, t, 0.9));
   } else if (kind === 'riichi') {

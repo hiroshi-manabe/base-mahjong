@@ -1,0 +1,88 @@
+/* Portraits are siblings of the declarations and use the same clock.
+   The winning tile remains visible through a mask on the portrait only. */
+.stage-cutin {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: stage-fade var(--stage-ms) ease-out both;
+}
+.stage-picture {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #325878dc, #021127ee 90%);
+  box-shadow: 0 3px 18px #0009;
+}
+.stage-picture > :is(img, .stage-art) {
+  --duel-focus: 50% 53%;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stage-cutin[data-layout="seat"] .stage-picture {
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(27cqw, 35cqh);
+  height: min(27cqw, 25cqh);
+  border: 1px solid #ffebb8;
+  border-radius: 8%;
+}
+.stage-cutin[data-layout="seat"][data-seat="0"] .stage-picture { top: 84%; }
+.stage-cutin[data-layout="seat"][data-seat="1"] .stage-picture { left: 85%; top: 43%; }
+.stage-cutin[data-layout="seat"][data-seat="2"] .stage-picture { top: 20%; }
+.stage-cutin[data-layout="seat"][data-seat="3"] .stage-picture { left: 15%; top: 43%; }
+#table-fx .stage-cutin ~ .seat-announcement .call-stroke {
+  filter: drop-shadow(0 1px 2px #090c23) drop-shadow(0 0 4px #090c23);
+}
+.stage-cutin[data-layout="banner"] .stage-picture {
+  inset: 8% 0 auto;
+  height: min(34cqh, 44cqw);
+  border-block: 2px solid #ffebb8;
+  & .stage-art {
+    width: min(100%, 76cqh);
+    mask-image: linear-gradient(90deg, transparent, black 24% 76%, transparent);
+  }
+}
+.stage-cutin[data-layout="banner"][data-below] .stage-picture { inset: auto 0 8%; }
+#table-fx:has([data-target="table.riichi"]) .stage-cutin { display: none; }
+
+@media (forced-colors: none) {
+  #table[data-stick-image] .bet-anchor > .stick::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: var(--stage-stick-image) center/100% 100% no-repeat;
+  }
+  #table[data-stick-glow] .bet-anchor > .stick {
+    box-shadow: 0 0 0 1px #6b4026, 0 0 6px 1px var(--stage-stick-glow);
+  }
+  .dora-line .mj-tile.stage-dora-gold {
+    outline: max(1px, calc(.04 * var(--mj-width))) solid #ffe082;
+    box-shadow: 0 0 calc(.34 * var(--mj-width)) #ffb629;
+  }
+}
+#table-fx .stage-indicator {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  --tile-w: min(16cqw, 21cqh, 84px);
+  margin: 0;
+  pointer-events: none;
+  animation: stage-fade var(--stage-ms) ease-out both, stage-zoom 180ms ease-out both;
+}
+@keyframes stage-fade {
+  0%, 100% { opacity: 0; }
+  12%, 76% { opacity: 1; }
+}
+@keyframes stage-zoom {
+  from { scale: .8; }
+  to { scale: 1; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #table-fx :is(.stage-indicator, .stage-cutin) { display: none; }
+}

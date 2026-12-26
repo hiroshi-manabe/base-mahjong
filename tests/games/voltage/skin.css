@@ -1,0 +1,17 @@
+/* The commentary belongs to the live stage. Keep it away from the
+   second player's button, the controls, and the playable centre. */
+#table:has([data-extension="voltage"]) {
+  &[data-scene="lastHand"] { --scene-edge: #ffed68; }
+  &[data-scene="riichi"] { --scene-edge: #3af8ff; }
+  &[data-scene="chase"] { --scene-edge: #ff669b; }
+  & #felt[data-rack-layout="short"] ~ [data-extension="voltage"] .voltage-hud { display: none; }
+  @media (min-width: 960px) and (min-height: 540px) and (min-aspect-ratio: 5/3) {
+    &[data-corner-rail] .voltage-hud {
+      top: calc(var(--toolbar-height) + 57px);
+      width: min(17cqw, 236px);
+      right: 11px;
+      font-size: clamp(12px,1.1cqw,15px);
+      padding: .47em .65em .55em 1em;
+    }
+  }
+}

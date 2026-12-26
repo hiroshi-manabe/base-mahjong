@@ -1,0 +1,25 @@
+{
+  "routes": {
+    "title": { "inMs": 320 },
+    "setup": { "outMs": 550, "inMs": 250 },
+    "start": { "outMs": 520, "inMs": 250 },
+    "resume": { "inMs": 160 },
+    "menu": { "inMs": 125 },
+    "advance": { "outMs": 240 },
+    "next": { "inMs": 250 },
+    "win": { "inMs": 180 },
+    "draw": { "inMs": 135 },
+    "final": { "inMs": 320 },
+    "back": { "outMs": 270, "inMs": 280 },
+    "reselect": { "outMs": 270, "inMs": 250 }
+  },
+  "opening": {
+    "seats": "compass", "seatsMs": 1450, "continueButton": true,
+    "round": "table", "buildWall": true, "order": "turns", "roundMs": 1080, "dealMs": 1720,
+    "color": "#0a2331", "image": "./tide.svg"
+  },
+  "timing": {
+    "yakumanIntroMs": 650, "yakuMs": 540, "winTotalMs": 600,
+    "drawIntroMs": 180, "drawSeatMs": 350, "drawHoldMs": 100, "transferMs": 300
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "formatVersion": 1,
+  "id": "senpu",
+  "title": "線譜",
+  "players": [
+    {
+      "id": "a",
+      "name": "一",
+      "stats": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "id": "b",
+      "name": "二",
+      "stats": [
+        1,
+        3,
+        3,
+        5,
+        4
+      ]
+    },
+    {
+      "id": "c",
+      "name": "三",
+      "stats": [
+        2,
+        3,
+        4,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "d",
+      "name": "四",
+      "stats": [
+        2,
+        2,
+        5,
+        2,
+        2
+      ]
+    }
+  ],
+  "table": {
+    "projection": "parallel",
+    "wall": "count"
+  },
+  "extensions": [
+    {
+      "id": "scores",
+      "apiVersion": 1,
+      "target": "table.tools",
+      "mode": "augment",
+      "module": "./scores.js"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   --ink:#19352e; --paper:#f4f5ee; --card:#fff; --accent:#106757; --rule:#cddbd4; --soft:#50675f;
   background:var(--paper); color:var(--ink); border:1px solid var(--rule);
 }
-body[data-game=tsukikage] #dialog:has(.stats) {
+body[data-design=illustrated] #dialog:has(.stats) {
   --ink:#fff4d8; --paper:#0c2026; --card:#142e34; --accent:#f6cc80; --rule:#465456; --soft:#c1cecc;
   background:radial-gradient(ellipse at top right,#264348,transparent 65%),var(--paper);
 }
@@ -27,6 +27,7 @@ body[data-game=tsukikage] #dialog:has(.stats) {
   & p, & small, & dt { color:var(--soft) }
   & p { margin:8px 0 }
   & dl, & dd { margin:0 }
+  & .match-row dt { overflow-wrap:anywhere }
   & dl div { border-bottom:1px solid var(--rule); padding:6px 0 }
   & dl div:last-child { border:none }
   & dd { font-weight:700; font-size:16px }
@@ -39,8 +40,8 @@ body[data-game=tsukikage] #dialog:has(.stats) {
   & .rank-bar { display:grid; grid-template-columns:2.3em 1fr 4em 3.5em; gap:6px; align-items:center; text-align:right; padding:6px 0 }
   & .rank-bar i { background:var(--rule); border-radius:4px; overflow:hidden }
   & .rank-bar em { display:block; height:11px; background:var(--accent) }
-  & svg { display:block; margin:auto; width:100%; max-width:640px; overflow:visible }
-  & .style-chart { max-width:296px }
+  & :is(svg,bm-plot) { display:block; margin:auto; width:100%; max-width:640px; overflow:visible }
+  & :is(.style-chart,bm-plot:has(.style-chart)) { max-width:296px }
   & polygon, & path { stroke:var(--rule); fill:none }
   & polygon.shape { stroke:var(--accent); fill:color-mix(in srgb,var(--accent) 22%,transparent); stroke-width:2 }
   & svg text { text-anchor:middle; fill:var(--ink); font-size:15px }
@@ -71,10 +72,11 @@ body[data-game=tsukikage] #dialog:has(.stats) {
     & .stat-pair, & .yaku-book { grid-template-columns:1fr; gap:0 }
     & section, & details, & .stat-four { padding:11px 10px }
     & .stat-four dl { gap:2px }
-    & .style-chart { max-width:248px }
+    & :is(.style-chart,bm-plot:has(.style-chart)) { max-width:248px }
     & .match-row summary { font-size:12px; gap:3px; flex-wrap:wrap }
     & .match-row summary span:first-child { width:100% }
     & summary small { display:inline; margin-left:6px }
     & .trend text { font-size:18px }
+    & bm-plot:has(.trend) { --axis-size:18 }
   }
 }

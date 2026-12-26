@@ -8,11 +8,15 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/build-conversations.mjs",
+    "build:gallery": "node scripts/build-gallery.mjs",
+    "build:site": "npm run build && npm run build:gallery",
+    "preview:gallery": "npm run preview -- --open /demo/",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.js",
     "benchmark:cpu": "node scripts/cpu-league.mjs",
     "test:browser": "node scripts/verify.mjs --browser",
     "postbuild": "node --input-type=module -e \"import { cpSync } from 'node:fs'; cpSync('third_party', 'dist/third_party', { recursive: true }); cpSync('LICENSE', 'dist/LICENSE')\"",
+    "ui:coverage": "node scripts/level2-study/ui-coverage.mjs",
     "test:plan": "node scripts/test-plan.mjs",
     "test:changed": "node scripts/verify.mjs --changed"
   },

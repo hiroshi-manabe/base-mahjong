@@ -1,0 +1,263 @@
+[
+  {
+    "id": "00",
+    "name": "00",
+    "avatarOnly": true,
+    "availability": {
+      "playable": true,
+      "opponent": false
+    }
+  },
+  {
+    "id": "01",
+    "name": "01",
+    "style": "バランス型",
+    "description": "手牌の価値と安全度を見比べ、柔軟に打つ。",
+    "stats": [
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "02",
+    "name": "02",
+    "style": "鳴き速攻",
+    "description": "チーもポンも積極的。安くても先に和了を狙う。",
+    "stats": [
+      5,
+      1,
+      2,
+      2,
+      5
+    ]
+  },
+  {
+    "id": "03",
+    "name": "03",
+    "style": "門前立直",
+    "description": "鳴きを控え、先手を取れたらすぐにリーチ。",
+    "stats": [
+      1,
+      3,
+      3,
+      5,
+      4
+    ]
+  },
+  {
+    "id": "04",
+    "name": "04",
+    "style": "堅守",
+    "description": "リーチが入ると手を崩してでも安全牌を選ぶ。",
+    "stats": [
+      2,
+      2,
+      5,
+      2,
+      2
+    ]
+  },
+  {
+    "id": "05",
+    "name": "05",
+    "style": "高打点",
+    "description": "受け入れが減っても高い手を目指す。",
+    "stats": [
+      2,
+      5,
+      2,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "06",
+    "name": "06",
+    "style": "ダマテン",
+    "description": "役があればリーチを控えて静かに待つ。",
+    "stats": [
+      2,
+      3,
+      4,
+      1,
+      3
+    ]
+  },
+  {
+    "id": "07",
+    "name": "07",
+    "style": "追っかけ",
+    "description": "先制されても強気。追っかけリーチを狙う。",
+    "stats": [
+      2,
+      4,
+      1,
+      5,
+      3
+    ]
+  },
+  {
+    "id": "08",
+    "name": "08",
+    "style": "役牌速攻",
+    "description": "役牌を仕掛けの足場にして素早く攻める。",
+    "stats": [
+      5,
+      2,
+      3,
+      2,
+      5
+    ],
+    "tactic": "honors"
+  },
+  {
+    "id": "09",
+    "name": "09",
+    "style": "ドラ重視",
+    "description": "赤牌やドラを手元に残し、打点を伸ばす。",
+    "stats": [
+      3,
+      5,
+      3,
+      3,
+      2
+    ],
+    "tactic": "dora"
+  },
+  {
+    "id": "10",
+    "name": "10",
+    "style": "手広さ重視",
+    "description": "有効牌の残り枚数を重視し、手広く構える。",
+    "stats": [
+      3,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "11",
+    "name": "11",
+    "style": "慎重な鳴き",
+    "description": "先手は鳴いて取るが、リーチには深追いしない。",
+    "stats": [
+      4,
+      2,
+      5,
+      2,
+      4
+    ]
+  },
+  {
+    "id": "12",
+    "name": "12",
+    "style": "好形立直",
+    "description": "残り枚数が多い待ちなら迷わずリーチ。",
+    "stats": [
+      2,
+      3,
+      3,
+      4,
+      4
+    ],
+    "tactic": "wait"
+  },
+  {
+    "id": "13",
+    "name": "13",
+    "style": "強気な押し",
+    "description": "先に攻められても鳴きを交えて押し返す。",
+    "stats": [
+      4,
+      3,
+      1,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "14",
+    "name": "14",
+    "style": "一色狙い",
+    "description": "同じ色が集まると鳴きも使って染めに向かう。",
+    "stats": [
+      4,
+      5,
+      3,
+      2,
+      2
+    ],
+    "tactic": "flush"
+  },
+  {
+    "id": "15",
+    "name": "15",
+    "style": "対子重視",
+    "description": "対子を大切にし、七対子や対々和を狙う。",
+    "stats": [
+      3,
+      4,
+      3,
+      2,
+      2
+    ],
+    "tactic": "pairs"
+  },
+  {
+    "id": "16",
+    "name": "16",
+    "style": "守備派の門前",
+    "description": "門前を守り、相手のリーチには早めに退く。",
+    "stats": [
+      1,
+      3,
+      5,
+      2,
+      2
+    ]
+  },
+  {
+    "id": "17",
+    "name": "17",
+    "style": "速攻特化",
+    "description": "一巡でも早く仕掛け、安手でも強気に押し切る。",
+    "stats": [
+      5,
+      1,
+      1,
+      1,
+      5
+    ],
+    "availability": {
+      "visibility": "silhouette",
+      "playable": false,
+      "opponent": false,
+      "hint": "物語 第二章で2位以内"
+    }
+  },
+  {
+    "id": "18",
+    "name": "18",
+    "style": "逆転志向",
+    "description": "ドラを生かして門前で伸ばし、リーチで大物手を狙う。",
+    "stats": [
+      1,
+      5,
+      1,
+      5,
+      2
+    ],
+    "tactic": "dora",
+    "availability": {
+      "visibility": "silhouette",
+      "playable": false,
+      "opponent": false,
+      "hint": "物語 第三章で1位"
+    }
+  }
+]
