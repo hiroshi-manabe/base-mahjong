@@ -259,7 +259,7 @@ async function checkPlateNames() {
           throw Error('A short plaque should omit the playing style first');
         if (side && (innerWidth >= 844 || short && innerWidth >= 502) &&
             (!name.offsetWidth || name.scrollHeight > name.clientHeight + 1))
-          throw Error(p.name+' unexpectedly truncated at '+innerWidth);
+          throw Error(`${p.name} truncated at ${innerWidth}×${innerHeight} (${players.length} seats, ${phase}, ${name.scrollHeight}/${name.clientHeight}px)`);
         for (const el of [name, style]) {
           if (!el?.offsetWidth) continue;
           const r = el.getBoundingClientRect();
@@ -297,6 +297,18 @@ try {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await page.evaluate(checkPlateNames);
       }
+      // Some CJK fonts take more than one em per character vertically.
+      await page.setViewportSize({ width: 1200, height: 780 });
+      await page.addStyleTag({ content: `
+        @font-face {
+          font-family: TallName;
+          src: local("Noto Sans CJK JP"), local("HiraginoSans-W3"), local("Yu Gothic");
+          size-adjust: 125%;
+        }
+        .nameplate:is(.seat-1,.seat-3) .seat-name { font-family: TallName, var(--serif); }
+      ` });
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(checkPlateNames);
       console.log(name + ' seat geometry and independent avatar and CPU profiles passed');
     } finally { await browser.close(); }
   }
