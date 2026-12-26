@@ -18,5 +18,10 @@ export function scenarioDescription(spec) {
   if (spec.ippatsu) labels.push(spec.ippatsu.map(id=>seats[id]).join('・') + 'の一発ツモ補助')
   if (spec.exchange) labels.push('交換 各局' + spec.exchange + '回')
   if (spec.redeal) labels.push('配り直し')
+  for (const [id, {capacity,initial=capacity,recharge,exchange,redeal}] of Object.entries(spec.abilities ?? {})) {
+    const costs = [exchange && '交換に' + exchange, redeal && '配り直しに' + redeal].filter(Boolean).join('・')
+    const refill = recharge ? '、第2通常ツモから毎回+' + recharge : ''
+    labels.push(seats[id] + 'の能力（各局' + initial + '/' + capacity + refill + '、' + costs + '消費）')
+  }
   return labels.join(' ／ ')
 }

@@ -117,7 +117,7 @@ test('ability gauges receive action and charges without receiving any scenario d
   const scenario = {exchange:1,redeal:0,hands:{2:['m2']},next:['z1'],waits:{1:['p4']}}
   assert.equal(publicAbilities({event}),undefined)
   const data = publicAbilities({scenario,event})
-  assert.deepEqual(data,{exchange:1,redeal:0,used:'exchange'})
+  assert.deepEqual(data,{exchange:1,redeal:0,available:{exchange:false,redeal:false},used:'exchange'})
   assert(Object.isFrozen(data))
   assert.equal(publicAbilities({event:{...event,type:'draw'},scenario}).used,null)
 })

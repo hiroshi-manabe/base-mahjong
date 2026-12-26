@@ -9,6 +9,7 @@
       "formats": ["sanma"], "characterStyles": true, "strengthSelection": true }
   ],
   "screens": { "title": { "quick": "single" }, "setup": { "caption": "style" } },
+  "table": { "actionOrder": ["kan", "nuki"], "actionImages": { "nuki": "./buttons/nuki.svg" } },
   "players": [
     { "id": "east", "name": "山", "profiles": { "sanma": {
       "style": "北抜き型", "stats": [5,1], "description": "抜ける北は積極的に抜く。" } } },

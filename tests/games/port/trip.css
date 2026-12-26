@@ -1,0 +1,12 @@
+.port-trip {
+  width: min(90%, 28rem);
+  margin: 6vh auto;
+  text-align: center;
+  padding: 1.2rem;
+  background: linear-gradient(150deg, #173b4c, #092333);
+  border: 1px solid #eac889;
+  border-radius: 1rem;
+  color: #fff2cb;
+  & img { width: 84px; }
+  & button { padding: .65rem 1rem; margin: .4rem; background: #ffdc9e; color: #122e3e; border-radius: .4rem; }
+}

@@ -1,6 +1,6 @@
 // Build-time checks and the mode launcher can validate a plan without loading
 // the referee or consuming random numbers from a real deal.
-const fields = ['hands', 'draws', 'indicator', 'wall', 'reveal', 'favor', 'ippatsu', 'exchange', 'redeal']
+const fields = ['hands', 'draws', 'indicator', 'wall', 'reveal', 'favor', 'ippatsu', 'exchange', 'redeal', 'abilities']
 const bounded = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi
 function invalid(path) {
   throw Error('Invalid scenario' + (path ? '.' + path : ''))
@@ -67,5 +67,21 @@ export function validateScenario(spec, rules = {}) {
   }
   if ('exchange' in spec && !bounded(spec.exchange, 1, 3)) invalid('exchange')
   if ('redeal' in spec && spec.redeal !== 1) invalid('redeal')
+  if ('abilities' in spec) {
+    record(spec.abilities, ['0','1','2','3'], 'abilities')
+    if (spec.abilities[0] && (spec.exchange || spec.redeal)) invalid('abilities.0')
+    for (const [id, ability] of Object.entries(spec.abilities)) {
+      const path = 'abilities.' + id
+      record(ability, ['capacity','initial','recharge','exchange','redeal'], path)
+      if (!bounded(ability.capacity, 1, 99)) invalid(path + '.capacity')
+      for (const key of ['initial','recharge']) {
+        if (key in ability && !bounded(ability[key], 0, ability.capacity)) invalid(path + '.' + key)
+      }
+      if (!('exchange' in ability || 'redeal' in ability)) invalid(path)
+      for (const key of ['exchange','redeal']) {
+        if (key in ability && !bounded(ability[key], 1, ability.capacity)) invalid(path + '.' + key)
+      }
+    }
+  }
   return spec
 }

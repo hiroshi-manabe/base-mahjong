@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SanmaRound, SanmaMatch } from '../src/engine/sanma/index.js'
 import { SanmaWall, tileSet } from '../src/engine/sanma/wall.js'
+import { wallStacks, wallSpec } from '../src/games/wall.js'
 import { fixedWall } from './sanma-fixture.js'
 
 const pairs = 'p112244s336688z4'
@@ -20,6 +21,7 @@ function pass(game) {
 test('108 tiles with two red fives, no middle manzu, 55 draws after 39 dealt', () => {
   const set = tileSet()
   assert.equal(set.length, 108)
+  assert.equal(wallSpec(3).stacks * 2, set.length)
   assert(!set.some(p => /^m[2-8]/.test(p)))
   assert.deepEqual(set.filter(p => p[1] === '0'), ['p0', 's0'])
   const counts = Object.groupBy(set, p => p.replace('0', '5'))
@@ -31,6 +33,7 @@ test('108 tiles with two red fives, no middle manzu, 55 draws after 39 dealt', (
   assert.throws(() => new SanmaRound({ scores: [35000, 34000, 35000] }), /balance/)
   for (let i = 0; i < 39; i++) wall.draw()
   assert.equal(wall.remaining, 55)
+  assert.equal(wallSpec(3).draws, wall.remaining)
   for (let i = 0; i < 55; i++) wall.draw()
   assert.throws(() => wall.draw(), /exhausted/)
 })
@@ -49,6 +52,12 @@ test('all 70 orderings of four kans and four Norths preserve a 14-tile dead wall
       assert.equal(wall.ura.length, wall.indicators.length)
       assert.deepEqual(wall.indicators.flatMap((t, j) => [t, wall.ura[j]]),
         tiles.slice(-10 - wall.kans * 2, -8).reverse())
+      const stacks = wallStacks(wall.remaining, wall.indicators, wall.replacements, 3)
+      assert.equal(stacks.reduce((sum, s) => sum + s.count, 0), wall.remaining + 14)
+      assert.equal(stacks.findIndex(s => s.next), wall.remaining ? 10 : -1)
+      assert.equal(stacks.findIndex(s => s.indicator), 4)
+      assert.deepEqual(stacks.filter(s => s.indicator && s.count === 2 && s.dead).map(s => s.indicator),
+        wall.indicators)
     }
     assert.throws(() => wall.replace('nuki'))
     checked++

@@ -101,8 +101,10 @@ test('work policies combine independently and presentation cannot suppress legal
   valid({orientation:'landscape',projection:'parallel',resolution:{landscape:[960,600]}});
   valid({actionOrder:['pass','pon'],wall:'tiles',wallOptions:{start:67,direction:'clockwise'}});
   valid({actionImages:{ron:'./buttons/ron.webp',pass:'pass.png'}});
-  for (const id of ['slate','voltage']) for (const type of actionTypes)
+  for (const type of actionTypes) for (const id of type === 'nuki' ? ['triad'] : ['slate','voltage'])
     assert.equal(examples[id].table.actionImages[type], 'games/'+id+'/buttons/'+type+'.svg');
+  assert.deepEqual(actionOrder().slice(3,5), ['nuki','kan']);
+  assert.deepEqual(actionOrder(examples.triad.table.actionOrder).slice(0,2), ['kan','nuki']);
   valid({wall:'tiles',wallOptions:{perspective:'standard',actionOverlap:0}});
   valid({wall:'tiles',wallOptions:{perspective:'deep',actionOverlap:32}});
   valid({layout:{surface:'continuous',labels:'hub',scores:'seat',hub:[174,128],callFocus:true}});

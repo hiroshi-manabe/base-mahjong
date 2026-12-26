@@ -213,6 +213,64 @@ async function checkSharedAvatar() {
     throw Error('An override on a different seat suppressed a valid profile');
 }
 
+async function checkPlateNames() {
+  const { feltHTML, rackHTML, scoresHTML } = await import('/src/table.js');
+  const { character } = await import('/src/games/content.js');
+  const felt = document.querySelector('#felt');
+  const rack = document.querySelector('#rack');
+  for (const sanma of [true, false]) for (const short of [false, true]) {
+    const cast = sanma ? ['traveler','traveler','owl'] : ['traveler','traveler','crane','owl'];
+    const labels = { traveler:'翡翠', owl:'燕', crane:'鶴' };
+    const players = cast.map((characterId, id) => {
+      const person = character(characterId);
+      if (short) person.tableName = labels[characterId];
+      else delete person.tableName;
+      person.style = '門前立直派';
+      const name = !id ? '私の名前' : { traveler:'カワセミ', owl:'ツバメ', crane:'白鶴' }[characterId];
+      return { id, name, characterId, wind:'東南西北'[id], score:25000, concealedCount:13, melds:[], discards:[] };
+    });
+    const state = { players, phase:'playing', turn:0, rules:{sanma}, hand:[], actions:[], dora:[], remaining:30 };
+    for (const phase of ['ordinary','riichi','tenpai']) {
+      for (const p of players) p.riichi = phase !== 'ordinary';
+      if (phase === 'tenpai') state.result = { title:'流局', revealed: players.map(p=>({id:p.id, hand:[]})) };
+      felt.innerHTML = feltHTML(state, null, {announced:4});
+      rack.innerHTML = rackHTML(state, {announced:4});
+      for (const p of players) {
+        const expected = short && p.id ? labels[p.characterId] : p.name;
+        const owner = '[data-river-owner="'+p.id+'"]';
+        const badge = document.querySelector('.nameplate'+owner);
+        const score = felt.querySelector('.center-seat'+owner);
+        const name = badge.querySelector('.seat-name');
+        if (name.textContent !== expected || score.querySelector('.seat-label').textContent !== expected ||
+            !badge.ariaLabel.includes(p.name) || !score.ariaLabel.includes(p.name) || !scoresHTML(state).includes(p.name))
+          throw Error('Table name leaked into or replaced the full identity of '+p.name);
+        if (!p.id) continue;
+        const plate = badge.getBoundingClientRect();
+        const side = !badge.classList.contains('seat-2');
+        const style = badge.querySelector('.seat-style');
+        if (phase !== 'ordinary') {
+          const status = badge.querySelector(phase === 'riichi' ? '.riichi-pin' : '.seat-declaration');
+          if (!status?.offsetWidth || !felt.querySelector('.bet-anchor[data-player="'+p.id+'"]'))
+            throw Error('Missing '+phase+' label or riichi stick for '+p.name);
+        }
+        if (side && innerWidth >= 1200 && !sanma && !style?.offsetWidth)
+          throw Error('Playing style unnecessarily removed from a large plaque');
+        if (side && innerWidth <= 844 && style?.offsetWidth)
+          throw Error('A short plaque should omit the playing style first');
+        if (side && (innerWidth >= 844 || short && innerWidth >= 502) &&
+            (!name.offsetWidth || name.scrollHeight > name.clientHeight + 1))
+          throw Error(p.name+' unexpectedly truncated at '+innerWidth);
+        for (const el of [name, style]) {
+          if (!el?.offsetWidth) continue;
+          const r = el.getBoundingClientRect();
+          if (r.left < plate.left - 1 || r.top < plate.top - 1 || r.right > plate.right + 1 || r.bottom > plate.bottom + 1)
+            throw Error(el.textContent+' overflow at '+innerWidth+' in '+phase);
+        }
+      }
+    }
+  }
+}
+
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 try {
   await server.listen();
@@ -233,6 +291,12 @@ try {
       await page.goto(server.resolvedUrls.local[0] + '?game=tsukikage');
       await page.locator('body[data-game="tsukikage"][data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(checkSharedAvatar);
+      await page.evaluate(mount);
+      for (const [width, height] of [[1200,780],[1366,820],[375,502],[502,375],[844,390]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await page.evaluate(checkPlateNames);
+      }
       console.log(name + ' seat geometry and independent avatar and CPU profiles passed');
     } finally { await browser.close(); }
   }

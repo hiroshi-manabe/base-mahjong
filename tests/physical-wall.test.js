@@ -18,7 +18,7 @@ function surface() {
       const lower = piece(), upper = piece();
       lower.dataset.indicator = 'private';
       return { firstChild:lower, firstElementChild:lower, lastChild:upper,
-        toggleAttribute() {}, children:[lower,upper] };
+        toggleAttribute() {}, removeAttribute() {}, children:[lower,upper] };
     }),
   }));
   const layer = {querySelectorAll:()=>runs};
@@ -62,6 +62,31 @@ test('the 136 wall bodies and SVG fallback share one pinhole camera with the dis
         });
       }
     });
+  }
+});
+
+test('sanma builds only the 54 occupied stacks, then deals from the live end', () => {
+  const {layout,model} = table(27,1.34,.76,.8);
+  for (const direction of ['clockwise','counterclockwise']) {
+    const {felt,layer} = surface();
+    const draw = wallPainter(layer,{start:66,direction});
+    const players = [{},{},{}], dora = ['s3'];
+    let previous = new Set();
+    for (const built of [0,7,14,20,27,34,41,47,54]) {
+      draw({players,dora,remaining:94,built});
+      const pieces = wallTiles(felt,layout,model);
+      assert.equal(pieces.length,built*2);
+      assert.equal(pieces.filter(t=>!t.tip).length,Number(built===54));
+      const positions = new Set(pieces.map(t=>[t.x,t.y,t.z,t.angle].join(',')));
+      assert(previous.isSubsetOf(positions));
+      previous = positions;
+    }
+    for (const remaining of [82,70,58,55,54]) {
+      draw({players,dora,remaining});
+      const pieces = wallTiles(felt,layout,model);
+      assert.equal(pieces.length,remaining+14);
+      assert.deepEqual(pieces.filter(t=>!t.tip).map(t=>t.code),dora);
+    }
   }
 });
 

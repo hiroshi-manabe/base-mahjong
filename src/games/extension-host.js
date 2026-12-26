@@ -58,14 +58,29 @@ export function publicDiscard({ type, player, tile, seq }) {
   return Object.freeze({ seq, player, tile, riichi: type === 'riichi' });
 }
 
-// Human-facing disclosure is private even when the work enables it.
-// A gauge or effect needs only remaining uses and the action just committed.
-export function publicAbilities({scenario,event}) {
+// Derive eligibility from the same referee commands as the inspector, but
+// leave the tile choices, wall forecast and revealed hands in that dialog.
+export function publicAbilities({scenario,event,actions = []}, resume = false) {
   if (!scenario) return;
   const {exchange,redeal} = scenario;
-  const used = event.type === 'scenario' && ['exchange','redeal'].includes(event.intervention)
+  const available = Object.freeze({
+    exchange:actions.some(a => a.type === 'exchange'),
+    redeal:actions.some(a => a.type === 'redeal'),
+  });
+  const confirmed = event.type === 'scenario' || (event.type === 'draw' && event.player > 0);
+  const used = !resume && confirmed && ['exchange','redeal'].includes(event.intervention)
     ? event.intervention : null;
-  return Object.freeze({exchange,redeal,used});
+  const data = {exchange,redeal,available,used};
+  if (scenario.charges) {
+    const charges = {};
+    for (const [id,{balance,capacity,exchange,redeal}] of Object.entries(scenario.charges)) {
+      charges[id] = Object.freeze({balance,capacity,...(exchange && {exchange}),...(redeal && {redeal})});
+    }
+    data.charges = Object.freeze(charges);
+    data.spent = used ? event.spent ?? 0 : 0;
+    data.refilled = !resume && event.type === 'draw' ? event.refilled ?? 0 : 0;
+  }
+  return Object.freeze(data);
 }
 
 export function publicScores(players) {

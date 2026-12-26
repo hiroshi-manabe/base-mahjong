@@ -5,7 +5,7 @@ import { validateWinEffects } from './win-effect-options.js';
 import { validateStageEffects } from './stage-options.js';
 import { validateAssists } from './assist-options.js';
 
-export const actionTypes = ['ron', 'tsumo', 'riichi', 'kan', 'pon', 'chi', 'abort', 'pass'];
+export const actionTypes = ['ron', 'tsumo', 'riichi', 'nuki', 'kan', 'pon', 'chi', 'abort', 'pass'];
 
 // A priority list only changes order. Even a partial author list can never
 // suppress a legal decision (including pass), or create a new one.

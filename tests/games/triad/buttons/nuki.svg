@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" width="120" height="48" preserveAspectRatio="none">
+  <title>北抜き</title>
+  <rect x="1" y="1" width="118" height="46" rx="7" fill="#12345c" stroke="#93def0" stroke-width="2"/>
+  <path d="M8 23 15 10l7 13-7-4Zm90 0 7-13 7 13-7-4Z" fill="#93def0"/>
+  <text x="60" y="33" text-anchor="middle" font-size="23" font-family="sans-serif" font-weight="bold" fill="#fff">北抜き</text>
+</svg>

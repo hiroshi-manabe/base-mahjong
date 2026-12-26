@@ -1,12 +1,13 @@
 import { displaySettings } from './display.js';
 import { nameButton } from './games/player-name-editor.js';
+import { discardModes } from './games/assist-options.js';
 import { game } from './games/catalog.js';
 import { capabilities, cpuFor } from './games/formats.js';
 import { musicChoices, supportsSanma, supportsYonma, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
-import { escape, lengths, switchRow } from './table.js';
+import { escape, lengths, switchRow, tableRuleLabels } from './table.js';
 import { rulesForMatch, coreRuleOptions } from './engine/rules.js';
 import { LEVELS, SCORE_PAIRS, UMA, PRESETS, TARGETS, bonuses } from './engine/scoring.js';
 
@@ -69,13 +70,15 @@ function seatCPUs(cpu, sanma) {
   });
 }
 
-function sanmaRules({ length, level }, cpu) {
+function sanmaRules(rules, cpu) {
+  const { length, level } = rules;
+  const { tanyao, reds } = tableRuleLabels(rules);
   const east = length === 'east';
   return ruleRows([
     ['対局形式', `三人打ち・${lengths[length]}`],
     ...(cpu ? seatCPUs(cpu,true) : level && cpuFor(game,true).strengthSelection ? [['CPUの強さ', LEVELS[level]]] : []),
-    ['使用牌', '二〜八萬を除く108枚。赤五筒・赤五索が各1枚'],
-    ['鳴き', 'チーなし。ポン・カン・喰いタンあり'],
+    ['使用牌', `二〜八萬を除く108枚。${reds}（赤五筒・赤五索が各1枚）`],
+    ['鳴き', `チーなし。ポン・カン・${tanyao}`],
     ['北抜き', 'ツモのあとに任意で1枚ずつ。抜いた北にロン可。手に残すと客風'],
     ['抜きドラ', '1枚1翻。西の表示でさらに1翻。北抜きは門前を保ち、全員の一発を消す'],
     ['補充牌', '北抜き・カンの補充でツモ和了すると嶺上開花'],
@@ -198,7 +201,9 @@ function settings(p) {
     ${musicChoices(p)}
     <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>` : ''}
     ${switchRow('concise', '演出を短くする', p.concise, '開局・鳴き・立直・和了・流局の演出を短縮。対局速度は変わりません。')}
-    ${switchRow('confirm', '打牌を確認', p.confirm, '選んだ牌をもう一度押すと打牌')}
+    <label class="music-choice">打牌方法<select data-discard-mode>
+      ${Object.entries(discardModes).map(([key, label]) => `<option value="${key}"${p.discard === key ? ' selected' : ''}>${label}</option>`).join('')}
+    </select></label>
     ${switchRow('showHints', '向聴数・待ち牌を表示', p.showHints, '印のある牌にカーソルを合わせるか選択すると、打牌後の待ちと見えていない枚数を表示。タッチで即打牌する設定では長押し')}
     ${switchRow('showWaitScores', '待ち牌ごとの点数を表示', p.showWaitScores, '待ち牌の表示にロンとツモの点数を追加。リーチを選ぶと立直込み。本場・供託・一発・裏ドラなどは除きます。')}
     ${switchRow('shadeDiscards', 'ツモ切りを暗く表示', p.shadeDiscards, '手出しとツモ切りを河で見分ける')}

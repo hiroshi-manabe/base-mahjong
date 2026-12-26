@@ -364,10 +364,100 @@ async function checkUnlocks(browser,url,touch) {
   async function reload() { await page.reload(); f = await screen(); }
 }
 
+// The copyable author example exercises real module loading, including a
+// physical reload, with no hooks into the worker or the mode save.
+async function checkPort(browser,url,touch) {
+  const page = await browser.newPage({viewport:touch?{width:375,height:502}:{width:1366,height:820},
+    hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(12000);
+  let f;
+  async function ready() {
+    f = touch ? await (await page.waitForSelector('#play-viewport')).contentFrame() : page.mainFrame();
+    await f.locator('button:visible').first().waitFor();
+  }
+  const button = name=>f.getByRole('button',{name,exact:true});
+  const click = el=>touch ? el.tap() : el.click();
+  const menu = ()=>click(f.locator('.rail-tools [data-cmd=table-menu]'));
+  try {
+    await page.addInitScript(()=>{
+      if (top === window) localStorage.setItem('base-mahjong.port.v1.prefs',
+        JSON.stringify({speed:2,noCalls:true,muted:true,concise:true}));
+    });
+    await page.goto(url+'?game=port');
+    await ready();
+    await click(button('一局の旅に出る'));
+    await button('出航する').waitFor();
+    // Author buttons may use the same attributes as the shell, even when
+    // the original subtree disappears before the click reaches document.
+    await f.evaluate(()=>{
+      const layer = document.querySelector('[data-mode-content]');
+      const child = document.createElement('button');
+      child.dataset.cmd = 'rules';
+      child.onclick = ()=>child.remove();
+      layer.append(child);
+      child.click();
+    });
+    assert(!await f.locator('#dialog[open]').count());
+    await click(button('出航する'));
+    for (const resume of [false,true]) {
+      if (resume) { await page.reload(); await ready(); }
+      await f.locator('.hand-tile[data-action]:enabled').first().waitFor();
+      const badge = f.locator('#game-rail .rail-notice');
+      await f.locator('.rail-notice').filter({hasText:'灯台まであと一局'}).waitFor({state:'attached'});
+      if (touch) {
+        assert(!await badge.isVisible());
+        await menu();
+      } else {
+        await badge.waitFor();
+        assert(await badge.evaluate(el=>{
+          const r = el.getBoundingClientRect();
+          return [...el.parentNode.children].every(n=>{
+            const b = n.getBoundingClientRect();
+            return n===el || !b.width || r.right<=b.left || b.right<=r.left || r.bottom<=b.top || b.bottom<=r.top;
+          });
+        }));
+        await click(badge);
+      }
+      const detail = f.locator('.match-notices');
+      assert.match(await detail.innerText(),/第1航海.*25000点/);
+      await click(button('首位を表示'));
+      await f.locator('#dialog[open]').waitFor({state:'hidden'});
+      if (resume) {
+        await menu();
+        await detail.getByText(/^首位　/).waitFor();
+        await click(f.locator('.table-exit'));
+      }
+    }
+    await button('航海を破棄').waitFor();
+    page.once('dialog',d=>d.dismiss());
+    await click(button('航海を破棄'));
+    assert(await button('航海を再開').isVisible());
+    page.once('dialog',d=>d.accept());
+    await click(button('航海を破棄'));
+    await click(button('出航する'));
+    await finishHand(f);
+    await click(button('船旅に戻る'));
+    await f.getByText(/1 航海　前回/).waitFor();
+    await click(f.locator('[data-mode-back]'));
+    const status = f.locator('[data-mode-id=trip] .mode-status');
+    await status.waitFor();
+    assert.equal(await status.innerText(),'到着済み');
+    if (!touch) await f.locator('[data-mode-id=trip]:focus').waitFor();
+    await status.locator('img').evaluate(img=>img.decode());
+    await click(status);
+    await f.getByText('灯台の港').waitFor();
+    assert.deepEqual(errors,[]);
+    console.log(browser.browserType().name(),'mode display, HUD, delegation, cancel, reload and progress passed');
+  } finally { await page.close(); }
+}
+
 await withGames(async url=>{
   for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser = await ({chromium,webkit,firefox})[name].launch();
     try {
+      await checkPort(browser,url,name==='webkit');
       if (name==='chromium') await checkFailure(browser,url);
       await checkUnlocks(browser,url,name==='webkit');
       await checkSimpleStory(browser,url);

@@ -175,3 +175,52 @@ test('challenge receipts persist stars, unlocks and the current report in the sa
   assert(!retry.recent.clear);
   assert.deepEqual(retry.records.first,{attempts:3,clear:true,stars:[true,true,true]});
 });
+
+test('several unlocks and first/repeat points are committed with one result receipt',()=>{
+  const roster = ['extra','guest'];
+  const extra = {id:roster[0],name:'星',availability:{visibility:'hidden'}};
+  const campaign = [{...stages[0],reward:{unlock:roster,points:100},repeatReward:{points:10}}];
+  const challengeMode = {...mode,challenges:campaign};
+  const app = {...game,players:[...game.players,extra],modes:[challengeMode]};
+  validateGame(app);
+  for (const patch of [{reward:{unlock:[]}}, {reward:{unlock:['guest','guest']}},{reward:{points:0}},
+     {reward:{unlock:['guest','x']}},{repeatReward:{unlock:'guest'}},{repeatReward:{points:1.1}}])
+    assert.throws(()=>validateChallenges([{...campaign[0],...patch}],app),/challenges/);
+  let text = null,blocked = false;
+  const store = {getItem:()=>text,setItem(k,v){if(blocked)throw Error('full'); text=v;}};
+  const open = ()=>modeSession(app,challengeMode,store);
+  const claim = ()=>{
+    const run = open();
+    return challengeProgress(campaign,{progress:run,roster:run.roster,matches:{result:run.result()}});
+  };
+  function play(id,hands) {
+    const run = open();
+    run.begin({entry:'start',params:{}},match,{...run.read(),pending:'first'});
+    run.finish({phase:'finished',record:{id,standings:[{id:0,rank:1,score:25000}],hands,
+      names:lineup,lineup,gameId:app.id,rules:run.active.rules}});
+    run.confirm();
+  }
+  play('a',[hand]);
+  blocked = true;
+  assert.throws(claim,/full/);
+  for(const id of roster) assert(!freeRoster(app,store)(id).playable);
+  blocked = false;
+  assert.equal(claim().points,100);
+  for(const id of roster) assert(freeRoster(app,store)(id).playable);
+  assert.equal(claim().points,100);
+  play('b',[{...hand,wins:[]}]);
+  assert.equal(claim().points,100);
+  play('c',[hand]);
+  assert.equal(claim().recent.earned,10);
+  assert.equal(claim().points,110);
+  const run = open();
+  run.save({...run.read(),points:Number.MAX_SAFE_INTEGER-1});
+  play('d',[hand]);
+  assert.equal(claim().recent.earned,1);
+  play('e',[hand]);
+  const full = claim();
+  assert.equal(full.recent.earned,undefined);
+  assert.equal(full.points,Number.MAX_SAFE_INTEGER);
+  assert.equal(full.records.first.attempts,5);
+  assert.equal(open().result(),null);
+});

@@ -45,6 +45,7 @@
   filter: drop-shadow(1px 1px 1px #421004);
 }
 #rack .call-btn:is(.primary,.win):active { filter: brightness(.88); }
+#rack .call-btn[data-confirm-discard]:disabled { opacity: .54; filter: grayscale(.8); box-shadow: none; }
 #rack .call-btn.primary[data-cmd="result"] { font: 600 15px/1.1 var(--serif); }
 #rack .call-actions:has(:nth-child(3)) .call-btn { padding-inline: clamp(6px, 1cqw, 14px); }
 #rack .call-actions:has(:nth-child(3)) :is(.primary,.win) { font-size: clamp(15px, 2.45cqw, 23px); }

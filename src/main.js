@@ -20,11 +20,13 @@ import { markWinChoice } from './games/win-effects.js';
 import { arrive, depart, openHand } from './games/transitions.js';
 import { revealPhase, resultPhase } from './games/phases.js';
 import { layDownHand } from './reveal.js';
-import { scenarioHTML, specialShortcut } from './games/scenario-panel.js';
+import { challengeNotice, scenarioHTML, specialShortcut } from './games/scenario-panel.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
-import { callChoices } from './call-controls.js';
+import { callChoices, handAction } from './call-controls.js';
+import { discardMode, discardModes } from './games/assist-options.js';
 import { checkpointLabel } from './games/room.js';
-import { installProfileChart, prepareTableStage, presentTableExtensions, stopStatsExtension } from './games/extensions.js';
+import { tableIdentity } from './games/mode-session.js';
+import { installProfileChart, prepareTableStage, showTableNotices, presentTableExtensions, stopStatsExtension } from './games/extensions.js';
 import { cpuFor, supportsFormat } from './games/formats.js';
 import { LEVELS } from './engine/scoring.js';
 import { supportsSanma, supportsYonma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
@@ -79,7 +81,6 @@ const prefs = {
   autoWin: false,
   noCalls: false,
   valueCallsOnly: false,
-  confirm: matchMedia('(pointer: coarse)').matches,
   showHints: true,
   showWaitScores: true,
   shadeDiscards: false,
@@ -97,6 +98,10 @@ const prefs = {
   volume: 0.74,
   ...store.read('prefs'),
 };
+// An unrelated preference change must not turn the work's default into
+// an explicit player override.
+const coarse = matchMedia('(pointer: coarse)').matches;
+const discardInput = () => discardMode(prefs, game.table?.assists, coarse);
 prefs.playerName = normalizePlayerName(prefs.playerName);
 if (!Object.hasOwn(tracks, prefs.musicTrack)) prefs.musicTrack = defaultTrack;
 if (!defaultTrack) prefs.music = false;
@@ -370,7 +375,7 @@ function renderRack() {
       picker: callPicker,
       riichi,
       selected,
-      confirm: prefs.confirm,
+      discard: discardInput(),
       showHints: prefs.showHints, announced: announcedSeats, drawSettled, drawSpeaker,
     });
     if (game.table?.effects?.available) markWinChoice(state, game.table.effects.available, brief(0), tableSession?.signal);
@@ -429,7 +434,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
         state: dialogState, guideSanma,
         quick: opener?.dataset.cmd === 'quick',
         rules: name === 'custom-rules' ? selectedRules() : rules,
-        prefs,
+        prefs: { ...prefs, discard: discardInput() },
         group,
       });
   if (name === 'final') {
@@ -452,6 +457,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     !selectedGroup && !!completedMatch(), selectedGroup,
     opener?.dataset.profileFormat ? opener.dataset.profileFormat === 'sanma' :
       document.body.dataset.screen === 'select' ? seats.length === 3 : undefined);
+  if (name === 'table-menu') showTableNotices(tableSession?.signal, dialog.querySelector('.salon-menu'));
   if (name === 'settings' || name === 'table-menu') syncDisplay();
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
@@ -540,7 +546,7 @@ function reportEvent(s, resume, note, previous) {
   }
   if (e.type === 'drawGame') text = s.result.title;
   if (e.type === 'dora') text = `槓ドラ　${tileName(bonusTile(e.tile, s.rules))}（表示牌 ${tileName(e.tile)}）`;
-  if (e.type === 'scenario') text = e.intervention === 'exchange' ? '手牌を1枚交換' : '手牌を配り直し';
+  if (e.intervention) text = (e.player ? player + '　' : '') + (e.intervention === 'exchange' ? '手牌を1枚交換' : '手牌を配り直し');
   if (e.type === 'end') text = '対局終了';
   if (text && !resume) {
     journal.push({ round: roundName(s), text });
@@ -745,7 +751,8 @@ async function start(resume) {
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
   const session = modeTable;
-  if (session?.active.scenario || activeChallenge())
+  const challenge = activeChallenge();
+  if (session?.active.scenario || challenge)
     specialShortcut($('#game-rail'), !!session.active.scenario, request.signal);
   modeLoadFailed = false;
   rules = resume?.rules || rules;
@@ -776,7 +783,9 @@ async function start(resume) {
   intro.replaceChildren();
   $('.table-type').textContent = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
   $('#felt').replaceChildren();
-  const stageReady = prepareTableStage(request.signal);
+  const display = challengeNotice(challenge, game.players, rules.sanma, session?.active.display);
+  const stageReady = prepareTableStage(request.signal, tableIdentity(game.id,cast,rules.sanma,session),
+    display, closeDialog);
   const retry = () => start(session?.active.checkpoint || resume);
   $('#table-loading [data-cmd=title]').textContent = session ? modeLabel + 'に戻る' : 'タイトルに戻る';
   showTableLoading(!!resume, retry, () => {
@@ -865,9 +874,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) clearEffects();
   autoAction();
 });
+// The target may have been detached or moved by its own handler. Dispatch
+// only along the path captured before the mode or tool changed the DOM.
+function authorEvent(event) {
+  return event.composedPath().some(el => el.matches?.('.mode-shell, [data-target="table.tools"]'));
+}
 document.addEventListener('pointerup', () => sound.unlock(), { passive: true });
 document.addEventListener('keydown', (e) => {
   sound.unlock();
+  if (authorEvent(e)) {
+    if (e.key === 'Escape' && !e.defaultPrevented && e.target.isConnected &&
+        e.target.closest('.mode-shell') && !$('#dialog').open) modes.back();
+    return;
+  }
   if (!$('#dialog').open && !e.altKey && !e.ctrlKey && !e.metaKey) {
     const screen = document.body.dataset.screen;
     if (screen === 'mode') {
@@ -950,6 +969,7 @@ function previewDiscard(button) {
 }
 for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
   document.addEventListener(type, event => {
+    if (authorEvent(event)) return;
     const entering = type === 'pointerover' || type === 'focusin';
     const button = event.target.closest?.('[data-hand]');
     if (button && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) previewDiscard(entering ? button : null);
@@ -960,8 +980,9 @@ let holdTimer, heldButton;
 document.addEventListener('pointerdown', event => {
   clearTimeout(holdTimer);
   heldButton = null;
+  if (authorEvent(event)) return;
   const button = event.target.closest('[data-preview]');
-  if (event.pointerType === 'touch' && button && !prefs.confirm) {
+  if (event.pointerType === 'touch' && button && discardInput() === 'immediate') {
     holdTimer = setTimeout(() => {
       heldButton = button;
       previewDiscard(button);
@@ -978,7 +999,7 @@ function inspectSeat(target) {
 }
 
 document.addEventListener('click', (e) => {
-  if (leaving || e.target.closest('.mode-shell')) return;
+  if (leaving || authorEvent(e)) return;
   if (inspectingWaits && !e.target.closest('[data-cmd="waits"]')) {
     inspectingWaits = false;
     previewDiscard();
@@ -1070,11 +1091,20 @@ document.addEventListener('click', (e) => {
   }
   if (b.dataset.action) {
     if (document.hidden || state?.presenting) return;
-    if ('hand' in b.dataset && prefs.confirm && selected !== +b.dataset.hand) {
-      selected = +b.dataset.hand;
-      renderRack();
-      document.querySelector(`[data-hand="${selected}"]`)?.focus({ preventScroll: true });
-      return;
+    if ('hand' in b.dataset || 'confirmDiscard' in b.dataset) {
+      const mode = discardInput();
+      const confirm = 'confirmDiscard' in b.dataset;
+      const index = confirm ? selected : +b.dataset.hand;
+      if (!state || !$('#rack').contains(b) || index == null || (confirm && mode !== 'button')) return;
+      const legal = handAction(state, callChoices(state, prefs).manual, riichi, index);
+      if (legal?.id !== b.dataset.action) return;
+      if (!confirm && (mode === 'button' || (mode === 'repeat' && selected !== index))) {
+        selected = index;
+        callPicker = null;
+        renderRack();
+        $('#rack').querySelector(`[data-hand="${selected}"]`)?.focus({ preventScroll: true });
+        return;
+      }
     }
     const owner = match;
     const act = () => {
@@ -1099,12 +1129,13 @@ document.addEventListener('click', (e) => {
   }
   if (b.dataset.cmd) {
     const cmd = b.dataset.cmd;
+    if (cmd === 'match-info') return showDialog('table-menu', undefined, b);
     if (cmd === 'mode') {
       if (!modes || modeTable || state && state.phase !== 'finished') return;
-      const {modeId:id,entry,characterId} = b.dataset;
+      const {modeId:id,entry,characterId,routeEntry} = b.dataset;
       if (characterId && !availability(characterId)?.opponent) return;
       const screen = dialogName === 'final' ? 'final' : characterId ? 'book' : 'title';
-      const source = {screen,id,entry,characterId};
+      const source = {screen,id,entry,characterId,routeEntry};
       if (state) void leaveTable('mode').then(()=>modes.open(source));
       else {
         closeDialog();
@@ -1225,7 +1256,7 @@ $('#dialog').addEventListener('click', (e) => {
   }
 });
 document.addEventListener('submit', (e) => {
-  if (!e.target.matches('#dialog #rule-editor')) return;
+  if (authorEvent(e) || !e.target.matches('#dialog #rule-editor')) return;
   e.preventDefault();
   const { tenpaiRenchan, extension, points, uma, target, ...shared } = readRules(e.target);
   Object.assign(draftRules, shared);
@@ -1235,7 +1266,7 @@ document.addEventListener('submit', (e) => {
   sound.menu('select');
 });
 document.addEventListener('change', (e) => {
-  if (e.target.closest('.mode-shell')) return;
+  if (authorEvent(e)) return;
   if (supportsSanma && supportsYonma && e.target.matches('#foyer input[name="players"]')) {
     seats = roomSeats(e.target.value === '3' ? 3 : 4);
     $('#foyer').innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName);
@@ -1253,6 +1284,14 @@ document.addEventListener('change', (e) => {
   }
   if (e.target.matches('#rule-editor select')) {
     syncScoring(e.target.form, e.target.name === 'preset');
+    return;
+  }
+  if (e.target.matches('#dialog select[data-discard-mode]') && Object.hasOwn(discardModes, e.target.value)) {
+    prefs.discard = e.target.value;
+    delete prefs.confirm;
+    store.write('prefs', prefs);
+    selected = null;
+    renderRack();
     return;
   }
   if (e.target.matches('[data-back]')) {
@@ -1275,7 +1314,7 @@ document.addEventListener('change', (e) => {
   sound.menu('select');
 });
 document.addEventListener('input', (e) => {
-  if (e.target.closest('.mode-shell')) return;
+  if (authorEvent(e)) return;
   if (!e.target.matches('[data-volume], [data-music-volume]')) return;
   const key = e.target.hasAttribute('data-music-volume') ? 'musicVolume' : 'volume';
   prefs[key] = +e.target.value / 100;

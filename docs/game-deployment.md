@@ -15,11 +15,13 @@ BM_DEPLOYMENT=deployments/tsukikage.json npm run dev
 画面の確認後に開発サーバーを終了し、配信用ファイルの生成と確認を行う。
 
 ```sh
-BM_DEPLOYMENT=deployments/tsukikage.json npm run build
+BM_DEPLOYMENT=deployments/tsukikage.json npm run build:game
 npm run preview
 ```
 
 [設定例](../deployments/tsukikage.json)の最小構成は `{"games":["tsukikage"]}`。タイトルとアイコンには月影の定義を使う。作品の選択欄は出ない。配信時は `dist/` の中身をライセンス表示とともに、HTTP サーバーの同じディレクトリに置く。サブディレクトリへの設置も可能。
+
+`npm run build:game` は Vite の出力に `LICENSE` と `third_party` を加える。会話アーカイブの生成は行わないため、文書を複製していない開発環境でも使用できる。`npm run build` は会話アーカイブまで、`npm run build:site` はさらにデモギャラリーまで生成する。単独配信には `BM_DEPLOYMENT` で収録対象を指定する。
 
 ## 公開する作品と切り替え
 

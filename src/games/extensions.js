@@ -2,6 +2,7 @@ import './extensions.css';
 import './wall.css';
 import './table-layout.css';
 import './table-skin.css';
+import { tableNotice } from './table-notice.js';
 import { mountStage } from './table-stage.js';
 import { mountWall } from './wall.js';
 import { configureTable } from './table-layout.js';
@@ -157,7 +158,11 @@ export function startStatsExtension(host, operations) {
 }
 
 const tables = new WeakMap();
-export function prepareTableStage(signal) {
+export function showTableNotices(signal,menu) {
+  tables.get(signal)?.notice.menu(menu);
+}
+
+export function prepareTableStage(signal, match, display, closeMenu) {
   const table = document.querySelector('#table');
   configureTable(table, game.table);
   prepareStageArt(table, signal);
@@ -189,10 +194,13 @@ export function prepareTableStage(signal) {
   const entries = registrations('table.stage');
   const drawWall = game.table?.wall === 'tiles'
     ? mountWall(table.querySelector('.table-surface'), game.table.wallOptions, signal) : null;
-  if (entries.length || drawWall)
-    startTable(signal).stage = mountStage(entries, signal, region, settings, drawWall);
+  if (extensions.length || drawWall || display?.label) {
+    const session = startTable(signal, match, display, closeMenu);
+    if (entries.length || drawWall)
+      session.stage = mountStage(entries, signal, region, settings, drawWall, session);
+  }
   if (game.table?.rendering?.mode === 'physical') {
-    const session = tables.get(signal) ?? startTable(signal);
+    const session = tables.get(signal) ?? startTable(signal, match, display, closeMenu);
     // The optional drawing path can time out without delaying play further.
     // A late download cannot replace the renderer in the middle of a discard.
     let deadline;
@@ -213,16 +221,17 @@ export function physicalDiscard(signal, event, dwell, bonus, onContact) {
   return tables.get(signal)?.discard?.(event, dwell, bonus, onContact);
 }
 
-function startTable(signal) {
+function startTable(signal, match, display, closeMenu) {
+  const notice = tableNotice(signal, display, closeMenu);
   const scores = snapshots();
   for (const entry of registrations('table.tools')) {
     runExtension(entry, signal, (local, fail) => {
       const layer = region(entry, local, true);
       document.querySelector('#game-rail .rail-prefs').before(layer);
-      return { context: { layer, settings: settings(), subscribe: scores.connect(local, fail) } };
+      return { context: { layer, match, hud: notice.connect(local, fail), settings: settings(), subscribe: scores.connect(local, fail) } };
     });
   }
-  const table = { scores, stopComments: [] };
+  const table = { scores, match, notice, stopComments: [] };
   tables.set(signal, table);
   const dismiss = () => {
     for (const stop of table.stopComments) stop?.();
@@ -238,15 +247,15 @@ function observeDiscard(entry, owner, data, surface) {
     const layer = region(entry, signal);
     layer.setAttribute('role', 'status');
     surface.append(layer);
-    return { context: { data, settings: settings(), tileName, caption(text) {
+    return { context: { data, match: tables.get(owner)?.match, settings: settings(), tileName, caption(text) {
       if (!signal.aborted && typeof text === 'string' && !data.riichi) layer.textContent = text;
     } } };
   }, { durationMs: 1450 });
 }
 
 export function presentTableExtensions(state, signal, resume, concise) {
-  if (signal.aborted || (!extensions.length && !tables.has(signal))) return;
-  const table = tables.get(signal) ?? startTable(signal);
+  const table = tables.get(signal);
+  if (signal.aborted || !table) return;
   const scores = publicScores(state.players);
   table.scores.update(scores);
   const onWinSource = table.stage?.(state, scores, resume, concise);

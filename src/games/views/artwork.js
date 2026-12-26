@@ -1,7 +1,7 @@
 import { homeHelp } from '../../display.js';
 import { escape } from '../../table.js';
 import { game } from '../catalog.js';
-import { modeAction, modeLinks } from '../mode-links.js';
+import { modeAction, modeLinks, statusHTML, titleStatus } from '../mode-links.js';
 import { title, image, toolbar } from './common.js';
 
 // Buttons remain native, even when their labels are painted into the background.
@@ -16,7 +16,8 @@ export function titleHTML(resume) {
 
 function controlHTML(control, primary, canResume, canvas) {
   const { command, label, theme, images = {} } = control;
-  const action = command === 'mode' ? modeAction(control.modeId, control.entry) :
+  const status = command === 'mode' && titleStatus(control.modeId,control.entry);
+  const action = command === 'mode' ? modeAction(control.modeId, control.entry, undefined, status) :
     command === 'book' ? 'data-guest-book' : command === 'theme' ?
     `data-theme="${escape(theme)}" aria-pressed="${theme === document.body.dataset.cloth}"` :
     `data-cmd="${command}"`;
@@ -26,8 +27,8 @@ function controlHTML(control, primary, canResume, canvas) {
   const cls = primary === command ? ' class="salon-gold"' : '';
   const style = canvas ? ' style="' + ['left', 'top', 'width', 'height'].map((key, i) =>
     `${key}:${control.rect[i] * 100 / canvas[i % 2]}%`).join(';') + '"' : '';
-  return `<button ${action}${cls}${style}${attrs} aria-label="${escape(label)}">
-    ${graphics}<span>${escape(label)}</span></button>`;
+  return `<button ${action}${cls}${style}${attrs} aria-label="${escape(status ? label+'　'+status.label : label)}">
+    ${graphics}<span>${escape(label)}</span>${statusHTML(status)}</button>`;
 }
 
 function render(stage, footer, spec) {
@@ -35,7 +36,7 @@ function render(stage, footer, spec) {
   const primary = canResume ? 'resume' : 'choose';
   // The Level 1 viewer removes all executable modes. In this case leave
   // the text fallback active so no painted link appears to be actionable.
-  const controls = spec.controls.filter(c => c.command !== 'mode' || game.modes?.length);
+  const controls = spec.controls.filter(c => c.command !== 'mode' || game.modes?.some(m=>m.id===c.modeId));
   const commands = new Set(controls.map(c => c.command));
   const [w,h] = spec.canvas;
   stage.innerHTML = `<h1>${escape(game.title)}</h1>

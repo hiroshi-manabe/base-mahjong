@@ -113,8 +113,18 @@ export class TableGame extends Majiang.Game {
 
   zimo() {
     // Calls may have changed the next seat. Never manipulate a replacement draw.
-    this.scenario?.beforeDraw(this)
+    this.refilled = this.scenario?.beforeDraw(this)
     super.zimo()
+  }
+
+  call_players(type, messages, timeout) {
+    if (type === 'zimo' && this.onAbility) {
+      // The core has already drawn and masked the four messages. Finish the
+      // intervention before *any* player sees the draw or computes legality.
+      this._status = type
+      this.intervention = this.onAbility(messages[this.model.lunban])
+    }
+    super.call_players(type, messages, timeout)
   }
 
   hule() {
@@ -188,7 +198,8 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   if (spec !== undefined && (!modeId || !spec || previous && !advanced)) throw Error('Invalid scenario mode')
   if (advanced && (previous.modeId !== modeId || JSON.stringify(previous.scenario) !== JSON.stringify(spec) ||
       !Array.isArray(previous.cpu) || !Array.isArray(previous.cpuLog) || previous.cpuLog.length !== 3 ||
-      ![...previous.cpuLog].every(validPolicyLog))) throw Error('Invalid saved mode or CPU log')
+      ![...previous.cpuLog].every((log,i) => validPolicyLog(log, !!spec?.abilities?.[i+1]))))
+    throw Error('Invalid saved mode or CPU log')
   // Pin policy choices before the first deal. V1/V2 retain their historical
   // players even if a later game definition assigns a policy to a character.
   const policies = fallbackByPolicy[gameId]
@@ -249,6 +260,19 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   game.presentation = !!options.presentation
   game.scenario = scenario
   game.model.player = names
+  if (spec?.abilities) game.onAbility = msg => {
+    const id = game.model.player_id[msg.zimo.l]
+    if (!id || !spec.abilities[id]) return
+    const saved = cpuReplay[id-1].shift()
+    if (saved === undefined && replay.length) throw Error('Missing saved CPU ability')
+    const { command, rack, intervention, spent } = scenario.cpuDraw(game, msg, saved)
+    cpuLog[id-1].push(command)
+    if (!restoring) checkpoint()
+    if (rack) {
+      msg.zimo.rack = rack
+      return { intervention, spent }
+    }
+  }
   game.onDeal = wall => {
     if (round) record.hands.push(handRecord(game.model, game._paipu.log.at(-1)))
     const resumeDeal = !round && !!previous
@@ -288,16 +312,21 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     if (action.type === 'exchange' || action.type === 'redeal') {
       // Keep the underlying draw pending. The same action index replays the
       // intervention before any subsequent discard when restoring this hand.
-      scenario.apply(game,action)
-      receive(decisionMessage,done,action.type)
+      const spent = scenario.apply(game,action)
+      receive(decisionMessage,done,action.type,spent)
     } else done(action.reply)
     return true
   }
 
-  function receive(msg, done, intervention) {
+  function receive(msg, done, intervention, spent) {
     if (disposed) return
     if (msg.kaiju) return done()
     const event = { seq: ++sequence, ...(intervention ? {type:'scenario', player:0, intervention} : eventFor(game.model, msg)) }
+    if (spent) event.spent = spent
+    if (!intervention && msg.zimo) {
+      if (game.refilled) event.refilled = game.refilled
+      if (game.intervention) Object.assign(event, game.intervention)
+    }
     // The hand's lizhi flag precedes the ron check. Show the sideways tile
     // immediately, but only show a riichi marker once the core takes the stick.
     // A rejected declaration stays unpaid across both ron results and replay.

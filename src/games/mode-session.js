@@ -10,7 +10,7 @@ import { modeKey, modeRoster, freeRoster } from './roster.js';
 const object = value => value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 export const matchFormats = Object.freeze(['single','east','south']);
 const defaults = rulesForMatch();
-const options = ['table','player','opponents','firstDealer','rules','format','strength','statistics','theme','attemptId','cpu','scenario'];
+const options = ['table','player','opponents','firstDealer','rules','format','strength','statistics','theme','attemptId','cpu','scenario','display'];
 
 export function copyData(value) {
   // Refuse values that silently change or disappear on the next launch.
@@ -29,6 +29,26 @@ function freeze(value) {
     Object.freeze(value);
   }
   return value;
+}
+
+// Only explicitly authored information crosses from a mode to its table.
+// Bound the serialized copy before putting it in every subsequent save.
+function matchDisplay(display) {
+  const copy = copyData(display);
+  if (Object.keys(copy).some(k=>!['label','details','data'].includes(k)) ||
+      ('label' in copy && (typeof copy.label !== 'string' || !copy.label.trim() || copy.label.length > 80)) ||
+      ('details' in copy && (!copy.label || typeof copy.details !== 'string' || copy.details.length > 1000)) ||
+      ('data' in copy && !object(copy.data)) ||
+      new TextEncoder().encode(JSON.stringify(copy)).length > 4096)
+    throw Error('Invalid match display');
+  return copy;
+}
+
+export function tableIdentity(gameId, lineup, sanma, session) {
+  const active = session?.active;
+  return freeze({gameId, modeId:session?.id ?? null, entry:active?.entry ?? null,
+    table:sanma ? 'sanma' : 'yonma', lineup:[...(lineup ?? [])],
+    data:copyData(active?.display?.data ?? {})});
 }
 
 // The mode receives the same public outcomes as the statistics reader.
@@ -96,7 +116,7 @@ export function planMatch(game, spec = {}, random = Math.random, access = freeRo
     level,policyIds(game,sanma),spec.cpu,sanma);
   const scenario = 'scenario' in spec && copyData(validateScenario(spec.scenario,checked));
   return { attemptId, lineup, firstDealer, rules:checked, theme, statistics,
-    ...(cpu && {cpu}), ...(scenario && {scenario}) };
+    ...(cpu && {cpu}), ...(scenario && {scenario}), ...('display' in spec && {display:matchDisplay(spec.display)}) };
 }
 
 const initial = () => ({version:1, progress:{}, active:null});
@@ -125,7 +145,7 @@ export function modeSession(game, mode, storage) {
       throw Error('Invalid saved strength');
     planMatch(game,{table:sanma ? 'sanma' : 'yonma',player:a.lineup[0],opponents:a.lineup.slice(1),format,
       ...(settings.strengthSelection && {strength}),rules,
-      cpu:a.cpu,...('scenario' in a && {scenario:a.scenario}),
+      cpu:a.cpu,...('display' in a && {display:a.display}),...('scenario' in a && {scenario:a.scenario}),
       theme:a.theme,firstDealer:a.firstDealer,statistics:a.statistics,attemptId:a.attemptId},()=>0,roster.get,mode);
   }
 

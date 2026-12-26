@@ -12,7 +12,7 @@ button.round-display[data-gap-view] {
 }
 .compass-ring:has([data-gap-view]:not([data-gap-view="score"])) .table-score {
   letter-spacing: -.045em;
-  color: #bdf7f4;
+  color: var(--table-skin-ink, #bdf7f4);
 }
 
 .hand-tile .safe-winds {

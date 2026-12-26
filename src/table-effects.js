@@ -174,7 +174,7 @@ function clearDeclaration(host, scene, tile) {
   }
 }
 
-function stockCall(state, compact, duration) {
+function stockCall(state, compact, duration, label) {
   const { type, player } = state.event;
   const fx = document.getElementById('table-fx');
   const actor = state.players[player];
@@ -187,7 +187,7 @@ function stockCall(state, compact, duration) {
   fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${seat}${compact ? ' compact' : ''}${below ? ' below' : ''}" data-seat="${seat}" style="--call-duration:${duration}ms">
     <div class="call-band">
       ${duelArt(state.players, player, riichi ? 'riichi-art' : 'call-art', riichi ? 'riichi' : undefined)}
-      <strong class="call-stroke">${riichi ? '立直' : calls[type]}</strong>
+      <strong class="call-stroke">${label ?? (riichi ? '立直' : calls[type])}</strong>
       <small class="call-label">${escape(actor.wind)}家　${escape(actor.name)}</small>
     </div>
   </div>`;
@@ -308,6 +308,16 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
     const duration = Math.min(135, dwell);
     const draw = animateDraw(tableSeat(state.players, player), duration);
     if (draw) await untilFinished(duration, draw);
+    // A CPU ability is confirmed together with its real draw. Keep the
+    // actor visible before the next discard without announcing a meld.
+    if (player && state.event.intervention && !document.hidden && !signal?.aborted) {
+      const text = state.event.intervention === 'exchange' ? '交換' : '配り直し';
+      document.getElementById('announce').textContent = `${state.players[player].name}、${text}`;
+      const ms = brief ? 430 : 720;
+      const scene = stockCall(state, true, ms, text);
+      await untilFinished(ms, scene.getAnimations()[0]);
+      scene.remove();
+    }
   }
   if (type === 'dora') await revealDora(state, brief);
   if (type === 'discard' || type === 'riichi') {

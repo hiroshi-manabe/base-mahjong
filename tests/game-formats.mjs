@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { withGames, finishHand, humanDealer } from './framework-server.mjs';
 import { readGames } from '../scripts/game-files.mjs';
+import { fixedWall } from './sanma-fixture.js';
 
 const prefix = 'base-mahjong.triad.v1.';
 async function check(browser, url) {
@@ -110,6 +111,86 @@ await withGames(async url=>{
     try { await check(browser,url); console.log(name+' sanma-only game, custom profiles, match and challenge replay passed'); }
     finally { await browser.close(); }
   }
+});
+
+// The same 108-tile hand in both projections. Two Norths, a concealed
+// kan, then one more North all draw from the same end of the wall.
+async function checkWall(browser, url, gameId, projection) {
+  const prefix = 'base-mahjong.'+gameId+'.v1.';
+  const wall = fixedWall({ hands:['p111122344567z4'], draws:'s9', back:'z4s5z4z2', indicators:'z13' });
+  const checkpoint = {
+    version:3, gameId, firstDealer:0, rules:{sanma:true,length:'single'},
+    names:['あなた','下家','上家'], lineup:['a','b','c'], decisions:[],
+    round:{zhuangfeng:0,jushu:0,changbang:0,lizhibang:0,sequence:0,defen:[35000,35000,35000],wall},
+    record:{id:crypto.randomUUID(),partial:false,hands:[]},
+  };
+  const page = await browser.newPage({viewport:{width:1366,height:820},reducedMotion:'reduce',
+    storageState:{cookies:[],origins:[{origin:new URL(url).origin,localStorage:[
+      {name:prefix+'checkpoint',value:JSON.stringify(checkpoint)},
+      {name:prefix+'prefs',value:JSON.stringify({speed:2,muted:true,concise:true})},
+    ]}]}});
+  page.setDefaultTimeout(12000);
+  const resume = () => page.locator('[data-cmd=resume]:visible').first().click();
+  const check = async n => {
+    await page.locator(`.round-display [aria-label="残り ${54-n} 枚"]`).waitFor();
+    await page.locator('.hand-tile[data-action]').first().waitFor();
+    const state = await page.locator('.tiles-wall').evaluate(layer => {
+      const [near,right,far,left] = [...layer.querySelectorAll('[data-run]')].map(run=>[...run.children]);
+      const pairs = [...near,...right.reverse(),...far.reverse(),...left];
+      return {
+        projected:layer.hasAttribute('data-projected'),
+        counts:pairs.map(p=>p.querySelectorAll('i:not([hidden])').length),
+        next:pairs.findIndex(p=>p.hasAttribute('data-next')),
+        indicators:pairs.flatMap((p,i)=>p.lastChild.dataset.indicator ?
+          [[i,p.lastChild.querySelector('use').getAttribute('href')]] : []),
+      };
+    });
+    assert.equal(state.projected,projection==='perspective');
+    assert.equal(state.next,33);
+    const firstTwo = [[2,2],[1,2],[0,2],[0,1],[0,0]][n];
+    assert.deepEqual(state.counts,[...firstTwo,...Array(32).fill(2),...Array(34).fill(0)]);
+    assert.deepEqual(state.indicators,n<3 ? [[4,'#z1']] : [[4,'#z1'],[5,'#z3']]);
+  };
+  try {
+    await page.goto(url+'?game='+gameId);
+    await resume();
+    await check(0);
+    const summary = page.locator('.table-summary');
+    assert.deepEqual(await summary.locator('span').allTextContents(),['喰いタンあり','赤ドラあり']);
+    await summary.click();
+    const details = await page.locator('.rule-table').innerText();
+    assert.match(details,/喰いタンあり/);
+    assert.match(details,/赤五筒・赤五索が各1枚/);
+    await page.keyboard.press('Escape');
+    for (let n=1; n<=4; n++) {
+      await page.locator('#rack .call-btn').filter({hasText:n===3 ? 'カン' : '北抜き'}).click();
+      await check(n);
+      if (n===1 || n===3) {
+        await page.reload();
+        await resume();
+        await check(n);
+      }
+    }
+  } finally { await page.close(); }
+}
+
+const walls = { 'plain-table':'parallel', 'plain-plus':'perspective' };
+await withGames(async url=>{
+  for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
+    const browser = await ({chromium,webkit})[name].launch();
+    try {
+      for (const [id,projection] of Object.entries(walls)) await checkWall(browser,url,id,projection);
+      console.log(name+' sanma rule labels and both ends of the wall passed');
+    } finally { await browser.close(); }
+  }
+},()=>{
+  const registry = readGames(true);
+  for (const [id,projection] of Object.entries(walls)) {
+    const game = registry.games[id];
+    game.formats = {sanma:{}};
+    game.table = {projection, wall:'tiles', wallOptions:{start:0}, layout:{labels:'hub',scores:'seat',hub:[202,142]}};
+  }
+  return registry;
 });
 
 // Reverse the two published games' choices. Check that neither the game

@@ -8,6 +8,8 @@
 
 [対局人数と CPU](game-formats.md)は作品の定義で決める。作者は作品ごとに `"switcher": false` でタイトルの作品選択欄を隠せる。公開物に含める作品を絞る場合は、別途[単独配信・作品集の設定](game-deployment.md)を使う。
 
+最初に[作品フォルダー一つで一局戦を作る](game-author-example.md)を試すと、作品登録、卓上への情報の引き継ぎ、順位の受け取り、単独配信を順に確認できる。
+
 ## 作品を作る人から見た動作
 
 **同じ作品の中で、必要な部分だけ JavaScript を追加できる。** 作品全体のレベルを選ぶスイッチは設けない。例えば、画像と設定で作ったゲームに、役満のときだけ専用の光を重ねる。普通の和了、役の読み上げ、点数移動、成績はそのまま使える。追加の登録を外せば、同じ中断局と成績で元の表示に戻る。
@@ -122,6 +124,7 @@ export default async function halo({ layer, signal, durationMs }) {
 - 画像は `./` で作品内、接頭辞なしで `public/` 内を指す。音源では同様に作品内と `public/audio/` 内を指す。`mark` の例は `"./mark.svg"`。別の作品の定義から不足分を補わない。
 - `formats` には `yonma` と `sanma` のいずれか、または両方を記載する。省略時は四人打ちのみ。[対局人数別の最小例と制約](game-formats.md)を参照。
 - `players` は開始時にアバターを1人以上、対戦相手を四人打ちでは3人以上、三人打ち専用なら2人以上選べるようにする。アバターと相手の1人は同じ人物でもよい。各人の `id` と `name` は必須。四人打ちの標準 CPU の `stats` は鳴き、打点、守備、立直、速さの順に各1〜5。省略時の判断はすべて3相当。[打ち方とグラフ](game-profiles.md)は対局人数別に指定できる。`tactic` は `dora`、`pairs`、`honors`、`wait`、`flush` のいずれかで、省略可能。[現行の判断方法](base-cpu.md)を参照。`rules` は四人打ちの[共通ルール](../src/engine/rules.js)の初期値を上書きする。
+- 卓に載せる人物名だけを短くする場合、`players` の各項目に `"name": "カワセミ", "tableName": "翡翠"` のように書く。名札と中央表示に短縮名を使い、一覧・成績には元の名前を残す。自分のアバターにも適用するが、プレイヤー自身の表示名は変更しない。[名札の寸法と確認方法](mahjong-game-design.md#名札と演出の肖像)を参照。
 - 自分専用の人物は `players` の各項目に `avatarOnly: true`、プレイヤー名の文字盤は作品の `nameInput` に指定する。[アバターと名前入力](game-screens.md#アバターと名前入力)を参照。
 - `players[].availability` で初期の公開範囲（`visibility`）、自分の席（`playable`）、相手の席（`opponent`）、条件の説明（`hint`）を指定する。省略時は全員を公開し、両方の席で選択できる。[雀士の登場と解放](game-modes.md#雀士の登場と解放)を参照。
 - `art.standing` では `{id}` を人物ID、`art.portraits` ではさらに `{pose}` を `face`、`happy`、`sad`、`rest`、`call`、`riichi`、`win`、`yakuman` に置換する。両方とも[月影の例](../src/games/tsukikage/game.json)を参照。`art.ids` で画像のファイル名だけ別名にできる。[ベースの例](../src/games/base/game.json)の `art.numbered` は共通のWebPに番号を合成する。配列は画像、基準幅、高さ、文字の中心x、基線y、文字サイズ、回転角の順。
@@ -204,6 +207,7 @@ export default async function halo({ layer, signal, durationMs }) {
 | `layout.actions` | `rack` は手牌欄、`floating` は卓の手前の左右に操作を重ねる |
 | `rendering` | [遠近表示の卓の設定](game-extension-api.md#遠近表示の卓の設定)。`mode: "physical"` で投影、牌の形、光、配置と打牌の動きを変更できる。既定は `classic` |
 | `actionOrder` | 指定した種類を先に並べる。省略した種類は標準の順で残る。選択の可否や判定の優先順位は変わらない |
+| `assists.discard` | [打牌方法の初期値](game-assists.md#打牌方法の初期値)。`immediate`、`repeat`、`button`。プレイヤーの設定を優先する |
 | `skin` | 卓上の配色と枠、部品ごとの背景画像 |
 | `actionImages` | 操作名に対応するボタン画像。候補の牌姿は共通表示 |
 | `announcementImages` | 発声時にだけ表示する画像。対応する `announcements` の指定が必要 |
@@ -232,7 +236,7 @@ export default async function halo({ layer, signal, durationMs }) {
 
 - `frame` は `glass`（既定）と `bevel`。色は `#RRGGBB`。操作部には `panel`、`text`、`muted`、`edge`、`accent`、中央表示には `hub`、`ink`、`turn`、`emphasis` を使う。
 - `images` は操作帯 `rail`、手牌欄 `rack`、名札 `seat`、点数表示 `hub`、連続した卓布の繰り返し模様 `texture`。背景に可変の点数や名前を含めない。卓と手牌欄を連続させる配置や、操作を両隅に分ける配置では卓布を優先する。
-- `actionImages` は `chi`、`pon`、`kan`、`riichi`、`ron`、`tsumo`、`pass`、`abort`。実際のボタンに操作名とフォーカスを残す。画像の復号前と失敗時、論理幅650 px未満、強制配色時は文字で操作できる。同じ行動の複数の組み合わせは牌で選ぶ。画像で選択肢の可否や順序は決まらない。
+- `actionImages` と `actionOrder` で使える操作は、標準の並び順に `ron`、`tsumo`、`riichi`、`nuki`（三人打ちの北抜き）、`kan`、`pon`、`chi`、`abort`、`pass`。[北の二人](../tests/games/triad/game.json)では槓の後に北抜きを置き、北抜きの画像だけを指定している。実際のボタンに操作名とフォーカスを残す。画像の復号前と失敗時、論理幅650 px未満、強制配色時は文字で操作できる。同じ行動の複数の組み合わせは牌で選ぶ。画像で選択肢の可否や順序は決まらない。
 - [雷閃の操作帯](../tests/games/voltage/game.json)は `corners`。幅960 px、高さ540 px、幅と高さの比5対3をいずれも下限とする。山表示、平行投影の指定、中央への名札集約、拡張操作欄のいずれかがあるときは通常の帯に戻す。
 - [レベル別の検査](../tests/level2-layers.mjs)は実際に読み込まれたスクリプトとスタイルシート、点数と操作の位置、鳴きの入力を両方の作品で調べる。
 

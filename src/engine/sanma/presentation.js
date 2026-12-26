@@ -98,6 +98,9 @@ export function sanmaTable(view, names, lineup, actions, beforeDraw = false) {
   const table = {
     roundWind: WINDS[view.roundWind], handNumber: view.handIndex % 3 + 1,
     honba: view.honba, riichiSticks: view.sticks, remaining: view.remaining + Number(beforeDraw),
+    // Hide the same draw at both ends of the wall. The initial deal is
+    // the only beforeDraw packet without a replacement to withhold.
+    replacements: Math.max(0, view.replacements - Number(beforeDraw)),
     turn: players[turn], dora: view.indicators, hand: tiles, drawn,
     pending: pending && {
       type: pending.type, player: players[pending.seat], tile: pending.tile,

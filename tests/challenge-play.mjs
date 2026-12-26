@@ -58,6 +58,8 @@ async function exercise(browser,url,stage,touch) {
     } else await click('[data-challenge-retry]');
     await ready();
     await click('[data-cmd=table-menu]');
+    const objectives = await frame.locator('.match-notices').innerText();
+    assert.match(objectives,/三つの路線[\s\S]*三色同順[\s\S]*2巡以内[\s\S]*ドラ/);
     await click('.table-exit');
     await frame.locator('[data-challenge-resume]').waitFor();
     const suspended = await saved();
@@ -203,8 +205,12 @@ async function scriptNotice(browser,url) {
       contentType:'text/javascript',
       body:`export default ({matches})=> {
         if (matches.suspended) return matches.resume();
-        return matches.play({format:'single',firstDealer:0,statistics:'none',scenario:{
-          draws:['z3'],reveal:{next:3},favor:{player:1,tiles:['m1','m2'],uses:2,chance:0.6}
+        return matches.play({format:'single',firstDealer:3,statistics:'none',
+          cpu:Array(3).fill({engine:'practice'}),scenario:{
+          hands:{0:'m1 m2 m3 m4 m5 m6 m7 m8 m9 p3 p4 s2 s2'.split(' '),
+            3:'m1 m2 m3 p4 p6 p7 p8 s3 s4 s6 s7 s9 z2'.split(' ')},
+          abilities:{0:{capacity:4,exchange:2,recharge:1},3:{capacity:1,exchange:1}},
+          draws:['z1','p0','z3'],reveal:{next:3},favor:{player:1,tiles:['m1','m2'],uses:2,chance:0.6}
         }},{chapter:2});
       }`
     }));
@@ -219,6 +225,7 @@ async function scriptNotice(browser,url) {
     await page.locator('[data-special-back]').click();
     await start.click();
     await page.locator('[data-special-play]').click();
+    await page.waitForFunction(()=>document.querySelector('#table-fx .actor-3 .call-stroke')?.textContent === '交換');
     const forecast = async ()=>{
       await page.locator('.hand-tile[data-action]:enabled').first().waitFor();
       await page.locator('#game-rail [data-cmd=scenario]').click();
@@ -227,11 +234,22 @@ async function scriptNotice(browser,url) {
     };
     const first = await forecast();
     assert.equal(first.length,3);
+    assert.equal(first[0],'z3');
+    const panel = page.locator('.scenario-panel');
+    assert((await panel.innerText()).includes('能力残量 4 / 4'));
+    assert((await panel.innerText()).includes('能力残量 0 / 1'));
+    await panel.locator('[data-exchange=m1]').click();
+    const after = await forecast();
+    assert.equal(after[0],'m1');
+    assert((await panel.innerText()).includes('能力残量 2 / 4'));
+    assert.equal(await panel.locator('[data-exchange]').count(),0);
     const dealt = await saved();
     assert.equal(dealt.attemptId,planned.attemptId);
     assert.equal(dealt.checkpoint.round.favorPlan.length,70);
     await page.reload();
-    assert.deepEqual(await forecast(),first);
+    assert.deepEqual(await forecast(),after);
+    assert((await panel.innerText()).includes('能力残量 2 / 4'));
+    assert.equal(await panel.locator('[data-exchange]').count(),0);
     assert.deepEqual((await saved()).checkpoint.round,dealt.checkpoint.round);
   } finally { await page.close(); }
 }

@@ -114,3 +114,16 @@ test('CPU modules belong to one work and seat settings override individual field
     assert.throws(()=>planMatch(game,{cpu}),/policies/);
   assert.throws(()=>validateGame({...game,scenario:{exchange:1}}),/scenario/);
 });
+
+test('custom modes explicitly opt in to abandonment and bounded title statuses',()=>{
+  const states = [{value:0,label:'未参加'},{value:true,label:'通過',entry:'duel',image:'./ticket.svg'}];
+  const status = {entry:'intro',key:'qualified',states};
+  const check = changes=>validateGame({...game,modes:[{...story,titleStatus:status,allowAbandon:true,...changes}]});
+  check({});
+  for (const titleStatus of [null,{}, {...status,key:'constructor'}, {...status,entry:'missing'},
+    ...[{}, [], [states[0],states[0]], [{value:{},label:'x'}], [{...states[1],entry:'missing'}],
+        [{...states[1],image:'../badge.svg'}], [{...states[1],label:'<a>'}]].map(states=>({...status,states}))])
+    assert.throws(()=>check({titleStatus}),/titleStatus/);
+  assert.throws(()=>check({allowAbandon:1}),/allowAbandon/);
+  assert.throws(()=>check({module:'./prologue.story'}),/allowAbandon/);
+});

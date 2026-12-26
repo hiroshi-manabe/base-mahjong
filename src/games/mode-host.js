@@ -138,8 +138,8 @@ export function createModeHost(game, { screen, restore, table, stats, preference
         result:session.result(),
         ...(mode.matches && {definitions:copyData(mode.matches)}),
         get suspended() { return !!session.active && !session.active.final; },
-        // Only the built-in challenge view knows which continuation to drop.
-        ...(mode.challenges && {abandon:write(session.cancel)}),
+        // The author owns the continuation and must explicitly opt in.
+        ...((mode.challenges || mode.allowAbandon) && {abandon:write(session.cancel)}),
         interruption,
         play:guard((spec,nextProgress)=>{
           if (session.active || !write(session.begin)(route,spec,nextProgress)) return false;
@@ -197,7 +197,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
     persist, retrySave,
     open(source) {
       origin = source;
-      return push(source.id,source.entry,source.characterId ? {characterId:source.characterId} : {});
+      return push(source.id,source.routeEntry ?? source.entry,source.characterId ? {characterId:source.characterId} : {});
     },
     fromTable(interruption) { mount(false,interruption); },
     back() { pop(); },

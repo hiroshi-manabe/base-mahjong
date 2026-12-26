@@ -3,7 +3,7 @@ import test from 'node:test';
 import Majiang from '@kobalab/majiang-core';
 import { coreRuleOptions } from '../src/engine/rules.js';
 import { createLocalMatch } from '../src/engine/match.js';
-import { modeSession, planMatch } from '../src/games/mode-session.js';
+import { modeSession, planMatch, tableIdentity } from '../src/games/mode-session.js';
 import { freeRoster } from '../src/games/roster.js';
 
 const game = {
@@ -347,4 +347,29 @@ test('unranked matches still deliver results and leave the last ranked record in
     assert.equal(session.applyResult(final.record.id,{last:attemptId}),true);
     assert.equal(open().recent?.id,attemptId==='warmup'?undefined:'official-match');
   }
+});
+
+test('authors see the same frozen match identity and bounded display fields after reload',()=>{
+  const {open,storage} = setup();
+  const session = open();
+  const display = {label:'一局戦',details:'役を作る',data:{goal:['平和']}};
+  for (const value of [null,[],{label:''},{details:'not labelled'},{data:[]},{data:{x:NaN}},
+      {data:{x:'龍'.repeat(1366)}},{label:'a'.repeat(81)},{html:'<b>'}])
+    assert.throws(()=>session.begin(route,{...challenge,display:value}));
+  assert.equal(storage.writes,0);
+  session.begin(route,{...challenge,display},{secret:'hand'});
+  const {checkpoint,final} = snapshots(session.active);
+  session.checkpoint(checkpoint,[]);
+  display.data.goal[0] = '役牌';
+  const view = tableIdentity(game.id,session.active.lineup,false,open());
+  assert.deepEqual(view,{gameId:game.id,modeId:'story',entry:'challenge',table:'yonma',
+    lineup:['me','a','b','c'],data:{goal:['平和']}});
+  assert.throws(()=>{view.data.goal.push('役牌');});
+  assert.throws(()=>{view.lineup[0]='d';});
+  assert.equal(tableIdentity(game.id,['me','a','b'],true).modeId,null);
+  assert(session.finish(final));
+  assert(!session.cancel());
+  session.confirm();
+  assert(!session.cancel());
+  assert(session.result());
 });

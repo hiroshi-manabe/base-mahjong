@@ -53,6 +53,32 @@
 | `table.riichi`　`replace` | `data` に `player`、`wind`、`name`、小型表示のとき真となる `compact` が入る。宣言牌を避けて確保した領域の中だけを差し替える | [テーマ色を使った立直表示](../tests/games/yako/riichi.js) |
 | `stats.screen`　`replace` | 成績画面の本文を置換する。`subscribe` で集計値を受け、`actions` で共通操作を呼ぶ。閉じる操作は共通側に残る | [成績の見出しと絞り込み](../tests/games/plain-plus/stats.js) |
 
+### 席と作品情報の表示
+
+`table.tools`、`table.stage`、`table.discard` はコンテキストの `match` で次の読み取り専用の値を受け取る。
+
+| 項目 | 内容 |
+|---|---|
+| `gameId`、`modeId`、`entry` | 作品、モード、入口の ID。フリー対局は後二つが `null` |
+| `table`、`lineup` | `yonma` または `sanma` と、席番号順の人物 ID。自分と相手に同じ人物を選べるので、席の判別には席番号を使う |
+| `data` | モードから `matches.play` の `display.data` に明示した JSON オブジェクト。省略時は空のオブジェクト。進行や対局の保存データ全体は渡さない |
+
+`display` は `label`（80 字以内）、`details`（見出しがあるときだけ、1,000 字以内）、`data` の任意の組み合わせ。JSON にした全体で UTF-8 の 4,096 バイト以内。見出しだけなら JavaScript の拡張は不要。対局開始時の値を中断局と一緒に保存する。
+
+`table.tools` と `table.stage` では `hud.show({label,details,action})` で拡張ごとに一件を更新する。見出しは必須。詳細と操作一つは省略できる。操作には 32 字以内の `label` と、メニューを閉じてから呼ぶ関数 `run` を指定する。`hud.clear()` と拡張の終了で表示を消す。上部に空きがあるときは短い見出しを置く。卓上メニューでは画面の大きさにかかわらず各項目の全文と操作を確認できる。更新した表示は再開時に購読値から作り直す。
+
+```js
+// table.tools の購読値は席の配列
+export default function ({match, hud, subscribe}) {
+  subscribe(players => {
+    const me = players.find(p => p.id === 0);
+    hud.show({label:me.name + '　' + me.score + '点', details:match.lineup[me.id]});
+  });
+}
+```
+
+[灯台の卓の表示切替](../tests/games/port/log.js)は `table.stage` の例。この場合は `subscribe(({players, remaining, event, resume, reducedMotion}) => { … })` のように、局面から席の配列を取り出す。`resume` は保存局面の復元時や文書が非表示のときに真になる。点数や残量の表示は更新し、以前の音や効果は再生しない。`reducedMotion` はゲームの簡易演出または OS の動き軽減が有効な場合に真になる。
+
 ### 対局中の通知
 
 同じ打牌の再描画、立直棒の確定、中断局の再開で過去の打牌を重ねて通知しない。通常の字幕は次の打牌や宣言、画面を隠したとき、または1.45秒の経過で消す。宣言牌を通知するときは字幕を抑制する。通知には他家のツモ、手牌、待ち、操作候補、牌山を渡さない。
@@ -158,7 +184,7 @@
 
 [table.stage の実装](../src/games/table-stage.js)は対局中、入力を受けない描画領域を用意する。`subscribe` に渡すのは全席の公開点数、局・本場、残り枚数、嶺上ツモの回数、表の表示牌、直近の出来事など。打牌と立直のときだけ出来事に牌種を含める。ツモ牌の種類、牌山の配列、他家の手牌、操作候補は渡さない。再開時は山の状態を復元し、以前の発声や発光は繰り返さない。山は[作品の設定](game-customization.md#山牌と情報の開示)だけで使用できる。
 
-- [特殊対局](game-scenario.md)では `abilities.exchange` と `abilities.redeal` に自分の交換と配り直しの残り回数が入る。`event.type === "scenario"` のときは `abilities.used` に `"exchange"` または `"redeal"` が入り、それ以外は `null`。残量表示には現在値を使い、`resume` で復元したときは使用時の演出を繰り返さない。交換牌、他家の待ち、ツモ予告、抽選の結果は含めない。通常対局には `abilities` はない。
+- [特殊対局](game-scenario.md#残量と演出の購読)では、自分の残り回数を `abilities.exchange` と `abilities.redeal`、その局面での使用可否を `abilities.available.exchange` と `abilities.available.redeal` で取得する。成立した操作名は `abilities.used`（自分は `scenario`、CPU は `draw` の通知）、対象席は `event.player`。未使用時と `resume` 時の `used` は `null`。残量制の席には `abilities.charges[番号]` があり、今回の増減は `abilities.refilled` と `abilities.spent`。交換牌、他家の待ち、ツモ予告、抽選結果は含めない。通常対局には `abilities` はない。
 - `locate(part, seat)` は `seat`、`discard`、`win` を指定して名札、直近の捨て牌、和了牌の位置を取得する。結果は領域内の中心 `x, y` と `width, height`。位置を取得できない場合や領域外なら `null`。
 - 和了の通知を受けた時点で共通側の強調時間と対象を使う。自家の手牌欄まで含める場合は、同期的に `winOverlay()` で一時領域とその領域内の対象を受け取る。描画を引き受けた場合だけ `claimWinLight()` を呼び、受理されたときに共通の光を省く。短縮表示、動きを減らす設定、中断を優先する。宣言や精算への移行は共通側で決める。
 - [枚数の検査](../tests/level2-trials.test.js)は `node --test tests/level2-trials.test.js`、[実際の対局での検査](../tests/level2-trials.mjs)は `node tests/level2-trials.mjs` で実行する。[比較の手順](../scripts/level2-study/README.md)には資料と同じ画面比での撮影方法を記載した。

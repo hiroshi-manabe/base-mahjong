@@ -84,6 +84,7 @@ test('both games present a hidden first draw, preserve names and reject stale ac
     const deal = g.current()
     assert.equal(deal.event.type, 'deal')
     assert.equal(deal.remaining, 55)
+    assert.equal(deal.replacements, 0)
     assert.equal(deal.drawn, null)
     assert.equal(deal.hand.length, 13)
     assert.equal(deal.turn, null)
@@ -121,11 +122,13 @@ test('separate North declarations and replacements survive replay and leave a de
     assert.equal(claim.event.type, 'nuki')
     assert.equal(claim.players[0].north, n)
     assert.equal(claim.remaining, 54 - n)
+    assert.equal(claim.replacements, n)
     assert.equal(g.tick(500), claim)
     const next = g.release()
     assert.equal(next.event.type, 'draw')
     assert.equal(next.players[0].north, n + 1)
     assert.equal(next.remaining, 53 - n)
+    assert.equal(next.replacements, n + 1)
     assert.deepEqual(next.players[0].discards, [])
     assert.deepEqual(next.dora, ['z1'])
     const replay = table(t, g.save())
@@ -160,12 +163,14 @@ test('two ron sheets on one robbed North resume separately and settle one deal-i
   assert.equal(first.result.hand.at(-1), 'z4')
   assert.equal(first.players[0].north, 0)
   assert.equal(first.remaining, 54)
+  assert.equal(first.replacements, 0)
   assert.deepEqual(first.result.deltas, [-8400, 9400, 0])
   assert(first.result.moreWinners)
   assert.deepEqual(table(t, g.save()).current(), first)
   const second = g.play('next')
   assert.deepEqual(second.players.map(p => p.score), [25600, 44400, 35000])
   assert.equal(second.result.winner, 2)
+  assert.equal(second.replacements, 0)
   assert.equal(second.riichiSticks, 0)
   assert.deepEqual(second.result.deltas, [-8000, 0, 8000])
   assert.deepEqual(second.result.previousWins[0].deltas, first.result.deltas)
@@ -220,9 +225,29 @@ test('a confirmed ankan reveals dora before its replacement, with no extra draw 
   assert.deepEqual(notice.dora, ['z1','z2'])
   assert.equal(notice.drawn, null)
   assert.equal(notice.remaining, 54)
+  assert.equal(notice.replacements, 0)
   assert.equal(notice.players[0].melds.length, 1)
   assert.equal(drawn.remaining, 53)
+  assert.equal(drawn.replacements, 1)
   assert.equal(drawn.drawn, 's9')
+})
+
+test('a direct kan after a North appears before its replacement, with the indicator still deferred', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const resume = checkpoint({ hands: ['', 'p111s123456789z1'], draws: 'z4', back: 'p1s8' }, 2)
+  const move = replayMoves(resume)
+  move('nuki')
+  move('discard', 'p1', null)
+  const g = table(t, resume)
+  const call = g.play('kan', 'p1')
+  assert.equal(call.event.type, 'kan')
+  assert.equal(call.players[0].melds[0].kind, 'kan')
+  assert.equal(call.remaining, 53)
+  assert.equal(call.replacements, 1)
+  const draw = g.release()
+  assert.equal(draw.remaining, 52)
+  assert.equal(draw.replacements, 2)
+  assert.deepEqual(draw.dora, ['z1'])
 })
 
 test('robbed kan keeps just the declaration tile visible and never confirms a fourth tile or indicator', t => {
@@ -231,9 +256,10 @@ test('robbed kan keeps just the declaration tile visible and never confirms a fo
     const closed = kind === 'ankan'
     const resume = closed
       ? checkpoint({ hands: ['z444', 'm119p19s19z123567'], draws: 'z4' }, 2)
-      : checkpoint({ hands: ['', 'p33456789s123z12', 'p12s123456789z55'], draws:'p3m19p3' }, 1)
+      : checkpoint({ hands: ['', 'p33456789s123z12', 'p12s123456789z55'], draws:'z4m19p3', back:'p3' }, 1)
     const move = replayMoves(resume)
     if (!closed) {
+      move('nuki')
       move('discard', 'p3', { 2: 'pon' })
       for (const tile of ['z2', 'm1', 'm9']) move('discard', tile)
     }
@@ -250,7 +276,42 @@ test('robbed kan keeps just the declaration tile visible and never confirms a fo
     assert.equal(end.result.tile, tile)
     assert.deepEqual(end.dora, offer.dora)
     assert.equal(end.remaining, offer.remaining)
+    assert.equal(offer.replacements, closed ? 0 : 1)
+    assert.equal(end.replacements, offer.replacements)
+    assert.equal(table(t, g.save()).current().replacements, offer.replacements)
     assert.deepEqual(end.players[2].melds.map(m => m.kind), closed ? [] : ['pon'])
+  }
+})
+
+test('a pending North after an added kan cannot consume the next tile or expose the deferred indicator', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const resume = checkpoint({ hands: ['', 'p33456789s123z12', 's112233446688z4'],
+    draws: 'p3m19p3', back: 'z4s7', indicators: 'z13' }, 1)
+  const move = replayMoves(resume)
+  move('discard', 'p3', { 2: 'pon' })
+  for (const tile of ['z2', 'm1', 'm9']) move('discard', tile)
+  move('kan', 'p3')
+  move('nuki', 'z4', null)
+  for (const response of ['ron', 'pass']) {
+    const g = table(t, resume)
+    const offer = g.current()
+    assert.equal(offer.event.type, 'nuki')
+    assert.equal(offer.replacements, 1)
+    assert.deepEqual(offer.dora, ['z1'])
+    const next = g.play(response)
+    if (response === 'ron') {
+      assert.equal(next.result.source, 'nuki')
+      assert.equal(next.remaining, offer.remaining)
+      assert.equal(next.replacements, 1)
+      assert.deepEqual(next.dora, offer.dora)
+    } else {
+      const notice = g.states.at(-2)
+      assert.equal(notice.event.type, 'dora')
+      assert.equal(notice.replacements, 1)
+      assert.deepEqual(notice.dora, ['z1', 'z3'])
+      assert.equal(next.remaining, offer.remaining - 1)
+      assert.equal(next.replacements, 2)
+    }
   }
 })
 

@@ -58,6 +58,21 @@
 - `module` は作品のルートからの相対パス。作品と一緒に検査・ビルドする信頼済みのモジュールに限る。共通側は登録された ID からモジュールを選び、必要なときに読み込む。HTML の描画領域や結果の項目制限は、同じページで動くコードを隔離する仕組みではない。
 - [表示や演出の拡張](game-extension-api.md)の `extensions[].mode` は表示への関わり方を示す。独自モードとは別に指定できる。
 
+### タイトルの入口に進行を表示する
+
+[灯台の卓](game-author-example.md)では、モード名を「船旅」、開始ボタンを「一局の旅に出る」とした。対局後のボタンには「船旅に戻る」と表示される。同じモードの定義に次を加えると、保存した進行の `arrived` が真のときに限り、`pier` の入口に画像と短い文字を添えて `harbor` へ案内できる。
+
+```json
+{
+  "titleStatus": {
+    "entry": "pier", "key": "arrived",
+    "states": [{"value":true,"label":"到着済み","image":"./beacon.svg","entry":"harbor"}]
+  }
+}
+```
+
+`entry` はすべて同じモードの `entries` に登録する。`key` は進行直下の一項目を指す。英字で始め、半角英数字と下線で 48 字以内にする。`value` は文字列、安全な整数、真偽値のいずれかで、型も一致するときに適用する。表示名は 32 字以内。`states` 内の画像と移動先は省略できる。未保存や該当なしの場合は元の入口を使う。通常と画像のタイトルで利用できる。中断局があればその入口に復帰する。
+
 ## 対局を呼び出す
 
 JavaScript のモードでは、コンテキストを一つ受け取る関数を既定エクスポートにする。下の最小例を `story.js` に保存し、`module` に `./story.js` を指定すると使える。星待麻雀では[台本](../tests/games/journey/journey.story)から [対局条件と切符の描画](../tests/games/journey/ticket.js)を読み込み、章と挑戦の結果を分けている。
@@ -96,13 +111,50 @@ export default function ({ layer, signal, progress, matches }) {
 | `firstDealer` | 起家の席。自分を 0 として相手の配列順に 1〜3。三人打ちでは上家が 2。省略時は抽選 |
 | `cpu` | 相手の配列順に[思考エンジンと強さ](game-cpu.md)を指定する。省略時と `null` の席では人物と卓の指定を引き継ぐ |
 | `scenario` | 四人打ち専用。[特殊対局の条件](game-scenario.md)。配牌やツモの指定、手牌や待ちの開示、交換や配り直しを指定する。課題の詳細または対局前の確認画面に条件が出る。省略時は通常の対局 |
-| `format`、`strength` | `single`、`east`、`south` と `easy`、`normal`、`strong`。強さの選択に対応しない形式では `strength` を省く。省略時は作品の標準設定 |
-| `rules` | 四人打ち専用。[対局ルール](../src/engine/rules.js)の部分指定。例は `{ openTanyao: false }`。局数と強さには専用の引数を使う |
+| `format`、`strength` | 長さは `single`（一局戦）、`east`（東風戦）、`south`（半荘戦）。強さは `easy`、`normal`、`strong`。強さの選択に対応しない形式では `strength` を省く |
+| `rules` | 四人打ち専用。[ルール一覧](#四人打ちで指定できるルール)から変更する項目だけ指定する。例は `{ openTanyao: false }` |
 | `theme` | 作品内の卓のテーマ ID。省略時は先頭のテーマ。フリー対局の好みは上書きしない |
 | `statistics` | 既定値 `separate` はモード専用の成績に記録。`none` は集計しない |
-| `attemptId` | 省略時は自動発行。作品が指定する場合は挑戦ごとに異なる128文字以内の文字列。再開は新規の開始と区別する |
+| `display` | [卓上の見出しと表示データ](game-extension-api.md#席と作品情報の表示)。例は `{label:"第1航海",details:"一局を終えて帰港する",data:{number:1}}`。再開時にも保持する |
+| `attemptId` | 省略時は自動発行。JavaScript で指定する場合は挑戦ごとに異なる1〜128文字の文字列を使う。空白だけの値は不可。台本の `matches` と課題の `match` では指定不可 |
 
 同じモードで対局中または未反映の結果があるとき、再度の開始要求は `false` になる。他の入口から開き直しても、保存された入口と引数を優先する。進行中の卓や局ごとの精算からさらに卓を起動する操作は用意していない。
+
+### 対局人数ごとの対応
+
+| 項目 | 四人打ち `yonma` | 三人打ち `sanma` |
+| --- | --- | --- |
+| 自分以外の席番号 | 1 下家、2 対面、3 上家 | 1 下家、2 上家 |
+| `format` | 全3種。省略時は作品の `rules.length`、未指定なら `east` | 全3種。省略時は `east` |
+| 牌と操作 | 136枚。チーあり、北抜きなし | 108枚。二〜八萬・チーなし、北抜きあり |
+| `rules` | 下表の13項目 | 省略する。[固定ルール](sanma-rules.md#卓の選択)で35,000点持ち、40,000点返し、ツモ損あり |
+| [特殊対局](game-scenario.md)の `scenario` | 配牌、ツモ、開示、交換、配り直し、席ごとの能力 | 指定不可 |
+| [CPU](game-cpu.md) | `default`（強さを選択可）、`stock`（固定）、作品独自 | `sanma-default`（固定）、作品独自 |
+| [課題](game-challenges.md) | 順位は1〜4位。抜きドラは指定不可 | 順位は1〜3位。抜きドラを指定可。三色同順は指定不可 |
+
+どちらも台本・JavaScript・課題から呼び出せる。テーマ、中断と再開、成績の扱いは共通。対局の `strength` は作品の `formats` で強さの選択が有効な場合に指定できる。省略時はその形式の CPU 設定を使う。
+
+### 四人打ちで指定できるルール
+
+`game.json` の `rules` に、対局の `rules` を重ねる。次は両方で省略したときの[初期値](../src/engine/rules.js)と[点数の選択肢](../src/engine/scoring.js)。作品の既定の長さと強さには `rules.length`、`rules.level` を使う。対局ごとに変える場合は `rules` の外で `format`、`strength` として渡す。
+
+| キー | 初期値 | 値と動作 |
+| --- | --- | --- |
+| `points` | `"25/30"` | 配給原点と返し点を千点単位で指定。`"25/30"`、`"25/25"`、`"30/30"`、`"20/25"` |
+| `uma` | `"10-20"` | 順位ウマ。`"none"`、`"5-10"`、`"5-15"`、`"10-20"`、`"10-30"`。初期値は1位から +20、+10、−10、−20。オカは別途首位へ |
+| `target` | `30000` | 終局点。`25000`、`30000`、`35000`、`40000`。返し点とは独立 |
+| `redFives` | `true` | 萬子・筒子・索子の五を各1枚赤にする |
+| `openTanyao` | `true` | 鳴いた手でも断么九を認める |
+| `doubleRon` | `true` | ダブロンあり、三家和で流局。`false` は頭ハネ |
+| `ippatsu` | `true` | 一発あり |
+| `uraDora` | `true` | 立直和了時に裏ドラあり |
+| `kiriage` | `false` | `true` で30符4翻・60符3翻を満貫に切り上げる |
+| `bustEnd` | `true` | 局終了時に負点の人がいると終局。0点は続行 |
+| `tenpaiRenchan` | 半荘戦のみ `true` | 荒牌流局時に親聴牌で連荘。`false` は親流れ |
+| `extension` | 半荘戦のみ `true` | オーラスで親が流れ、首位が終局点未満なら次の場に延長 |
+| `agariYame` | `true` | オーラスの親が終局点以上の首位なら和了止め。聴牌連荘なら聴牌止めも適用 |
+
+真偽値は `true` または `false` で指定する。一局戦は和了・流局で終わるため、`tenpaiRenchan` と `extension` に `true` を指定すると開始前の検査でエラーになる。
 
 ## 雀士の登場と解放
 
@@ -172,6 +224,7 @@ function settleChapter(ctx) {
 | `navigation.close()` | 一つ前の画面に戻る。共通の「戻る」と同じ。呼び出し元も再描画する |
 | `progress.read()`、`progress.save(next)` | 進行のコピーを読む。初期値は `{}`。保存はオブジェクト全体を置き換える。引数と進行は JSON で保持できるオブジェクトを使う |
 | `matches.suspended`、`matches.resume()` | 保存した挑戦の有無と再開操作。再開時に配席や起家を抽選し直さない |
+| `matches.abandon(nextProgress)` | JavaScript のモード定義で `"allowAbandon":true` とした場合だけ利用可能。中断した対局を破棄し、同時に進行全体を置き換える。引数を省くと現在の進行を維持する |
 | `matches.interruption` | 卓から直接戻った理由。中断は `suspended`、配牌前の取り消しは `cancelled`、読み込み等の失敗は `failed`。それ以外は `null`。再開可否は `suspended` で判定する |
 | `matches.result`、`progress.applyResult(matchId, next)` | 未反映の確定結果と、進行の更新を確定する操作。結果がなければ `null`。対象外の ID、反映済みの結果には `false` を返す |
 | `statistics.read()` | このモードの `{ matches, temporary }` を非同期で取得する。`temporary` は一時保存しかできなかったときに真 |
@@ -181,11 +234,47 @@ function settleChapter(ctx) {
 
 ## 中断、再開、成績
 
+中断破棄は作品側で対象の試合を明示して確認を取る。[実装例](../tests/games/port/trip.js)では `matches.suspended` の間だけ操作を出し、`matches.abandon(saved)` が成功したときに次の対局を選べるようにする。破棄した試合は成績に加えない。確定済みの試合、対象のない状態、二重実行は `false`。他モード、既存の成績、解放済みの人物は維持する。棄権を大会の敗退に数える場合は、その情報を `nextProgress` に含める。台本用の中断位置にはこの操作を使えない。
+
 一局の和了や流局ではまだ章を進めない。連荘や延長を含めて対局全体の最終順位が確定したら、共通側が結果を保存する。プレイヤーが最終結果を確認した後で、作品に読み取り専用の `matches.result` を渡す。
 
 - `status` は `finished`。`attemptId` は開始要求の識別子、`matchId` は実際の対局の識別子。`gameId`、`modeId`、`rules`、`lineup`、`names` も含む。
 - `standings` は順位順。各行の `id` は席、`characterId` は人物、`rank` は順位、`score` は持ち点、`points` は順位点を含む精算値。`player` は自分の行。
-- `hands` には公開済みの局別の和了者、役、点数などを含む。[公開用の記録](../src/statistics/storage.js)から項目を選び、他家の非公開の手牌、牌山、CPU の内部状態は渡さない。配牌の指定は開始時の `scenario` で行う。進行中の局面の書き換えには対応しない。
+- `hands` には公開済みの局別の和了者、役、点数などを含む。[公開用の記録](../src/statistics/mode-record.js)から項目を選び、他家の非公開の手牌、牌山、CPU の内部状態は渡さない。配牌の指定は開始時の `scenario` で行う。進行中の局面の書き換えには対応しない。
+
+### 確定結果の例
+
+[中断と結果の試験](../tests/mode-session.test.js)で使う一局戦の `matches.result` から項目を抜粋した。下家が上家から8,000点をロンし、自分は2位になった。
+
+```json
+{
+  "status": "finished", "gameId": "rail", "modeId": "story",
+  "attemptId": "challenge-1", "matchId": "match-1",
+  "rules": { "length": "single", "openTanyao": false },
+  "lineup": ["me", "a", "b", "c"],
+  "player": { "id": 0, "characterId": "me", "rank": 2, "score": 25000, "points": 5 },
+  "standings": [
+    { "id": 1, "characterId": "a", "rank": 1, "score": 33000, "points": 43 },
+    { "id": 0, "characterId": "me", "rank": 2, "score": 25000, "points": 5 },
+    { "id": 2, "characterId": "b", "rank": 3, "score": 25000, "points": -15 },
+    { "id": 3, "characterId": "c", "rank": 4, "score": 17000, "points": -33 }
+  ],
+  "hands": [{
+    "round": "東一局", "honba": 0, "wind": "東", "riichi": 0, "open": false,
+    "draw": "", "delta": 0,
+    "wins": [{
+      "winner": 1, "loser": 3, "points": 8000, "han": 5, "yakuman": 0,
+      "yaku": [{ "name": "清一色", "han": 5, "yakuman": 0 }]
+    }]
+  }]
+}
+```
+
+`lineup` と `names` は席番号順。自分と CPU が同じ人物でも、`player` は常に席番号 0 の行になる。三人打ちは `rules.sanma === true` で判別する。
+
+`hands` の `wind`、`riichi`（立直した打牌の順番、未成立なら 0）、`open`、`delta`（局の点数増減）は自分の記録。`wins` は流局なら空で、ダブロンなら2件ある。各和了の `points` は和了点、`winner` と `loser` は和了者と放銃者の席番号。ツモなら `loser` は `null`。自分の和了に限り `code`（和了形）と `turn`（自分の打牌数＋1）が付く。
+
+### 再開時の処理
 
 | 中断した時点 | 再開する処理 |
 | --- | --- |

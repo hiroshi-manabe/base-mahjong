@@ -61,7 +61,7 @@ export class SanmaRound {
     return structuredClone({
       seat, phase: this.phase, turn: this.turn, pending: this.pending,
       roundWind: this.roundWind, honba: this.honba, sticks: this.sticks,
-      remaining: this.remaining, indicators: this.indicators,
+      remaining: this.remaining, replacements: this.#wall.replacements, indicators: this.indicators,
       seats: this.#seats.map(p => ({
         score: p.score, river: p.river, melds: p.hand._fulou, north: p.north,
         riichi: p.riichi, ippatsu: p.ippatsu,

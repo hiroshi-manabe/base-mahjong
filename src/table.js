@@ -3,6 +3,9 @@ import './games/assists.css';
 import { mountScoreGaps, safeWinds } from './games/assists.js';
 import { actionOrder } from './games/table-options.js';
 import { callFocusTiles } from './games/call-focus.js';
+import { wallSpec } from './games/wall.js';
+import { handAction } from './call-controls.js';
+import { countPlayerName } from './player-name.js';
 import { discardStyles, prepareRivers, riverRows } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTiles, bonusCount } from './dora.js';
@@ -167,14 +170,20 @@ function river(player, seat, last, showCalledDiscards, bonuses) {
   return `<div class="river-anchor seat-${seat}" data-player="${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
+// A short cast label never replaces the human's chosen name or the full
+// identity recorded for this match and read aloud by the river buttons.
+const tableName = p => p.id === 0 ? p.name : character(p.characterId)?.tableName || p.name;
+
 function seatBadge(state, p, current, declaration) {
   const { players } = state;
   const seat = tableSeat(players, p.id);
-  const style = playingStyle(state, p);
-  const role = p.id === 0 ? characterName(players, 0) : seats[seat];
+  const role = p.id === 0 ? character(p.characterId)?.tableName || characterName(players, 0) : seats[seat];
+  const name = tableName(p);
+  const letters = Math.max(1, countPlayerName(name));
+  const style = letters <= 4 && playingStyle(state, p);
   return `<button type="button" class="nameplate seat-${seat} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[seat]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
-      <span class="seat-role">${windBadge(p)}<span>${escape(role)}</span></span><span class="seat-name">${escape(p.name)}</span>
+      <span class="seat-role">${windBadge(p)}<span>${escape(role)}</span></span><span class="seat-name" style="--letters:${letters}">${escape(name)}</span>
       ${style ? `<span class="seat-style">${escape(style)}</span>` : ''}
     </span>${declaration ? `<strong data-declaration="${declaration.status}" class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>`
       : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
@@ -213,11 +222,12 @@ const doraLabel = s => `ドラ表示牌 ${s.dora.map(tileName).join('・')}。�
 
 // A diagram of the public draw count, not a reconstruction of the
 // wall. The compass already announces the number to screen readers.
-function countWall(remaining) {
+function countWall({ remaining, players }) {
   if (game.table?.wall !== 'count') return '';
-  const count = Math.max(0, Math.min(70, remaining));
+  const { draws } = wallSpec(players.length);
+  const count = Math.max(0, Math.min(draws, remaining));
   return `<div class="count-wall" aria-hidden="true">残り ${count} 枚
-    <div>${'<i></i>'.repeat(count)}${'<i class="spent"></i>'.repeat(70 - count)}</div></div>`;
+    <div>${'<i></i>'.repeat(count)}${'<i class="spent"></i>'.repeat(draws - count)}</div></div>`;
 }
 
 const hubLabels = game.table?.layout?.labels === 'hub';
@@ -226,12 +236,22 @@ function counters(s) {
   return `<span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet" aria-hidden="true"></i>${s.riichiSticks}</span>`;
 }
 
+// Sanma has fixed tile rules. Its saved settings deliberately omit both
+// four-player switches, even when the same game offers both formats.
+export function tableRuleLabels(rules) {
+  return {
+    tanyao: '喰いタン' + (rules.sanma || rules.openTanyao ? 'あり' : 'なし'),
+    reds: '赤ドラ' + (rules.sanma || rules.redFives ? 'あり' : 'なし'),
+  };
+}
+
 function tableSummary({ rules }) {
   if (!hubLabels || !rules) return '';
+  const { tanyao, reds } = tableRuleLabels(rules);
   return `<button type="button" class="table-summary" data-cmd="rules" aria-haspopup="dialog" title="卓のルール">
     <strong>${lengths[rules.length]}</strong>
-    <span>喰いタン${rules.openTanyao ? 'あり' : 'なし'}</span>
-    <span>赤ドラ${rules.redFives ? 'あり' : 'なし'}</span>
+    <span>${tanyao}</span>
+    <span>${reds}</span>
   </button>`;
 }
 
@@ -298,14 +318,14 @@ function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, 
   const compass = players.map((p) => {
     const score = format(p.score);
     return `<button type="button" class="center-seat seat-${tableSeat(players, p.id)}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${score}点、捨て牌を見る">
-      <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score${score.length > 6 ? ' long-score' : ''}">${score}</strong></button>`;
+      <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(tableName(p))}</span></span><strong class="table-score${score.length > 6 ? ' long-score' : ''}">${score}</strong></button>`;
   }).join('');
   const bonuses = bonusTiles(s);
   const rivers = players.map((p) => river(p, tableSeat(players, p.id), last, showCalledDiscards, bonuses));
   const round = `<b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div>${hubLabels ? `<div class="hub-counters">${counters(s)}</div>` : ''}`;
   const display = gapOption(s) ? `<button type="button" class="round-display">${round}</button>`
     : `<div class="round-display">${round}</div>`;
-  return `${countWall(s.remaining)}${players
+  return `${countWall(s)}${players
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);
@@ -348,9 +368,7 @@ function callButtons(actions, riichi, picker, bonuses) {
     return choices.join('') + '<button class="call-btn" data-call-picker="">戻る</button>';
   }
   const buttons = [];
-  const order = actionOrder(game.table?.actionOrder);
-  if (calls.some(a => a.type === 'nuki')) order.splice(order.indexOf('kan'), 0, 'nuki');
-  for (const type of order) {
+  for (const type of actionOrder(game.table?.actionOrder)) {
     const group = actions.filter(a => a.type === type);
     if (!group.length) continue;
     if (type === 'riichi') {
@@ -372,14 +390,14 @@ function handStatus(s, bonuses) {
   return `<button class="waits" data-cmd="waits" aria-expanded="false" aria-controls="wait-preview" aria-label="待ち牌の詳細　${s.waits.map(tileName).join('、')}">待ち ${faces}</button>`;
 }
 
-export function rackHTML(s, { riichi, picker, selected, confirm, showHints, automatic, announced = 0, drawSettled = false, drawSpeaker }) {
+export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', showHints, automatic, announced = 0, drawSettled = false, drawSpeaker }) {
   const self = drawSettled && s.result?.title === '流局'
     ? { ...s.players[0], score: s.players[0].score + s.result.deltas[0] } : s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSpeaker);
   const lowered = Boolean(declaration);
   const bonuses = bonusTiles(s);
-  const standard = s.actions.filter((a) => a.type === (riichi ? 'riichi' : 'discard'));
-  const active = standard.length > 0;
+  const active = s.actions.some(a => a.type === (riichi ? 'riichi' : 'discard'));
+  const choice = selected == null ? null : handAction(s, s.actions, riichi, selected);
   const entries = [
     ...s.hand.map((code) => ({ code, drawn: false })),
     ...(s.drawn ? [{ code: s.drawn, drawn: true }] : []),
@@ -390,7 +408,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   const tiles = entries
     .map(({ code, drawn }, index) => {
       if (lowered) return tilePiece(revealed ? code : '_', 'hand', bonuses);
-      const action = standard.find((a) => a.tile === code && !!a.drawn === drawn);
+      const action = handAction(s, s.actions, riichi, index);
       const count = bonusCount(code, bonuses);
       const bonus = count ? `、ドラ${count}` : '';
       const hint = showHints && action && s.previews?.[code];
@@ -398,13 +416,17 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
       const safety = winds.length ? '、' + winds.join('・') + '家の現物' : '';
       const badge = winds.length ? `<span class="safe-winds${winds.length === 3 ? ' three' : ''}" aria-hidden="true">${winds.join('')}</span>` : '';
       const muted = focus && !focus.has(code) ? ' call-muted' : '';
-      return `<button ${hint ? `data-preview="${code}" aria-description="打牌後の待ちを表示"` : ''} class="hand-tile${muted} ${count ? 'hand-dora' : ''} ${count >= 2 ? 'multi-dora' : ''} ${drawn ? 'drawn' : ''} ${selected === index ? 'selected' : ''}" ${action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled'} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${action ? 'を打牌' : ''}${bonus}${safety}">${tile(code)}${badge}</button>`;
+      const select = action && discard === 'button';
+      const intent = select ? 'を選択' : action ? 'を打牌' : '';
+      const target = action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled';
+      return `<button ${hint ? `data-preview="${code}" aria-description="打牌後の待ちを表示"` : ''} class="hand-tile${muted} ${count ? 'hand-dora' : ''} ${count >= 2 ? 'multi-dora' : ''} ${drawn ? 'drawn' : ''} ${selected === index ? 'selected' : ''}" ${target} ${select ? `aria-pressed="${selected === index}"` : ''} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${intent}${bonus}${safety}">${tile(code)}${badge}</button>`;
     })
     .join('');
   let message = '他家の手番';
   if (s.presenting) message = s.presenting;
   else if (s.phase === 'result' || s.phase === 'finished') message = '対局結果';
   else if (automatic?.type === 'ron' || automatic?.type === 'tsumo') message = '和了を宣言中';
+  else if (choice && discard === 'button') message = '「打牌」で確定';
   else if (riichi) message = '立直の宣言牌を選択';
   else if (s.actions.some(a => a.type === 'tsumo')) message = 'ツモできます';
   else if (s.actions.some(a => a.type === 'ron')) {
@@ -412,16 +434,20 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
     message = claim ? claim + 'にロンできます' : 'ロンできます';
   }
   else if (active)
-    message = selected != null ? 'もう一度押して打牌' : confirm ? '打つ牌を選択' : '牌を選んで打牌';
+    message = choice ? 'もう一度押して打牌' : discard === 'immediate' ? '牌を選んで打牌' : '打つ牌を選択';
   else if (s.actions.length) message = '鳴くか選択';
-  const callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker, bonuses)
+  let callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker, bonuses)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
+  if (discard === 'button' && active && !picker && !s.presenting && s.phase === 'playing') {
+    const target = choice ? `data-action="${escape(choice.id)}" aria-label="${riichi ? '立直して' : ''}${tileName(choice.tile)}を打牌"` : 'disabled';
+    callBar += `<button type="button" class="call-btn primary" data-confirm-discard ${target}>打牌</button>`;
+  }
   return `${frame}<div class="rack-header">${seatBadge(s, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : !s.presenting && s.phase === 'playing' && !automatic ? 'idle' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
     <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(s, self, bonuses)}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? handStatus(s, bonuses) : '手牌'}</div>
-    <div class="call-actions" role="group" aria-label="鳴き・和了の選択">${callBar}</div></div>`;
+    <div class="call-actions" role="group" aria-label="${discard === 'button' ? '打牌・' : ''}鳴き・和了の選択">${callBar}</div></div>`;
 }
 
 export function scoresHTML(s, log, tab) {

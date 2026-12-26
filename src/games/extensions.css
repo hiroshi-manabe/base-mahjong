@@ -78,3 +78,29 @@
 @media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
   #game-rail [data-target="table.tools"] aside { top: 48px; left: auto; right: calc(100% + 4px); }
 }
+
+#game-rail .rail-notice {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 8px;
+  height: min(34px, 88%);
+  color: var(--paper, #fff7db);
+  background: #122f34;
+  border: 1px solid #bca66c;
+  border-radius: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.match-notices section {
+  padding: .65rem .8rem;
+  background: #ffffff0a;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  & strong { color: var(--gold); }
+  & p { white-space: pre-line; margin: .3rem 0; }
+  & button { margin-top: .4rem; }
+}

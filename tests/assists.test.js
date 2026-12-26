@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateGame } from '../scripts/game-files.mjs';
 import { scoreViews, safeWinds } from '../src/games/assists.js';
+import { discardMode } from '../src/games/assist-options.js';
+import { handAction } from '../src/call-controls.js';
 
 const game = {
   id: 'trial', formatVersion: 1, title: '対局',
@@ -20,6 +22,42 @@ test('assists are independent opt-ins with a finite cycle of score views', () =>
   assert.deepEqual(scoreViews('both'), ['score','self','leader']);
   assert.deepEqual(scoreViews('self'), ['score','self']);
   assert.deepEqual(scoreViews('leader'), ['score','leader']);
+});
+
+test('saved discard choices override game defaults, including the old two-way switch', () => {
+  const check = discard => validateGame({ ...game, table: { assists: { discard } } });
+  for (const discard of ['immediate', 'repeat', 'button']) {
+    check(discard);
+    assert.equal(discardMode({}, { discard }, false), discard);
+    assert.equal(discardMode({ discard }, { discard:'button' }, true), discard);
+  }
+  for (const invalid of [true, false, null, 'tap', 'constructor', ['button']])
+    assert.throws(() => check(invalid), /table\.assists\.discard/);
+  assert.equal(discardMode({confirm:true}, {discard:'button'}, false), 'repeat');
+  assert.equal(discardMode({confirm:false}, {discard:'button'}, true), 'immediate');
+  assert.equal(discardMode({}, undefined, true), 'repeat');
+  assert.equal(discardMode({}, {}, false), 'immediate');
+});
+
+test('a discard confirmation must match the selected slot and current declaration', () => {
+  const state = { hand: ['p5', 'p5', 'p0'], drawn: 'p5' };
+  const ordinary = { type:'discard', tile:'p5' };
+  const draw = { ...ordinary, drawn:true };
+  const declaration = { ...draw, type:'riichi' };
+  const choices = [ordinary, draw, declaration];
+  for (const index of [0, 1]) assert.equal(handAction(state, choices, false, index), ordinary);
+  assert.equal(handAction(state, choices, false, 3), draw);
+  assert.equal(handAction(state, choices, true, 3), declaration);
+  for (const index of [0, 1, 2, 4, null, -1]) assert.equal(handAction(state, choices, true, index), undefined);
+  assert.equal(handAction(state, choices, false, 2), undefined);
+  assert.equal(handAction(state, [], false, 3), undefined);
+});
+
+test('the optional table name is validated independently from the full name', () => {
+  const check = tableName => validateGame({ ...game, players: game.players.map(p => ({ ...p, tableName })) });
+  check('翡翠');
+  for (const invalid of ['', '  ', '<b>燕</b>', false, 1, null])
+    assert.throws(() => check(invalid), /players\[0\]\.tableName/);
 });
 
 test('genbutsu identify each riichi opponent independently and include called discards', () => {

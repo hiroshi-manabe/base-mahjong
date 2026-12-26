@@ -13,11 +13,26 @@ function command({ type, reply }) {
   return reply.dapai ?? reply.gang ?? reply.fulou ?? type
 }
 
-export function validPolicyLog(log) {
-  return Array.isArray(log) && log.length <= 200 && [...log].every(key =>
-    typeof key === 'string' && key.length <= 6 &&
-    (/^(?:abort|tsumo|ron|pass|(?:[mps]\d|z[1-7])_?\*?)$/.test(key)
-      || Majiang.Shoupai.valid_mianzi(key) === key))
+export function validPolicyLog(log, abilities = false) {
+  return Array.isArray(log) && log.length <= 200 && [...log].every(key => {
+    if (typeof key !== 'string') return false
+    if (abilities && /^@(?:redeal|pass|[mps]\d|z[1-7])$/.test(key)) return true
+    return key.length <= 6 && (/^(?:abort|tsumo|ron|pass|(?:[mps]\d|z[1-7])_?\*?)$/.test(key)
+      || Majiang.Shoupai.valid_mianzi(key) === key)
+  })
+}
+
+// A power changes only the private pre-draw rack. Reconcile the bot's
+// unseen counts (including the red-five slots) before processing the one
+// real draw. Melds, turn counters and the other three boards stay intact.
+function correctRack(bot, tiles) {
+  const old = bot.shoupai._bingpai
+  const next = new Majiang.Shoupai(tiles)._bingpai
+  for (const suit of ['m','p','s','z']) {
+    const pool = bot._suanpai._paishu[suit]
+    for (let i = 0; i < pool.length; i++) pool[i] += old[suit][i] - next[suit][i]
+  }
+  bot.shoupai._bingpai = next
 }
 
 const ruleKeys = Object.keys(rulesForMatch())
@@ -79,6 +94,7 @@ export function createPolicySeat({
   return {
     action(msg, done) {
       if (disposed) return
+      if (msg.zimo?.rack) correctRack(bot, msg.zimo.rack)
       const legal = done ? legalActions(getGame(), msg, id) : []
       if (legal.length < 2) {
         bot.action(msg)

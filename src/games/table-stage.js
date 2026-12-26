@@ -9,7 +9,7 @@ function locationIn(layer, node) {
   return Object.freeze({ x, y, width: r.width, height: r.height });
 }
 
-export function mountStage(entries, owner, region, settings, drawWall) {
+export function mountStage(entries, owner, region, settings, drawWall, session) {
   const feed = snapshots();
   let light, source, stopOverlay, replacements = 0;
   for (const entry of entries) {
@@ -65,7 +65,7 @@ export function mountStage(entries, owner, region, settings, drawWall) {
         light.overlay = signal;
         return Object.freeze({ layer: overlay, target });
       }
-      return { context: { layer, settings: settings(), subscribe: feed.connect(signal, fail),
+      return { context: { layer, match:session.match, hud:session.notice.connect(signal,fail), settings: settings(), subscribe: feed.connect(signal, fail),
         tileName, locate, claimWinLight, winOverlay } };
     });
   }
@@ -73,21 +73,22 @@ export function mountStage(entries, owner, region, settings, drawWall) {
   return (state, players, resume, concise) => {
     const { remaining, dora, event, phase, roundWind, handNumber, honba } = state;
     const { seq, type, player } = event;
-    // A kan declaration can be robbed. Its indicator may turn before OR
-    // after the replacement. Count completed kans on draws, and recover the
-    // count from public melds when resuming a decision mid-hand.
-    if (type === 'deal') replacements = 0;
-    if (type === 'draw' || resume) {
+    // Sanma reports completed kan and North draws together, even between
+    // the announcement and the draw. Only yonma needs meld reconstruction.
+    if (state.replacements != null) replacements = state.replacements;
+    else if (type === 'deal') replacements = 0;
+    else if (type === 'draw' || resume) {
       const kans = state.players.reduce((n, seat) => n + seat.melds.filter(m => m.kind === 'kan').length, 0);
       const pending = type === 'kan' || state.result?.yaku?.some(y => y.name === '槍槓');
       replacements = Math.max(0, kans - (pending ? 1 : 0));
     }
     const discard = publicDiscard(event);
+    const resumed = Boolean(resume || document.hidden);
     const snapshot = {
-      ...(state.scenario && {abilities:publicAbilities(state)}),
+      ...(state.scenario && {abilities:publicAbilities(state, resumed)}),
       remaining, replacements, dora: Object.freeze([...dora]), phase, roundWind, handNumber, honba, players,
       event: Object.freeze({ seq, type, player, ...(discard && { tile: discard.tile }) }),
-      resume: Boolean(resume || document.hidden),
+      resume: resumed,
       reducedMotion: Boolean(concise || matchMedia('(prefers-reduced-motion: reduce)').matches),
     };
     drawWall?.(snapshot);

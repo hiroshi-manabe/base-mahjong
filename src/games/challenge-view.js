@@ -2,7 +2,7 @@ import { cpuFor, profileFor } from './formats.js';
 import './challenge.css';
 import { game } from './catalog.js';
 import { LEVELS } from '../engine/scoring.js';
-import { clearLabel, challengeProgress, objectiveLabel, stageAvailable } from './challenges.js';
+import { clearLabel, challengeProgress, objectiveLabel, stageAvailable, unlocks } from './challenges.js';
 import { scenarioDescription } from './scenario-info.js';
 
 const formats = { single:'一局戦', east:'東風戦', south:'半荘戦' };
@@ -33,7 +33,8 @@ function starRow(stage,marks) {
 export function challengeMode(stages) {
   return host => {
     const { layer, players, matches, signal } = host;
-    const { records = {}, pending, recent } = challengeProgress(stages,host);
+    const { records = {}, pending, recent, points } = challengeProgress(stages,host);
+    const totals = {records,...(points && {points})};
     const byId = id => stages.find(s=>s.id===id);
     const player = id => players.find(p=>p.id===id)?.name ?? 'おまかせ';
     const stageNo = s => number(stages.indexOf(s)+1);
@@ -79,12 +80,12 @@ export function challengeMode(stages) {
     }
     function launch(s) {
       if (!signal.aborted && !matches.suspended && available(s))
-        matches.play(s.match ?? {},{records,pending:s.id});
+        matches.play(s.match ?? {},{...totals,pending:s.id});
     }
     function list(focus) {
       const content = node('div','challenge-menu');
       const top = node('div','challenge-header');
-      top.append(node('h2','','課題を選択'),node('span','',count+' / '+stages.length+' クリア'));
+      top.append(node('h2','','課題を選択'),node('span','',count+' / '+stages.length+' クリア'+(points ? '　'+points+' pt' : '')));
       const meter = node('progress');
       meter.max = stages.length;
       meter.value = count;
@@ -159,11 +160,15 @@ export function challengeMode(stages) {
         objectives.append(row);
       });
       goals.append(objectives);
-      if (s.reward) {
-        const reward = record?.clear ? player(s.reward.unlock)+(report?.first ? ' を解放しました' : ' 解放済み')
-          : '初クリアで雀士を解放';
-        goals.append(node('p','challenge-reward',reward));
-      }
+      const prizes = [];
+      const ids = unlocks(s.reward);
+      if (ids.length) prizes.push(record?.clear
+        ? ids.map(player).join('・')+(report?.first ? ' を解放しました' : ' 解放済み')
+        : '初クリアで雀士を解放');
+      if (report?.earned) prizes.push('今回 ＋'+report.earned+' pt　累計 '+points+' pt');
+      else if (!record?.clear && s.reward?.points) prizes.push('初クリア ＋'+s.reward.points+' pt');
+      if (s.repeatReward) prizes.push('再クリア ＋'+s.repeatReward.points+' pt');
+      if (prizes.length) goals.append(node('p','challenge-reward',prizes.join('　')));
       const buttons = node('div','challenge-buttons');
       if (matches.suspended) {
         const prompt = node('dialog','challenge-abandon');
@@ -174,7 +179,7 @@ export function challengeMode(stages) {
         choices.append(button('キャンセル',()=>prompt.close(),'cancel'),
           button('破棄して一覧へ',()=>{
             prompt.close();
-            if (matches.abandon({records})) list(s);
+            if (matches.abandon(totals)) list(s);
           },'confirm-abandon'));
         prompt.append(title,node('p','','「'+s.title+'」の今回の対局は再開できなくなります。獲得済みの星や解放した雀士は残ります。'),choices);
         // Let the dialog handle Escape before the mode's Back shortcut.
@@ -184,7 +189,7 @@ export function challengeMode(stages) {
           button('対局を再開',matches.resume,'resume',true));
       } else {
         function leaveReport(next) {
-          if (!report || host.progress.save({records})) next();
+          if (!report || host.progress.save(totals)) next();
         }
         buttons.append(button('課題一覧',()=>leaveReport(()=>list(s)),'list'));
         const next = report?.clear && stages.find(t=>t!==s && available(t) && !records[t.id]?.clear);

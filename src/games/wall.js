@@ -1,13 +1,18 @@
-// Count pairs backwards from a symbolic break two stacks into the left
-// wall. The 52 dealt tiles leave 6 + 17 + 17 + 2 occupied stacks. A draw
-// works from the live end, a replacement draw works from the other end.
-export function wallStacks(remaining, dora, replacements = 0) {
+// Stacks before the deal, live draws after the deal, and the first
+// indicator's zero-based offset from the break. Sanma reserves eight
+// replacement tiles (Norths and kans) before the first pair of indicators.
+const sanma = { stacks: 54, draws: 55, firstIndicator: 4 }
+const yonma = { stacks: 68, draws: 70, firstIndicator: 2 }
+export const wallSpec = seats => seats === 3 ? sanma : yonma
+
+export function wallStacks(remaining, dora, replacements = 0, seats = 4) {
   const end = replacements + 14 + remaining
+  const { firstIndicator } = wallSpec(seats)
   return Array.from({ length: 68 }, (_, i) => {
     const count = Math.max(0, Math.min(end, 2 * i + 2) - Math.max(replacements, 2 * i))
     return {
       count,
-      indicator: dora[i - 2],
+      indicator: dora[i - firstIndicator],
       next: remaining > 0 && i === Math.floor((end - 1) / 2),
       dead: count > 0 && 2 * i < replacements + 14,
     }
@@ -72,21 +77,25 @@ export function wallPainter(layer, options) {
   const layout = [...near, ...right.reverse(), ...far.reverse(), ...left]
   const pairs = wallOrder(options).map(i => layout[i])
   let last
-  return ({ remaining, dora, replacements, built = 68 }) => {
-    const signature = [remaining, replacements, built, ...dora].join('/')
+  return ({ remaining, dora, replacements, players, built }) => {
+    const seats = players?.length ?? 4
+    const { stacks } = wallSpec(seats)
+    const signature = [seats, remaining, replacements, built, ...dora].join('/')
     if (signature === last) return
     last = signature
-    // During the optional introduction the four runs appear around the
-    // table, independently of where consumption will begin.
-    if (built < 68) {
-      layout.forEach((pair, index) => {
-        pair.firstChild.hidden = pair.lastChild.hidden = index >= built
+    // Build in physical order, skipping the 14 empty slots in sanma.
+    if (built != null && built < stacks) {
+      const occupied = new Set(pairs.slice(0, stacks))
+      let index = 0
+      layout.forEach(pair => {
+        pair.firstChild.hidden = pair.lastChild.hidden = !occupied.has(pair) || index++ >= built
         pair.removeAttribute('data-next')
+        pair.removeAttribute('data-dead')
         if (pair.lastChild.dataset.indicator) indicator(pair.lastChild)
       })
       return
     }
-    wallStacks(remaining, dora, replacements).forEach(({ count, indicator: face, next, dead }, i) => {
+    wallStacks(remaining, dora, replacements, seats).forEach(({ count, indicator: face, next, dead }, i) => {
       const pair = pairs[i]
       const upper = pair.lastChild
       pair.toggleAttribute('data-next', next)

@@ -1,0 +1,16 @@
+{
+  "id": "port", "formatVersion": 1, "title": "灯台の卓",
+  "players": [
+    {"id":"sky","name":"空"}, {"id":"sea","name":"海"},
+    {"id":"sand","name":"砂"}, {"id":"wind","name":"風"}
+  ],
+  "modes": [{
+    "id":"trip", "apiVersion":1, "label":"船旅", "module":"./trip.js",
+    "entries":["pier","harbor"], "allowAbandon":true,
+    "links":[{"screen":"title","entry":"pier","label":"一局の旅に出る"}],
+    "titleStatus":{"entry":"pier","key":"arrived","states":[
+      {"value":true,"label":"到着済み","entry":"harbor","image":"./beacon.svg"}
+    ]}
+  }],
+  "extensions":[{"id":"log","apiVersion":1,"target":"table.stage","mode":"augment","module":"./log.js"}]
+}

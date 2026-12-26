@@ -1,4 +1,5 @@
 import Majiang from './core.js'
+import { legalActions } from './actions.js'
 import { handTiles } from './presentation.js'
 import { validateScenario } from './scenario-options.js'
 
@@ -56,13 +57,31 @@ function favorTrials(chance = 1, restoring, saved) {
   return [...saved]
 }
 
+// Choose blind, using only this player's tiles. Preserve a ready hand and
+// prefer exchanging an isolated honor or terminal over breaking a group.
+function chooseAbility(hand, choices) {
+  const distance = Majiang.Util.xiangting(hand)
+  if (distance <= 0) return
+  const redeal = choices.find(a => a.type === 'redeal')
+  if (redeal && distance >= 3) return redeal
+  let best, score = Infinity
+  for (const action of choices) {
+    const p = action.tile
+    if (!p) continue
+    const next = Majiang.Util.xiangting(hand.clone().dapai(p))
+    const cost = next * 4 + (p[0] === 'z' ? 0 : /[19]/.test(p) ? 1 : p[1] === '0' ? 3 : 2)
+    if (cost < score) { best = action; score = cost }
+  }
+  return best
+}
+
 // State lives on the referee, never on a CPU or in a presentation extension.
 // A replay starts with the original, already arranged wall. The counters and
-// every subsequent swap follow from committed draws and human decisions.
+// every subsequent swap follow from committed draws and logged decisions.
 export function createScenario(options, rules) {
   const spec = structuredClone(validateScenario(options, rules))
-  const { reveal, favor } = spec
-  let scripted, favored, favorPlan, drawIndex, exchange, redeal, swapped
+  const { reveal, favor, abilities } = spec
+  let scripted, favored, favorPlan, drawIndex, exchange, redeal, swapped, accounts
 
   function deal(game, wall, restoring = false, savedPlan) {
     const m = game.model
@@ -75,6 +94,10 @@ export function createScenario(options, rules) {
     favorPlan = favorTrials(favor?.chance, restoring, savedPlan)
     exchange = spec.exchange ?? 0
     redeal = spec.redeal ?? 0
+    accounts = {}
+    for (const [id, power] of Object.entries(abilities ?? {})) {
+      accounts[id] = { balance: power.initial ?? power.capacity, draws: 0, redealt: false }
+    }
     swapped = false
     return favorPlan?.slice()
   }
@@ -112,17 +135,42 @@ export function createScenario(options, rules) {
 
   function beforeDraw(game) {
     swapped = false
+    const m = game.model
+    const id = m.player_id[(m.lunban + 1) % 4]
+    const account = accounts[id]
+    let refilled = 0
+    if (account && account.draws++ > 0) {
+      const { capacity, recharge = 0 } = abilities[id]
+      refilled = Math.min(recharge, capacity - account.balance)
+      account.balance += refilled
+    }
     const draw = (favored || spec.ippatsu) && project(game, 1)[0]
     drawIndex++
-    if (!draw) return
+    if (!draw) return refilled
     const pile = game.model.shan._pai
     pile[draw.index] = pile.at(-1)
     pile[pile.length - 1] = draw.tile
     if (draw.useFavor) favored--
+    return refilled
+  }
+
+  function remaining(id, type) {
+    const account = accounts[id]
+    if (!account) return id === 0 ? (type === 'exchange' ? exchange : redeal) : 0
+    const cost = abilities[id][type]
+    if (!cost) return 0
+    return type === 'redeal' ? Number(!account.redealt && account.balance >= cost)
+      : Math.floor(account.balance / cost)
   }
 
   function view(game) {
-    const out = { hands: {}, waits: {}, next: [], exchange, redeal }
+    const out = { hands: {}, waits: {}, next: [], exchange: remaining(0, 'exchange'), redeal: remaining(0, 'redeal') }
+    if (abilities) {
+      out.charges = {}
+      for (const [id, {capacity, exchange, redeal}] of Object.entries(abilities)) {
+        out.charges[id] = { balance: accounts[id].balance, capacity, ...(exchange && {exchange}), ...(redeal && {redeal}) }
+      }
+    }
     if (!reveal || ['hule','pingju','jieju'].includes(game._status)) return out
     const m = game.model
     for (const id of reveal.hands ?? []) {
@@ -134,28 +182,28 @@ export function createScenario(options, rules) {
     return out
   }
 
-  function available(game) {
+  function available(game, id) {
     const m = game.model, seat = m.lunban
-    if (game._status !== 'zimo' || m.player_id[seat] !== 0 || !m.shan.paishu) return []
+    if (game._status !== 'zimo' || m.player_id[seat] !== id || !m.shan.paishu) return []
     const hand = m.shoupai[seat]
     if (hand.lizhi || hand._zimo?.length !== 2) return []
     const { tiles } = handTiles(hand)
     const choices = []
-    if (exchange && !swapped) {
+    if (remaining(id, 'exchange') && !swapped) {
       for (const tile of new Set(tiles)) choices.push({ type: 'exchange', tile, label: '交換' })
     }
-    if (redeal && game._diyizimo && !m.he[seat]._pai.length && tiles.length === 13 && m.shan.paishu >= 13) {
+    if (remaining(id, 'redeal') && game._diyizimo && !m.he[seat]._pai.length && tiles.length === 13 && m.shan.paishu >= 13) {
       choices.push({ type: 'redeal', label: '配り直し' })
     }
     return choices
   }
 
   function actions(game, msg) {
-    return msg.zimo?.l === game.model.lunban ? available(game) : []
+    return msg.zimo?.l === game.model.lunban ? available(game, 0) : []
   }
 
-  function apply(game, action) {
-    if (!available(game).some(a => a.type === action.type && a.tile === action.tile))
+  function apply(game, action, id = 0) {
+    if (!available(game, id).some(a => a.type === action.type && a.tile === action.tile))
       throw Error('Scenario action unavailable')
     const m = game.model, seat = m.lunban
     const original = m.shoupai[seat]
@@ -166,7 +214,6 @@ export function createScenario(options, rules) {
       tiles[tiles.indexOf(action.tile)] = pile[index]
       pile[index] = action.tile
       swapped = true
-      exchange--
     }
     else {
       // Spread the sorted outgoing hand through the live wall so the next
@@ -175,12 +222,39 @@ export function createScenario(options, rules) {
         const index = pile.length - 1 - Math.floor(i * m.shan.paishu / 13)
         ;[tiles[i], pile[index]] = [pile[index], tiles[i]]
       }
-      redeal--
     }
     const replacement = new Majiang.Shoupai(tiles).zimo(drawn)
     replacement._fulou = [...original._fulou]
     m.shoupai[seat] = replacement
+    if (accounts[id]) {
+      const cost = abilities[id][action.type]
+      accounts[id].balance -= cost
+      if (action.type === 'redeal') accounts[id].redealt = true
+      return cost
+    }
+    if (action.type === 'redeal') redeal--
+    else exchange--
   }
 
-  return { deal, beforeDraw, view, actions, apply }
+  // A configured CPU makes one decision before normal play on each ordinary
+  // draw. Record a pass too, so a changed strategy cannot alter a saved hand.
+  function cpuDraw(game, msg, replay) {
+    const seat = game.model.lunban, id = game.model.player_id[seat]
+    const choices = available(game, id)
+    const priority = choices.length && legalActions(game, msg, id).some(a => a.type !== 'discard')
+    const legal = priority ? [] : choices
+    const command = action => '@' + (action.tile ?? action.type)
+    let chosen
+    if (replay !== undefined) {
+      chosen = legal.find(action => command(action) === replay)
+      if (!chosen && replay !== '@pass') throw Error('Invalid saved CPU ability')
+    }
+    else if (legal.length) chosen = chooseAbility(game.model.shoupai[seat], legal)
+    if (!chosen) return { command: '@pass' }
+    const spent = apply(game, chosen, id)
+    return { command: command(chosen), spent, intervention: chosen.type,
+      rack: handTiles(game.model.shoupai[seat]).tiles }
+  }
+
+  return { deal, beforeDraw, view, actions, apply, cpuDraw }
 }

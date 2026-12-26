@@ -75,6 +75,7 @@ function affected(file) {
   if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
     return ['game-formats','game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
       ...(/^tests\/games\/atelier\//.test(file) || file === 'tests/framework-server.mjs' ? ['level1-assists','level1-effects','stage-effects'] : []),
+      ...(file.startsWith('tests/games/triad/') ? ['level1-assists'] : []),
       ...(/^tests\/games\/(slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'] : []),
       ...(/^tests\/games\/(plain-table|yako)\//.test(file) ? ['music'] : [])];
   if (/^src\/games\/(?:base|tsukikage)\/music\.json$/.test(file)) return playback;

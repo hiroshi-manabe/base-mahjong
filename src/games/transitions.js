@@ -5,7 +5,7 @@ import { publicScores, runExtension } from './extension-host.js';
 import { avatar, character } from './content.js';
 import { escape, lengths, openingTitle, format, selfName } from '../table.js';
 import { dealSteps } from './transition-options.js';
-import { wallPainter } from './wall.js';
+import { wallPainter, wallSpec } from './wall.js';
 import { cssURL } from './css-url.js';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -138,7 +138,7 @@ function dealMask(s) {
   const felt = document.getElementById('felt');
   const wall = table.querySelector('.tiles-wall');
   const draw = wall && wallPainter(wall,game.table.wallOptions);
-  return (counts, built = 68) => {
+  return (counts, built) => {
     if (counts) table.dataset.dealt = counts[0];
     else delete table.dataset.dealt;
     const rows = [table.querySelector('#rack .hand'), ...s.players.slice(1).map(({ id }) =>
@@ -148,7 +148,7 @@ function dealMask(s) {
         slot.toggleAttribute('data-deal-hidden', !!counts && i >= counts[id]);
     }
     const hidden = counts ? 13 * s.players.length - counts.reduce((a,b) => a+b,0) : 0;
-    draw?.({ remaining:s.remaining + hidden, dora:s.dora, replacements:0, built });
+    draw?.({ remaining:s.remaining + hidden, dora:s.dora, replacements:0, players:s.players, built });
     if (!counts) delete felt.dataset.dealing;
     else felt.dataset.dealing = counts.join('/');
   };
@@ -201,9 +201,10 @@ export async function openHand(intro, s, note, first, session, entrance) {
     motion.addEventListener('change',end,{signal});
     skip.addEventListener('click',end,{signal});
     for (const child of protectedParts) child.inert = true;
-    const none = [0,0,0,0];
+    const none = Array(s.players.length).fill(0);
+    const { stacks } = wallSpec(s.players.length);
     const build = config.buildWall && roundMs && mask && table.querySelector('.tiles-wall');
-    mask?.(none,build ? 0 : 68);
+    mask?.(none,build ? 0 : stacks);
     if (entrance) {
       // Keep the correct backdrop behind the incoming wipe. Neither
       // the first packet nor a short introduction should expire under it.
@@ -234,7 +235,7 @@ export async function openHand(intro, s, note, first, session, entrance) {
       if (build) {
         const start = performance.now();
         for (let i=1; i<=8 && !signal.aborted; i++) {
-          mask(none, Math.round(68*i/8));
+          mask(none, Math.round(stacks*i/8));
           await wait(Math.max(0,start + roundMs*i/8 - performance.now()));
         }
       } else await wait(roundMs);

@@ -38,7 +38,7 @@ const validId = id => typeof id === 'string' && safeId.test(id) && !Object.hasOw
 const validModule = (path, story = false) => typeof path === 'string' && path.startsWith('./') &&
   safePath.test(path.slice(2)) && (/\.m?js$/.test(path) || story && path.endsWith('.story'));
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const playerText = ['name','role','reading','description','style','story','greeting'];
+const playerText = ['name','tableName','role','reading','description','style','story','greeting'];
 
 export function validateGame(g, folder = g?.id) {
   const fail = key => { throw Error(`Game ${folder}: invalid ${key}`); };
@@ -200,7 +200,7 @@ export function validateGame(g, folder = g?.id) {
   const modeIds = new Set();
   for (const [i,m] of (g.modes || []).entries()) {
     const path = `modes[${i}]`;
-    fields(m,path,['id','label','apiVersion','module','entries','links','challenges','matches','formats']);
+    fields(m,path,['id','label','apiVersion','module','entries','links','challenges','matches','formats','allowAbandon','titleStatus']);
     if ('formats' in m) formatList(m.formats,path+'.formats',enabled);
     if (!validId(m.id) || modeIds.has(m.id)) fail(path+'.id');
     modeIds.add(m.id);
@@ -222,6 +222,24 @@ export function validateGame(g, folder = g?.id) {
     }
     if (!Array.isArray(m.entries) || !m.entries.length || !m.entries.every(validId) ||
         new Set(m.entries).size !== m.entries.length) fail(path+'.entries');
+    if ('allowAbandon' in m && (typeof m.allowAbandon !== 'boolean' || m.challenges || m.module.endsWith('.story')))
+      fail(path+'.allowAbandon');
+    if ('titleStatus' in m) {
+      const status = m.titleStatus;
+      const key = path+'.titleStatus';
+      fields(status,key,['entry','key','states']);
+      if (!m.entries.includes(status.entry) || typeof status.key !== 'string' ||
+          !/^[a-zA-Z][a-zA-Z0-9_]{0,47}$/.test(status.key) || Object.hasOwn(Object.prototype,status.key) ||
+          !Array.isArray(status.states) || !status.states.length) fail(key);
+      const seen = new Set();
+      for (const row of status.states) {
+        fields(row,key,['value','label','image','entry']);
+        if (!(plain(row.value) || Number.isSafeInteger(row.value) || typeof row.value === 'boolean') ||
+            seen.has(row.value) || !plain(row.label) || row.label.length > 32 ||
+            ('image' in row && !isImage(row.image)) || ('entry' in row && !m.entries.includes(row.entry))) fail(key);
+        seen.add(row.value);
+      }
+    }
     if ('links' in m && !Array.isArray(m.links)) fail(path+'.links');
     const seen = new Set();
     for (const [index,link] of (m.links || []).entries()) {
@@ -369,6 +387,8 @@ function definition(file, assets, includePublic) {
     if (data && typeof data === 'object') for (const key of Object.keys(data)) data[key] = images(data[key]);
     return data;
   }
+  for (const mode of g.modes ?? []) for (const status of mode.titleStatus?.states ?? [])
+    if (status.image) status.image = asset(status.image);
   g.mark = asset((g.mark || 'base').replace(/\.svg$/,'')+'.svg').slice(0,-4);
   for (const [key,path] of Object.entries(g.sounds || {})) g.sounds[key] = asset(path,true);
   if (g.ui) {

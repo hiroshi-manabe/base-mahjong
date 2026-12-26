@@ -1,3 +1,12 @@
+// Adjacent copies may share an action. The draw slot is distinct even
+// when it holds the same face as the last tile in the hand.
+export function handAction(state, actions, riichi, index) {
+  const drawn = index === state.hand.length;
+  const code = drawn ? state.drawn : state.hand[index];
+  if (code) return actions.find(a => a.type === (riichi ? 'riichi' : 'discard') &&
+    a.tile === code && !!a.drawn === drawn);
+}
+
 // Only an opponent's call window includes a pass. Own-turn kan, riichi and
 // nine-terminals decisions stay available under every call setting.
 export function callChoices(state, prefs) {

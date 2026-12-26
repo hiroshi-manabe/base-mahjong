@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/build-conversations.mjs",
+    "build:game": "vite build && npm run postbuild",
     "build:gallery": "node scripts/build-gallery.mjs",
     "build:site": "npm run build && npm run build:gallery",
     "preview:gallery": "npm run preview -- --open /demo/",

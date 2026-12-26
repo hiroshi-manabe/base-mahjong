@@ -35,6 +35,7 @@ export class SanmaWall {
   }
 
   get remaining() { return 108 - this.#front - 14 - this.#used }
+  get replacements() { return this.#used }
   get kans() { return this.#kans }
   get canReplace() { return this.remaining > 0 && this.#used < 8 }
   get indicators() { return Array.from({ length: this.#shown }, (_, i) => this.#tiles.at(-9 - i * 2)) }

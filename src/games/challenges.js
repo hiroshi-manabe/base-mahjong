@@ -50,6 +50,11 @@ function validateObjective(o, path, spec, depth = 0) {
       spec.sanma && o.yaku.includes('三色同順'))) fail(path+'.yaku');
 }
 
+export function unlocks(reward) {
+  if (!reward || !('unlock' in reward)) return [];
+  return Array.isArray(reward.unlock) ? reward.unlock : [reward.unlock];
+}
+
 // Resolve prerequisites at build time. An earlier campaign can reference a
 // later stage in the file as long as the dependency graph is acyclic.
 export function validateChallenges(stages,game,mode) {
@@ -57,15 +62,20 @@ export function validateChallenges(stages,game,mode) {
   const byId = new Map();
   for (const [i,s] of stages.entries()) {
     const path = String(i);
-    fields(s,path,['id','title','description','match','objectives','clearCondition','requires','reward']);
+    fields(s,path,['id','title','description','match','objectives','clearCondition','requires','reward','repeatReward']);
     if (!validId(s.id) || byId.has(s.id)) fail(path+'.id');
     byId.set(s.id,s);
     if (!text(s.title)) fail(path+'.title');
     if ('description' in s && !text(s.description)) fail(path+'.description');
     if ('requires' in s && !distinct(s.requires)) fail(path+'.requires');
-    if ('reward' in s) {
-      fields(s.reward,path+'.reward',['unlock']);
-      if (!game.players.some(p=>p.id===s.reward.unlock)) fail(path+'.reward.unlock');
+    for (const key of ['reward','repeatReward']) if (key in s) {
+      const reward = s[key];
+      const at = path+'.'+key;
+      fields(reward,at,key === 'reward' ? ['unlock','points'] : ['points']);
+      if (!Object.keys(reward).length || 'points' in reward && !positive(reward.points)) fail(at);
+      const ids = unlocks(reward);
+      if ('unlock' in reward && (!ids.length || !distinct(ids) ||
+          !ids.every(id=>game.players.some(p=>p.id===id)))) fail(at+'.unlock');
     }
     if ('clearCondition' in s && !['first','any','all'].includes(s.clearCondition)) fail(path+'.clearCondition');
     if (!Array.isArray(s.objectives) || !s.objectives.length || s.objectives.length > 5) fail(path+'.objectives');
@@ -149,15 +159,22 @@ export function challengeProgress(stages,{matches,progress,roster}) {
   const previous = saved.records?.[stage.id];
   const outcome = evaluateChallenge(stage,result);
   const first = outcome.clear && !previous?.clear;
-  if (first && stage.reward) roster.unlock(stage.reward.unlock);
+  const reward = outcome.clear ? first ? stage.reward : stage.repeatReward : null;
+  // A full balance must not block the result receipt or character grants.
+  const balance = saved.points ?? 0;
+  if (!Number.isSafeInteger(balance) || balance < 0) throw Error('Invalid challenge points');
+  const earned = Math.min(reward?.points ?? 0, Number.MAX_SAFE_INTEGER - balance);
+  const points = balance + earned;
+  for (const id of unlocks(reward)) roster.unlock(id);
   const record = {
     attempts:(previous?.attempts ?? 0)+1,
     clear:outcome.clear || !!previous?.clear,
     stars:outcome.stars.map((earned,i)=>earned || !!previous?.stars[i]),
   };
   const next = {
+    ...(points && {points}),
     records:{...saved.records,[stage.id]:record},
-    recent:{id:stage.id,first,...outcome,rank:result.player.rank,score:result.player.score},
+    recent:{id:stage.id,first,...(earned && {earned}),...outcome,rank:result.player.rank,score:result.player.score},
   };
   if (!progress.applyResult(result.matchId,next)) throw Error('Could not apply challenge result');
   return next;
