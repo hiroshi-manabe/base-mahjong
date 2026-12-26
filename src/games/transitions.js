@@ -6,6 +6,7 @@ import { avatar, character } from './content.js';
 import { escape, lengths, openingTitle, format, selfName } from '../table.js';
 import { dealSteps } from './transition-options.js';
 import { wallPainter } from './wall.js';
+import { cssURL } from './css-url.js';
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const quiet = concise => concise || document.hidden || motion.matches;
@@ -32,7 +33,7 @@ function bridge(spec) {
 
 function paint(el, spec) {
   if (spec.color) el.style.setProperty('--scene-color',spec.color);
-  if (spec.image) el.style.setProperty('--scene-image','url("'+import.meta.env.BASE_URL+spec.image+'")');
+  if (spec.image) el.style.setProperty('--scene-image',cssURL(spec.image));
 }
 
 function decorate(parent, signal, durationMs, data) {

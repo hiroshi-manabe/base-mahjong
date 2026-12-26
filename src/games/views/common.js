@@ -2,11 +2,12 @@ import { orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
 import { escape } from '../../table.js';
 import { game, gameLinks } from '../catalog.js';
+import { cssURL } from '../css-url.js';
 
 export const { title = {}, setup = {}, book = {} } = game.screens || {};
 export const template = spec => spec.template || game.design || 'classic';
 export const image = path => escape(import.meta.env.BASE_URL + path);
-export const backdrop = path => path ? `url(&quot;${image(path)}&quot;)` : 'none';
+export const backdrop = path => path ? escape(cssURL(path)) : 'none';
 export const caption = (person, spec, isAvatar = false) => escape(!isAvatar && spec.caption === 'style' ? person.style || person.name : person.name);
 export function seatLabel(position, index, playerName) {
   if (index !== 0 || !playerName) return `<span>${position}</span>`;

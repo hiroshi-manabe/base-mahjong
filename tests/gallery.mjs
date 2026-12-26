@@ -131,6 +131,23 @@ async function check(browser,url,touch) {
   const returned = await gameFrame('tsukikage');
   assert.equal(await returned.locator('.work-switch a').count(),2);
   assert(await returned.locator('[data-cmd=resume]').isEnabled());
+  // A missing image can return the preview server's HTML fallback with HTTP 200.
+  // Check the URLs consumed by the built stylesheet and decode each resource.
+  async function backgrounds(selector, paths) {
+    const urls = await returned.locator(selector).first().evaluate(el =>
+      [...getComputedStyle(el).backgroundImage.matchAll(/url\("([^"]+)"\)/g)].map(m=>m[1]));
+    assert.deepEqual(urls,paths.map(path=>new URL(path,url).href),selector);
+    await returned.evaluate(urls=>Promise.all(urls.map(src=>{
+      const image = new Image();
+      image.src = src;
+      return image.decode();
+    })),urls);
+  }
+  await backgrounds('.moon-landscape',['art/fox-host.webp','games/tsukikage/preview.webp']);
+  await press(returned.locator('#foyer [data-cmd=choose]'));
+  await backgrounds('.moon-room',['art/moon-lake.webp']);
+  await press(returned.locator('[data-randomize]'));
+  await backgrounds('.moon-seats button > i',['art/brocade-table.webp']);
   assert.deepEqual(faults,[]);
   console.log(browser.browserType().name(), 'gallery links, five playable tables, challenge, save isolation and return passed');
   await page.close();

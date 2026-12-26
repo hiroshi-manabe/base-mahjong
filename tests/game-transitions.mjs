@@ -38,6 +38,7 @@ function observe() {
     if (!step) return;
     const tiles = all('.tiles-wall i:not([hidden])').length;
     if (step === 'seats' && $('.deal-card')) {
+      log.background = intro.style.getPropertyValue('--scene-image');
       const cards = all('.deal-card');
       log.dealer = +cards.find(n => n.querySelector('b').textContent==='東').dataset.player;
       log.seats = cards.map(n=>+n.dataset.player);
@@ -95,6 +96,7 @@ async function check(browser,url) {
     await slate.waitForSelector('[data-step=seats] [data-target="screen.transition"] svg');
     await slate.locator('.deal-continue').click();
     const full = await settled(slate);
+    assert.match(full.background,/^url\("https?:\/\/[^"]+\/slate\/tide\.svg"\)$/);
     assert.deepEqual(full.phases,['seats','round','deal']);
     assert.deepEqual(full.seats,[0,1,2,3]);
     assert.deepEqual(full.wall,[18,34,52,68,86,102,120,136]);

@@ -3,8 +3,8 @@ import { installIcons } from './ui-icons.js';
 import { installFonts } from './ui-fonts.js';
 import { createAlphabet } from './ui-options.js';
 import { textRole } from './ui-roles.js';
+import { cssURL } from './css-url.js';
 
-const cssURL = path => 'url("' + new URL(import.meta.env.BASE_URL + path, document.baseURI).href + '")';
 const node = name => document.createElement('bm-' + name);
 
 // Do not hide the source for invalid assets, including a transparent

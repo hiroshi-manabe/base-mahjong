@@ -114,4 +114,5 @@
 - `node --test tests/game-screens.test.js` で画面指定、未定義の操作、重複、ラベル、領域の範囲と重なりを検査する。
 - `node --test tests/name-keyboard.test.js tests/game-registry.test.js` で文字の変更と作品定義を検査する。`node tests/player-name.mjs` で名前の入力と中断再開を確認する。
 - `node tests/game-screens.mjs` で横長・縦長の画面を切り替える。絵とボタンの一致、端の操作と領域外のタップ、画像失敗時の再開、配席画面を確認する。
+- CSS変数に背景画像を指定する場合は、変数を使うスタイルシートの配信先によって相対URLの基準が変わる。共通処理の `cssURL` でページ基準の絶対URLに変換する。`npm run build:site` の後に `node tests/gallery.mjs` を実行すると、サブディレクトリに配置した「月影」のタイトル、配席画面、抽選席で、背景画像の参照先とデコードを確認できる。
 - 既存二作品の画面は[フリー対局](../tests/free-play.mjs)と[月影](../tests/tsukikage.mjs)でも確認する。後者は `npm run build` の後に実行する。
