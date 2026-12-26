@@ -43,10 +43,17 @@ async function check(browser, url, touch) {
       assert(Math.abs(btn.width - rect[2]*scale) < 1, command + ' width');
       assert(Math.abs(btn.height - rect[3]*scale) < 1, command + ' height');
       assert(btn.x >= 0 && btn.x+btn.width <= width && btn.y >= 0 && btn.y+btn.height <= height);
+      // Browsers can redirect a near miss on touch to a nearby button.
+      // Check the exact edge separately, then tap clear background below.
+      assert(await button(command).evaluate(el => {
+        const {left, top, height} = el.getBoundingClientRect();
+        const hit = dx => document.elementFromPoint(left + dx, top + height/2)?.closest('button');
+        return !hit(-1) && hit(1) === el;
+      }), command + ' left edge');
     }
     const {x,y,width:w,height:h} = await button('choose').boundingBox();
-    await act(x-5, y+h/2);
-    assert(await button('choose').isVisible(), 'Tap outside the painting should do nothing');
+    await act(x - (touch ? 24 : 5), y+h/2);
+    assert(await button('choose').isVisible(), 'Background input should do nothing at ' + width + 'x' + height);
     if (!touch) {
       await host.mouse.move(x+w/2,y+h/2);
       await host.mouse.down();

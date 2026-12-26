@@ -137,9 +137,12 @@ async function compare() {
   }
   const tapWidth = playable(window.renderKans(0, [], 'draw', 18));
   const own = window.renderKans(0, fourDirect, 'draw', 18);
+  const rack = box(own), hand = box(own.querySelector('.hand')), melds = box(own.querySelector('.own-melds'));
   if (playable(own) !== tapWidth || own.querySelectorAll('.own-melds .meld-piece').length !== 16 ||
-      box(own.querySelector('.hand')).left < 0 || box(own.querySelector('.own-melds')).right > innerWidth)
-    failures.push('player hand shrank or ran off screen with four direct kans');
+      hand.left < Math.max(0, rack.left) || melds.right > Math.min(innerWidth, rack.right)) {
+    failures.push('player rack with four direct kans: hand width ' + playable(own) + '/' + tapWidth +
+      ', edges ' + hand.left + '…' + melds.right + ', rack ' + rack.left + '…' + rack.right);
+  }
   for (const [i, group] of [...own.querySelectorAll('.own-melds .meld')].reverse().entries()) {
     const pieces = [...group.children];
     const called = pieces.findIndex(t => t.matches('.sideways'));

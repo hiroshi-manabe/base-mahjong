@@ -414,6 +414,12 @@
   justify-content: center;
   gap: var(--first-gap);
 }
+/* Keep both values in the same stylesheet. Loading the name editor can
+   import the meld renderer before the main table styles. Four direct kans
+   would otherwise reserve twelve extra pixels on a narrow rack. */
+@container (max-width: 500px) {
+  .rack-pieces { --piece-gap: 0px; }
+}
 /* Fix both the right edge and the baseline before the first call. Reserve
    one direct kan and two playable tiles including the draw. Each remaining
    slot must fit either three standing tiles or another direct kan. */

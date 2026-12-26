@@ -71,9 +71,6 @@
   min-height: calc(var(--tile-w) * (2 * cos(var(--pitch)) + var(--tile-thickness) * sin(var(--pitch))) + 1px);
 }
 .own-melds .stacked-kan > :first-child { z-index: 1; }
-@container (max-width: 500px) {
-  .rack-pieces { --piece-gap: 0px; }
-}
 
 .mj-tile--back {
   --foot-w: var(--mj-width);
