@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import Majiang from '../src/engine/core.js'
 import { TableGame } from '../src/engine/match.js'
 import { coreRuleOptions, rulesForMatch } from '../src/engine/rules.js'
-import { createPolicySeat, validPolicyLog } from '../src/engine/cpu/policy.js'
+import { createPolicySeat, standardProfile, validPolicyLog } from '../src/engine/cpu/policy.js'
 import { checkpoint } from './fixtures/pacing.mjs'
 
 // Seat 2 receives a known hand. As East it wins by drawing p2. As South
@@ -185,4 +185,12 @@ test('policy logs accept only bounded move keys and reject an illegal saved comm
   for (const log of [[undefined],Array(1),['z8'],['m4+'],['bogus'],Array(201).fill('pass'),{}])
     assert.equal(validPolicyLog(log),false)
   assert.throws(()=>table(t,{replay:['pass']}),/Invalid saved CPU decision/)
+})
+
+test('built-in profiles keep a tactic without requiring a chart and remove it for a shared strategy', () => {
+  const profile = {tactic:'flush',characterStyles:true}
+  assert.deepEqual(standardProfile(profile),{stats:[3,3,3,3,3],tactic:'flush'})
+  const neutral = standardProfile({...profile,stats:[5,1,5,1,5],characterStyles:false})
+  assert.deepEqual(neutral.stats,[3,3,3,3,3])
+  assert.equal(neutral.tactic,undefined)
 })

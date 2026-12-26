@@ -9,6 +9,8 @@ const all = ['chromium', 'firefox', 'webkit'];
 // Browser coverage in Pages. The standalone tests keep their own local defaults.
 export const coverage = {
   'game-smoke': ['chromium'],
+  'game-deployment': ['chromium'],
+  'game-formats': ['chromium','webkit'],
   'sanma-ui': ['chromium','webkit'],
   'sanma-layout': all,
   gallery: ['chromium','webkit'],
@@ -71,7 +73,7 @@ function affected(file) {
   if (/^tests\/transitions[.-]/.test(file)) return ['game-transitions'];
   if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];
   if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
-    return ['game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
+    return ['game-formats','game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
       ...(/^tests\/games\/atelier\//.test(file) || file === 'tests/framework-server.mjs' ? ['level1-assists','level1-effects','stage-effects'] : []),
       ...(/^tests\/games\/(slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'] : []),
       ...(/^tests\/games\/(plain-table|yako)\//.test(file) ? ['music'] : [])];

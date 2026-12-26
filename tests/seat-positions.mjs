@@ -200,6 +200,17 @@ async function checkSharedAvatar() {
   panel.innerHTML = menuHTML('rivers', state, null, null, null, 2);
   if (panel.querySelectorAll('dd').length !== 5 || !panel.textContent.includes(person.style))
     throw Error('Opponent discard viewer must keep its full profile');
+  // A mode may assign the fixed stock CPU to just one opponent.
+  state.cpu = [null, { engine: 'stock' }, null];
+  panel.innerHTML = openingHTML(state);
+  if (panel.querySelectorAll('.opening-seat')[2].textContent.includes(person.style))
+    throw Error('Opening still advertises a profile ignored by the active engine');
+  panel.innerHTML = menuHTML('rivers', state, null, null, null, 2);
+  if (panel.querySelector('dl') || panel.textContent.includes(person.style))
+    throw Error('A stock opponent must have no custom tendencies');
+  panel.innerHTML = menuHTML('rivers', state, null, null, null, 3);
+  if (panel.querySelectorAll('dd').length !== 5)
+    throw Error('An override on a different seat suppressed a valid profile');
 }
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });

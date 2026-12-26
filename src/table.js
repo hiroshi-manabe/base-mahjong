@@ -9,6 +9,7 @@ import { bonusTiles, bonusCount } from './dora.js';
 import { icon } from './icons.js';
 import { avatar, character } from './games/content.js';
 import { game } from './games/catalog.js';
+import { profileFor } from './games/formats.js';
 import { artIndex, characterName, duelArt } from './duel-art.js';
 import './melds.css';
 
@@ -46,6 +47,11 @@ export function portrait(players, id, mood = 'normal') {
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 
+function playingStyle(state, player) {
+  if (player.id === 0 || state.legacyCPU) return;
+  return profileFor(game, character(player.characterId), state.rules?.sanma, state.cpu?.[player.id - 1])?.style;
+}
+
 export function openingHTML(s, note = openingNote(s)) {
   const lineup = [...'東南西北'].slice(0, s.players.length).map((wind) => {
     const p = s.players.find(player => player.wind === wind);
@@ -53,7 +59,7 @@ export function openingHTML(s, note = openingNote(s)) {
     // A numbered CPU card uses the label for its playing style. The human
     // only borrows the portrait, even when facing that same character.
     const nickname = selfName(p);
-    const name = (!s.rules.sanma && p.id !== 0 && game.art?.numbered && player?.style) || player?.name ||
+    const name = (game.art?.numbered && playingStyle(s, p)) || player?.name ||
       (p.id === 0 ? characterName(s.players, p.id) : p.name);
     return `<div class="opening-seat${p.id === 0 ? ' self' : ''}">
       ${duelArt(s.players, p.id, 'opening-art')}
@@ -161,9 +167,10 @@ function river(player, seat, last, showCalledDiscards, bonuses) {
   return `<div class="river-anchor seat-${seat}" data-player="${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
-function seatBadge(players, p, current, declaration) {
+function seatBadge(state, p, current, declaration) {
+  const { players } = state;
   const seat = tableSeat(players, p.id);
-  const style = players.length === 4 && p.id !== 0 && character(p.characterId)?.style;
+  const style = playingStyle(state, p);
   const role = p.id === 0 ? characterName(players, 0) : seats[seat];
   return `<button type="button" class="nameplate seat-${seat} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[seat]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
@@ -187,7 +194,7 @@ function opponent(s, p, current, declaration, revealed, bonuses) {
   // A kan also replaces three concealed slots. Keep the draw slot empty
   // between turns so centering the whole row never moves the other tiles.
   const slots = 14 - 3 * p.melds.length;
-  return `<div class="rack-anchor seat-${seat}" data-player="${p.id}"><div class="opponent-hand seat-${seat}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${seat}" data-player="${p.id}"><div class="opponent-hand seat-${seat}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(s, p, current, declaration)}`;
 }
 
 export function drawLabel(ready) {
@@ -409,7 +416,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   else if (s.actions.length) message = '鳴くか選択';
   const callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker, bonuses)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
-  return `${frame}<div class="rack-header">${seatBadge(s.players, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
+  return `${frame}<div class="rack-header">${seatBadge(s, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : !s.presenting && s.phase === 'playing' && !automatic ? 'idle' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
     <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(s, self, bonuses)}</div></div>

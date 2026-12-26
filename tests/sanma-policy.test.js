@@ -1,0 +1,172 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fixedWall } from './sanma-fixture.js'
+import { policyIdentity } from '../src/engine/cpu/policy-client.js'
+import { publicActions } from '../src/engine/sanma/presentation.js'
+import { seatPolicies } from '../src/engine/cpu-options.js'
+
+process.env.BM_TEST_GAMES = '1'
+const { createLocalMatch } = await import('../src/engine/match.js')
+
+const rules = { sanma: true, length: 'single', level: 'strong' }
+const lineup = ['east', 'west', 'east']
+function checkpoint(tiles, firstDealer = 0) {
+  return {
+    version: 3, gameId: 'triad', firstDealer, rules,
+    names: ['private', '海', '山'], lineup, decisions: [],
+    record: { id: 'triad-policy', partial: false, hands: [] },
+    round: { zhuangfeng: 0, jushu: 0, changbang: 0, lizhibang: 0,
+      defen: [35000, 35000, 35000], wall: fixedWall(tiles), sequence: 0 },
+  }
+}
+
+function setup(t, resume, options) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const requests = []
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'Worker')
+  globalThis.Worker = class {
+    postMessage({ serial, context, gameId, engine }) {
+      const reply = id => this.onmessage({ data: { id, serial } })
+      requests.push({ gameId, engine, c: structuredClone(context), reply, worker: this })
+    }
+    terminate() { this.stopped = true }
+  }
+  let state, saved
+  const game = createLocalMatch({ gameId: 'triad', speedMs: 0, resume, ...options },
+    s => { state = s }, v => { saved = structuredClone(v) })
+  t.after(() => {
+    game.dispose()
+    if (original) Object.defineProperty(globalThis, 'Worker', original)
+    else delete globalThis.Worker
+  })
+  const tick = (ms = 0) => t.mock.timers.tick(ms)
+  game.start()
+  tick()
+  return { requests, game, tick, get state() { return state }, get saved() { return saved } }
+}
+
+test('the rotated CPU receives only its own hand, public North counter and legal actions', t => {
+  const start = checkpoint({ hands: ['p123456s123567z1', 'p1199s4488z22555', 'p2277s3399z33666'],
+    draws: 'z4', back: 'z1', indicators: 'z3' }, 2)
+  start.cpu = [{ engine:'sanma-default', strength:'normal' }, { engine:'north', strength:'easy' }]
+  const g = setup(t, start)
+  const { gameId, engine, c, reply } = g.requests[0]
+  assert.equal(gameId, 'triad')
+  assert.equal(engine, 'north')
+  assert.equal(c.id, 2)
+  assert.equal(c.characterId, 'east')
+  assert.deepEqual(c.style.stats, [5,1])
+  assert.equal(c.strength, 'easy')
+  assert.deepEqual(c.rules, rules)
+  assert.equal(c.firstDealer, 2)
+  assert.equal(c.players.length, 3)
+  assert.deepEqual(c.players.map(p => p.wind), ['南','西','東'])
+  assert.deepEqual(c.hand, 'p1 p2 p3 p4 p5 p6 s1 s2 s3 s5 s6 s7 z1'.split(' '))
+  assert.equal(c.drawn, 'z4')
+  assert.equal(c.players[2].north, 0)
+  assert.deepEqual(c.dora, ['z3'])
+  assert.deepEqual(c.event, { type:'draw', player:2, tile:'z4', replacement:false })
+  assert(!JSON.stringify(c).includes('private'))
+  assert(!('wall' in c) && !('ura' in c))
+  assert(c.players.every(p => !('hand' in p) && !('drawn' in p) && !('name' in p)))
+  assert(c.legalActions.every(a => !('reply' in a)))
+  reply(c.legalActions.find(a => a.type === 'nuki').id)
+  assert.equal(g.requests.length, 2)
+  const next = g.requests[1]
+  assert.equal(next.c.players[2].north, 1)
+  assert.equal(next.c.drawn, 'z1')
+  assert.equal(next.c.event.replacement, true)
+  assert.equal(next.c.defaultAction.type, 'tsumo')
+  reply(c.defaultAction.id)
+  assert.equal(g.state, undefined)
+  next.reply(next.c.defaultAction.id)
+  assert.equal(g.state.result.winner, 2)
+  assert.equal(g.state.result.north, 1)
+  assert.deepEqual(g.saved.cpu, start.cpu)
+  assert.deepEqual(g.state.cpu, start.cpu)
+})
+
+test('concurrent answers to a North extraction commit in referee order, then replay without workers', t => {
+  const start = checkpoint({ hands: ['', 'p112244s330588z4', 'p330588s224499z4'], draws: 'z4' })
+  start.modeId = 'trial'
+  const g = setup(t, start, { modeId: 'trial' })
+  g.game.act(g.state.actions.find(a => a.type === 'nuki').id)
+  g.tick()
+  assert.equal(g.requests.length, 2)
+  const [first,second] = g.requests
+  for (const {c} of g.requests) {
+    assert.deepEqual(c.legalActions.map(a=>a.type), ['ron','pass'])
+    assert.deepEqual(c.event, { type:'nuki', player:0, tile:'z4' })
+    assert.equal(c.players[0].north, 0)
+    assert.equal(c.drawn, null)
+    assert.equal(c.strength, 'strong')
+  }
+  assert.deepEqual(first.c.style.stats, [1,5])
+  second.reply(second.c.defaultAction.id)
+  assert.equal(g.state.event.type, 'nuki')
+  first.reply(first.c.legalActions.find(a=>a.type==='pass').id)
+  assert.equal(g.state.result.winner, 2)
+  assert.equal(g.state.result.moreWinners, false)
+  assert.deepEqual(g.saved.decisions.slice(-2), [1,0])
+  assert.equal(g.saved.modeId, 'trial')
+  let state
+  const replay = createLocalMatch({ resume:g.saved, modeId:'trial' }, s=>{state=s})
+  t.after(()=>replay.dispose())
+  replay.start()
+  assert.equal(g.requests.length, 2)
+  assert.deepEqual(state, g.state)
+  replay.act(state.actions[0].id)
+  assert.equal(state.record.modeId, 'trial')
+  assert.equal(state.record.rules.level, 'strong')
+})
+
+test('a stalled sanma policy uses the registered fallback once and cancels stale replies', t => {
+  const g = setup(t, checkpoint({hands:['p123456s123567z1', 'p112244s336688z4'],draws:'z4'},2))
+  const {c, worker, reply} = g.requests[0]
+  g.tick(999)
+  assert.equal(g.state, undefined)
+  g.tick(1)
+  assert.equal(worker.stopped, true)
+  assert.equal(c.defaultAction.type, 'nuki')
+  assert.deepEqual(g.state.pending, { type:'discard', tile:'z4', player:2 })
+  assert.deepEqual(g.state.cpu[1], { engine:'sanma-default', strength:'strong', fallback:'tsumogiri', characterStyles:false })
+  assert.deepEqual(g.saved.cpu[1], { engine:'north', strength:'strong' })
+  const before = g.state
+  reply(c.defaultAction.id)
+  assert.equal(g.state, before)
+})
+
+test('a suspended worker cannot change the last checkpoint',t=>{
+  const g = setup(t, checkpoint({hands:['p123456s123567z1', 'p112244s336688z4'],draws:'z4'},2))
+  const {c,worker,reply} = g.requests[0]
+  g.game.dispose()
+  reply(c.defaultAction.id)
+  g.tick(1000)
+  assert.equal(worker.stopped, true)
+  assert.equal(g.state, undefined)
+  assert.equal(g.saved, undefined)
+})
+
+test('format, mode and seat engine validation applies before the first deal and on resume', () => {
+  const options = { gameId:'triad', rules, lineup }
+  for (const change of [
+    { rules:{length:'east'} }, { modeId:'other' }, { scenario:{} }, { cpu:[] },
+    ...['stock','default','practice','./north.js'].map(engine => ({cpu:[null,{engine}]})),
+  ]) assert.throws(()=>createLocalMatch({...options,...change}),/Invalid/)
+  assert.throws(()=>createLocalMatch({rules,gameId:'journey'}),/Invalid/)
+  const start = checkpoint({})
+  for (const change of [{modeId:'trial'},{cpu:[null,{engine:'stock'}]}, {scenario:{}}, {rules:{...rules,level:'unknown'}}]) {
+    assert.throws(()=>createLocalMatch({ ...options, resume:{ ...start, ...change } }),/Invalid/)
+  }
+  assert.throws(()=>seatPolicies([{}, {}, {}],'normal',[],[{engine:'sanma-default'},null,null]),/Invalid/)
+})
+
+test('style suppression removes the character identifier from custom policy inputs', () => {
+  const profile = { characterStyles:false, id:'east', stats:[5,1], tactic:'pairs' }
+  assert.deepEqual(policyIdentity(profile, 'strong'), {characterId:null, strength:'strong', style:null})
+})
+
+test('sanma legal calls use the acting seat as owner, even after dealer rotation', () => {
+  const actions = publicActions([{type:'pon', meld:'p222+',tile:'p2'},{type:'kan', meld:'p2222-',tile:'p2'}], 4, 2)
+  assert.deepEqual(actions.map(a=>[a.type,a.from]), [['pon',0],['kan',1]])
+})

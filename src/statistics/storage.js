@@ -1,5 +1,8 @@
+import { publicModeRecord } from './mode-record.js'
+export { publicModeRecord }
 import { SCORE_PAIRS, LEVELS, UMA, TARGETS } from '../engine/scoring.js'
-import { rulesForMatch, supportsSanma } from '../engine/rules.js'
+import { formatGames } from '../games/lineups.js'
+import { supportsFormat } from '../games/formats.js'
 import { validLineup } from '../games/seating.js'
 
 const integer = n => Number.isSafeInteger(n) && n >= 0
@@ -23,28 +26,8 @@ export function validHand(h, count = 4) {
     && points(h.delta) && Array.isArray(h.wins) && h.wins.length <= 2 && h.wins.every(w => validWin(w, count))
 }
 
-// A mode may read its completed matches. Copy only the public fields from
-// the statistics record, including on import and during in-memory fallback.
-const ruleKeys = Object.keys(rulesForMatch())
-const pick = (obj, keys) => Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]))
-export function publicModeRecord(m, modeId) {
-  return {
-    ...pick(m,['id','gameId','date','legacy','partial']), modeId,
-    names:[...m.names], lineup:[...m.lineup], rules:pick(m.rules,ruleKeys),
-    standings:m.standings.map(s=>pick(s,['id','rank','score','points'])),
-    hands:m.hands.map(h=>({
-      ...pick(h,['round','honba','wind','riichi','open','draw','tenpai','nagashi','delta']),
-      wins:h.wins.map(w=>({
-        ...pick(w,['winner','loser','points','han','yakuman','loss']),
-        ...(w.winner === 0 ? {code:w.code,turn:w.turn} : {}),
-        yaku:w.yaku.map(y=>pick(y,['name','han','yakuman','liable'])),
-      })),
-    })),
-  }
-}
-
 const belongs = (m, game, modeId) => m?.gameId === game && m.modeId === modeId &&
-  (!m.rules?.sanma || (modeId === undefined && supportsSanma(game)))
+  supportsFormat(formatGames[game], m.rules?.sanma, modeId)
 const invalid = () => { throw Error('Invalid statistics backup') }
 
 // Keep the original free-play format. Version 2 prevents old readers from
@@ -62,7 +45,8 @@ export function parseBackup(raw, game, roster, modeId) {
   const valid = m => {
     const r = m.rules
     const count = r.sanma === true ? 3 : 4
-    const validRules = count === 3 ? Object.keys(r).every(k => k === 'sanma' || k === 'length')
+    const validRules = count === 3 ? Object.keys(r).every(k => k === 'sanma' || k === 'length'
+      || k === 'level' && text(r.level) && Object.hasOwn(LEVELS,r.level))
       : (r.sanma === undefined || r.sanma === false)
         && [r.points,r.uma,r.level].every(text) && Object.hasOwn(SCORE_PAIRS,r.points)
         && TARGETS.includes(r.target)

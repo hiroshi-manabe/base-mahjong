@@ -1,6 +1,8 @@
 import { lengths, roundName } from '../table.js';
 import { LEVELS, SCORE_PAIRS } from '../engine/scoring.js';
 import { icon } from '../icons.js';
+import { game } from './catalog.js';
+import { cpuFor } from './formats.js';
 
 export function checkpointLabel(checkpoint) {
   const r = checkpoint?.round;
@@ -28,9 +30,10 @@ export function ruleSummary(rules) {
 }
 
 export function matchControls(rules) {
-  const strength = rules.sanma ? '' : `<select name="level" aria-label="CPUの強さ" title="CPUの強さ">
+  const cpu = cpuFor(game, rules.sanma);
+  const strength = !cpu.strengthSelection ? '' : `<select name="level" aria-label="CPUの強さ" title="CPUの強さ">
       ${Object.entries(LEVELS).map(([key, label]) =>
-        `<option value="${key}" ${rules.level === key ? 'selected' : ''}>CPU　${label}</option>`).join('')}
+        `<option value="${key}" ${(rules.level ?? cpu.strength) === key ? 'selected' : ''}>CPU　${label}</option>`).join('')}
     </select>`;
   return `<span id="rule-summary">${ruleSummary(rules)}</span><div class="match-controls">
     ${strength}

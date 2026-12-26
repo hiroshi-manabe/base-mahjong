@@ -4,6 +4,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeF
 import { posix as path } from 'node:path';
 import { marked } from 'marked';
 
+// A curated game release excludes the project's documentation site.
+if (process.env.BM_DEPLOYMENT) process.exit(0);
+
 const src = 'docs/conversations';
 const dest = 'dist/conversations';
 const repo = 'https://github.com/hiroshi-manabe/base-mahjong/blob/main/';

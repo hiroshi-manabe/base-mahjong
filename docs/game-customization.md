@@ -1,10 +1,12 @@
 # 作品の定義と部分的な拡張
 
-**作品定義 第1版　2026年12月26日**　四人打ちリーチ麻雀の作品を追加する手順を説明する。画面の設定は[画面定義](game-screens.md)、JavaScript の対象別の入力と操作は[拡張 API 第1版](game-extension-api.md)を参照。
+**作品定義 第1版**　四人打ち・三人打ちリーチ麻雀の作品を追加する手順を説明する。画面の設定は[画面定義](game-screens.md)、JavaScript の対象別の入力と操作は[拡張 API 第1版](game-extension-api.md)を参照。
 
 [実装計画と受け入れ条件](game-customization-plan.md)　·　[五案を試した結果](research/game-customization.md)　·　[現行の作品とテーマ](mahjong-game-design.md#作品とテーマ)
 
 [試験用の作品で卓上演出を比較する手順](game-extension-api.md#卓上演出の比較実験)では、同じ配牌で卓の設定と演出を切り替えられる。作品ごとに[表示方向・論理寸法・投影](game-viewport.md)、[タイトルから配牌、次局までの画面遷移](game-transitions.md)、[宣言と演出](game-phases.md)、[精算画面](game-results.md)を個別に指定できる。
+
+[対局人数と CPU](game-formats.md)は作品の定義で決める。作者は作品ごとに `"switcher": false` でタイトルの作品選択欄を隠せる。公開物に含める作品を絞る場合は、別途[単独配信・作品集の設定](game-deployment.md)を使う。
 
 ## 作品を作る人から見た動作
 
@@ -118,7 +120,8 @@ export default async function halo({ layer, signal, durationMs }) {
 
 - `players`、`screens`、`ui`、`transitions`、`art`、`scoreArt`、`dialogue`、`themes`、`finishes`、`music`、`speech.recording` は直接書くか、同じ作品内の JSON ファイルを `"./players.json"` のように指定する。分割した場合も相対パスの起点は常に `game.json` のフォルダー。`../`、絶対パス、外部の URL は素材の参照先に使えない。例外として `ui.fonts` は書体ファイルの HTTPS URL も受け付ける。
 - 画像は `./` で作品内、接頭辞なしで `public/` 内を指す。音源では同様に作品内と `public/audio/` 内を指す。`mark` の例は `"./mark.svg"`。別の作品の定義から不足分を補わない。
-- `players` は3人以上。開始時にアバターを1人以上、対戦相手を3人以上選べるようにする。アバターと相手の1人は同じ人物でもよい。各人の `id` と `name` は必須。CPUの `stats` は鳴き、打点、守備、立直、速さの順に各1〜5、既定はすべて3。`tactic` は `dora`、`pairs`、`honors`、`wait`、`flush` のいずれかで、省略可能。[現行の判断方法](base-cpu.md)を参照。`rules` は[共通ルール](../src/engine/rules.js)の初期値を上書きする。
+- `formats` には `yonma` と `sanma` のいずれか、または両方を記載する。省略時は四人打ちのみ。[対局人数別の最小例と制約](game-formats.md)を参照。
+- `players` は開始時にアバターを1人以上、対戦相手を四人打ちでは3人以上、三人打ち専用なら2人以上選べるようにする。アバターと相手の1人は同じ人物でもよい。各人の `id` と `name` は必須。四人打ちの標準 CPU の `stats` は鳴き、打点、守備、立直、速さの順に各1〜5。省略時の判断はすべて3相当。[打ち方とグラフ](game-profiles.md)は対局人数別に指定できる。`tactic` は `dora`、`pairs`、`honors`、`wait`、`flush` のいずれかで、省略可能。[現行の判断方法](base-cpu.md)を参照。`rules` は四人打ちの[共通ルール](../src/engine/rules.js)の初期値を上書きする。
 - 自分専用の人物は `players` の各項目に `avatarOnly: true`、プレイヤー名の文字盤は作品の `nameInput` に指定する。[アバターと名前入力](game-screens.md#アバターと名前入力)を参照。
 - `players[].availability` で初期の公開範囲（`visibility`）、自分の席（`playable`）、相手の席（`opponent`）、条件の説明（`hint`）を指定する。省略時は全員を公開し、両方の席で選択できる。[雀士の登場と解放](game-modes.md#雀士の登場と解放)を参照。
 - `art.standing` では `{id}` を人物ID、`art.portraits` ではさらに `{pose}` を `face`、`happy`、`sad`、`rest`、`call`、`riichi`、`win`、`yakuman` に置換する。両方とも[月影の例](../src/games/tsukikage/game.json)を参照。`art.ids` で画像のファイル名だけ別名にできる。[ベースの例](../src/games/base/game.json)の `art.numbered` は共通のWebPに番号を合成する。配列は画像、基準幅、高さ、文字の中心x、基線y、文字サイズ、回転角の順。

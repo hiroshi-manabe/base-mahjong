@@ -1,5 +1,9 @@
 {
   "formatVersion": 1,
+  "formats": {
+    "yonma": { "cpu": { "engine": "default", "characterStyles": true, "strengthSelection": true } },
+    "sanma": { "cpu": { "engine": "sanma-default", "characterStyles": false, "strengthSelection": false } }
+  },
   "id": "base",
   "title": "ベース麻雀",
   "creditsTitle": "ベース麻雀（Base）",
@@ -100,6 +104,7 @@
   "music": "./music.json",
   "modes": [{
     "id": "story",
+    "formats": ["yonma"],
     "label": "17番目の雀士",
     "apiVersion": 1,
     "module": "./number-17.story",

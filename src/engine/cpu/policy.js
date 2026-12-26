@@ -1,5 +1,6 @@
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { MatchPlayer } from './player.js'
+import { createPolicyClient, policyFallback, policyIdentity } from './policy-client.js'
 import Majiang from '../core.js'
 import { legalActions } from '../actions.js'
 import { handTiles, meldInfo, riverTile, WINDS } from '../presentation.js'
@@ -46,7 +47,7 @@ function snapshot(bot, msg, profile, strength, rules, legal, fallback, serial) {
 
   const actions = legal.map(({ reply, ...properties }, i) => ({ ...properties, id: serial + '-' + i }))
   return {
-    id, characterId: profile.id, strength, style: { stats: [...profile.stats], tactic: profile.tactic },
+    id, ...policyIdentity(profile, strength),
     rules: Object.fromEntries(ruleKeys.map(k => [k, rules[k]])),
     hand, drawn, players, event, firstDealer: model.qijia,
     roundWind: WINDS[model.zhuangfeng], roundNumber: model.jushu + 1,
@@ -56,48 +57,24 @@ function snapshot(bot, msg, profile, strength, rules, legal, fallback, serial) {
   }
 }
 
-function startWorker() {
-  return new Worker(new URL('./policy-worker.js', import.meta.url), { type: 'module' })
+export function standardProfile(profile) {
+  const styled = profile?.characterStyles !== false
+  if (styled && profile?.stats?.length === 5) return profile
+  return { stats:[3,3,3,3,3], tactic:styled ? profile?.tactic : undefined }
 }
 
 export function createPolicySeat({
   gameId, id, profile, engine = 'default', fallback = 'default', strength, rules = rulesForMatch(),
-  getGame, getLog, getReplay, onChoice, workerFactory = startWorker,
+  getGame, getLog, getReplay, onChoice, onFailure, workerFactory, standardAxes = true,
 }) {
-  const bot = engine === 'stock' ? new ComputerPlayer() : new MatchPlayer(profile, strength)
-  let custom = engine !== 'default' && engine !== 'stock'
-  let worker, timer, serial = 0, disposed = false
-
-  function stopWorker() {
-    clearTimeout(timer)
-    worker?.terminate()
-    worker = null
-    custom = false
-  }
-
-  // A failed or stalled policy costs at most one timeout per seat and match.
-  // The normal player has observed every message so its fallback stays current.
-  function ask(context, decide) {
-    const request = serial
-    const reply = data => {
-      if (disposed || !custom || serial !== request) return
-      clearTimeout(timer)
-      if (data?.failed) stopWorker()
-      const index = context.legalActions.findIndex(a => a.id === data?.id)
-      serial++
-      decide(index)
-    }
-    const failure = () => reply({ failed: true })
-    try {
-      worker ??= workerFactory()
-      worker.onerror = event => { event.preventDefault(); failure() }
-      worker.onmessageerror = failure
-      worker.onmessage = ({ data }) => { if (data?.serial === request) reply(data) }
-      timer = setTimeout(failure, 1000)
-      worker.postMessage({ gameId, engine, serial: request, context })
-    }
-    catch { failure() }
-  }
+  // A custom chart can use different axes. Never reinterpret those values
+  // as the built-in player's five tendencies when falling back.
+  const standard = standardProfile(engine === 'default' || standardAxes ? profile : null)
+  const bot = engine === 'stock' ? new ComputerPlayer() : new MatchPlayer(standard, strength)
+  const client = engine !== 'default' && engine !== 'stock'
+    ? createPolicyClient({ gameId, engine, workerFactory,
+      onFailure: () => onFailure?.(fallback, standard === profile) }) : null
+  let disposed = false
 
   return {
     action(msg, done) {
@@ -129,19 +106,17 @@ export function createPolicySeat({
       function commit(index) {
         // A practice deal may depend on the draw order. Keep defaultAction
         // intact for a working policy even if its failure mode is different.
-        const move = legal[index] ?? (fallback === 'tsumogiri'
-          ? legal.find(a => a.type === 'discard' && a.drawn) ?? legal.find(a => a.type === 'pass')
-          : undefined) ?? defaultAction
+        const move = legal[index] ?? policyFallback(legal, fallback, defaultAction)
         getLog().push(command(move))
         onChoice()
         done(move.reply)
       }
-      if (custom) ask(snapshot(bot, msg, profile, strength, rules, legal, defaultAction, serial), commit)
+      if (client) client.ask(serial => snapshot(bot, msg, profile, strength, rules, legal, defaultAction, serial), commit)
       else commit()
     },
     dispose() {
       disposed = true
-      stopWorker()
+      client?.dispose()
     },
   }
 }

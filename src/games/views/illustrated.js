@@ -5,7 +5,8 @@ import { game } from '../catalog.js';
 import { modeLinks } from '../mode-links.js';
 import { matchControls } from '../room.js';
 import { availability, avatar, cast, character } from '../content.js';
-import { randomChoice, tendencies } from '../profile.js';
+import { opponentProfile, randomChoice, tendencies } from '../profile.js';
+import { sharedStrategy } from '../formats.js';
 import { seatPositions } from '../seating.js';
 import { themeButtons } from '../themes.js';
 import { title, setup, book as gallerySpec, roomTitle, rooms, seatLabel, toolbar, footer, caption, image, backdrop } from './common.js';
@@ -45,7 +46,7 @@ export function titleHTML(resume, prefs) {
 
 export function lineupHTML(seats, playerName) {
   return seatPositions(seats).map((pos, i) => {
-    const person = character(seats[i]);
+    const person = i === 0 ? character(seats[i]) : opponentProfile(seats[i], seats.length === 3);
     const label = person ? caption(person, setup, i === 0) : 'ランダム';
     return `<button data-pick="${i}" aria-label="${pos}${i === 0 && playerName ? '　' + escape(playerName) : ''}　${i === 0 ? 'アバター ' : ''}${label}を変更">
       ${person ? avatar(person.id) : `<i>${icon('shuffle')}</i>`}
@@ -71,7 +72,7 @@ export function selectionHTML(rules, seats, playerName) {
       <div class="moon-opponents"><h2>対局者</h2><button data-randomize>相手をランダムに</button>
         <button data-shuffle aria-label="対戦相手${seats.length-1}人をシャッフル">${icon('shuffle')}シャッフル</button></div>
       <div class="moon-seats" data-lineup>${lineupHTML(seats, playerName)}</div>
-      <p>${rules.sanma ? '起家とランダムの席は抽選です。CPUの打ち方は共通です。' : 'ランダムの席と起家は、対局開始時に抽選します。'}</p>
+      <p>${sharedStrategy(game, rules.sanma) ? '起家とランダムの席は抽選です。CPUの打ち方は共通です。' : 'ランダムの席と起家は、対局開始時に抽選します。'}</p>
       ${primary('sit','対局開始')}
     </section>
   </div>`;
@@ -87,9 +88,10 @@ export const book = {
   randomProfile: (isAvatar, opponents) => `<div class="moon-random">${icon('shuffle')}<strong>ランダム</strong>
     <p>${randomChoice(isAvatar, opponents)}</p></div>`,
   panel({ person, profile, card, art, nav, quote, menu, audition, stats, isAvatar, sanma }) {
+    const style = person.style ? `<strong>${escape(person.style)}</strong>` : '';
     const bio = isAvatar ? '' : `<div class="guest-bio">${profile ? '' : `<h3>${escape(person.name)}<small>${escape(person.reading || '')}</small></h3>
         <span>${escape(person.role || '')}</span>`}<p>${escape(person.story || '')}</p></div>
-      ${sanma ? stats : `<div class="guest-stats base-profile"><p><strong>${escape(person.style)}</strong>${escape(person.description)} ${stats}</p>${tendencies(person)}</div>`}`;
+      ${style || person.description || person.stats ? `<div class="guest-stats base-profile"><p>${style}${escape(person.description || '')} ${stats}</p>${tendencies(person, sanma)}</div>` : stats}`;
     return `<div class="guest-picture">${card || art}</div>
       ${nav}
       ${menu ? `<div class="moon-quote">
@@ -97,15 +99,16 @@ export const book = {
       </div>` : ''}
       ${bio}`;
   },
-  layout({ gallery, isAvatar, sanma, avatarHint, person, seatName, list, random, detail, confirm }) {
+  layout({ gallery, formats, isAvatar, hint, avatarHint, person, seatName, list, random, detail, confirm }) {
     return `<div class="guest-book"${isAvatar ? ' data-avatar' : ''}>
+      ${formats}
       <div class="guest-index">
         <div class="guest-head">
           ${avatarHint || `<strong>${gallery ? escape(gallerySpec.heading || game.title + 'の雀士') : seatName + '<span>の雀士</span>'}</strong>`}
-          ${person && !isAvatar && !sanma ? `<small>${escape(person.style)}</small>` : ''}${random}
+          ${person?.style && !isAvatar ? `<small>${escape(person.style)}</small>` : ''}${random}
         </div>
         <div class="guest-list">${list}</div>
-        ${isAvatar ? '' : sanma ? '<p>三人打ちでは、どの相手も同じ打ち方です。</p>' : '<p>グラフはCPUの打ち方の目安です。</p>'}
+        ${hint && !formats ? `<p>${hint}</p>` : ''}
       </div>
       <div class="guest-detail" aria-live="polite">${detail}</div>
       ${confirm ? `<div class="guest-confirm">${confirm}</div>` : ''}

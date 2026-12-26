@@ -25,7 +25,7 @@
       }
       #boot-screen::before { content: ""; position: absolute; inset: clamp(12px, 3vw, 36px); border: 1px solid #d4b97d35; pointer-events: none; }
       .loading-logo {
-        width: 36px; height: 36px; display: block; background: url("/base.svg") center/contain no-repeat;
+        width: 36px; height: 36px; display: block; background: none center/contain no-repeat;
       }
 
       [data-design="illustrated"] #boot-title { color: #f9db9c; }
@@ -90,22 +90,33 @@
       (() => {
         let id = new URLSearchParams(location.search).get('game');
         const titles = /* game-titles */ {};
+        const site = /* deployment */ {};
+        const first = site.defaultGame ?? (titles.base ? 'base' : Object.keys(titles)[0]);
+        const canSwitch = site.switcher !== false && Object.keys(titles).length > 1;
         if (/* demo-gallery */ false) {
           // Demos are selected by explicit links. Never read a player's last game.
           if (!Object.hasOwn(titles,id)) { location.replace('../'); return; }
         } else {
-          try { id ??= localStorage.getItem('base-mahjong.game'); } catch { /* Storage is optional. */ }
-          if (!id || !Object.hasOwn(titles,id)) id = 'base';
+          if (canSwitch && id === null) {
+            try {
+              const last = localStorage.getItem('base-mahjong.game');
+              if (last && titles[last]?.switcher !== false) id = last;
+            } catch { /* Storage is optional. */ }
+          }
+          if (!id || !Object.hasOwn(titles,id)) id = first;
         }
         const selected = titles[id];
         if (selected.graphic) document.getElementById('boot-screen').classList.add('graphic');
         if (selected.viewport) document.documentElement.dataset.viewport ??= 'game';
         document.documentElement.dataset.design = selected.design;
         document.documentElement.dataset.game = id;
-        document.getElementById('boot-title').textContent = selected.title;
-        if (id !== 'base') document.title = selected.title + ' | ベース麻雀';
-        document.querySelector('link[rel="icon"]').href = './'+selected.mark+'.svg';
-        document.querySelector('.loading-logo').style.backgroundImage = 'url(./'+selected.mark+'.svg)';
+        if (!canSwitch || selected.switcher === false) document.documentElement.dataset.switcher = 'off';
+        document.getElementById('boot-title').textContent = site.loadingTitle || selected.title;
+        if (id !== (site.defaultGame || 'base')) document.title = selected.title + ' | ' + (site.title || 'ベース麻雀');
+        document.querySelector('link[rel="icon"]').href = './'+(site.icon || selected.mark+'.svg');
+        const logo = site.loadingLogo || selected.mark+'.svg';
+        document.documentElement.dataset.loadingLogo = logo;
+        document.querySelector('.loading-logo').style.backgroundImage = 'url(./'+logo+')';
       })();
     </script>
     <!-- tile-atlas -->

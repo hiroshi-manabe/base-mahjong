@@ -2,9 +2,11 @@ import { handRecord } from './records.js'
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { MatchPlayer } from './cpu/player.js'
-import { createPolicySeat, validPolicyLog } from './cpu/policy.js'
+import { createPolicySeat, standardProfile, validPolicyLog } from './cpu/policy.js'
 import { seatPolicies } from './cpu-options.js'
-import { fallbackByPolicy } from '../games/lineups.js'
+import { policyStatus } from './cpu/policy-client.js'
+import { fallbackByPolicy, formatGames } from '../games/lineups.js'
+import { cpuFor, defaultAxes, policyIds, profileFor, supportsFormat } from '../games/formats.js'
 import { createScenario } from './scenario.js'
 import { StylePlayer } from './personality.js'
 import { playersFor } from '../games/players.js'
@@ -156,6 +158,9 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     return createSanmaMatch(options, publish, save)
   const gameId = options.gameId ?? options.resume?.gameId ?? 'base'
   const byCharacter = new Map(playersFor(gameId).map(profile => [profile.id, profile]))
+  const definition = formatGames[gameId]
+  if (!supportsFormat(definition, false, options.modeId)) throw Error('Invalid game or lineup')
+  const settings = cpuFor(definition)
   // A valid wall from a different game or engine generation cannot be
   // replayed by guessing another cast. Leave the original save untouched.
   const saved = options.resume
@@ -168,13 +173,15 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   // A mode must not issue a second deal for a damaged saved attempt.
   if (saved && (options.requireResume || saved.version === SAVE_VERSION) && !previous) throw Error('Invalid suspended match')
   const rules = rulesForMatch(previous?.rules || options.rules)
+  if (!previous && (!settings.strengthSelection || !options.rules?.level)) rules.level = settings.strength
   // Pre-roster saves must replay with the original CPU for the decisions
   // array to reconstruct the same turn. Never substitute a new random cast.
   const ids = previous ? previous.lineup : options.lineup
   const lineup = knownLineup(ids, byCharacter) ? [...ids] : null
   if (!lineup && (gameId !== 'base' || ids != null)) throw Error('Invalid game or lineup')
   // Seat 0 selects the avatar only. A matching CPU still uses its own style.
-  const profiles = [1,2,3].map(id => lineup ? byCharacter.get(lineup[id]) : null)
+  const people = [1,2,3].map(id => lineup ? byCharacter.get(lineup[id]) : null)
+  const profiles = people.map(p => profileFor(definition, p))
   const advanced = previous?.version === SAVE_VERSION
   const modeId = options.modeId
   const spec = options.scenario
@@ -185,8 +192,9 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   // Pin policy choices before the first deal. V1/V2 retain their historical
   // players even if a later game definition assigns a policy to a character.
   const policies = fallbackByPolicy[gameId]
-  const cpu = (!previous || advanced) && seatPolicies(profiles,rules.level,Object.keys(policies),
+  const cpu = (!previous || advanced) && seatPolicies(profiles,rules.level,policyIds(definition),
     advanced ? previous.cpu : options.cpu ?? (spec ? [null,null,null] : undefined))
+  const policiesInPlay = policyStatus(cpu)
   const version = previous?.version ?? (cpu ? SAVE_VERSION : 2)
   const scenario = spec && createScenario(spec, rules)
   const cpuReplay = advanced ? previous.cpuLog.map(row => [...row]) : [[],[],[]]
@@ -227,11 +235,14 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
 
   const human = { action: receive }
   const opponents = profiles.map((profile, i) => {
-    if (version === 1) return profile ? new StylePlayer(profile) : new ComputerPlayer()
-    if (cpu) return createPolicySeat({gameId, id:i+1, profile:profile ?? {stats:[3,3,3,3,3]}, rules,
+    if (version === 1) return people[i] ? new StylePlayer(standardProfile(people[i])) : new ComputerPlayer()
+    if (cpu) return createPolicySeat({gameId, id:i+1, rules,
+      profile:profileFor(definition, people[i], false, cpu[i]) ?? {characterStyles:false},
+      standardAxes:settings.axes === defaultAxes,
       ...cpu[i], fallback:policies[cpu[i].engine], getGame:()=>game, getLog:()=>cpuLog[i], getReplay:()=>cpuReplay[i],
+      onFailure(fallback, styled) { policiesInPlay.fail(i, fallback, styled) },
       onChoice() { if (!restoring) checkpoint() }})
-    return new MatchPlayer(profile ?? { stats: [3,3,3,3,3] }, rules.level)
+    return new MatchPlayer(standardProfile(profile), rules.level)
   })
   const game = new TableGame([human, ...opponents],
     () => {}, Majiang.rule(coreRuleOptions(rules)), 'リーチ麻雀')
@@ -353,9 +364,9 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         legacyCPU: version === 1,
-        ...(cpu && {cpu}), ...(scenario && {scenario:scenario.view(game)}),
+        ...(cpu && {cpu:policiesInPlay.active}), ...(scenario && {scenario:scenario.view(game)}),
         ...(standings ? { record: { ...record, hands: [...record.hands, handRecord(game.model, game._paipu.log.at(-1))],
-          gameId, rules, lineup: lineup || [], standings, names, date: Date.now(), legacy: version === 1 } } : {}),
+          gameId, ...(modeId && { modeId }), rules, lineup: lineup || [], standings, names, date: Date.now(), legacy: version === 1 } } : {}),
         phase: standings ? 'finished' : result ? 'result' : 'playing',
         actions: pending.map(({ reply, ...action }) => action), standings, awaitingPresentation: !!hold,
       }

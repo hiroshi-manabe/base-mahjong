@@ -6,7 +6,7 @@ function gameViewport() {
   area.id = 'play-area';
   const frame = document.createElement('iframe');
   frame.id = 'play-viewport';
-  frame.title = 'ベース麻雀';
+  frame.title = document.title;
   frame.src = import.meta.env.BASE_URL + 'viewport.html';
   frame.addEventListener('load', () => {
     const game = frame.contentDocument;

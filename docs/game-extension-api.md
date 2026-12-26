@@ -40,6 +40,7 @@
 
 | 対象と方法 | 入力と用途 | サンプル |
 | --- | --- | --- |
+| `profile.chart`　`replace` | [人物別の打ち方](game-profiles.md)のグラフ。表示するグラフがある場合に `data` で人物 ID の `id`、`format`（`yonma` または `sanma`）、任意の `style`、項目名 `axes`、値 `stats` を渡す。人物や人数を変更すると前の描画を終了する | [北の二人](../tests/games/triad/chart.js) |
 | `screen.transition`　`augment` | [画面の出入り、着席、局名、配牌](game-transitions.md#レベル2での追加描画)の区間名と表示時間を受け取り、入力を受けない層に描画する | [方位目盛](../tests/games/slate/transition.js)・[走査線](../tests/games/voltage/transition.js) |
 | `table.stage`　`augment` | 常設の描画領域で公開情報を購読する。和了時には対象の位置と時間を取得できる | [実況と和了牌の光](../tests/games/voltage/stage.js) |
 | `table.phase`　`augment` | [宣言、和了牌の強調、倒牌、結果の開始](game-phases.md)に合わせて座席や対象の位置を取得する | [名札の縁取り](../tests/games/voltage/pulse.js) |
@@ -48,7 +49,7 @@
 | `win.yaku`　`augment` | 読み上げる役ごとに和了者の絵の上、見出しの下に装飾を追加する。操作は受け付けない | [朝日](../tests/games/slate/reading.js)・[放電](../tests/games/voltage/reading.js) |
 | `win.yakuman.opening`　`augment` | `data.kind` は `ron` または `tsumo`。`winner` は席番号、`yakuman` は倍数、`counted` は数え役満のとき真。冒頭の絵に入力を受けない領域を重ねる | [光を重ねる](../tests/games/plain-plus/halo.js) |
 | `table.discard`　`observe` | `data` に対局内の通し番号 `seq`、捨てた席 `player`、牌 `tile`、宣言牌かどうか `riichi` が入る。`tileName(code)` で牌名を取得し、`caption(text)` で短い字幕を出せる | [文字実況](../tests/games/kyokuten/commentary.js) |
-| `table.tools`　`augment` | 対局操作欄に領域を追加する。`subscribe` で四席の `id`、`name`、`wind`、`score` を受ける。`id` は 0 が自分、1 が下家、2 が対面、3 が上家 | [点差](../tests/games/senpu/scores.js)・[挨拶](../tests/games/hanakari/stickers.js) |
+| `table.tools`　`augment` | 対局操作欄に領域を追加する。`subscribe` で全席の `id`、`name`、`wind`、`score` を受ける。`id` は 0 が自分、1 が下家、四人打ちでは 2 が対面、3 が上家。三人打ちでは 2 が上家 | [点差](../tests/games/senpu/scores.js)・[挨拶](../tests/games/hanakari/stickers.js) |
 | `table.riichi`　`replace` | `data` に `player`、`wind`、`name`、小型表示のとき真となる `compact` が入る。宣言牌を避けて確保した領域の中だけを差し替える | [テーマ色を使った立直表示](../tests/games/yako/riichi.js) |
 | `stats.screen`　`replace` | 成績画面の本文を置換する。`subscribe` で集計値を受け、`actions` で共通操作を呼ぶ。閉じる操作は共通側に残る | [成績の見出しと絞り込み](../tests/games/plain-plus/stats.js) |
 
@@ -155,7 +156,7 @@
 
 ### 卓上の常設領域
 
-[table.stage の実装](../src/games/table-stage.js)は対局中、入力を受けない描画領域を用意する。`subscribe` に渡すのは四席の公開点数、局・本場、残り枚数、嶺上ツモの回数、表の表示牌、直近の出来事など。打牌と立直のときだけ出来事に牌種を含める。ツモ牌の種類、牌山の配列、他家の手牌、操作候補は渡さない。再開時は山の状態を復元し、以前の発声や発光は繰り返さない。山は[作品の設定](game-customization.md#山牌と情報の開示)だけで使用できる。
+[table.stage の実装](../src/games/table-stage.js)は対局中、入力を受けない描画領域を用意する。`subscribe` に渡すのは全席の公開点数、局・本場、残り枚数、嶺上ツモの回数、表の表示牌、直近の出来事など。打牌と立直のときだけ出来事に牌種を含める。ツモ牌の種類、牌山の配列、他家の手牌、操作候補は渡さない。再開時は山の状態を復元し、以前の発声や発光は繰り返さない。山は[作品の設定](game-customization.md#山牌と情報の開示)だけで使用できる。
 
 - [特殊対局](game-scenario.md)では `abilities.exchange` と `abilities.redeal` に自分の交換と配り直しの残り回数が入る。`event.type === "scenario"` のときは `abilities.used` に `"exchange"` または `"redeal"` が入り、それ以外は `null`。残量表示には現在値を使い、`resume` で復元したときは使用時の演出を繰り返さない。交換牌、他家の待ち、ツモ予告、抽選の結果は含めない。通常対局には `abilities` はない。
 - `locate(part, seat)` は `seat`、`discard`、`win` を指定して名札、直近の捨て牌、和了牌の位置を取得する。結果は領域内の中心 `x, y` と `width, height`。位置を取得できない場合や領域外なら `null`。

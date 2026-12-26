@@ -24,8 +24,10 @@ import { scenarioHTML, specialShortcut } from './games/scenario-panel.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { checkpointLabel } from './games/room.js';
-import { prepareTableStage, presentTableExtensions, stopStatsExtension } from './games/extensions.js';
-import { supportsSanma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
+import { installProfileChart, prepareTableStage, presentTableExtensions, stopStatsExtension } from './games/extensions.js';
+import { cpuFor, supportsFormat } from './games/formats.js';
+import { LEVELS } from './engine/scoring.js';
+import { supportsSanma, supportsYonma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
   applyTheme, installBook, installMusicSettings, clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
@@ -102,8 +104,18 @@ if (!game.speech) prefs.voice = false;
 if (!game.dialogue?.lines) prefs.dialogue = false;
 function seatStorage(count) { return count === 3 ? seatKey + '.3' : seatKey; }
 function roomSeats(count) { return validSeats(store.read(seatStorage(count)), count); }
-let seats = roomSeats(4);
-let sanmaLength;
+const yonmaCPU = cpuFor(game);
+const sanmaCPU = cpuFor(game,true);
+function selectedCount() {
+  return !supportsYonma || supportsSanma && store.read('players') === 3 ? 3 : 4;
+}
+function savedTable() {
+  const value = store.read('checkpoint');
+  return value && supportsFormat(game,value.rules?.sanma) ? value : null;
+}
+let seats = roomSeats(selectedCount());
+let sanmaLength, sanmaLevel;
+let guideSanma;
 let picking, candidate, lineup;
 function applyPreset() {
   const key = prefs.theme || game.themes?.[0]?.[0];
@@ -170,7 +182,7 @@ let leaving = false;
 function completedMatch() {
   const final = modeTable ? modeTable.active?.final : store.read('final');
   const count = final?.rules?.sanma ? 3 : 4;
-  if (count === 3 && !supportsSanma) return null;
+  if (!supportsFormat(game, count === 3, modeTable?.id)) return null;
   if (final?.phase !== 'finished' || !Array.isArray(final.players) || final.players.length !== count ||
       !Array.isArray(final.standings) || final.standings.length !== count) return null;
   if (final.record && final.record.gameId !== gameId) return null;
@@ -192,9 +204,9 @@ function setScreen(screen) {
 
 function showTitle(focus = true) {
   refreshRoster();
-  seats = roomSeats(4);
+  seats = roomSeats(selectedCount());
   setScreen('title');
-  const checkpoint = store.read('checkpoint');
+  const checkpoint = savedTable();
   $('#foyer').setAttribute('aria-label', 'タイトル');
   $('#foyer').innerHTML = titleHTML(checkpoint ? checkpointLabel(checkpoint) : null, prefs);
   installTitle($('#foyer'));
@@ -205,22 +217,27 @@ function showTitle(focus = true) {
 }
 
 // Only the selected format's round rules belong in the match and its checkpoint.
-function selectedRules() {
-  if (seats.length === 3) return { sanma: true, length: sanmaLength };
-  return rulesForMatch({ ...draftRules, ...draftRounds[draftRules.length] });
+function selectedRules(shortcut) {
+  if (seats.length === 3) return { sanma: true, length: shortcut || sanmaLength,
+    ...(sanmaCPU.strengthSelection && { level:sanmaLevel }) };
+  const length = shortcut || draftRules.length;
+  return rulesForMatch({ ...draftRules, ...draftRounds[length], length });
 }
 
 function tableDefaults() {
   const { rounds = {}, ...shared } = store.read('rules') || {};
-  draftRules = { ...DEFAULT_RULES, ...game.rules, ...shared };
+  sanmaLength = store.read('sanmaLength');
+  if (!Object.hasOwn(lengths, sanmaLength)) sanmaLength = 'east';
+  const level = store.read('sanmaLevel');
+  sanmaLevel = Object.hasOwn(LEVELS,level) ? level : sanmaCPU.strength;
+  draftRules = { ...DEFAULT_RULES, ...game.rules, ...shared,
+    level: yonmaCPU.strengthSelection && Object.hasOwn(LEVELS,shared.level) ? shared.level : yonmaCPU.strength };
   draftRounds = rounds;
 }
 
 function chooseTable(route = 'setup') {
   closeDialog();
-  seats = roomSeats(supportsSanma && store.read('players') === 3 ? 3 : 4);
-  sanmaLength = store.read('sanmaLength');
-  if (!Object.hasOwn(lengths, sanmaLength)) sanmaLength = 'east';
+  seats = roomSeats(selectedCount());
   tableDefaults();
   setScreen('select');
   $('#foyer').setAttribute('aria-label', '卓を選ぶ');
@@ -312,13 +329,11 @@ function openModeTable(session, label) {
 }
 
 function sitDown(quickFormat) {
-  if (quickFormat) {
-    tableDefaults();
-    // A shortcut is for this match only. Preserve the selected room format.
-    rules = rulesForMatch({ ...draftRules, length:quickFormat, ...draftRounds[quickFormat] });
-  } else rules = selectedRules();
+  // A shortcut changes only this match's length.
+  if (quickFormat) tableDefaults();
+  rules = selectedRules(quickFormat);
   closeDialog();
-  lineup = drawSeats(quickFormat ? roomSeats(4) : seats);
+  lineup = drawSeats(seats);
   start(null);
 }
 
@@ -392,6 +407,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   if (!state && ['journal', 'rivers', 'dora'].includes(name)) return;
   const dialogState = name === 'final' ? completedMatch() || state : state;
   if ((name === 'result' || name === 'final') && !dialogState) return;
+  if (name !== dialogName || !$('#dialog').open) guideSanma = seats.length === 3;
   dialogName = name;
   group = selectedGroup;
   const dialog = $('#dialog');
@@ -410,7 +426,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     : name === 'stats' ? '<div class="stats"></div>' : name === 'picker' ? pickerHTML(picking, seats, candidate) : menuTitles[name]
     ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
     : dialogBody(name, {
-        state: dialogState,
+        state: dialogState, guideSanma,
         quick: opener?.dataset.cmd === 'quick',
         rules: name === 'custom-rules' ? selectedRules() : rules,
         prefs,
@@ -434,7 +450,8 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   }
   if (name === 'stats') void mountStats(dialog.querySelector('.stats'), opener?.dataset.opponent,
     !selectedGroup && !!completedMatch(), selectedGroup,
-    document.body.dataset.screen === 'select' ? seats.length === 3 : undefined);
+    opener?.dataset.profileFormat ? opener.dataset.profileFormat === 'sanma' :
+      document.body.dataset.screen === 'select' ? seats.length === 3 : undefined);
   if (name === 'settings' || name === 'table-menu') syncDisplay();
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
@@ -782,7 +799,10 @@ async function start(resume) {
         journal = [];
         store.write('log', null);
         if (supportsSanma) store.write('players', rules.sanma ? 3 : 4);
-        if (rules.sanma) store.write('sanmaLength', rules.length);
+        if (rules.sanma) {
+          store.write('sanmaLength', sanmaLength);
+          if (sanmaCPU.strengthSelection) store.write('sanmaLevel', sanmaLevel);
+        }
         else store.write('rules', { ...draftRules, rounds: draftRounds });
       }
       store.write('checkpoint', save);
@@ -997,7 +1017,7 @@ document.addEventListener('click', (e) => {
   }
   if ('guestBook' in b.dataset) {
     picking = null;
-    candidate = seats[0] || validSeats(null)[0];
+    candidate = seats[0] || validSeats(null,seats.length)[0];
     showDialog('picker', undefined, b);
     return;
   }
@@ -1098,11 +1118,11 @@ document.addEventListener('click', (e) => {
       else depart('setup', prefs.concise, () => chooseTable());
     } else if (cmd === 'title') depart('back', prefs.concise, () => leaveTable());
     else if (cmd === 'resume') {
-      const checkpoint = store.read('checkpoint');
+      const checkpoint = savedTable();
       if (checkpoint) depart('resume', prefs.concise, () => start(checkpoint));
       else showTitle();
     } else if (cmd === 'sit' || cmd === 'quick') {
-      if (store.read('checkpoint')) showDialog('replace', undefined, b);
+      if (savedTable()) showDialog('replace', undefined, b);
       else depart('start', prefs.concise, () => sitDown(b.dataset.format));
     } else if (cmd === 'replace') {
       const format = dialogOpener?.dataset.format;
@@ -1129,6 +1149,12 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (b.dataset.pref) changePref(b.dataset.pref);
+  if (b.dataset.guideFormat) {
+    guideSanma = b.dataset.guideFormat === 'sanma';
+    showDialog(dialogName, dialogName === 'yaku' ? group : undefined);
+    $('#dialog [data-guide-format][aria-pressed=true]')?.focus({ preventScroll:true });
+    return;
+  }
   if (b.dataset.group) showDialog(dialogName, b.dataset.group);
   if ('seat' in b.dataset) {
     riverSeat = +b.dataset.seat;
@@ -1210,7 +1236,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.closest('.mode-shell')) return;
-  if (supportsSanma && e.target.matches('#foyer input[name="players"]')) {
+  if (supportsSanma && supportsYonma && e.target.matches('#foyer input[name="players"]')) {
     seats = roomSeats(e.target.value === '3' ? 3 : 4);
     $('#foyer').innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName);
     updateMute();
@@ -1220,7 +1246,8 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (e.target.matches('#foyer select[name="level"]')) {
-    draftRules.level = e.target.value;
+    if (seats.length === 3) sanmaLevel = e.target.value;
+    else draftRules.level = e.target.value;
     sound.menu('select');
     return;
   }
@@ -1258,6 +1285,7 @@ document.addEventListener('input', (e) => {
 });
 installMusicSettings($('#dialog'));
 installBook?.($('#dialog'), sound);
+installProfileChart($('#dialog'));
 header();
 installInspection($('#table'));
 installDisplay();

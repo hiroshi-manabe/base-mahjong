@@ -2,6 +2,7 @@ import { yakuClip } from '../yaku-voice.js';
 import { validateAuthoredMatch } from './mode-session.js';
 
 export const doraNames = ['ドラ','赤ドラ','裏ドラ'];
+const bonuses = sanma => sanma ? [...doraNames,'抜きドラ'] : doraNames;
 const limits = { '満貫':8000, '跳満':12000, '倍満':16000, '三倍満':24000, '役満':32000 };
 const families = { 'ダブル立直':'立直', '国士無双十三面':'国士無双', '四暗刻単騎':'四暗刻', '純正九蓮宝燈':'九蓮宝燈' };
 const objectiveFields = {
@@ -33,7 +34,7 @@ function validateObjective(o, path, spec, depth = 0) {
     if (!Array.isArray(o.conditions) || !o.conditions.length) fail(path+'.conditions');
     o.conditions.forEach((child,i)=>validateObjective(child,path+'.conditions.'+i,spec,depth+1));
   }
-  if (o.type === 'rank' && (!positive(o.max) || o.max > 4)) fail(path+'.max');
+  if (o.type === 'rank' && (!positive(o.max) || o.max > (spec.sanma ? 3 : 4))) fail(path+'.max');
   if (o.type !== 'win') return;
   if ('method' in o && !['ron','tsumo'].includes(o.method)) fail(path+'.method');
   if ('from' in o && (o.method === 'tsumo' || !validId(o.from) || !spec.opponents?.includes(o.from))) fail(path+'.from');
@@ -44,13 +45,14 @@ function validateObjective(o, path, spec, depth = 0) {
   if ('minPoints' in o && o.minPoints % 100) fail(path+'.minPoints');
   if ('minLimit' in o && (typeof o.minLimit !== 'string' || !Object.hasOwn(limits,o.minLimit))) fail(path+'.minLimit');
   if ('doraTypes' in o && (!o.minDora || !distinct(o.doraTypes) || !o.doraTypes.length ||
-      !o.doraTypes.every(name=>doraNames.includes(name)))) fail(path+'.doraTypes');
-  if ('yaku' in o && (!distinct(o.yaku) || !o.yaku.length || !o.yaku.every(validYaku))) fail(path+'.yaku');
+      !o.doraTypes.every(name=>bonuses(spec.sanma).includes(name)))) fail(path+'.doraTypes');
+  if ('yaku' in o && (!distinct(o.yaku) || !o.yaku.length || !o.yaku.every(validYaku) ||
+      spec.sanma && o.yaku.includes('三色同順'))) fail(path+'.yaku');
 }
 
 // Resolve prerequisites at build time. An earlier campaign can reference a
 // later stage in the file as long as the dependency graph is acyclic.
-export function validateChallenges(stages,game) {
+export function validateChallenges(stages,game,mode) {
   if (!Array.isArray(stages) || !stages.length) fail('stages');
   const byId = new Map();
   for (const [i,s] of stages.entries()) {
@@ -67,11 +69,10 @@ export function validateChallenges(stages,game) {
     }
     if ('clearCondition' in s && !['first','any','all'].includes(s.clearCondition)) fail(path+'.clearCondition');
     if (!Array.isArray(s.objectives) || !s.objectives.length || s.objectives.length > 5) fail(path+'.objectives');
-    if ('match' in s) {
-      try { validateAuthoredMatch(game,s.match); }
-      catch (e) { fail(path+'.match ('+e.message+')'); }
-    }
-    s.objectives.forEach((o,j)=>validateObjective(o,path+'.objectives.'+j,s.match ?? {}));
+    let plan;
+    try { plan = validateAuthoredMatch(game,'match' in s ? s.match : {},mode); }
+    catch (e) { fail(path+'.match ('+e.message+')'); }
+    s.objectives.forEach((o,j)=>validateObjective(o,path+'.objectives.'+j,{...s.match,sanma:plan.rules.sanma}));
   }
   const done = new Set(), visiting = new Set();
   function visit(id) {
@@ -99,10 +100,14 @@ function matchesWin(o, h, w, result) {
   if (o.from && result.lineup[w.loser] !== o.from) return false;
   if ('open' in o && h.open !== o.open || 'riichi' in o && Boolean(h.riichi) !== o.riichi) return false;
   if (w.turn > o.maxTurn || w.points < o.minPoints || w.han < o.minHan) return false;
-  if (o.minLimit && w.points < limits[o.minLimit] * (h.wind === '東' ? 1.5 : 1)) return false;
+  if (o.minLimit) {
+    const tsumoLoss = result.rules?.sanma && w.loser === null;
+    const factor = h.wind === '東' ? (tsumoLoss ? 1 : 1.5) : (tsumoLoss ? .75 : 1);
+    if (w.points < limits[o.minLimit] * factor) return false;
+  }
   if (o.yaku && !o.yaku.every(name=>hasYaku(w.yaku,name))) return false;
   if (o.minDora) {
-    const types = o.doraTypes ?? doraNames;
+    const types = o.doraTypes ?? bonuses(result.rules?.sanma);
     const n = w.yaku.reduce((n,y)=>types.includes(y.name) ? n + y.han : n,0);
     if (n < o.minDora) return false;
   }
@@ -164,14 +169,14 @@ export function clearLabel(stage) {
   return stage.objectives.length === 1 ? 'クリア条件' : criterion[stage.clearCondition ?? 'first'];
 }
 
-export function objectiveLabel(o,players = []) {
+export function objectiveLabel(o,players = [],sanma = false) {
   if (o.label) return o.label;
   switch (o.type) {
     case 'rank': return o.max === 1 ? '1位で終える' : o.max+'位以内に入る';
     case 'noDealIn': return '一度も放銃しない';
     case 'nagashi': return '流し満貫を成立させる';
     case 'all':
-    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players)+'）').join(o.type==='any'?' または ':' かつ ');
+    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players,sanma)+'）').join(o.type==='any'?' または ':' かつ ');
   }
   const parts = [...(o.yaku ?? [])];
   if ('open' in o) parts.push(o.open ? '副露あり' : '門前');
@@ -179,7 +184,7 @@ export function objectiveLabel(o,players = []) {
   if (o.minLimit) parts.push(o.minLimit+'以上');
   if (o.minPoints) parts.push(o.minPoints.toLocaleString('ja-JP')+'点以上');
   if (o.minHan) parts.push(o.minHan+'翻以上');
-  if (o.minDora) parts.push((o.doraTypes ?? doraNames).join('＋')+' 計'+o.minDora+'以上');
+  if (o.minDora) parts.push((o.doraTypes ?? bonuses(sanma)).join('＋')+' 計'+o.minDora+'以上');
   if (o.maxTurn) parts.push(o.maxTurn+'巡以内');
   const target = o.from ? (players.find(p=>p.id===o.from)?.name ?? o.from)+'から' : '';
   const kind = o.method === 'tsumo' ? 'ツモ和了' : o.method === 'ron' || o.from ? 'ロン和了' : '和了';

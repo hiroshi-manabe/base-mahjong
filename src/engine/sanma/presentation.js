@@ -11,14 +11,28 @@ const handOf = code => Majiang.Shoupai.fromString(code)
 // table, but there is no opposite seat between the two opponents.
 const meld = (code, owner) => meldInfo(code, owner, 3)
 
-export function publicActions(actions, seq) {
+export function publicActions(actions, seq, owner = 0) {
   return actions.map(({ type, tile, drawn, meld: code }, index) => {
     if (type === 'nine') type = 'abort'
     const choice = { type, label: LABELS[type], id: seq + '-' + index }
-    if (code) Object.assign(choice, meld(code, 0))
+    if (code) Object.assign(choice, meld(code, owner))
     if (tile) choice.tile = tile
     if (drawn !== undefined) choice.drawn = drawn
     return choice
+  })
+}
+
+// Referee seats rotate in wind order. The screen and policy worker see
+// stable IDs. Only the screen adds a name or a portrait.
+export function publicPlayers({ players, seats }) {
+  return seats.map((_, id) => {
+    const seat = players.indexOf(id)
+    const p = seats[seat]
+    return {
+      id, wind: WINDS[seat], score: p.score, riichi: !!p.riichi, north: p.north,
+      melds: p.melds.map(code => meld(code, id)),
+      discards: p.river.map(({ tile, called, riichi, drawn }) => ({ tile, called, riichi, tsumogiri: drawn })),
+    }
   })
 }
 
@@ -74,7 +88,7 @@ function hints(view, table, hand, actions) {
 // direct kan together with the replacement. Split those public events without
 // exposing the draw, even in a hint, before the presentation is acknowledged.
 export function sanmaTable(view, names, lineup, actions, beforeDraw = false) {
-  const { seats, players, pending, turn, result } = view
+  const { players, pending, turn, result } = view
   const hand = handOf(view.hand)
   if (beforeDraw && view.seat === turn) hand.dapai(hand._zimo)
   // The declaration tile is shown separately until both opponents pass.
@@ -91,18 +105,11 @@ export function sanmaTable(view, names, lineup, actions, beforeDraw = false) {
     },
     shanten: Majiang.Util.xiangting(hand), waits: beforeDraw ? [] : view.waits,
     furiten: !beforeDraw && view.furiten, furitenReason: null, waitPreview: null, previews: {},
-    players: names.map((name, id) => {
-      const seat = players.indexOf(id)
-      const p = seats[seat]
-      const extra = turn === seat && !beforeDraw &&
+    players: publicPlayers(view).map((p, id) => {
+      const extra = turn === players.indexOf(id) && !beforeDraw &&
         (view.phase === 'turn' || result?.type === 'tsumo' || result?.reason === 'nine')
-      return {
-        id, name, ...(lineup && { characterId: lineup[id] }), wind: WINDS[seat],
-        score: p.score, riichi: !!p.riichi, north: p.north,
-        concealedCount: 13 - p.melds.length * 3 + Number(extra),
-        melds: p.melds.map(code => meld(code, id)),
-        discards: p.river.map(({ tile, called, riichi, drawn }) => ({ tile, called, riichi, tsumogiri: drawn })),
-      }
+      return { ...p, name: names[id], ...(lineup && { characterId: lineup[id] }),
+        concealedCount: 13 - p.melds.length * 3 + Number(extra) }
     }),
   }
   if (!beforeDraw && !result) hints(view, table, hand, actions)

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { readGallery, readGames } from './scripts/game-files.mjs';
 import { entries } from './gallery/entries.mjs';
 import { gamePlugin } from './scripts/game-plugin.mjs';
+import { readDeployment } from './scripts/game-deployment.mjs';
 import { defineConfig } from 'vite';
 
 export const configFor = read => ({
@@ -24,5 +25,12 @@ export const configFor = read => ({
   worker: { format: 'es', plugins: () => [gamePlugin(read)] },
 });
 
-export default defineConfig(({mode}) => configFor(() => mode === 'gallery'
-  ? readGallery(Object.keys(entries)) : readGames(mode === 'framework')));
+export default defineConfig(({mode}) => {
+  const path = process.env.BM_DEPLOYMENT;
+  if (path) {
+    const options = JSON.parse(readFileSync(path,'utf8'));
+    return {...configFor(()=>readDeployment(options)),build:{copyPublicDir:false}};
+  }
+  return configFor(() => mode === 'gallery'
+    ? readGallery(Object.keys(entries)) : readGames(mode === 'framework'));
+});

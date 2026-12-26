@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1, "id": "triad", "title": "北の二人",
+  "formats": {
+    "sanma": { "cpu": { "engine": "north", "characterStyles": true,
+      "strengthSelection": true, "axes": ["北抜き", "守備"] } }
+  },
+  "cpuPolicies": [
+    { "id": "north", "module": "./north.js", "fallback": "tsumogiri",
+      "formats": ["sanma"], "characterStyles": true, "strengthSelection": true }
+  ],
+  "screens": { "title": { "quick": "single" }, "setup": { "caption": "style" } },
+  "players": [
+    { "id": "east", "name": "山", "profiles": { "sanma": {
+      "style": "北抜き型", "stats": [5,1], "description": "抜ける北は積極的に抜く。" } } },
+    { "id": "west", "name": "海", "profiles": { "sanma": {
+      "style": "北切り型", "stats": [1,5], "description": "北を抜かずに切る。" } } }
+  ],
+  "modes": [{
+    "id": "trial", "label": "北の一局", "formats": ["sanma"], "entries": ["start"], "apiVersion": 1,
+    "links": [{ "screen": "title", "entry": "start" }],
+    "challenges": [{ "id": "first", "title": "海と山に挑戦",
+      "match": { "format": "single", "player": "east", "opponents": ["west","east"] },
+      "objectives": [{ "type": "rank", "max": 2 }] }]
+  }],
+  "extensions": [{ "id":"gauge", "apiVersion":1, "target":"profile.chart", "mode":"replace", "module":"./chart.js" }]
+}

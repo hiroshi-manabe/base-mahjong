@@ -1,3 +1,4 @@
+import { formatsFor } from './formats.js';
 import './mode-host.css';
 import { scenarioDescription } from './scenario-info.js';
 import { runExtension } from './extension-host.js';
@@ -151,7 +152,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
           return true;
         }),
       });
-      const context = {layer,entry:route.entry,params:copyData(route.params),players,roster:session.roster,
+      const context = {layer,formats:Object.freeze([...formatsFor(game,mode.id)]),entry:route.entry,params:copyData(route.params),players,roster:session.roster,
         prefs:Object.freeze(preferences?.() ?? {}), navigation,progress,matches,statistics:modeStatistics(mode.id,local),
         onError:guard(error=>{
           if (import.meta.env.DEV) console.error(error);

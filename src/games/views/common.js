@@ -1,8 +1,8 @@
 import { orientationButton } from '../../display.js';
 import { icon } from '../../icons.js';
 import { escape } from '../../table.js';
-import { supportsSanma as hasSanma } from '../../engine/rules.js';
-import { game, gameId, gameLinks } from '../catalog.js';
+import { supportsFormat } from '../formats.js';
+import { game, gameLinks } from '../catalog.js';
 import { cssURL } from '../css-url.js';
 
 export const { title = {}, setup = {}, book = {} } = game.screens || {};
@@ -15,11 +15,12 @@ export function seatLabel(position, index, playerName) {
   return `<span class="player-alias" dir="auto" data-font="name" title="${escape(playerName)}">${escape(playerName)}</span>`;
 }
 
-export const supportsSanma = hasSanma(gameId);
+export const supportsSanma = supportsFormat(game, true);
+export const supportsYonma = supportsFormat(game, false);
 
 export function roomTitle({ sanma }) {
   const heading = '<h1>フリー対局</h1>';
-  if (!supportsSanma) return heading;
+  if (!supportsSanma || !supportsYonma) return heading;
   return `<div class="room-title">${heading}
     <div class="player-count" role="radiogroup" aria-label="対局人数">
       <label><input type="radio" name="players" value="4" ${!sanma ? 'checked' : ''}>四人打ち</label>

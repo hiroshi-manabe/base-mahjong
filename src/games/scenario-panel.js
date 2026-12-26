@@ -27,7 +27,7 @@ export function scenarioHTML(state, spec, stage, players) {
   const data = state.scenario;
   const body = [];
   if (stage) {
-    const goals = stage.objectives.map(o=>'<li>'+escape(objectiveLabel(o,players))+'</li>');
+    const goals = stage.objectives.map(o=>'<li>'+escape(objectiveLabel(o,players,state.rules?.sanma))+'</li>');
     body.push('<h3>'+escape(stage.title)+'</h3><div><h4>'+clearLabel(stage)+'</h4><ol>'+goals.join('')+'</ol></div>');
   }
   if (spec && data) {

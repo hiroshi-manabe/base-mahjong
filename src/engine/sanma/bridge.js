@@ -1,7 +1,12 @@
 import { playersFor } from '../../games/players.js'
 import { validLineup } from '../../games/seating.js'
 import { normalizePlayerName } from '../../player-name.js'
-import { supportsSanma } from '../rules.js'
+import { fallbackByPolicy, formatGames } from '../../games/lineups.js'
+import { cpuFor, policyIds, profileFor, supportsFormat } from '../../games/formats.js'
+import { seatPolicies } from '../cpu-options.js'
+import { LEVELS } from '../scoring.js'
+import { createPolicyClient, policyFallback, policyStatus } from '../cpu/policy-client.js'
+import { policyContext } from './policy.js'
 import { SanmaMatch, chooseAction } from './index.js'
 import { shuffleWall } from './wall.js'
 import { handRecord, publicActions, sanmaTable, scoreSheets } from './presentation.js'
@@ -9,11 +14,13 @@ import { handRecord, publicActions, sanmaTable, scoreSheets } from './presentati
 const VERSION = 3
 const defaultNames = ['あなた', '下家', '上家']
 
-function restore(saved, gameId) {
+function restore(saved, gameId, modeId) {
   const r = saved.round
   if (saved.version !== VERSION || saved.gameId !== gameId || saved.rules?.sanma !== true
     || !['single', 'east', 'south'].includes(saved.rules.length) || ![0, 1, 2].includes(saved.firstDealer)
-    || saved.modeId !== undefined || !Array.isArray(saved.names) || saved.names.length !== 3
+    || saved.modeId !== modeId || saved.scenario !== undefined
+    || saved.rules.level !== undefined && (typeof saved.rules.level !== 'string' || !Object.hasOwn(LEVELS, saved.rules.level))
+    || !Array.isArray(saved.names) || saved.names.length !== 3
     || !saved.names.every(n => typeof n === 'string') || !Array.isArray(saved.decisions)
     || saved.decisions.length > 256 || !saved.decisions.every(n => Number.isInteger(n) && n >= 0)
     || !r || !Array.isArray(r.wall) || ![0, 1, 2].includes(r.jushu) || ![0, 1, 2].includes(r.zhuangfeng)
@@ -45,11 +52,29 @@ export function createSanmaMatch(options, publish, save) {
   const gameId = options.gameId ?? saved?.gameId ?? 'base'
   const byId = new Map(playersFor(gameId).map(p => [p.id, p]))
   const lineup = saved ? saved.lineup : options.lineup
-  if (!supportsSanma(gameId) || options.modeId !== undefined || options.scenario !== undefined
+  const { modeId } = options
+  const definition = formatGames[gameId]
+  if (!supportsFormat(definition, true, modeId) || options.scenario !== undefined
       || (lineup != null || gameId !== 'base') && !validLineup(lineup, id => byId.get(id), 3))
     throw Error('Invalid game or lineup')
-  const start = saved && restore(saved, gameId)
-  const rules = { sanma: true, length: (saved?.rules ?? options.rules)?.length ?? 'east' }
+  const start = saved && restore(saved, gameId, modeId)
+  const requested = saved?.rules ?? options.rules
+  const settings = cpuFor(definition, true)
+  const rules = { sanma: true, length: requested?.length ?? 'east' }
+  if (settings.strengthSelection) rules.level = typeof requested?.level === 'string' && Object.hasOwn(LEVELS, requested.level)
+    ? requested.level : settings.strength
+  const people = [1,2].map(id => lineup && byId.get(lineup[id]))
+  const cpu = seatPolicies(people.map(p => profileFor(definition, p, true)), rules.level ?? settings.strength,
+    policyIds(definition, true), saved ? saved.cpu : options.cpu, true)
+  const policiesInPlay = policyStatus(cpu, true)
+  const clients = cpu?.map(({ engine, strength }, i) => {
+    if (engine === 'sanma-default') return null
+    const fallback = fallbackByPolicy[gameId][engine]
+    return {
+      ...createPolicyClient({ gameId, engine, onFailure: () => policiesInPlay.fail(i, fallback) }),
+      strength, fallback, profile: profileFor(definition, people[i], true, cpu[i]) ?? { characterStyles:false },
+    }
+  })
   const names = lineup ? lineup.map(id => byId.get(id).name)
     : [...(saved?.names ?? options.names ?? defaultNames)]
   if (names.length !== 3 || !names.every(name => typeof name === 'string')) throw Error('Invalid sanma names')
@@ -61,7 +86,8 @@ export function createSanmaMatch(options, publish, save) {
   }
   let wall = saved?.round.wall ?? shuffleWall()
   const game = new SanmaMatch({ length: rules.length, first: saved?.firstDealer ?? options.firstDealer, wall, ...start })
-  const metadata = { version: VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer: game.first }
+  const metadata = { version: VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer: game.first,
+    ...(cpu && { cpu }), ...(modeId && { modeId }) }
   let sequence = saved?.round.sequence ?? 0
   let restoring = !!saved
   let round
@@ -76,14 +102,37 @@ export function createSanmaMatch(options, publish, save) {
 
   // Store the chosen option of every actor in referee order, including CPU
   // replies. A later change to the CPU must not alter an interrupted hand.
-  function playMoves(view, choice) {
+  function* playMoves(view, choice) {
     const replay = restoring && decisions.length < saved.decisions.length
-    let call
-    for (const id of game.actors) {
+    const requests = []
+    const moves = game.actors.map((id, offset) => {
       const acting = id === 0 ? view : game.view(id)
-      const index = replay ? saved.decisions[decisions.length]
-        : id === 0 ? choice ?? 0 : acting.actions.indexOf(chooseAction(acting))
-      const action = acting.actions[index]
+      const move = { id, actions: acting.actions, index: choice ?? 0 }
+      if (replay) move.index = saved.decisions[decisions.length + offset]
+      else if (id !== 0) {
+        const standard = chooseAction(acting)
+        const client = clients?.[id - 1]
+        if (client && acting.actions.length > 1) {
+          requests.push(done => client.ask(
+            serial => policyContext(acting, client.profile, client.strength, rules, game.first, standard, serial),
+            index => {
+              const action = acting.actions[index] ?? policyFallback(acting.actions, client.fallback, standard)
+              move.index = acting.actions.indexOf(action)
+              done()
+            }))
+        } else move.index = acting.actions.indexOf(standard)
+      }
+      return move
+    })
+    // Ask both responders at once. Each sees the same declaration and
+    // neither learns the other's decision. Commit in referee order only.
+    if (requests.length) yield { ask(resume) {
+      let remaining = requests.length
+      for (const request of requests) request(() => { if (--remaining === 0) resume() })
+    } }
+    let call
+    for (const { id, actions, index } of moves) {
+      const action = actions[index]
       if (!action) throw Error('Invalid saved sanma decision')
       if (action.type === 'pon' || action.kind === 'daiminkan') call = action
       decisions.push(index)
@@ -107,7 +156,7 @@ export function createSanmaMatch(options, publish, save) {
           : { type: call?.type === 'pon' ? 'pon' : 'draw', player }
         const choice = yield { view, event, actions: choices(view) }
         const previous = view
-        call = playMoves(view, choice)
+        call = yield* playMoves(view, choice)
         view = game.view(0)
         if (view.result) break
         if (call?.kind === 'daiminkan') {
@@ -151,7 +200,7 @@ export function createSanmaMatch(options, publish, save) {
 
   const iterator = events()
   let speed = options.speedMs ?? 210
-  let started = false, disposed = false
+  let started = false, disposed = false, waiting = false
   let timer, current, held, queued
 
   function display(packet) {
@@ -169,11 +218,11 @@ export function createSanmaMatch(options, publish, save) {
     if (standings) {
       table.riichiSticks = 0
       for (const { id, score } of standings) table.players[id].score = score
-      table.record = { ...record, gameId, rules, names, lineup: lineup ?? [], standings, date: Date.now(), legacy: false }
+      table.record = { ...record, gameId, ...(modeId && { modeId }), rules, names, lineup: lineup ?? [], standings, date: Date.now(), legacy: false }
       save(null)
     }
     held = !!options.presentation && !resumed && !result && event.type !== 'dora'
-    current = { ...table, event, result, standings, rules, legacyCPU: false, awaitingPresentation: held,
+    current = { ...table, event, result, standings, rules, ...(cpu && { cpu: policiesInPlay.active }), legacyCPU: false, awaitingPresentation: held,
       phase: standings ? 'finished' : result ? 'result' : 'playing', actions: publicActions(actions, event.seq) }
 
     // Animation and CPU dwell run in parallel. Acknowledgements cannot
@@ -194,10 +243,15 @@ export function createSanmaMatch(options, publish, save) {
   }
 
   function advance(index) {
-    if (disposed) return
+    if (disposed || waiting) return
     let packet
     do {
       packet = iterator.next(index).value
+      if (packet.ask) {
+        waiting = true
+        packet.ask(() => { waiting = false; advance() })
+        return
+      }
       packet.event.seq = ++sequence
     } while (restoring && (decisions.length < saved.decisions.length || !packet.actions?.length))
     packet.resumed = restoring
@@ -234,6 +288,7 @@ export function createSanmaMatch(options, publish, save) {
     dispose() {
       disposed = true
       clearTimeout(timer)
+      clients?.forEach(client => client?.dispose())
       iterator.return()
     },
   }

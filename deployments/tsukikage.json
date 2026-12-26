@@ -1,0 +1,13 @@
+{
+  "games": ["tsukikage"],
+  "site": {
+    "title": "月影麻雀",
+    "shortName": "月影麻雀",
+    "description": "湖畔の宿に集まる十六人の雀士と、四人打ち・三人打ちリーチ麻雀の対局ができます。",
+    "themeColor": "#05171a",
+    "icon": "moon.svg",
+    "loadingTitle": "月影麻雀",
+    "loadingLogo": "moon.svg",
+    "loadingMessage": "卓を準備しています…"
+  }
+}

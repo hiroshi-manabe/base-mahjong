@@ -3,7 +3,7 @@ import { roster, cast, availability, refreshRoster } from '../games/content.js'
 import { game, gameId } from '../games/catalog.js'
 import { startStatsExtension } from '../games/extensions.js'
 import { LEVELS } from '../engine/scoring.js'
-import { supportsSanma } from '../engine/rules.js'
+import { cpuFor, formatsFor } from '../games/formats.js'
 import { escape, lengths } from '../table.js'
 import { tile } from '../tiles.js'
 import { yakuNamesFor } from '../guide.js'
@@ -117,7 +117,8 @@ function historyRules(r) {
 function history(matches,limit) {
   return matches.slice(-limit).reverse().map(m=>{
     const r=m.rules, p=me(m)
-    return `<details class="match-row"><summary><span>${date(m)}<small>${lengths[r.length]}　${r.sanma?'三人打ち':levels[level(m)]}</small></span>
+    const parts = [lengths[r.length],r.sanma && '三人打ち',cpuFor(game,r.sanma).strengthSelection && levels[level(m)]]
+    return `<details class="match-row"><summary><span>${date(m)}<small>${parts.filter(Boolean).join('　')}</small></span>
       <b>${p.rank}位</b><span>${n(p.score)}点</span><strong>${signed(p.points)}</strong></summary>
       <p>${historyRules(r)}</p>
       ${rows(Object.fromEntries(m.standings.map(q=>[q.rank+'位　'+escape(m.names[q.id]),n(q.score)+'点　'+signed(q.points)])))}
@@ -139,7 +140,9 @@ const help = `<details class="stat-help"><summary>集計方法と指標の見方
 <p>打ち筋は目安です。外側ほど平均打点が高い（12,000点）、和了が早い（20→4巡）、放銃が少ない（30→0%）、和了が多い（40%）、門前が多い（100%）ことを示します。分母が0の項目は「—」です。</p></details>`
 
 export async function mountStats(container, opponent, last, modeId, sanma) {
-  const canChoose = modeId === undefined && supportsSanma(gameId)
+  const formats = formatsFor(game,modeId)
+  const canChoose = formats.length > 1
+  const defaultCount = formats.includes('yonma') ? '4' : '3'
   const store = recordsFor(modeId)
   const mode = game.modes?.find(m=>m.id === modeId)
   const scope = mode?.label ?? (game.modes?.length ? 'フリー対局' : '')
@@ -161,7 +164,7 @@ export async function mountStats(container, opponent, last, modeId, sanma) {
     ${filter('opponent',[['','全対戦相手'],...visible.map(p=>[p.id,p.name])])}
     ${filter('recent',{0:'通算',10:'直近10戦',50:'直近50戦',100:'直近100戦'})}</div>
     <div class="stat-body"></div>
-    ${canChoose ? '<p data-sanma-note hidden>三人打ちでは北抜きを副露に数えません。抜きドラは平均ドラ枚数に含めます。ツモの満貫は親8,000点・子6,000点です。</p>' : ''}
+    ${formats.includes('sanma') ? '<p data-sanma-note hidden>三人打ちでは北抜きを副露に数えません。抜きドラは平均ドラ枚数に含めます。ツモの満貫は親8,000点・子6,000点です。</p>' : ''}
     ${help}
     <details class="stat-help"><summary>成績の保存・復元</summary>
     <p>このブラウザに保存します。書き出しは絞り込みにかかわらず、この${source}の全対局が対象です。同じ${source}のファイルから未登録の対局だけを追加できます。</p>
@@ -177,7 +180,7 @@ export async function mountStats(container, opponent, last, modeId, sanma) {
       const latest = data.matches.reduce((a,m)=>!a || m.date>a.date ? m : a,null)
       playerFilter.value = (sanma ?? latest?.rules.sanma) ? '3' : '4'
     }
-    if (opponent || !select(data.matches,{players:playerFilter?.value}).length) formatFilter.value = ''
+    if (opponent || !select(data.matches,{players:playerFilter?.value ?? defaultCount}).length) formatFilter.value = ''
   }
   defaults()
   const publish = startStatsExtension(host, {
@@ -198,12 +201,15 @@ export async function mountStats(container, opponent, last, modeId, sanma) {
   })
   function render() {
     const criteria=Object.fromEntries(filters.map(f=>[f.dataset.filter,f.value]))
-    const matches=select(data.matches,criteria)
-    const players=Number(criteria.players ?? 4)
+    criteria.players ??= defaultCount
+    const players=Number(criteria.players)
+    const showStrength = cpuFor(game,players===3).strengthSelection
+    find('[data-filter=strength]').hidden = !showStrength
+    if (!showStrength) criteria.strength = ''
+    const matches=select(data.matches,{...criteria,strengthSelection:showStrength})
     const s=summarize(matches,players)
     const total = data.matches.filter(m=>(m.rules.sanma===true)===(players===3)).length
-    find('[data-filter=strength]').hidden=players===3
-    if (canChoose) find('[data-sanma-note]').hidden=players!==3
+    if (formats.includes('sanma')) find('[data-sanma-note]').hidden=players!==3
     host.querySelectorAll('[data-stat]').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
     const note = data.temporary ? '<p>端末に保存できません。成績を書き出してください。</p>' : ''
     const partial = matches.some(m=>m.partial)?'<p>旧版からの再開分は記録のある局だけを集計しています。</p>':''
@@ -220,6 +226,7 @@ export async function mountStats(container, opponent, last, modeId, sanma) {
   }
   render()
   for (const f of filters) f.onchange=()=>{
+    if (f===playerFilter) find('[data-filter=strength]').value=''
     if (f===playerFilter && formatFilter.value==='regular' &&
         !select(data.matches,{players:f.value}).length) formatFilter.value=''
     limit=20

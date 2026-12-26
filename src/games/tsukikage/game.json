@@ -1,5 +1,9 @@
 {
   "formatVersion": 1,
+  "formats": {
+    "yonma": { "cpu": { "engine": "default", "characterStyles": true, "strengthSelection": true } },
+    "sanma": { "cpu": { "engine": "sanma-default", "characterStyles": false, "strengthSelection": false } }
+  },
   "id": "tsukikage",
   "title": "月影麻雀",
   "creditsTitle": "月影麻雀（Tsukikage）",

@@ -13,6 +13,8 @@ import { nameKeyboards } from '../src/games/name-keyboard.js';
 import { assertScreens, isImage } from '../src/games/screens.js';
 import { yakuClip } from '../src/yaku-voice.js';
 import { rulesForMatch } from '../src/engine/rules.js';
+import { capabilities, cpuFor, formatsFor, policyIds, supportsPolicy } from '../src/games/formats.js';
+import { LEVELS } from '../src/engine/scoring.js';
 import { builtIns, validCPU } from '../src/engine/cpu-options.js';
 import { validateChallenges } from '../src/games/challenges.js';
 import { matchFormats, validateAuthoredMatch } from '../src/games/mode-session.js';
@@ -27,9 +29,9 @@ const targets = {
   'win.yakuman.opening': 'augment', 'table.discard': 'observe', 'table.tools': 'augment',
   'table.stage': 'augment', 'table.phase': 'augment', 'table.renderer': 'augment',
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
-  'table.riichi': 'replace', 'stats.screen': 'replace',
+  'table.riichi': 'replace', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
-const top = new Set(['id', 'title', 'formatVersion', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','nameInput',
+const top = new Set(['switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','nameInput',
   'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies']);
 
 const validId = id => typeof id === 'string' && safeId.test(id) && !Object.hasOwn(Object.prototype,id);
@@ -52,6 +54,7 @@ export function validateGame(g, folder = g?.id) {
   if (g.formatVersion !== 1) fail('formatVersion');
   if (!validId(g.id) || g.id !== folder) fail('id');
   if (!plain(g.title)) fail('title');
+  if ('switcher' in g && typeof g.switcher !== 'boolean') fail('switcher');
   if ('nameInput' in g) {
     fields(g.nameInput,'nameInput',['mode','layout','kanji']);
     const { mode, layout, kanji } = g.nameInput;
@@ -64,13 +67,44 @@ export function validateGame(g, folder = g?.id) {
   if ('design' in g && !['classic','illustrated'].includes(g.design)) fail('design');
   if ('disclosure' in g && g.disclosure !== 'standard') fail('disclosure');
   if ('cpuPolicies' in g && !Array.isArray(g.cpuPolicies)) fail('cpuPolicies');
+  if ('formats' in g) {
+    fields(g.formats,'formats',['yonma','sanma']);
+    if (!Object.keys(g.formats).length) fail('formats');
+  }
+  const enabled = formatsFor(g);
+  function formatList(names, path, available) {
+    if (!Array.isArray(names) || !names.length || new Set(names).size !== names.length ||
+        !names.every(name=>available.includes(name))) fail(path);
+  }
+  const flags = ['characterStyles','strengthSelection'];
   const policies = [];
   for (const [i,p] of (g.cpuPolicies ?? []).entries()) {
-    fields(p,`cpuPolicies[${i}]`,['id','module','fallback']);
+    const path = `cpuPolicies[${i}]`;
+    fields(p,path,['id','module','fallback','formats',...flags]);
+    if ('formats' in p) formatList(p.formats,path+'.formats',['yonma','sanma']);
+    for (const flag of flags) if (flag in p && typeof p[flag] !== 'boolean') fail(path+'.'+flag);
     if (!validId(p.id) || policies.includes(p.id) || builtIns.includes(p.id)) fail(`cpuPolicies[${i}].id`);
     if (!validModule(p.module)) fail(`cpuPolicies[${i}].module`);
     if ('fallback' in p && !['default','tsumogiri'].includes(p.fallback)) fail(`cpuPolicies[${i}].fallback`);
     policies.push(p.id);
+  }
+  for (const [name,format] of Object.entries(g.formats ?? {})) {
+    const sanma = name === 'sanma';
+    const path = 'formats.'+name;
+    fields(format,path,['cpu']);
+    if (!('cpu' in format)) continue;
+    fields(format.cpu,path+'.cpu',['engine','axes','strength',...flags]);
+    const cpu = cpuFor(g,sanma);
+    if (!supportsPolicy(g,cpu.engine,sanma)) fail(path+'.cpu.engine');
+    const available = capabilities(g,cpu.engine);
+    for (const flag of flags) if (typeof cpu[flag] !== 'boolean' || cpu[flag] && !available[flag])
+      fail(path+'.cpu.'+flag);
+    if ('strength' in format.cpu && (!available.strengthSelection || typeof cpu.strength !== 'string' ||
+        !Object.hasOwn(LEVELS,cpu.strength))) fail(path+'.cpu.strength');
+    if ('axes' in format.cpu && (!cpu.characterStyles || !Array.isArray(cpu.axes) ||
+        !cpu.axes.length || cpu.axes.length > 8 || !cpu.axes.every(plain) ||
+        new Set(cpu.axes).size !== cpu.axes.length || cpu.engine === 'default' && cpu.axes.length !== 5))
+      fail(path+'.cpu.axes');
   }
   if ('mark' in g && (typeof g.mark !== 'string' || !safePath.test(g.mark.replace(/^\.\//,'')))) fail('mark');
   if (g.sounds) {
@@ -85,16 +119,33 @@ export function validateGame(g, folder = g?.id) {
       : seats !== undefined || !plain(voices) || !voices.includes('{id}')) fail('speech');
     if (recording !== undefined && !object(recording?.cues)) fail('speech.recording');
   }
-  if (!Array.isArray(g.players) || g.players.length < 3) fail('players (three distinct opponents required)');
+  const minimum = enabled.includes('yonma') ? 3 : 2;
+  if (!Array.isArray(g.players) || g.players.length < minimum) fail('players (not enough opponents)');
   const people = new Set();
   for (const [i,p] of g.players.entries()) {
     if (!p || !validId(p.id) || people.has(p.id)) fail(`players[${i}].id`);
-    fields(p,`players[${i}]`,['id','stats','tactic','availability','cpu','avatarOnly',...playerText]);
+    fields(p,`players[${i}]`,['id','stats','tactic','availability','cpu','profiles','avatarOnly',...playerText]);
     if ('avatarOnly' in p && typeof p.avatarOnly !== 'boolean') fail(`players[${i}].avatarOnly`);
     if (p.avatarOnly && (p.availability?.opponent === true ||
-        ['cpu','style','tactic','stats','greeting'].some(key => key in p) ||
+        ['cpu','style','tactic','stats','greeting','profiles'].some(key => key in p) ||
         g.dialogue?.lines?.[p.id] || g.dialogue?.familiar?.[p.id])) fail(`players[${i}].avatarOnly`);
-    if ('cpu' in p && !validCPU(p.cpu,policies)) fail(`players[${i}].cpu`);
+    if ('cpu' in p && !validCPU(p.cpu,policyIds(g))) fail(`players[${i}].cpu`);
+    if ('profiles' in p) fields(p.profiles,`players[${i}].profiles`,enabled);
+    for (const [name,profile] of Object.entries(p.profiles ?? {})) {
+      const path = `players[${i}].profiles.${name}`;
+      fields(profile,path,['style','description','stats','tactic','cpu']);
+      const sanma = name === 'sanma';
+      const cpu = cpuFor(g,sanma);
+      if ('cpu' in profile && !validCPU(profile.cpu,policyIds(g,sanma),sanma)) fail(path+'.cpu');
+      const engine = profile.cpu?.engine ?? (sanma ? undefined : p.cpu?.engine) ?? cpu.engine;
+      const available = capabilities(g,engine);
+      if (profile.cpu?.strength && !available.strengthSelection) fail(path+'.cpu.strength');
+      if ((!cpu.characterStyles || !available.characterStyles) && Object.keys(profile).some(key=>key!=='cpu')) fail(path);
+      for (const k of ['style','description']) if (k in profile && !plain(profile[k])) fail(path+'.'+k);
+      if ('stats' in profile && (!Array.isArray(profile.stats) || profile.stats.length !== cpu.axes.length ||
+          !profile.stats.every(n => Number.isInteger(n) && n >= 1 && n <= 5))) fail(path+'.stats');
+      if ('tactic' in profile && !['dora','pairs','honors','wait','flush'].includes(profile.tactic)) fail(path+'.tactic');
+    }
     if ('availability' in p) {
       const key = `players[${i}].availability`;
       const a = p.availability;
@@ -112,8 +163,8 @@ export function validateGame(g, folder = g?.id) {
   }
   const initial = g.players.map(p=>playerAccess(p));
   const opponents = initial.filter(p=>p.opponent).length;
-  if (opponents < 3 || !initial.some(p=>p.playable))
-    fail('players (availability must allow an avatar and three distinct opponents)');
+  if (opponents < minimum || !initial.some(p=>p.playable))
+    fail('players (availability must allow an avatar and enough distinct opponents)');
   if (g.art) {
     fields(g.art,'art',['numbered','portraits','standing','result','ids']);
     if (g.art.numbered && g.art.portraits) fail('art.numbered');
@@ -149,14 +200,15 @@ export function validateGame(g, folder = g?.id) {
   const modeIds = new Set();
   for (const [i,m] of (g.modes || []).entries()) {
     const path = `modes[${i}]`;
-    fields(m,path,['id','label','apiVersion','module','entries','links','challenges','matches']);
+    fields(m,path,['id','label','apiVersion','module','entries','links','challenges','matches','formats']);
+    if ('formats' in m) formatList(m.formats,path+'.formats',enabled);
     if (!validId(m.id) || modeIds.has(m.id)) fail(path+'.id');
     modeIds.add(m.id);
     if (!plain(m.label)) fail(path+'.label');
     if (m.apiVersion !== 1) fail(path+'.apiVersion');
     if ('challenges' in m) {
       if ('module' in m) fail(path+'.module');
-      try { validateChallenges(m.challenges,g); }
+      try { validateChallenges(m.challenges,g,m); }
       catch (error) { fail(path+'.challenges ('+error.message+')'); }
     } else if (!validModule(m.module,true)) fail(path+'.module');
     if ('matches' in m) {
@@ -164,7 +216,7 @@ export function validateGame(g, folder = g?.id) {
       for (const [name,spec] of Object.entries(m.matches)) {
         const at = path+'.matches.'+name;
         if (!validId(name) || matchFormats.includes(name)) fail(at);
-        try { validateAuthoredMatch(g,spec); }
+        try { validateAuthoredMatch(g,spec,m); }
         catch (error) { fail(at+' ('+error.message+')'); }
       }
     }
@@ -282,7 +334,7 @@ export function validateGame(g, folder = g?.id) {
   }
 }
 
-function definition(file, assets) {
+function definition(file, assets, includePublic) {
   const dir = dirname(file);
   const id = basename(dir);
   const read = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -309,7 +361,7 @@ function definition(file, assets) {
     const out = (audio ? 'audio/' : '') + name;
     const path = rel ? local(value) : join(root,'public',out);
     if (!existsSync(path) || !statSync(path).isFile()) throw Error(`${id}: missing asset ${value}`);
-    if (rel) assets.set(out, path);
+    if (rel || includePublic) assets.set(out, path);
     return name;
   }
   function images(data) {
@@ -381,7 +433,7 @@ function definition(file, assets) {
     const path = local(e.module);
     if (!existsSync(path) || !statSync(path).isFile()) throw Error(`${id}: missing module ${e.module}`);
   }
-  g.players = g.players.map(p=>p.avatarOnly ? p : {stats:[3,3,3,3,3],style:'標準',description:'',...p});
+  if (!g.formats) g.players = g.players.map(p=>p.avatarOnly ? p : {stats:[3,3,3,3,3],style:'標準',description:'',...p});
   return { label:g.title, rosterTitle:'雀士一覧', design:'classic', screens:{},table:{}, ...g,
     prefix:id==='base'?'tsukikage.v1.':`base-mahjong.${id}.v1.` };
 }
@@ -393,19 +445,30 @@ export function readGames(testGames = false) {
 // Filtering after discovery would also emit assets from private test games.
 export function readGallery(ids) {
   if (!Array.isArray(ids) || !ids.length) throw Error('Empty gallery');
-  return readDefinitions(['tests/games'],ids);
+  return readDefinitions(['tests/games'], { ids, demo:true });
 }
 
-function readDefinitions(dirs, galleryIds) {
+// Restrict discovery before parsing definitions or importing any author modules.
+// For a curated release Vite does not copy public/ wholesale. Include exactly
+// the public assets requested by these games in addition to their local files.
+export function readPublishedGames(ids) {
+  if (!Array.isArray(ids) || !ids.length) throw Error('Empty deployment games');
+  return readDefinitions(['src/games'], { ids, includePublic:true });
+}
+
+function readDefinitions(dirs, { ids, demo, includePublic } = {}) {
   const games = {}, files = {}, assets = new Map();
   for (const dir of dirs) {
-    for (const folder of galleryIds ?? readdirSync(join(root,dir))) {
-      if (galleryIds && !validId(folder)) throw Error('Invalid demo id '+folder);
+    for (const folder of ids ?? readdirSync(join(root,dir))) {
+      if (ids && !validId(folder)) throw Error((demo ? 'Invalid demo id ' : 'Invalid game id ')+folder);
       const file = resolve(root,dir,folder,'game.json');
-      if (!galleryIds && !existsSync(file)) continue;
+      if (!existsSync(file)) {
+        if (ids) throw Error('Unknown game '+folder);
+        continue;
+      }
       if (Object.hasOwn(games,folder)) throw Error('Duplicate game '+folder);
-      games[folder] = definition(file,assets);
-      if (galleryIds) games[folder].prefix = 'base-mahjong.demo.'+folder+'.v1.';
+      games[folder] = definition(file,assets,includePublic);
+      if (demo) games[folder].prefix = 'base-mahjong.demo.'+folder+'.v1.';
       files[folder] = file;
     }
   }

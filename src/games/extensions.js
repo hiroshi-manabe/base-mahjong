@@ -7,6 +7,7 @@ import { mountWall } from './wall.js';
 import { configureTable } from './table-layout.js';
 import { prepareStageArt } from './stage-effects.js';
 import { game } from './catalog.js';
+import { cpuFor, profileFor } from './formats.js';
 import { tileName } from '../tiles.js';
 import { openingData, publicDiscard, publicScores, runExtension, snapshots } from './extension-host.js';
 
@@ -56,7 +57,7 @@ export function augmentReading(hero, data, owner) {
 // with missing event handlers. The marker cannot invoke another replacement.
 function replace(entry, owner, original, props, durationMs) {
   return runExtension(entry, owner, (signal, fail) => {
-    const layer = region(entry, signal, entry.target === 'stats.screen' || entry.target.startsWith('result.'));
+    const layer = region(entry, signal, entry.target === 'stats.screen' || entry.target === 'profile.chart' || entry.target.startsWith('result.'));
     const marker = document.createElement('div');
     const parent = original.parentNode;
     const next = original.nextSibling;
@@ -104,6 +105,35 @@ export function replaceRiichi(band, { id, wind, name }, compact, durationMs, own
   if (!entry || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const data = Object.freeze({ player: id, wind, name, compact });
   replace(entry, owner, band, () => ({ data }), durationMs);
+}
+
+// A profile can change within the same open dialog (seat, pose or format).
+// Keep the default chart until the replacement is ready. Observe only games
+// that request a chart renderer, and dispose it with that specific card.
+export function installProfileChart(dialog) {
+  const [entry] = registrations('profile.chart');
+  if (!entry) return;
+  let session, root;
+  function stop() {
+    session?.abort();
+    session = root = undefined;
+  }
+  function update() {
+    if (root && (!root.isConnected || !dialog.open)) stop();
+    if (session || !dialog.open) return;
+    const chart = dialog.querySelector('[data-profile-chart]');
+    if (!chart) return;
+    const {profileChart:id,profileFormat:format} = chart.dataset;
+    const sanma = format === 'sanma';
+    const person = profileFor(game,game.players.find(p=>p.id===id),sanma);
+    if (!person?.stats) return;
+    const data = Object.freeze({id,format,style:person.style,
+      stats:Object.freeze([...person.stats]),axes:Object.freeze([...cpuFor(game,sanma).axes])});
+    session = new AbortController();
+    root = chart.parentElement;
+    replace(entry,session.signal,chart,()=>({data}));
+  }
+  new MutationObserver(update).observe(dialog,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
 }
 
 let statsSession;

@@ -9,7 +9,8 @@ import { game } from './catalog.js';
 import { modeLinks } from './mode-links.js';
 import { auditions, lines, lineClip } from './voice.js';
 import { seatPositions } from './seating.js';
-import { characterCard, installPortraitView } from './profile.js';
+import { characterCard, installPortraitView, profileHint } from './profile.js';
+import { profileFor, sharedStrategy, supportsFormat } from './formats.js';
 
 function restriction({ playable, opponent }) {
   if (!playable) return opponent ? '対戦相手のみ' : '閲覧のみ';
@@ -28,13 +29,14 @@ function choices(seat, seats, selected, caption, sanma) {
   const gallery = seat === null;
   const isAvatar = seat === 0;
   const buttons = [], notes = [];
-  for (const person of cast) {
-    const access = availability(person.id);
+  for (const guest of cast) {
+    const access = availability(guest.id);
     if (access.visibility !== 'visible') {
       if (gallery && access.visibility === 'silhouette')
         notes.push(notice('data-silhouette', 'まだ見ぬ雀士', access.hint));
       continue;
     }
+    const person = isAvatar ? guest : profileFor(game, guest, sanma);
     if (!gallery && !canPick(person.id, seat, seats)) {
       const blocked = seat === 0 ? !access.playable : !access.opponent;
       const reason = blocked ? restriction(access) : 'この組み合わせでは選べません';
@@ -45,9 +47,9 @@ function choices(seat, seats, selected, caption, sanma) {
     // selected independently as the human player's avatar.
     const index = gallery || isAvatar ? -1 : seats.indexOf(person.id, 1);
     const status = gallery && restriction(access);
-    const label = [person.name, !isAvatar && !sanma && person.style, status, positions[index]].filter(Boolean).join('　');
+    const label = [person.name, !isAvatar && person.style, status, positions[index]].filter(Boolean).join('　');
     buttons.push(`<button data-candidate="${person.id}" aria-label="${escape(label)}" aria-pressed="${person.id === selected}">
-      ${avatar(person.id)}${caption(person, isAvatar || sanma)}${index < 0 ? '' : `<small>${positions[index]}</small>`}${status ? padlock : ''}
+      ${avatar(person.id)}${caption(person, isAvatar)}${index < 0 ? '' : `<small>${positions[index]}</small>`}${status ? padlock : ''}
       ${isAvatar && person.id === selected ? `<i class="avatar-check">${icon('check')}</i>` : ''}</button>`);
   }
   return buttons.join('') + notes.join('');
@@ -84,11 +86,29 @@ function quoteHTML(text) {
   return escape(text).replace(/([、。！？を]　?)(?=.)/gu, '$1<wbr>');
 }
 
+// The gallery can compare profiles without changing the free-play table.
+function galleryFormats(sanma, hint) {
+  if (!supportsFormat(game, false) || !supportsFormat(game, true))
+    return sharedStrategy(game, sanma) ? `<div class="book-formats">${hint}</div>` : '';
+  const four = sharedStrategy(game, false);
+  const three = sharedStrategy(game, true);
+  const note = four === three ? hint : three ? '四人打ちの打ち方は雀士別、三人打ちは全員共通です。'
+    : '三人打ちの打ち方は雀士別、四人打ちは全員共通です。';
+  return `<div class="book-formats">
+    <div role="group" aria-label="対局人数">
+      <button data-book-format="yonma" aria-pressed="${!sanma}">四人打ち</button>
+      <button data-book-format="sanma" aria-pressed="${sanma}">三人打ち</button>
+    </div>
+    <span>${note}</span>
+  </div>`;
+}
+
 export function createBook(view) {
-  function panel(person, context, pose = 'standing') {
+  let gallerySanma = !supportsFormat(game, false);
+
+  function panel(person, context, sanma, pose = 'standing') {
     const gallery = context === 'gallery';
     const isAvatar = context === 'avatar';
-    const sanma = context === 'sanma';
     const scenes = { standing: game.art?.standing ? view.profileLabel || '人物' : '人物', ...poses };
     const visible = [];
     let groups;
@@ -112,26 +132,28 @@ export function createBook(view) {
       person, profile: !art, nav, quote: first ? quoteHTML(first) : '',
       menu: first ? dialogueMenu(groups) : '',
       audition: voice ? `<button data-voice-line aria-pressed="false"${lineClip(person.id, groups[0][1], first) ? '' : ' hidden'}>${icon('volume-2')}試聴</button>` : '',
-      card: !art || view.reserveCard ? characterCard(person, view.inlineStats, isAvatar || sanma) : '',
-      art, isAvatar, sanma, stats: isAvatar ? '' : statsLink(person),
+      card: !art || view.reserveCard ? characterCard(person, view.inlineStats, isAvatar, sanma) : '',
+      art, isAvatar, sanma, stats: isAvatar ? '' : statsLink(person, sanma),
     });
     const status = voice ? '<p class="guest-message" role="status"></p>' : '';
     const access = availability(person.id);
     const reason = gallery && restriction(access);
     const note = reason ? notice('data-restriction', reason, access.hint) : '';
     const links = gallery && access.opponent ? modeLinks('book', person.id) : '';
-    return `<div class="${view.panelClass}" data-guest="${person.id}" data-guest-context="${context}"${gallery ? ' data-gallery' : ''}>${note}${content}${status}${links}</div>`;
+    return `<div class="${view.panelClass}" data-guest="${person.id}" data-guest-context="${context}" data-profile-format="${sanma ? 'sanma' : 'yonma'}"${gallery ? ' data-gallery' : ''}>${note}${content}${status}${links}</div>`;
   }
 
-  function pickerHTML(seat, seats, candidate) {
+  function pickerHTML(seat, seats, candidate, pose) {
     const gallery = seat === null;
     const isAvatar = seat === 0;
-    const sanma = !gallery && seats.length === 3;
+    const sanma = gallery ? gallerySanma : seats.length === 3;
     const positions = seatPositions(seats);
     // A saved gallery selection can outlive the progress that revealed it.
     const visible = p => (isAvatar || !p.avatarOnly) && availability(p.id).visibility === 'visible';
     let person = character(candidate);
     if (!person || !visible(person)) person = gallery ? cast.find(visible) : undefined;
+    if (person && !isAvatar) person = profileFor(game, person, sanma);
+    const hint = isAvatar ? '' : profileHint(person, sanma);
     const owner = isAvatar ? -1 : seats.indexOf(candidate, 1);
     const swap = person && owner >= 0 && seat !== owner;
     const label = swap ? positions[owner] + 'と入れ替える' : person ? escape(person.name) + ' に決定' : 'ランダムに決定';
@@ -139,10 +161,10 @@ export function createBook(view) {
     if (gallery && !person) detail = '<p>今は紹介できる雀士がいません。</p>';
     else if (!person) detail = view.randomProfile(isAvatar, seats.length - 1);
     else if (!gallery && !isAvatar && view.compactProfile)
-      detail = view.compactProfile(characterCard(person, view.inlineStats, sanma), statsLink(person), sanma);
-    else detail = panel(person, gallery ? 'gallery' : isAvatar ? 'avatar' : sanma ? 'sanma' : 'opponent');
+      detail = view.compactProfile(characterCard(person, view.inlineStats, isAvatar, sanma), statsLink(person, sanma), hint);
+    else detail = panel(person, gallery ? 'gallery' : isAvatar ? 'avatar' : 'opponent', sanma, pose);
     return view.layout({
-      gallery, isAvatar, sanma, person, seatName: positions[seat], detail,
+      gallery, isAvatar, hint, formats: gallery ? galleryFormats(sanma, hint) : '', person, seatName: positions[seat], detail,
       avatarHint: isAvatar ? avatarChoices(seats, person?.id) : '',
       list: choices(seat, seats, person?.id, view.caption, sanma),
       random: gallery ? '' : `<button data-candidate="" aria-pressed="${!person}"${canPick(null, seat, seats) ? '' : ' disabled'}>${icon('shuffle')}ランダム</button>`,
@@ -152,12 +174,25 @@ export function createBook(view) {
 
   function installBook(dialog, sound) {
     installPortraitView(dialog);
+    dialog.addEventListener('close', () => { gallerySanma = !supportsFormat(game, false); });
     dialog.addEventListener('click', event => {
+      const format = event.target.closest('button[data-book-format]');
+      if (format) {
+        if (format.getAttribute('aria-pressed') === 'true') return;
+        gallerySanma = format.dataset.bookFormat === 'sanma';
+        const candidate = dialog.querySelector('[data-gallery]')?.dataset.guest;
+        const pose = dialog.querySelector('[data-guest-pose][aria-pressed=true]')?.dataset.guestPose;
+        dialog.querySelector('.dialog-body').innerHTML = pickerHTML(null, [], candidate, pose);
+        dialog.querySelector('[data-book-format][aria-pressed=true]').focus({ preventScroll: true });
+        return;
+      }
       const button = event.target.closest('button[data-guest-pose]');
       if (!button) return;
       const current = button.closest('[data-guest]');
       const person = character(current.dataset.guest);
-      current.outerHTML = panel(person, current.dataset.guestContext, button.dataset.guestPose);
+      const sanma = current.dataset.profileFormat === 'sanma';
+      const context = current.dataset.guestContext;
+      current.outerHTML = panel(context === 'avatar' ? person : profileFor(game, person, sanma), context, sanma, button.dataset.guestPose);
       dialog.querySelector('[data-guest-pose][aria-pressed=true]').focus({ preventScroll: true });
     });
     installAuditions(dialog, sound);
@@ -165,8 +200,8 @@ export function createBook(view) {
   return { pickerHTML, installBook };
 }
 
-function statsLink(person) {
-  return `<button data-cmd="stats" data-opponent="${person.id}">同卓成績</button>`;
+function statsLink(person, sanma) {
+  return `<button data-cmd="stats" data-opponent="${person.id}" data-profile-format="${sanma ? 'sanma' : 'yonma'}">同卓成績</button>`;
 }
 
 // A preview belongs to one player, scene and selected line. Stop on

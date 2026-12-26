@@ -1,3 +1,4 @@
+import { cpuFor, profileFor } from './formats.js';
 import './challenge.css';
 import { game } from './catalog.js';
 import { LEVELS } from '../engine/scoring.js';
@@ -38,18 +39,27 @@ export function challengeMode(stages) {
     const stageNo = s => number(stages.indexOf(s)+1);
     const count = stages.filter(s=>records[s.id]?.clear).length;
     const available = s => stageAvailable(s,records);
-    const format = s => formats[s.match?.format ?? game.rules?.length ?? 'east'];
+    const sanma = s => s.match?.table ? s.match.table === 'sanma' : !host.formats.includes('yonma');
+    const format = s => (sanma(s) ? '三人打ち・' : '') +
+      formats[s.match?.format ?? (sanma(s) ? 'east' : game.rules?.length ?? 'east')];
     function opponents(s) {
       const spec = s.match ?? {};
-      const seats = spec.opponents ?? [null,null,null];
-      const labels = seats.map((id,i)=>{
-        const override = spec.cpu?.[i];
-        const profile = game.players.find(p=>p.id===id)?.cpu;
-        const engine = override?.engine ?? profile?.engine ?? 'default';
+      const three = sanma(s);
+      const cpu = cpuFor(game,three);
+      const seats = spec.opponents ?? Array(three ? 2 : 3).fill(null);
+      function label(person,override) {
+        const profile = profileFor(game,person,three)?.cpu;
+        const engine = override?.engine ?? profile?.engine ?? cpu.engine;
         if (engine === 'stock') return '電脳麻将';
+        if (engine === 'sanma-default') return '共通';
         if (engine !== 'default') return '作品専用';
-        if (!id && game.players.some(p=>p.cpu)) return '抽選';
-        return LEVELS[override?.strength ?? profile?.strength ?? spec.strength ?? game.rules?.level ?? 'normal'];
+        return LEVELS[override?.strength ?? profile?.strength ?? spec.strength ?? cpu.strength];
+      }
+      const labels = seats.map((id,i)=>{
+        const candidates = game.players.filter(p=>id ? p.id===id :
+          !seats.includes(p.id) && host.roster.get(p.id).opponent);
+        const options = new Set(candidates.map(p=>label(p,spec.cpu?.[i])));
+        return options.size === 1 ? [...options][0] : '抽選';
       });
       if (new Set(labels).size === 1) {
         const who = spec.opponents ? seats.map(player).join('・') : 'おまかせ';
@@ -143,7 +153,7 @@ export function challengeMode(stages) {
         const row = node('li');
         const mark = node('span','',met?'★':'☆');
         mark.setAttribute('aria-hidden','true');
-        row.append(mark,node('span','',objectiveLabel(o,players)));
+        row.append(mark,node('span','',objectiveLabel(o,players,sanma(s))));
         if (met || report) row.append(node('small','',met ? report ? '達成' : '獲得済み' : '未達成'));
         if (met) row.className = 'earned';
         objectives.append(row);

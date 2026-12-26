@@ -54,6 +54,7 @@
 .base-bar, .moon-bar {
   min-width: 0;
   & > div { flex-shrink: 0; }
+  & > div:only-child { margin-inline-start: auto; }
 }
 
 /* Reserve real space in the shared toolbar of a downscaled touch viewport.

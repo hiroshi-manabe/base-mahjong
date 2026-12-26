@@ -8,10 +8,10 @@ import { tile, tileName } from './tiles.js';
 import { bonusTiles } from './dora.js';
 
 export const menuTitles = { scenario: '課題・対局条件', 'table-menu': '卓上メニュー', rivers: '捨て牌', dora: 'ドラと表示牌', journal: '対局記録' };
-function riverProfile(player, sanma) {
+function riverProfile(player, state) {
   const person = character(player.characterId);
   if (!person) return '';
-  if (player.id !== 0) return profileHTML(person.id, sanma);
+  if (player.id !== 0) return profileHTML(person.id, state.rules?.sanma, state.legacyCPU ? { engine: 'stock' } : state.cpu?.[player.id - 1]);
   return `<div class="river-avatar">${avatar(person.id)}アバター<bdi data-font="name">${escape(person.name)}</bdi></div>`;
 }
 
@@ -76,7 +76,7 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
     const declared = state.result?.title === '流局' && '東南西北'.indexOf(player.wind) < announced;
     const hand = declared && state.result.revealed.find(h => h.id === seat);
     return `<div class="river-view"><div class="river-tabs">${tabs}</div>
-    ${riverProfile(player, state.rules?.sanma)}
+    ${riverProfile(player, state)}
       ${player.north ? `<h3>抜き北　${player.north} 枚</h3><div class="record-hand">${tile('z4', { bonuses: [...bonuses,'z4'] }).repeat(player.north)}</div>` : ''}
       ${declared ? `<h3>${hand ? 'テンパイ' : 'ノーテン'}</h3>${hand ? `<div class="record-hand">${hand.hand.map(code => tile(code, { bonuses })).join('')}</div>` : ''}` : ''}
       ${melds ? `<h3>鳴き・槓</h3><div class="record-melds">${melds}</div>` : ''}

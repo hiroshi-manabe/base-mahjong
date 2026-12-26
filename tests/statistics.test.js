@@ -97,12 +97,20 @@ test('free-play statistics keep three- and four-player fields separate through f
   assert.equal(mangan({...three.hands[0],wind:'東'},3),false)
 })
 
+test('a change in selectable sanma levels preserves old records without guessing a strength',()=>{
+  const easy = {...three,id:'other',date:2,rules:{...three.rules,level:'easy'}}
+  const rows = parseBackup(serializeBackup([three,easy],'base'),'base',roster)
+  assert.deepEqual(select(rows,{players:'3',strength:'easy'}),[easy])
+  assert.deepEqual(select([three],{players:'3',strength:'strong',strengthSelection:true}),[])
+  assert.deepEqual(select(rows,{players:'3'}),[three,easy])
+})
+
 test('three-player imports reject fourth seats, wrong totals, mode data and relabelled four-player rules',()=>{
   const hand = three.hands[0]
   const win = hand.wins[0]
   const withWin = data => ({hands:[{...hand,wins:[{...win,...data}]}]})
   for (const change of [
-    {rules:four.rules},{rules:{...four.rules,sanma:true}},{names:four.names},{lineup:four.lineup},
+    {rules:four.rules},{rules:{...four.rules,sanma:true}},{rules:{...three.rules,level:'bad'}},{names:four.names},{lineup:four.lineup},
     {standings:four.standings},{standings:four.standings.slice(0,3)},
     {standings:three.standings.map(s=>s.id===2 ? {...s,id:3} : s)},
     {hands:[{...hand,wind:'北'}]},withWin({winner:3}),withWin({loser:3}),

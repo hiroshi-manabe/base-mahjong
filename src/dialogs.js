@@ -1,7 +1,8 @@
 import { displaySettings } from './display.js';
 import { nameButton } from './games/player-name-editor.js';
 import { game } from './games/catalog.js';
-import { musicChoices, supportsSanma, themeButtons } from './games/current.js';
+import { capabilities, cpuFor } from './games/formats.js';
+import { musicChoices, supportsSanma, supportsYonma, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
@@ -57,10 +58,22 @@ function ruleRows(rows) {
   return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 
-function sanmaRules({ length }) {
+function seatCPUs(cpu, sanma) {
+  const seats = sanma ? ['下家','上家'] : ['下家','対面','上家'];
+  return cpu.map(({engine,strength,fallback}, i) => {
+    const level = capabilities(game,engine).strengthSelection && LEVELS[strength];
+    const label = fallback === 'tsumogiri' ? 'ツモ切り' : engine === 'stock' ? '電脳麻将'
+      : engine === 'sanma-default' ? '三人打ち標準' : engine === 'default' ? level || '標準'
+      : '作品専用' + (level ? '・' + level : '');
+    return [seats[i] + 'のCPU', label + (fallback ? '（代替）' : '')];
+  });
+}
+
+function sanmaRules({ length, level }, cpu) {
   const east = length === 'east';
   return ruleRows([
     ['対局形式', `三人打ち・${lengths[length]}`],
+    ...(cpu ? seatCPUs(cpu,true) : level && cpuFor(game,true).strengthSelection ? [['CPUの強さ', LEVELS[level]]] : []),
     ['使用牌', '二〜八萬を除く108枚。赤五筒・赤五索が各1枚'],
     ['鳴き', 'チーなし。ポン・カン・喰いタンあり'],
     ['北抜き', 'ツモのあとに任意で1枚ずつ。抜いた北にロン可。手に残すと客風'],
@@ -95,9 +108,8 @@ function rulesTable(settings, legacyCPU, cpu) {
   };
   const rows = [
     ['対局形式', lengths[rules.length]],
-    ...(cpu ? cpu.map(({engine,strength},i)=>[['下家','対面','上家'][i]+'のCPU',
-      engine === 'default' ? LEVELS[strength] : engine === 'stock' ? '電脳麻将' : '作品専用'])
-      : [['CPUの強さ', legacyCPU ? '旧版（中断局）' : LEVELS[rules.level]]]),
+    ...(cpu ? seatCPUs(cpu,false)
+      : cpuFor(game).strengthSelection || legacyCPU ? [['CPUの強さ', legacyCPU ? '旧版（中断局）' : LEVELS[rules.level]]] : []),
     ['連荘', rules.length === 'single' ? 'なし（一局で終了）' : rules.tenpaiRenchan
       ? 'テンパイ連荘（親の和了または荒牌流局時の聴牌）' : 'アガリ連荘（荒牌流局は親聴牌でも親流れ）'],
     ['延長', rules.extension ? `オーラスで親が流れ、首位が${pointsLabel(rules.target)}未満なら${wind}入。終局点に達した局で終了、最長${wind}四局まで` : 'なし'],
@@ -210,11 +222,11 @@ function musicCredits() {
   ).join('');
 }
 
-export function dialogBody(name, { state, rules, prefs, group, quick }) {
+export function dialogBody(name, { state, rules, prefs, group, quick, guideSanma }) {
   if (name === 'yaku' || name === 'help') return guideHTML(name, group, {
-    sanma: state?.rules?.sanma, title: supportsSanma && !state,
+    sanma: state ? !!state.rules?.sanma : guideSanma ?? !supportsYonma, title: supportsSanma && supportsYonma && !state,
   });
-  if ((name === 'rules' || name === 'custom-rules') && rules.sanma) return sanmaRules(rules);
+  if ((name === 'rules' || name === 'custom-rules') && rules.sanma) return sanmaRules(rules,state?.cpu);
   if (name === 'rules') return rulesTable(rules, state?.legacyCPU, state?.cpu);
   if (name === 'custom-rules') return ruleEditor(rules);
   if (name === 'replace')

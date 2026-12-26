@@ -11,11 +11,16 @@ export function mangan(hand, players) {
 export const mean = (items, get) => items.length ? items.reduce((s,x) => s + get(x), 0) / items.length : null
 export const rate = (items, test) => items.length ? items.filter(test).length / items.length : null
 
-export function select(records, {players = '4', format = 'regular', strength = '', opponent = '', recent = 0} = {}) {
+export function select(records, {players = '4', format = 'regular', strength = '', opponent = '', recent = 0,
+  strengthSelection} = {}) {
+  // A legacy fixed-strength table may have no level. Once the author offers
+  // a selector, unlabelled records belong only in the all-levels view.
+  const filterStrength = strength && (Number(players) !== 3 ||
+    (strengthSelection ?? records.some(m => m.rules.sanma && m.rules.level)))
   return records.filter(m =>
     (m.rules.sanma === true) === (Number(players) === 3)
     && (format === 'regular' ? m.rules.length !== 'single' : !format || m.rules.length === format)
-    && (m.rules.sanma || !strength || level(m) === strength)
+    && (!filterStrength || level(m) === strength)
     && (!opponent || m.lineup.slice(1).includes(opponent)))
     .sort((a,b) => a.date - b.date).slice(-Number(recent))
 }

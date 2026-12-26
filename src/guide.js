@@ -1,3 +1,5 @@
+import { game } from './games/catalog.js';
+import { supportsFormat, sharedStrategy, cpuFor } from './games/formats.js';
 import { tile, tileName } from './tiles.js';
 import './guide.css';
 
@@ -5,7 +7,7 @@ const yakuGroups = [
   ['one', '1翻'], ['two', '2翻'], ['high', '3・6翻'], ['yakuman', '役満'], ['bonus', 'ドラ・特殊'],
 ];
 const helpGroups = [['basics', '基本'], ['calls', '鳴き・フリテン'], ['score', '点数・流局']];
-const sanmaGroup = ['sanma', '三人打ち'];
+const sanmaGroup = ['sanma', '北抜き・特徴'];
 
 // The displayed open/closed values follow the scoring rules in Majiang.Util.hule.
 const yaku = sanma => ({
@@ -81,8 +83,9 @@ function yakuList(group, sanma) {
 
 const help = sanma => ({
   sanma: [
-    ['三人打ちの卓', 'フリー対局で「三人打ち」を選びます。自分とCPU二人で、東・南・西の順に打ちます。東風戦は東三局、半荘戦は南三局がオーラスです。相手を替えてもCPUの打ち方は共通です。'],
+    ['三人打ちの卓', `${supportsFormat(game,false) ? 'フリー対局で「三人打ち」を選びます。' : ''}自分とCPU二人で、東・南・西の順に打ちます。東風戦は東三局、半荘戦は南三局がオーラスです。${sharedStrategy(game,true) ? '相手を替えてもCPUの打ち方は共通です。' : ''}`],
     ['使う牌と鳴き', '萬子は一萬と九萬だけです。一萬の表示で九萬、九萬の表示で一萬がドラになります。赤は五筒と五索が各1枚。ポン・カンはできますが、チーはできません。', 'm19 p0 s0'],
+    ...(cpuFor(game,true).strengthSelection ? [['CPUの強さ','フリー対局で相手の強さを選べます。']] : []),
     ['北を抜くか、残すか', 'ツモのあとに「北抜き」を押すと、北を1枚見せて嶺上から1枚引きます。抜いた北は1枚1翻の抜きドラです。手に残せば役牌にならない客風で、七対子や国士無双にも使えます。普通に捨てることもできます。', 'z4'],
     ['北抜きへのロン', '北を抜くとき、ほかの人がその北でロンできます。ロンされたら補充も抜きドラもありません。抜くときにポンやカンはできません。「鳴無」でも北抜きとロンは選べます。'],
     ['北抜きとリーチ', '北を抜いても門前は保てます。抜きが成立すると全員の一発が消えます。リーチ後に抜けるのは引いたばかりの北だけです。残りツモが0枚なら抜けません。'],
@@ -95,7 +98,7 @@ const help = sanma => ({
     ['ツモとロン', '自分が引いた牌でアガるのがツモ、ほかの人の捨て牌でアガるのがロンです。通常のアガリには、少なくとも1つの役が必要です。'],
     ['はじめての役', '鳴かずにテンパイしたら「リーチ」。2〜8の数牌だけなら「タンヤオ」。白・發・中を3枚そろえたら「役牌」。まずはこの3つを覚えると、手の進め方を決めやすくなります。'],
     ['場風・自風', `東場では東、南場では南が全員の場風です。自風は親から順に${sanma ? '東・南・西' : '東・南・西・北'}。親が移ると、自風も変わります。`],
-    ['フリー対局のアバター', `自分の席でアバターを選びます。「自分専用」の人物は対戦相手には出ません。通常の雀士は自分と相手の両方に選べます。${sanma ? '' : '打ち方のタイプやグラフはCPUの傾向です。'}`],
+    ['フリー対局のアバター', `自分の席でアバターを選びます。「自分専用」の人物は対戦相手には出ません。通常の雀士は自分と相手の両方に選べます。${cpuFor(game,sanma).characterStyles ? '打ち方のタイプやグラフはCPUの傾向です。' : !sanma && sharedStrategy(game,false) ? '相手を替えてもCPUの打ち方は共通です。' : ''}`],
     ['プレイヤー名', '環境設定か自分の席の「名前変更」で、作品ごとに8文字まで設定できます。「直接入力」がある作品では、文字盤にない字も端末のキーボードで入力できます。空欄で保存すると「あなた」に戻ります。名前の変更は次の対局から有効です。'],
   ],
   calls: sanma ? [
@@ -131,7 +134,7 @@ const help = sanma => ({
     ['包があるときの本場', 'ロンなら放銃した人が払います。ツモなら「包」の人が1本場につき300点を払います。ほかの役満も複合したツモでは、3人が100点ずつ払います。'],
     ['荒牌流局', '山の最後まで誰もアガらなければ、東家から南家・西家・北家の順にテンパイかノーテンを宣言します。テンパイ者は手牌を開きます。テンパイとノーテンの両方がいれば、ノーテンの人が合計3,000点をテンパイの人に支払います。'],
     ['連荘', '東風戦の初期設定はアガリ連荘で、荒牌流局では親がテンパイでも次の人に親が移ります。半荘戦の初期設定はテンパイ連荘で、親がテンパイなら親が続きます。親の和了と途中流局はどちらも連荘です。一局戦は和了・流局で終了します。'],
-    ['CPUの強さ', 'フリー対局で相手3人の強さを選べます。入門は手の進みを優先し、標準は打点や放銃の危険も考慮します。強い相手は有効牌を引いた後の待ちや、順位が変わる条件まで比較します。どの強さでも他家の手牌や山の中身は見えません。'],
+    ...(cpuFor(game).strengthSelection ? [['CPUの強さ', cpuFor(game).engine === 'default' ? 'フリー対局で相手3人の強さを選べます。入門は手の進みを優先し、標準は打点や放銃の危険も考慮します。強い相手は有効牌を引いた後の待ちや、順位が変わる条件まで比較します。どの強さでも他家の手牌や山の中身は見えません。' : 'フリー対局で相手の強さを選べます。']] : []),
     ['点数と順位', '初期設定は25,000点持ち・30,000点返し、ウマ10・20です。最終持ち点から返し点を引いて1,000で割り、ウマと1位のオカを加えます。同点なら起家に近い順です。「卓のルール」で対局形式ごとに変更できます。'],
     ['延長', '初期設定では東風戦は延長なし、半荘戦は西入ありです。延長ありなら、オーラスで親が流れたときに首位が終局点（初期設定は30,000点）未満だと次の場に進みます。誰かが終局点に達した局で終了し、延長は一風までです。連荘・延長・終局点は対局形式ごとに変更できます。'],
     ['和了時の開示', 'ロン・ツモのときは和了者の手牌を開いて役と点数を確認します。他家の手牌はリーチしていても伏せたままです。'],
@@ -147,10 +150,13 @@ function helpList(group, sanma) {
 /** Inner content for the yaku reference or rules dialog. Restores the group's own default if omitted. */
 export function guideHTML(tab, group, { sanma, title } = {}) {
   const isYaku = tab === 'yaku';
-  const groups = isYaku ? yakuGroups : sanma ? [sanmaGroup, ...helpGroups] : title ? [...helpGroups, sanmaGroup] : helpGroups;
+  const groups = isYaku ? yakuGroups : sanma ? [sanmaGroup, ...helpGroups] : helpGroups;
   const selected = groups.some(([key]) => key === group) ? group : groups[0][0];
   const buttons = groups.map(([key, name]) => `<button type="button" class="guide-group" data-group="${key}" aria-pressed="${key === selected}">${name}</button>`).join('');
-  return `<div class="mj-guide"><div class="guide-groups" role="group" aria-label="${isYaku ? '役の分類' : '遊び方の分類'}">${buttons}</div>${isYaku ? yakuList(selected, sanma) : helpList(selected, sanma)}</div>`;
+  const selector = title ? `<div class="guide-groups" role="group" aria-label="対局人数">
+    <button type="button" class="guide-group" data-guide-format="yonma" aria-pressed="${!sanma}">四人打ち</button>
+    <button type="button" class="guide-group" data-guide-format="sanma" aria-pressed="${!!sanma}">三人打ち</button></div>` : '';
+  return `<div class="mj-guide">${selector}<div class="guide-groups" role="group" aria-label="${isYaku ? '役の分類' : '遊び方の分類'}">${buttons}</div>${isYaku ? yakuList(selected, sanma) : helpList(selected, sanma)}</div>`;
 }
 
 // The collection follows the in-game reference, excluding bonus indicators.

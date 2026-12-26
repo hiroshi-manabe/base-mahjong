@@ -6,7 +6,7 @@
 
 タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
 
-**三人打ち**では二〜八萬を使わず、チーはできません。北を引いたら、手に残す、捨てる、「北抜き」で抜いて補充する、のいずれかを選べます。鳴無でも北抜きとロンは可能です。CPUは全員が三人打ち専用の共通の打ち方を使います。成績は対局人数で切り替えられます。[三人打ちのルール](docs/sanma-rules.md)
+**三人打ち**では二〜八萬を使わず、チーはできません。北を引いたら、手に残す、捨てる、「北抜き」で抜いて補充する、のいずれかを選べます。鳴無でも北抜きとロンは可能です。「ベース」「月影」の三人打ちでは、どの対戦相手も共通の打ち方を使います。成績は対局人数で切り替えられます。[三人打ちのルール](docs/sanma-rules.md)
 
 **プレイヤー名**は「環境設定」またはフリー対局の自分の席にある「名前変更」から、8文字まで入力できます。文字盤でかな・カナ・英字・数字・記号・漢字を選ぶか、「直接入力」で端末のキーボードを使います。空欄で保存すると「あなた」に戻ります。同じブラウザで作品ごとに保存し、次に始める対局から使います。中断した対局と過去の成績には当時の名前が残ります。成績を書き出すと、その名前も含まれます。[作品ごとの設定方法](docs/game-screens.md#アバターと名前入力)
 
@@ -15,7 +15,7 @@
 | [ベース](https://hiroshi-manabe.github.io/base-mahjong/?game=base) | [01〜16と物語で加わる17・18](docs/base-cpu.md) | 若竹・青海・墨・紫苑 |
 | [月影](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) | [湖畔の宿に集まる紅狐・旅人・白鶴・夜梟ほか12人](docs/tsukikage.md) | 月夜・紅葉・藤波・雪明り |
 
-自分のアバターと同じ雀士とも対戦できます。例えば「月影」で[自分と対面に紅狐を選べます](docs/tsukikage-avatar-room.webp)。相手3人はそれぞれ別の雀士です。打ち方のタイプやグラフはCPU用で、自分の席には付きません。
+自分のアバターと同じ雀士とも対戦できます。例えば「月影」で[自分と対面に紅狐を選べます](docs/tsukikage-avatar-room.webp)。対戦相手どうしは別の雀士です。打ち方のタイプやグラフはCPU用で、自分の席には付きません。
 
 両作品のフリー対局で席を選び、対局者を押すと、立ち絵と「通常」「うれしい」「悲しい」の肖像を確認できます。立ち絵を押すと拡大します。[点棒移動](docs/tsukikage-reactions.webp)では、和了した人、放銃した人、責任払いをした人の表情が変わります。
 
@@ -37,6 +37,7 @@
 
 | 調べたいこと | 実装と確認方法 |
 | --- | --- |
+| 作品の構成と公開 | [三人打ち・四人打ちの選択](docs/game-formats.md)・[雀士別の打ち方とグラフ](docs/game-profiles.md)・[思考エンジンの差し替え](docs/game-cpu.md)・[作品の単独配信と作品選択欄](docs/game-deployment.md) |
 | 新しい作品を作る | [最小の作品と追加手順](docs/game-customization.md)・[画面の設定](docs/game-screens.md)・[UI画像と書体](docs/game-ui.md)・[画面遷移と配牌](docs/game-transitions.md)・[部分的な JavaScript 拡張](docs/game-extension-api.md)・[実装計画と検証結果](docs/game-customization-plan.md)。`npm run dev -- --mode framework` で検証用の作品も選べます。 |
 | 宣言・和了・精算の演出を選ぶ | [レベル1の設定と試し再生](docs/game-effects.md)・[点差と同牌の確認](docs/game-assists.md)・[彩光麻雀の設定例](tests/games/atelier/game.json) |
 | 物語や大会から対局を呼び出す | [独自モードの登録と再開](docs/game-modes.md)・[台本と JavaScript の併用](docs/game-scripting.md)・[ベースの三章の台本](src/games/base/number-17.story)・[星待麻雀の二章の台本](tests/games/journey/journey.story)を参照してください。検証用の作品「星待麻雀」は上記の開発サーバーで `?game=journey` を指定すると開けます。 |
@@ -177,6 +178,8 @@ The [loading screen](index.html) selects a game by URL or the last title opened,
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and two or three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
 
 Choose **フリー対局 → 三人打ち** in either game to play [sanma](docs/sanma-rules.md). Choose **北抜き** to take a replacement tile, or keep or discard North. The two opponents share a fixed playing policy. The statistics screen separates three-player and four-player results.
+
+Authors can offer [three players, four players, or both](docs/game-formats.md). Each format has its own [CPU policy](docs/game-cpu.md), [character profiles](docs/game-profiles.md) and strength controls. A [deployment configuration](docs/game-deployment.md) selects the included games, branding and whether players can switch games.
 
 Select **CPUの強さ** in four-player free play for Beginner (入門), Standard (標準, the default) or Strong (強い). Each [CPU](src/engine/cpu/player.js) sees its own hand and public information. It uses the table's scoring settings to weigh hand value, risk and likely final placement. The [paired match runner](scripts/cpu-league.mjs) swaps the policies across seats on identical starting walls. Run `npm run benchmark:cpu -- strong normal 32 0 east 0 2` for a short comparison. See the [evaluation and limitations](docs/base-cpu.md) before interpreting small differences.
 

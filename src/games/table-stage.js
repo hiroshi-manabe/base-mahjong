@@ -22,8 +22,9 @@ export function mountStage(entries, owner, region, settings, drawWall) {
       function locate(part, seat) {
         if (signal.aborted || !Number.isInteger(seat) || seat < 0 || seat > 3) return null;
         if (part === 'win') return source ?? null;
-        const selector = part === 'discard' ? '.river-anchor.seat-'+seat+' .latest-tile .mj-tile__face'
-          : part === 'seat' ? '.nameplate.seat-'+seat : null;
+        // The public ID of the left opponent is 2 in sanma and 3 in yonma.
+        const selector = part === 'discard' ? '.river-anchor[data-player="'+seat+'"] .latest-tile .mj-tile__face'
+          : part === 'seat' ? '.nameplate[data-river-owner="'+seat+'"]' : null;
         return selector && locationIn(layer, surface.querySelector(selector));
       }
       function claimWinLight() {

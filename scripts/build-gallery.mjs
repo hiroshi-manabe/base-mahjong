@@ -44,7 +44,7 @@ export async function buildGallery(site = join(root,'dist')) {
   }
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+if (!process.env.BM_DEPLOYMENT && process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   await buildGallery();
   console.log('Built dist/demo/ ('+Object.keys(entries).length+' playable demos)');
 }

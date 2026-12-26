@@ -6,7 +6,8 @@ const gallery = import.meta.env?.MODE === 'gallery';
 const host = typeof window === 'undefined' ? null : window.frameElement?.id === 'play-viewport' ? parent : window;
 // index.html resolves direct links and the last game before first paint.
 const selection = host?.document.documentElement.dataset.game;
-export const gameId = Object.hasOwn(games, selection) ? selection : gallery ? Object.keys(games)[0] : 'base';
+const switcher = host?.document.documentElement.dataset.switcher !== 'off';
+export const gameId = Object.hasOwn(games, selection) ? selection : games.base ? 'base' : Object.keys(games)[0];
 const definition = await loadGame(gameId);
 // Only the isolated development viewer compares against standard drawing.
 const study = host && import.meta.env.MODE === 'framework' && host.frameElement?.level2Storage
@@ -30,18 +31,20 @@ export const game = ['outline','halo','lightning','beam','none'].includes(preset
 export function activateGame() {
   document.body.dataset.game = gameId;
   document.body.dataset.design = game.design;
-  document.querySelector('#table-loading .loading-logo')?.style.setProperty('background-image', 'url("./'+game.mark+'.svg")');
+  const logo = host.document.documentElement.dataset.loadingLogo;
+  document.querySelector('#table-loading .loading-logo')?.style.setProperty('background-image', 'url("./'+logo+'")');
   if (host !== window) {
     document.title = host.document.title;
     window.frameElement.title = game.title;
   }
-  if (!gallery) {
+  if (!gallery && switcher) {
     try { host.localStorage.setItem('base-mahjong.game', gameId); } catch { /* Browser storage may be blocked. */ }
   }
 }
 
 export function gameLinks() {
   if (gallery) return '<nav class="work-switch" aria-label="作品"><a target="_top" href="../#'+gameId+'"><img alt="" src="./base.svg">デモ一覧</a></nav>';
+  if (!switcher) return '';
   return '<nav class="work-switch" aria-label="作品"><span>作品</span>' +
     Object.entries(games).map(([id, {label, mark}]) => {
       const current = gameId === id;

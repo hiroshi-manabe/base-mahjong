@@ -81,7 +81,7 @@ export function storyMode(program, options) {
     const effects = options.effects?.({layer,signal,assets,prefs});
     let pending = matches.result;
     const result = pending ?? (saved?.result ? restoreModeResult(saved.result) : null);
-    const ctx = { entry,params,signal,layer,players,roster,prefs,navigation,statistics,progress,view,assets,
+    const ctx = { entry,params,signal,layer,players,roster,prefs,navigation,statistics,progress,view,assets,formats:host.formats,
       helpers:options.helpers ?? {},
       result,rank:result?.player.rank ?? null,effects };
     let pc = saved ? stops.get(saved.point) : lookup(labels,entry);
