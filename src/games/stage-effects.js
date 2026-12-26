@@ -1,4 +1,5 @@
 import './stage-effects.css';
+import { tableSeat } from './seating.js';
 import { duelArt } from '../duel-art.js';
 import { game } from './catalog.js';
 import { cutinFor } from './stage-options.js';
@@ -51,7 +52,7 @@ export function makeCutin(players, seat, spec, duration, target, signal) {
   layer.setAttribute('aria-hidden','true');
   layer.dataset.layout = spec.layout;
   layer.dataset.pose = spec.pose;
-  layer.dataset.seat = seat;
+  layer.dataset.seat = tableSeat(players, seat);
   layer.style.setProperty('--stage-ms',duration+'ms');
   const art = document.createElement('div');
   art.className = 'stage-picture';

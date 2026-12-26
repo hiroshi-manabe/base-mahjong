@@ -173,6 +173,7 @@ function measureTable(felt) {
   hand.className = 'opponent-hand seat-3';
   rack.append(hand);
   felt.append(probe, rack, across);
+  const sanma = felt.hasAttribute('data-sanma');
   const ground = getComputedStyle(probe);
   const frameWidth = parseFloat(ground.getPropertyValue('--frame-width'));
   const layout = ground.getPropertyValue('--rack-layout').trim() || 'wide';
@@ -180,7 +181,9 @@ function measureTable(felt) {
   const limits = el => getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
   const [cap, span] = limits(rack);
   const [farCap, farSpan] = limits(across);
-  const plan = planRacks(Math.min(cap, farCap), span, farSpan, layout);
+  // There is no far rack in three-player play. The measured side
+  // racks alone limit tile size, even in a very narrow landscape.
+  const plan = sanma ? planRacks(cap, span, span, layout) : planRacks(Math.min(cap, farCap), span, farSpan, layout);
   if (plan) {
     felt.style.setProperty('--opponent-width', plan.tile + 'px');
     felt.style.setProperty('--far-reach', plan.across.reach + 'px');
@@ -189,6 +192,11 @@ function measureTable(felt) {
     felt.toggleAttribute('data-pair-kans-across', plan.across.pair);
     felt.toggleAttribute('data-pair-kans-sides', plan.sides.pair);
   }
+
+  const north = sanma && plan && layout === 'side-lanes' && felt.clientWidth >= 900 && felt.clientHeight >= 400
+    ? Math.round(plan.tile * .85) : 0;
+  felt.toggleAttribute('data-north-row', !!north);
+  if (sanma) felt.style.setProperty('--north-width', (north || Math.max(14, Math.min(24, Math.round(cap * .8)))) + 'px');
   const [side, far, near, hubW, hubH, edge] = limits(probe);
   const cameraGap = parseFloat(ground.getPropertyValue('--min-camera-gap')) || 0;
   const pitch = parseFloat(css.getPropertyValue('--pitch')) * Math.PI / 180;
@@ -206,7 +214,9 @@ function measureTable(felt) {
     scale = Math.max(.86, Math.min(1, (side - outside - .5) / (sides.reach + long / 2)));
     origin = outside + scale * long / 2;
   }
-  const reach = scale * sides.reach;
+  // The extra row sits inward of the deepest possible kan, never in
+  // a column that a later promotion or a second kan could occupy.
+  const reach = scale * sides.reach + (north ? Math.ceil(1.5 * north + .18 * tile) + 10 : 0);
   felt.style.setProperty('--side-clearance', Math.ceil(origin + reach + 1) + 'px');
   const length = sides.length;
   let shift = 0;
@@ -218,10 +228,10 @@ function measureTable(felt) {
     shift = Math.max(Math.ceil(outside - axis), Math.min(0, Math.floor(side - axis - reach - 1)));
     margin = Math.max(side, axis + shift + reach + 1);
   } else margin = Math.max(side, origin + reach + .5);
-  const extra = Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
+  const extra = sanma ? 0 : Math.max(0, Math.ceil(farAxis + top.reach * SCALE + 1 - far));
   felt.style.setProperty('--far-extra', extra + 'px');
   return { side: margin, far: far + extra, near, hubW, hubH, edge, cameraGap, tile, length, pitch, layout, axis: origin, center,
-    sides, across: top, farSpan, farAxis, scale, reach, shift };
+    sides, across: top, farSpan, farAxis, scale, reach, shift, sanma, north };
 }
 
 function largestRivers(bounds) {
@@ -542,6 +552,16 @@ function updateLayout(felt, retryParallel = false, standard = false) {
   const style = felt.style;
   style.setProperty('--side-scale', rack.scale);
   style.setProperty('--rack-axis', rack.axis + 'px');
+  if (rack.north) {
+    // Locate each right end on the same sloping line as its owner's rack.
+    const offset = (rack.length / 2 - 2) * .88;
+    const inset = rack.axis + rack.shift + rack.reach - 4;
+    const lean = camera?.lean ?? 0;
+    style.setProperty('--north-left', inset - lean * offset + 'px');
+    style.setProperty('--north-right', inset + lean * offset + 'px');
+    style.setProperty('--north-low', rack.center + offset + 'px');
+    style.setProperty('--north-high', rack.center - offset + 'px');
+  }
   felt.dataset.rackLayout = rack.layout === 'short-lanes' ? 'short' : rack.layout;
   // A horizontal toolbar can share its centre with the opposite
   // portrait. Stop above the projected edge of a full far rack.
@@ -658,9 +678,13 @@ export function riverRows(seat, visible) {
   return rows;
 }
 
-export function prepareRivers() {
+export function prepareRivers(sanma = false) {
   const felt = globalThis.document?.getElementById('felt');
   if (!felt?.isConnected) return;
+  if (felt.hasAttribute('data-sanma') !== sanma) {
+    felt.toggleAttribute('data-sanma', sanma);
+    lastWidth = lastHeight = undefined;
+  }
   if (observed !== felt) {
     observer?.disconnect();
     rackObserver?.disconnect();

@@ -1,7 +1,7 @@
 import { displaySettings } from './display.js';
 import { nameButton } from './games/player-name-editor.js';
 import { game } from './games/catalog.js';
-import { musicChoices, themeButtons } from './games/current.js';
+import { musicChoices, supportsSanma, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
 import { guideHTML } from './guide.js';
 import { finalHTML, resultHTML } from './win-show.js';
@@ -53,6 +53,39 @@ function placementLabel(rules) {
   return `オカ ${oka}　1位から ${signed.join(' / ')}`;
 }
 
+function ruleRows(rows) {
+  return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+}
+
+function sanmaRules({ length }) {
+  const east = length === 'east';
+  return ruleRows([
+    ['対局形式', `三人打ち・${lengths[length]}`],
+    ['使用牌', '二〜八萬を除く108枚。赤五筒・赤五索が各1枚'],
+    ['鳴き', 'チーなし。ポン・カン・喰いタンあり'],
+    ['北抜き', 'ツモのあとに任意で1枚ずつ。抜いた北にロン可。手に残すと客風'],
+    ['抜きドラ', '1枚1翻。西の表示でさらに1翻。北抜きは門前を保ち、全員の一発を消す'],
+    ['補充牌', '北抜き・カンの補充でツモ和了すると嶺上開花'],
+    ['ドラ', '一萬表示は九萬、九萬表示は一萬。裏ドラ・槓ドラあり'],
+    ['立直', '門前・聴牌・1,000点以上・残りツモ3枚以上。立直後は引いた北だけ抜ける'],
+    ['ツモ損あり', '他家二人が四人打ちと同じ額を支払う。子の満貫ツモは計6,000点'],
+    ['本場', 'ロンは1本200点、ツモは各100点'],
+    ['ダブロン', 'あり。本場分と供託は放銃者の次から手番の早い和了者へ'],
+    ['ノーテン罰符', '場に2,000点。流し満貫あり'],
+    ['途中流局', '九種九牌・四槓散了'],
+    ['配給原点 / 返し点', '35,000点 / 40,000点'],
+    ['順位ウマ', '+20 / 0 / −20（首位に別途オカ15）'],
+    ['飛び終了', '0点で続行、負点で終了'],
+    ...(length === 'single' ? [['連荘・延長', 'なし。和了・流局で終了']] : [
+      ['連荘', '親の和了・荒牌時の親聴牌・途中流局'],
+      ['オーラス', `${east ? '東' : '南'}三局。親が首位で40,000点以上なら和了止め・聴牌止め`],
+      ['延長', `親が流れて首位が40,000点未満なら${east ? '南' : '西'}入。40,000点到達か延長の三局で親が流れると終了`],
+    ]),
+    ['役満', '複合・ダブル役満・数え役満あり'],
+    ['包（責任払い）', '大三元・大四喜の該当役満分のみ'],
+  ]);
+}
+
 function rulesTable(settings, legacyCPU, cpu) {
   const rules = rulesForMatch(settings);
   const wind = rules.length === 'east' ? '南' : '西';
@@ -84,7 +117,7 @@ function rulesTable(settings, legacyCPU, cpu) {
     ['役満', '複合・ダブル役満・数え役満あり'],
     ['包（責任払い）', '大三元・大四喜に適用。複合時は該当する役満分のみ'],
   ];
-  return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  return ruleRows(rows);
 }
 
 function roundOptions(rules) {
@@ -178,7 +211,10 @@ function musicCredits() {
 }
 
 export function dialogBody(name, { state, rules, prefs, group, quick }) {
-  if (name === 'yaku' || name === 'help') return guideHTML(name, group);
+  if (name === 'yaku' || name === 'help') return guideHTML(name, group, {
+    sanma: state?.rules?.sanma, title: supportsSanma && !state,
+  });
+  if ((name === 'rules' || name === 'custom-rules') && rules.sanma) return sanmaRules(rules);
   if (name === 'rules') return rulesTable(rules, state?.legacyCPU, state?.cpu);
   if (name === 'custom-rules') return ruleEditor(rules);
   if (name === 'replace')

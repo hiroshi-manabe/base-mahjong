@@ -12,6 +12,7 @@ import './dialogs.css';
 import './match-shell.css';
 import './decisions.css';
 import './kogyoku.css';
+import './sanma.css';
 import { winKind, meetsThreshold } from './games/win-effect-options.js';
 import { limitName, mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
 import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, revealDora, showWinSource, installInspection } from './table-effects.js';
@@ -24,17 +25,17 @@ import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { checkpointLabel } from './games/room.js';
 import { prepareTableStage, presentTableExtensions, stopStatsExtension } from './games/extensions.js';
-import { installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
+import { supportsSanma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
   applyTheme, installBook, installMusicSettings, clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { playingMusicScene, prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
-import { bonusTile } from './dora.js';
+import { bonusTile, bonusTiles } from './dora.js';
 import { tileName } from './tiles.js';
 import { waitPreviewHTML } from './wait-preview.js';
 import { icon } from './icons.js';
-import { renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
+import { tableSeat, renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { modeLinks } from './games/mode-links.js';
 import { records, recordsFor, mountStats } from './statistics/view.js';
 import { dialogBody, dialogTitles, readRules, syncScoring } from './dialogs.js';
@@ -99,7 +100,10 @@ if (!Object.hasOwn(tracks, prefs.musicTrack)) prefs.musicTrack = defaultTrack;
 if (!defaultTrack) prefs.music = false;
 if (!game.speech) prefs.voice = false;
 if (!game.dialogue?.lines) prefs.dialogue = false;
-let seats = validSeats(store.read(seatKey));
+function seatStorage(count) { return count === 3 ? seatKey + '.3' : seatKey; }
+function roomSeats(count) { return validSeats(store.read(seatStorage(count)), count); }
+let seats = roomSeats(4);
+let sanmaLength;
 let picking, candidate, lineup;
 function applyPreset() {
   const key = prefs.theme || game.themes?.[0]?.[0];
@@ -134,7 +138,7 @@ function syncScene() {
   sound.setScene(scene, table, leaving || ($('#dialog').open && !(table && score)));
 }
 const speedMs = [380, 195, 55];
-const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
+const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
 let rules = rulesForMatch(game.rules);
 let match;
 let state;
@@ -165,15 +169,17 @@ let leaving = false;
 
 function completedMatch() {
   const final = modeTable ? modeTable.active?.final : store.read('final');
-  if (final?.phase !== 'finished' || !Array.isArray(final.players) || final.players.length !== 4 ||
-      !Array.isArray(final.standings) || final.standings.length !== 4) return null;
+  const count = final?.rules?.sanma ? 3 : 4;
+  if (count === 3 && !supportsSanma) return null;
+  if (final?.phase !== 'finished' || !Array.isArray(final.players) || final.players.length !== count ||
+      !Array.isArray(final.standings) || final.standings.length !== count) return null;
   if (final.record && final.record.gameId !== gameId) return null;
   const ids = final.players.map(player => player?.characterId);
   const lineup = final.record?.lineup;
-  if (lineup && (!Array.isArray(lineup) || lineup.length && (lineup.length !== 4 ||
+  if (lineup && (!Array.isArray(lineup) || lineup.length && (lineup.length !== count ||
       lineup.some((id,i) => id !== ids[i])))) return null;
   if (gameId === 'base' && ids.every(id => id == null)) return final;
-  return validLineup(ids, character) ? final : null;
+  return validLineup(ids, character, count) ? final : null;
 }
 
 function setScreen(screen) {
@@ -186,7 +192,7 @@ function setScreen(screen) {
 
 function showTitle(focus = true) {
   refreshRoster();
-  seats = validSeats(seats);
+  seats = roomSeats(4);
   setScreen('title');
   const checkpoint = store.read('checkpoint');
   $('#foyer').setAttribute('aria-label', 'タイトル');
@@ -200,6 +206,7 @@ function showTitle(focus = true) {
 
 // Only the selected format's round rules belong in the match and its checkpoint.
 function selectedRules() {
+  if (seats.length === 3) return { sanma: true, length: sanmaLength };
   return rulesForMatch({ ...draftRules, ...draftRounds[draftRules.length] });
 }
 
@@ -211,7 +218,9 @@ function tableDefaults() {
 
 function chooseTable(route = 'setup') {
   closeDialog();
-  seats = validSeats(seats);
+  seats = roomSeats(supportsSanma && store.read('players') === 3 ? 3 : 4);
+  sanmaLength = store.read('sanmaLength');
+  if (!Object.hasOwn(lengths, sanmaLength)) sanmaLength = 'east';
   tableDefaults();
   setScreen('select');
   $('#foyer').setAttribute('aria-label', '卓を選ぶ');
@@ -309,13 +318,13 @@ function sitDown(quickFormat) {
     rules = rulesForMatch({ ...draftRules, length:quickFormat, ...draftRounds[quickFormat] });
   } else rules = selectedRules();
   closeDialog();
-  lineup = drawSeats(seats);
+  lineup = drawSeats(quickFormat ? roomSeats(4) : seats);
   start(null);
 }
 
 function header() {
   $('#game-rail').innerHTML = railHTML();
-  updateRail(prefs);
+  updateRail(prefs, rules.sanma);
   updateMute();
 }
 
@@ -357,14 +366,14 @@ function renderRack() {
 
 function renderTable() {
   if (!state) return;
-  $('.table-type').textContent = lengths[rules.length];
+  $('.table-type').textContent = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   syncDoraLight($('#felt'));
   renderFelt($('#felt'), state, lastDiscard, {
     announced: announcedSeats, drawSettled, drawSpeaker, showCalledDiscards: prefs.showCalledDiscards,
   });
   if (['draw', 'tsumo'].includes(state.event.type) && state.event.player !== 0) {
-    $(`.rack-anchor.seat-${state.event.player} .concealed`)?.classList.add('draw-pending');
+    $(`.rack-anchor.seat-${tableSeat(state.players, state.event.player)} .concealed`)?.classList.add('draw-pending');
   }
   renderRack();
   if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
@@ -424,7 +433,8 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     }
   }
   if (name === 'stats') void mountStats(dialog.querySelector('.stats'), opener?.dataset.opponent,
-    !selectedGroup && !!completedMatch(), selectedGroup);
+    !selectedGroup && !!completedMatch(), selectedGroup,
+    document.body.dataset.screen === 'select' ? seats.length === 3 : undefined);
   if (name === 'settings' || name === 'table-menu') syncDisplay();
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
@@ -441,14 +451,15 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     scoreCue(kind, s);
     if (kind === 'win') void sound.speakLine(quote, s.result.winner);
   }, onSeats: (count, settled = false, speaker = null) => {
-    const row = speaker ? `.opponent-hand.seat-${speaker} .concealed` : '#rack .hand';
+    const seat = tableSeat(dialogState.players, speaker);
+    const row = speaker ? `.opponent-hand.seat-${seat} .concealed` : '#rack .hand';
     const standing = !settled && speaker != null && $(row + ':not(.laid-hand)');
     drawSettled = settled;
     announcedSeats = count;
     drawSpeaker = speaker;
     renderTable();
     if (standing) {
-      layDownHand(standing, $(row + '.laid-hand'), speaker);
+      layDownHand(standing, $(row + '.laid-hand'), seat);
       revealPhase(dialogState, speaker, tableSession?.signal, brief(speaker));
     }
   } });
@@ -505,12 +516,13 @@ function reportEvent(s, resume, note, previous) {
     lastDiscard = { player: e.player };
     text = player + (e.type === 'riichi' ? '　立直　' : '　打 ') + tileName(e.tile);
   }
+  if (e.type === 'nuki') lastDiscard = null;
   if (declarations[e.type]) {
     if (e.type !== 'riichi') text = player + '　' + declarations[e.type];
     if (!resume) sound.declare(e.type, e.player);
   }
   if (e.type === 'drawGame') text = s.result.title;
-  if (e.type === 'dora') text = `槓ドラ　${tileName(bonusTile(e.tile))}（表示牌 ${tileName(e.tile)}）`;
+  if (e.type === 'dora') text = `槓ドラ　${tileName(bonusTile(e.tile, s.rules))}（表示牌 ${tileName(e.tile)}）`;
   if (e.type === 'scenario') text = e.intervention === 'exchange' ? '手牌を1枚交換' : '手牌を配り直し';
   if (e.type === 'end') text = '対局終了';
   if (text && !resume) {
@@ -524,6 +536,7 @@ function reportEvent(s, resume, note, previous) {
         : limitName(s.result, s.rules) ? 'largeWin' : undefined;
       sound.effect(winKind(s.result, previous), s.result.loser ?? e.player, grade);
     } else if (e.type === 'dora') sound.effect('indicator', e.player);
+    else if (e.type === 'nuki') sound.effect('pon', e.player);
     else if (['deal','draw','riichi','chi','pon','kan'].includes(e.type)) sound.effect(e.type, e.player);
   }
 }
@@ -578,6 +591,7 @@ function announceChoices(next, live) {
     else if (!brief(0) && !matchMedia('(prefers-reduced-motion: reduce)').matches) sound.effect('available', 0);
   }
   $('#announce').textContent = win ? win.label + 'できます'
+    : manual.some(a => a.type === 'nuki') ? '北抜きができます。手牌から打牌もできます'
     : manual.some(a => a.type === 'discard') ? 'あなたの手番です'
     : [...new Set(manual.map(a => a.label))].join('、');
 }
@@ -590,7 +604,7 @@ function scoreCue(kind, s) {
   if (game.sounds?.transfer) sound.effect('transfer');
   const own = [s.result, ...(s.result.previousWins || [])].find(win => win.winner === 0);
   const limit = s.players[0].wind === '東' ? 12000 : 8000;
-  sound.cue(!own ? 'lose' : own.points >= limit ? 'limit' : 'win');
+  sound.cue(!own ? 'lose' : (s.rules.sanma ? limitName(own, s.rules) : own.points >= limit) ? 'limit' : 'win');
 }
 
 async function receive(next, signal) {
@@ -627,7 +641,7 @@ async function receive(next, signal) {
       renderTable();
       presentTableExtensions(state, signal, true);
       sound.effect('stick', id);
-      await confirmStick(id, brief(id) || matchMedia('(prefers-reduced-motion: reduce)').matches);
+      await confirmStick(tableSeat(state.players, id), brief(id) || matchMedia('(prefers-reduced-motion: reduce)').matches);
       await waitForTable(signal);
       if (signal.aborted) return;
     }
@@ -717,6 +731,8 @@ async function start(resume) {
   if (session?.active.scenario || activeChallenge())
     specialShortcut($('#game-rail'), !!session.active.scenario, request.signal);
   modeLoadFailed = false;
+  rules = resume?.rules || rules;
+  updateRail(prefs, rules.sanma);
   const cast = resume ? resume.lineup : lineup;
   prepareArt?.(cast);
   // Legacy games use seat-based illustrations and have no character IDs.
@@ -741,7 +757,7 @@ async function start(resume) {
   let awaitingNewDeal = !resume;
   intro.hidden = true;
   intro.replaceChildren();
-  $('.table-type').textContent = lengths[(resume?.rules || rules).length];
+  $('.table-type').textContent = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
   $('#felt').replaceChildren();
   const stageReady = prepareTableStage(request.signal);
   const retry = () => start(session?.active.checkpoint || resume);
@@ -752,7 +768,7 @@ async function start(resume) {
   });
   $('#rack').innerHTML = '';
   match = createMatch(
-    { gameId, rules, names, playerName: prefs.playerName, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume,
+    { gameId, rules, names: rules.sanma ? [names[0], names[1], names[3]] : names, playerName: prefs.playerName, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume,
       ...(session && {firstDealer:session.active.firstDealer, requireResume:true,
         modeId:session.id, cpu:session.active.cpu, scenario:session.active.scenario}) },
     tableReceiver(request.signal, session),
@@ -765,7 +781,9 @@ async function start(resume) {
         awaitingNewDeal = false;
         journal = [];
         store.write('log', null);
-        store.write('rules', { ...draftRules, rounds: draftRounds });
+        if (supportsSanma) store.write('players', rules.sanma ? 3 : 4);
+        if (rules.sanma) store.write('sanmaLength', rules.length);
+        else store.write('rules', { ...draftRules, rounds: draftRounds });
       }
       store.write('checkpoint', save);
     },
@@ -813,7 +831,7 @@ function changePref(key) {
   store.write('prefs', prefs);
   selected = null;
   updateMute();
-  updateRail(prefs);
+  updateRail(prefs, rules.sanma);
   if (dialogName === 'settings' || dialogName === 'table-menu') {
     showDialog(dialogName);
     $('#dialog').querySelector(`[data-pref="${key}"]`)?.focus();
@@ -907,7 +925,7 @@ function previewDiscard(button) {
   toggle?.setAttribute('aria-expanded', String(inspectingWaits));
   output.hidden = !hint;
   output.innerHTML = hint ? waitPreviewHTML(hint, {
-    code, riichi, self: state.players[0], bonuses: state.dora.map(bonusTile), showScores: prefs.showWaitScores,
+    code, riichi, self: state.players[0], bonuses: bonusTiles(state), showScores: prefs.showWaitScores,
   }) : '';
 }
 for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
@@ -1002,16 +1020,16 @@ document.addEventListener('click', (e) => {
   }
   if ('confirmPick' in b.dataset || 'shuffle' in b.dataset || 'randomize' in b.dataset) {
     if ('randomize' in b.dataset) {
-      seats = [seats[0], null, null, null];
+      seats = seats.map((id, i) => i ? null : id);
     } else if ('shuffle' in b.dataset) {
-      seats = [seats[0], ...drawSeats([seats[0], null, null, null]).slice(1)];
+      seats = [seats[0], ...drawSeats(seats.map((id, i) => i ? null : id)).slice(1)];
     } else {
       const next = pickSeat(candidate,picking,seats);
       if (!next) return;
       seats = next;
       closeDialog();
     }
-    store.write(seatKey, seats);
+    store.write(seatStorage(seats.length), seats);
     $('[data-lineup]').innerHTML = lineupHTML(seats, prefs.playerName);
     if ('confirmPick' in b.dataset) $(`[data-pick="${picking}"]`).focus();
     sound.menu('select');
@@ -1133,7 +1151,7 @@ document.addEventListener('click', (e) => {
 $('#dialog').addEventListener('close', () => {
   if ($('#dialog').open) return;
   if ($('#dialog').hasAttribute('data-board-draw') && state?.result?.title === '流局') {
-    announcedSeats = 4;
+    announcedSeats = state.players.length;
     drawSettled = true;
     drawSpeaker = null;
     renderTable();
@@ -1192,6 +1210,15 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.closest('.mode-shell')) return;
+  if (supportsSanma && e.target.matches('#foyer input[name="players"]')) {
+    seats = roomSeats(e.target.value === '3' ? 3 : 4);
+    $('#foyer').innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName);
+    updateMute();
+    syncDisplay();
+    $('#foyer input[name="players"]:checked').focus({ preventScroll: true });
+    sound.menu('select');
+    return;
+  }
   if (e.target.matches('#foyer select[name="level"]')) {
     draftRules.level = e.target.value;
     sound.menu('select');
@@ -1215,7 +1242,8 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (!e.target.matches('#foyer input[name="length"]')) return;
-  draftRules.length = e.target.value;
+  if (seats.length === 3) sanmaLength = e.target.value;
+  else draftRules.length = e.target.value;
   $('#rule-summary').textContent = ruleSummary(selectedRules());
   sound.menu('select');
 });

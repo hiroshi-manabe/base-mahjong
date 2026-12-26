@@ -24,6 +24,19 @@ function fixture(game) {
   return { version:1,game,matches }
 }
 
+function sanmaFixture(game) {
+  const cast = playersFor(game).slice(0,3)
+  return {version:1,game,matches:[{
+    id:'three',gameId:game,date:1760000000000,rules:{sanma:true,length:'east'},
+    lineup:cast.map(p=>p.id),names:['あなた', ...cast.slice(1).map(p=>p.name)],
+    standings:[41000,33000,31000].map((score,id)=>({id,rank:id+1,score,points:[36,-7,-29][id]})),
+    hands:[{round:'東一局',wind:'南',honba:0,open:false,riichi:0,tenpai:false,draw:'',nagashi:false,
+      delta:6000,wins:[{winner:0,loser:null,points:6000,han:5,yakuman:0,loss:0,turn:3,
+        code:'p112244s336688z5z5',yaku:[{name:'七対子',han:2,yakuman:0},
+          {name:'門前清自摸和',han:1,yakuman:0},{name:'抜きドラ',han:2,yakuman:0}]}]}],
+  }]}
+}
+
 const server=process.env.SMOKE_URL?null:await preview({base:'/base-mahjong/',preview:{host:'127.0.0.1',port:0},logLevel:'error'})
 const url=process.env.SMOKE_URL||server.resolvedUrls.local[0]
 async function check(engine,width,height){
@@ -57,8 +70,29 @@ async function check(engine,width,height){
       const download=page.waitForEvent('download')
       await $('[data-export]').click()
       assert.deepEqual(JSON.parse(await readFile(await (await download).path(),'utf8')),fixture(id))
+      await load(sanmaFixture(id))
+      await $('[role=status]').filter({hasText:/^1戦を追加/}).waitFor()
+      await $('[data-filter=players]').selectOption('3')
+      assert.equal(await $('.rank-bar').count(),3)
+      assert(await $('[data-filter=strength]').isHidden())
+      assert.match(await $('.stat-body').innerText(),/全1戦/)
+      await $('[data-stat="1"]').click()
+      assert.match(await $('.stat-body').innerText(),/満貫以上率\s*100.0%/)
+      assert.match(await $('.stat-body').innerText(),/抜きドラのある和了\s*1回/)
+      await $('[data-stat="2"]').click()
+      assert.doesNotMatch(await $('.trend').first().textContent(), /4位/)
+      await $('[data-stat="3"]').click()
+      assert.doesNotMatch(await $('.yaku-book').innerText(), /三色同順/)
+      assert.match(await $('.yaku-book').innerText(), /七対子\s*1回/)
+      await $('[data-stat="4"]').click()
+      await $('.match-row summary').click()
+      assert.match(await $('.match-row').innerText(), /三人打ち/)
+      assert.match(await $('.match-row').innerText(), /35,000点持ち/)
+      assert.equal(await $('.stat-tiles .mj-tile').count(),14)
+      assert(await $('.stat-body').evaluate(n=>n.scrollWidth<=n.clientWidth+1))
       f=await open()
       assert.match(await $('.stat-hero').innerText(),/2.50/)
+      assert.equal(await $('.rank-bar').count(),4)
       for (let i=0;i<5;i++) {
         await $('[data-stat]').nth(i).click()
         if(i===3) {

@@ -10,6 +10,81 @@
   display: none !important;
 }
 
+/* Keep the format switch above the length cards in both setups. */
+.room-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  --choice-bg: #eaf0eb;
+  --choice-ink: #155447;
+  --choice-edge: #c7d5cf;
+  --choice-active: white;
+  margin-bottom: 20px;
+  & h1 { margin-bottom: 0; }
+}
+.moon-room .room-title {
+  --choice-bg: var(--glass);
+  --choice-ink: var(--gold);
+  --choice-edge: var(--edge);
+  --choice-active: #142326;
+  & h1 { margin-bottom: 0; }
+}
+.room-title .player-count {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--choice-bg);
+  color: var(--choice-ink);
+  border: 1px solid var(--choice-edge);
+  font-size: 15px;
+  font-weight: 600;
+  & label {
+    display: grid;
+    position: relative;
+    place-items: center;
+    place-content: center;
+    min-height: 36px;
+    padding: 0 1.2em;
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    text-shadow: none;
+    box-shadow: none;
+    cursor: pointer;
+  }
+  & input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  & label:hover { background: #809b9333; }
+  & label:has(:checked) { background: var(--choice-ink); color: var(--choice-active); outline: none; box-shadow: none; }
+  & label:has(:focus-visible) { outline: 2px solid var(--choice-ink); outline-offset: 2px; }
+}
+[data-lineup]:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 719px), (max-height: 590px) {
+  .room-title .player-count {
+    font-size: 13px;
+    padding: 2px;
+    & label { min-height: 32px; padding: 0 .75em; }
+  }
+  .room-title { margin-bottom: 10px; }
+}
+@media (max-height: 530px) { .room-title { margin-bottom: 5px; } }
+@media (max-width: 355px) {
+  .room-title .player-count { font-size: 12px; }
+  .room-title .player-count label { padding-inline: .5em; }
+  .room-title h1 { letter-spacing: normal; }
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  .moon-room .room-title, .free-room .room-title {
+    justify-content: center;
+    margin: 0;
+    & h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & .player-count { width: 100%; }
+    & label { flex: 1; padding: 0; }
+  }
+}
+
 .theme-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
 .theme-row button {
   display:grid; gap:5px; justify-items:center; padding:4px 4px 7px; border:2px solid transparent;

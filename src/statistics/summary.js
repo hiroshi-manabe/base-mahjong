@@ -2,13 +2,20 @@ export const me = match => match.standings.find(p => p.id === 0)
 export const level = match => match.legacy ? 'legacy' : match.rules.level
 export const win = hand => hand.wins.find(w => w.winner === 0)
 export const lost = hand => hand.wins.some(w => w.loser === 0)
+export function mangan(hand, players) {
+  const w = win(hand)
+  if (!w) return false
+  const tsumoLoss = players === 3 && w.loser === null
+  return w.points >= (hand.wind === '東' ? tsumoLoss ? 8000 : 12000 : tsumoLoss ? 6000 : 8000)
+}
 export const mean = (items, get) => items.length ? items.reduce((s,x) => s + get(x), 0) / items.length : null
 export const rate = (items, test) => items.length ? items.filter(test).length / items.length : null
 
-export function select(records, {format = 'regular', strength = '', opponent = '', recent = 0} = {}) {
+export function select(records, {players = '4', format = 'regular', strength = '', opponent = '', recent = 0} = {}) {
   return records.filter(m =>
-    (format === 'regular' ? m.rules.length !== 'single' : !format || m.rules.length === format)
-    && (!strength || level(m) === strength)
+    (m.rules.sanma === true) === (Number(players) === 3)
+    && (format === 'regular' ? m.rules.length !== 'single' : !format || m.rules.length === format)
+    && (m.rules.sanma || !strength || level(m) === strength)
     && (!opponent || m.lineup.slice(1).includes(opponent)))
     .sort((a,b) => a.date - b.date).slice(-Number(recent))
 }
@@ -22,7 +29,7 @@ function streak(results, places) {
   return best
 }
 
-export function summarize(matches) {
+export function summarize(matches, players = matches[0]?.rules?.sanma ? 3 : 4) {
   const results = matches.map(me)
   const hands = matches.flatMap(m => m.hands)
   const wins = hands.flatMap(h => h.wins.filter(w => w.winner === 0))
@@ -42,7 +49,7 @@ export function summarize(matches) {
   const cumulative = results.map(p => (points += Math.round(p.points * 10)) / 10)
   return {
     results, hands, wins, deals, ready, calls, draws, normal, counts, cumulative,
-    ranks: [1,2,3,4].map(rank => results.filter(p => p.rank === rank).length),
+    players, ranks: Array.from({length:players}, (_,i) => results.filter(p => p.rank === i+1).length),
     firstRun: streak(results, 1), pairRun: streak(results, 2),
     avgRank: mean(results, p => p.rank), avgScore: mean(results, p => p.points),
     winRate: rate(hands, win), lossRate: rate(hands, lost),

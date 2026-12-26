@@ -21,6 +21,9 @@ body[data-design=illustrated] #dialog:has(.stats) {
   & nav button { white-space:nowrap; padding:10px 0 }
   & button[aria-pressed=true] { color:var(--paper); background:var(--accent); border-color:var(--accent) }
   & .stat-filters, & .stat-four dl { grid-template-columns:repeat(4,minmax(0,1fr)); margin:6px 0 }
+  & .stat-filters:where(:has([data-filter=players]):has([data-filter=strength]:not([hidden]))) {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
   & select { width:100%; color:var(--ink); font-weight:500 }
   & section, & details, & .stat-four { background:var(--card); padding:14px 18px; margin-bottom:9px; border-radius:10px; border:1px solid var(--rule); min-width:0 }
   & h3, & h4 { margin:0 0 10px; font:700 17px var(--serif); color:var(--accent) }
@@ -68,7 +71,8 @@ body[data-design=illustrated] #dialog:has(.stats) {
     font-size:13px;
     & nav { gap:2px }
     & nav button { font-size:clamp(11px,3.25vw,14px) }
-    & .stat-filters { grid-template-columns:repeat(2,1fr); gap:5px }
+    & .stat-filters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+    & .stat-filters:has([data-filter=strength]:not([hidden])) [data-filter=players] { grid-column:1 / -1 }
     & .stat-pair, & .yaku-book { grid-template-columns:1fr; gap:0 }
     & section, & details, & .stat-four { padding:11px 10px }
     & .stat-four dl { gap:2px }

@@ -141,13 +141,13 @@ function dealMask(s) {
   return (counts, built = 68) => {
     if (counts) table.dataset.dealt = counts[0];
     else delete table.dataset.dealt;
-    const rows = [table.querySelector('#rack .hand'), ...[1,2,3].map(id =>
-      felt.querySelector('.opponent-hand.seat-'+id+' .concealed'))];
+    const rows = [table.querySelector('#rack .hand'), ...s.players.slice(1).map(({ id }) =>
+      felt.querySelector(`.opponent-hand[data-inspect-seat="${id}"] .concealed`))];
     for (const [id,row] of rows.entries()) {
       for (const [i,slot] of Array.from(row?.children ?? []).entries())
         slot.toggleAttribute('data-deal-hidden', !!counts && i >= counts[id]);
     }
-    const hidden = counts ? 52 - counts.reduce((a,b) => a+b,0) : 0;
+    const hidden = counts ? 13 * s.players.length - counts.reduce((a,b) => a+b,0) : 0;
     draw?.({ remaining:s.remaining + hidden, dora:s.dora, replacements:0, built });
     if (!counts) delete felt.dataset.dealing;
     else felt.dataset.dealing = counts.join('/');
@@ -243,7 +243,7 @@ export async function openHand(intro, s, note, first, session, entrance) {
     if (dealMs && !signal.aborted) {
       const beat = step('deal',dealMs,'');
       const start = performance.now();
-      const steps = dealSteps(s.players.find(p => p.wind === '東').id, config.order);
+      const steps = dealSteps(s.players.find(p => p.wind === '東').id, config.order, s.players.length);
       for (const [i,counts] of steps.entries()) {
         mask(counts);
         await wait(Math.max(0,start + dealMs * (i+1) / steps.length - performance.now()));

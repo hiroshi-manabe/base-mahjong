@@ -2,15 +2,110 @@
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
+import { games } from '../src/games/catalog.js';
+import { touchViewport } from './touch-viewport.mjs';
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, watch: null, hmr: false } });
 await server.listen();
 const engines = { chromium, firefox, webkit };
 const initialIds = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, '0'));
 const candidateIds = locator => locator.evaluateAll(nodes => nodes.map(n => n.dataset.candidate));
+async function sanmaSetup(browser, gameId, touch) {
+  const { prefix } = games[gameId];
+  const url = server.resolvedUrls.local[0] + '?game=' + gameId;
+  const base = gameId === 'base';
+  const [avatar, first, second] = base ? ['00','01','02'] : ['wayfarer','fox','crane'];
+  const original = [avatar, first, second, base ? '03' : 'owl'];
+  const seatKey = gameId + '.seats';
+  const rules = { length: 'single', level: 'strong', redFives: false };
+  const saved = { [seatKey]: original, rules, prefs: { muted: true, music: false, concise: true } };
+  const host = await browser.newPage({ hasTouch: touch, reducedMotion: 'reduce', viewport: {width:375,height:502},
+    storageState: { cookies: [], origins: [{ origin:new URL(url).origin, localStorage: Object.entries(saved)
+      .map(([key, item]) => ({ name:prefix + key, value:JSON.stringify(item) })) }] },
+  });
+  const errors = [];
+  host.on('pageerror', err => errors.push(err.message));
+  const storage = key => host.evaluate(k => JSON.parse(localStorage.getItem(k)), prefix + key);
+  const game = () => touch ? touchViewport(host) : host;
+  try {
+    await host.goto(url);
+    let page = await game();
+    const press = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
+    const cmd = name => press('[data-cmd="' + name + '"]:visible');
+    const length = () => page.locator('[name=length]:checked').inputValue();
+    await cmd('help');
+    await press('[data-group=sanma]');
+    assert.match(await page.locator('.guide-help').innerText(), /北抜きへのロン/);
+    await cmd('close');
+    await cmd('choose');
+    assert.equal(await length(), 'single');
+    await press('[name=players][value="3"]');
+    assert.equal(await length(), 'east');
+    assert.equal(await page.locator('[name=level]').count(), 0);
+    assert.deepEqual(await page.locator('[name=length] ~ small').allTextContents(), ['一局限り','基本三局','基本六局']);
+    assert.deepEqual(await page.locator('[data-pick] > span').allTextContents(), ['あなた','下家','上家']);
+    for (const [width,height] of [[375,502],[667,375],[1024,670]]) {
+      await host.setViewportSize({width,height});
+      await page.waitForFunction(w => innerWidth === w, width);
+      const sit = await page.locator('[data-cmd=sit]').boundingBox();
+      assert(sit.y + sit.height <= height + 1, gameId + ' start button clipped at ' + width);
+      assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    }
+    await host.setViewportSize({width:375,height:502});
+    for (const [key, ending] of [['east', /南入/], ['single', /和了・流局で終了/], ['south', /西入/]]) {
+      await press('label:has([name=length][value=' + key + '])');
+      await cmd('custom-rules');
+      assert.equal(await page.locator('#rule-editor').count(), 0);
+      const table = await page.locator('.rule-table').innerText();
+      for (const pattern of [ending,/北抜き/,/赤五筒・赤五索/,/ツモ損/,/35,000点 \/ 40,000点/]) assert.match(table, pattern);
+      await cmd('close');
+    }
+    await press('[data-shuffle]');
+    const shuffled = await storage(seatKey + '.3');
+    assert.equal(shuffled[0], avatar);
+    assert.equal(new Set(shuffled.slice(1)).size, 2);
+    await press('[data-randomize]');
+    assert.deepEqual(await storage(seatKey + '.3'), [avatar, null, null]);
+    for (const [seat, id] of [[0,first],[1,first],[2,second],[1,second]]) {
+      await press('[data-pick="' + seat + '"]');
+      if (seat === 2) assert.match(await page.locator('.dialog-body').innerText(), /上家/);
+      await press('[data-candidate="' + id + '"]');
+      assert.equal(await page.locator('.dialog-body dl').count(), 0, 'No four-player CPU tendencies');
+      await press('[data-confirm-pick]');
+    }
+    const lineup = [first, second, first];
+    assert.deepEqual(await storage(seatKey + '.3'), lineup);
+    await press('[data-pick="2"]');
+    await press('[data-opponent="' + first + '"]');
+    assert.equal(await page.locator('[data-filter=players]').inputValue(), '3');
+    await cmd('close');
+    await press('[name=players][value="4"]');
+    assert.equal(await page.locator('[name=level]').inputValue(), 'strong');
+    assert.equal(await length(), 'single');
+    await press('[name=players][value="3"]');
+    assert.equal(await length(), 'south');
+    await cmd('sit');
+    await host.waitForFunction(key => localStorage.getItem(key), prefix + 'checkpoint');
+    const checkpoint = await storage('checkpoint');
+    assert.deepEqual(checkpoint.rules, {sanma:true,length:'south'});
+    assert.deepEqual(checkpoint.lineup, lineup);
+    assert.deepEqual(await storage(seatKey), original);
+    assert.deepEqual(await storage('rules'), rules);
+    await host.reload();
+    page = await game();
+    await page.locator('[data-cmd=resume]').waitFor();
+    assert.match(await page.locator('#foyer').innerText(), /三人打ち・半荘戦/);
+    await cmd('choose');
+    assert.equal(await length(), 'south');
+    assert.equal(await page.locator('[data-pick]').count(), 3);
+    assert.deepEqual(errors, []);
+  } finally { await host.close(); }
+}
+
 async function check(name) {
   const browser = await engines[name].launch();
   try {
+    for (const game of ['base','tsukikage']) await sanmaSetup(browser, game, name !== 'firefox');
     const page = await browser.newPage({ viewport: { width: 375, height: 502 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));

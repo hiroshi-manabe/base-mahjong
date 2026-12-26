@@ -14,6 +14,7 @@ import { coreRuleOptions, rulesForMatch } from './rules.js'
 import { scoringOptions, SCORE_PAIRS, settlement, endsMatch } from './scoring.js'
 import { legalActions } from './actions.js'
 import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
+import { createSanmaMatch } from './sanma/bridge.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
 const SAVE_VERSION = 3
@@ -151,6 +152,8 @@ export class TableGame extends Majiang.Game {
 }
 
 export function createLocalMatch(options = {}, publish = () => {}, save = () => {}) {
+  if ((options.resume?.rules ?? options.rules)?.sanma === true)
+    return createSanmaMatch(options, publish, save)
   const gameId = options.gameId ?? options.resume?.gameId ?? 'base'
   const byCharacter = new Map(playersFor(gameId).map(profile => [profile.id, profile]))
   // A valid wall from a different game or engine generation cannot be

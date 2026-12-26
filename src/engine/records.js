@@ -2,6 +2,11 @@
 // Never persist a wall or an opponent's concealed tiles in the statistics database.
 import { roundResult, WINDS } from './presentation.js'
 
+export function winRecord({ winner, loser, points, yaku, han, yakuman, deltas }, code, discards) {
+  return { winner, loser, points, yaku, han, yakuman, loss: loser === 0 ? -deltas[0] : 0,
+    ...(winner === 0 ? { code, turn: discards + 1 } : {}) }
+}
+
 export function handRecord(model, log) {
   const { qipai: start } = log[0]
   const seat = model.player_id.indexOf(0)
@@ -22,11 +27,7 @@ export function handRecord(model, log) {
       tenpai = draw === '流局' && !!pingju.shoupai[seat]
       nagashi = draw === '流し満貫' && pingju.fenpei[seat] > 0
     }
-    if (hule) {
-      const { winner, loser, points, yaku, han, yakuman } = roundResult(model, event)
-      wins.push({ winner, loser, points, yaku, han, yakuman, loss: loser === 0 ? -hule.fenpei[seat] : 0,
-        ...(winner === 0 ? { code: hule.shoupai, turn: discards + 1 } : {}) })
-    }
+    if (hule) wins.push(winRecord(roundResult(model, event), hule.shoupai, discards))
   }
   // Include paid sticks and all ron awards once. Final unclaimed sticks
   // belong to match settlement, not to the last hand.

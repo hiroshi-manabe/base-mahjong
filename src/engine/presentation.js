@@ -22,7 +22,11 @@ export function handTiles(hand) {
   return { tiles, drawn }
 }
 
-export function meldInfo(code, ownerId) {
+function sourceSeat(owner, source, count) {
+  return (owner + (source === '-' ? count - 1 : SOURCE_OFFSET[source])) % count
+}
+
+export function meldInfo(code, ownerId, count = 4) {
   const suit = code[0]
   const digits = code.match(/\d/g)
   const source = code.match(/[+=-]/)?.[0]
@@ -34,9 +38,10 @@ export function meldInfo(code, ownerId) {
     digits.splice(1, 0, '0')
   }
   const calledIndex = source ? code.indexOf(source) - 2 : -1
-  const from = source ? (ownerId + SOURCE_OFFSET[source]) % 4 : null
+  const from = source ? sourceSeat(ownerId, source, count) : null
   return {
     kind, tiles: digits.map(n => suit + n), calledIndex, from, concealed: !source,
+    ...(count === 3 && { relative: SOURCE_OFFSET[source] ?? null }),
     added: /[+=-]\d$/.test(code) && kind === 'kan',
   }
 }
@@ -52,7 +57,8 @@ function orderedDeltas(model, deltas) {
   return model.defen.map((_, id) => deltas[model.player_id.indexOf(id)])
 }
 
-export function roundResult(model, msg) {
+export function roundResult(model, msg, handWaits = tenpaiWaits) {
+  const count = model.player_id.length
   const result = {
     yaku: [], fu: 0, han: 0, yakuman: 0, points: 0, hand: [], melds: [], uraDora: [], revealed: [],
   }
@@ -70,8 +76,8 @@ export function roundResult(model, msg) {
         const id = model.player_id[seat]
         // Structural waits come only from a declared hand. A hidden noten
         // hand or an abortive draw can never produce a wait hint.
-        return [{ id, hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, id)),
-          waits: draw.name === '荒牌平局' ? tenpaiWaits(hand) : [] }]
+        return [{ id, hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, id, count)),
+          waits: draw.name === '荒牌平局' ? handWaits(hand) : [] }]
       }),
     }
   }
@@ -91,16 +97,16 @@ export function roundResult(model, msg) {
       yakuman: typeof y.fanshu === 'string' ? y.fanshu.length : 0,
       // The win's baojia is the discarder seat. A yaku's baojia is a
       // direction relative to the winner and applies just to this yakuman.
-      ...(y.baojia ? { liable: model.player_id[(score.l + SOURCE_OFFSET[y.baojia]) % 4] } : {}),
+      ...(y.baojia ? { liable: model.player_id[sourceSeat(score.l, y.baojia, count)] } : {}),
     })),
-    hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, winner)),
+    hand: drawn ? [...tiles, drawn] : tiles, melds: hand._fulou.map(m => meldInfo(m, winner, count)),
     uraDora: score.fubaopai || [], deltas: orderedDeltas(model, score.fenpei),
   }
 }
 
 // Moving a candidate from the hand to the river does not change what is visible.
 // Keep red fives separate here, even though furiten and structural waits group them.
-function visibleCounts(table) {
+function visibleCounts(table, extra) {
   const counts = {}
   const seen = tile => { counts[tile] = (counts[tile] || 0) + 1 }
   table.hand.forEach(seen)
@@ -110,6 +116,7 @@ function visibleCounts(table) {
     player.discards.filter(d => !d.called).forEach(d => seen(d.tile))
     player.melds.forEach(m => m.tiles.forEach(seen))
   }
+  extra.forEach(seen)
   return counts
 }
 
@@ -126,7 +133,6 @@ function scoreWait(hand, tile, remaining, param) {
 }
 
 function waitScorer(game, table) {
-  const counts = visibleCounts(table)
   const seat = game.model.player_id.indexOf(0)
   const rule = game._rule
   // Score the hand only. Unknown ura, situational yaku, honba and deposits stay out.
@@ -134,8 +140,13 @@ function waitScorer(game, table) {
     rule, zhuangfeng: game.model.zhuangfeng, menfeng: seat, lizhi, baopai: table.dora,
   })
   const declared = game.model.shoupai[seat].lizhi ? game._lizhi[seat] || 1 : 0
-  const base = params(declared)
   const riichiLevel = game._diyizimo ? 2 : 1
+  return previewScorer(table, { reds: rule['赤牌'], declared, riichiLevel, params, score: scoreWait })
+}
+
+export function previewScorer(table, { reds, declared, riichiLevel, params, score, extra = [] }) {
+  const counts = visibleCounts(table, extra)
+  const base = params(declared)
   return (hand, tiles, furiten, canDeclare = false) => {
     const waits = []
     const scores = []
@@ -143,10 +154,10 @@ function waitScorer(game, table) {
       const red = tile[1] === '5' && tile[0] !== 'z' ? tile[0] + '0' : null
       const seenRed = red ? counts[red] || 0 : 0
       const remaining = Math.max(0, 4 - (counts[tile] || 0) - seenRed)
-      const redLeft = red ? Math.min(remaining, Math.max(0, rule['赤牌'][tile[0]] - seenRed)) : 0
+      const redLeft = red ? Math.min(remaining, Math.max(0, reds[tile[0]] - seenRed)) : 0
       // Retain one structural row for a dead wait, which still matters for furiten.
-      if (remaining > redLeft || !remaining) scores.push(scoreWait(hand, tile, remaining - redLeft, base))
-      if (redLeft) scores.push(scoreWait(hand, red, redLeft, base))
+      if (remaining > redLeft || !remaining) scores.push(score(hand, tile, remaining - redLeft, base))
+      if (redLeft) scores.push(score(hand, red, redLeft, base))
       // Both colors have the same yaku eligibility. Red dora changes points only.
       waits.push({ tile, remaining, ronYaku: scores.at(-1).ron !== null })
     }
@@ -155,7 +166,7 @@ function waitScorer(game, table) {
     if (canDeclare) {
       const riichi = params(riichiLevel)
       preview.riichiLevel = riichiLevel
-      preview.riichiScores = scores.map(({ tile, remaining }) => scoreWait(hand, tile, remaining, riichi))
+      preview.riichiScores = scores.map(({ tile, remaining }) => score(hand, tile, remaining, riichi))
     }
     return preview
   }

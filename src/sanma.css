@@ -1,0 +1,141 @@
+/* East, South and West. Keep the third opening card centred on phones. */
+.opening-lineup:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  @container (max-aspect-ratio: 1/1) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :last-child { grid-column: 1 / -1; justify-self: center; width: 49%; }
+  }
+}
+
+/* Use the empty far edge for the five indicator positions. The planner
+   reads these insets before dealing, even if no North is ever extracted. */
+#felt[data-sanma] {
+  & .ground {
+    --far-room: clamp(38px, 13cqh, 85px);
+    --near-room: calc(1.5 * var(--north-width) + 14px);
+  }
+  & .compass-ring {
+    grid-template: 1fr 1.45fr 1fr / repeat(2, minmax(0, 1fr));
+    padding-block: 1px 3px;
+  }
+  & .round-display {
+    grid-area: 1 / 1 / 2 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .38rem;
+  }
+  & .round-display strong { font-size: clamp(11px, 3cqh, 21px); }
+  @container (max-height: 330px) {
+    & .ground { --hub-height: 58px; }
+  }
+  & .center-seat.seat-3 { grid-area: 2 / 1; }
+  & .center-seat.seat-1 { grid-area: 2 / 2; }
+  & .center-seat.seat-0 { grid-area: 3 / 1 / 4 / 3; }
+  & .center-seat { min-width: 0; max-width: 100%; }
+  & .center-seat .seat-identity { min-width: 0; max-width: 100%; }
+  & .center-seat .seat-label { overflow: hidden; text-overflow: ellipsis; }
+
+  /* These are notices of public North tiles, independent of melds and
+     discards. The outlined tile is still subject to a ron decision. */
+  & .nuki-row, & .nuki-confirmed, & .claim-tile {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  & .nuki-row {
+    --tile-w: var(--north-width);
+    position: absolute;
+    z-index: 2;
+    width: max-content;
+    color: #ffecb9;
+    font: 600 13px/1 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  & .nuki-row.seat-0 { right: 27%; bottom: 7px; }
+  & .nuki-confirmed + .claim-tile { margin-left: 5px; }
+  &:not([data-north-row]) {
+    & .nuki-row:is(.seat-1,.seat-3) { top: 7px; }
+    & .nuki-row.seat-3 { left: 7px; }
+    & .nuki-row.seat-1 { right: 7px; }
+    & .nuki-confirmed .mj-tile ~ .mj-tile { display: none; }
+    & .nuki-confirmed { padding: 2px 4px 2px 2px; border-radius: 3px; background: #07191def; }
+  }
+  &[data-north-row] {
+    & .nuki-row, & .nuki-confirmed { flex-direction: row-reverse; }
+    & .nuki-confirmed + .claim-tile { margin-left: 0; margin-right: 5px; }
+    & .nuki-confirmed b { display: none; }
+    & .nuki-row:is(.seat-1,.seat-3) {
+      transform-origin: 100% 0;
+      transform: matrix(calc(-.88 * var(--rack-lean, 0)), calc(.88 * var(--direction)), calc(-1 * var(--direction)), 0, 0, 0);
+    }
+    & .nuki-row.seat-1 {
+      --direction: -1;
+      right: var(--north-right);
+      top: var(--north-high);
+    }
+    & .nuki-row.seat-3 {
+      --direction: 1;
+      left: var(--north-left);
+      translate: -100% 0;
+      top: var(--north-low);
+    }
+  }
+}
+
+#table :is(.nuki-pending,.kan-pending) { outline: 2px solid #ffbc4c; border-radius: 2px; }
+
+/* Override the split panels used on four-player portrait tables. */
+#table #felt[data-sanma] {
+  & .dora {
+    left: 50%;
+    translate: -50% 0;
+    top: clamp(4px, 2cqh, 13px);
+    width: auto;
+    height: auto;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 1px 7px;
+    padding: 3px 6px;
+  }
+  & .board-label {
+    grid-area: 1 / 1;
+    flex-direction: row;
+    width: auto;
+    font-size: clamp(9px, 1.8cqh, 13px);
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: .04em;
+  }
+  & .dora-line {
+    grid-area: 1 / 2 / 3;
+    gap: 1px;
+    margin: 0;
+    --tile-w: clamp(14px, min(6cqw, 5.5cqh), 36px);
+  }
+  & .table-counters {
+    grid-area: 2 / 1;
+    position: static;
+    width: auto;
+    height: auto;
+    gap: 6px;
+    border: 0;
+    background: none;
+    justify-content: space-between;
+  }
+  & .table-counters span { gap: 3px; font-size: clamp(9px, 1.85cqh, 13px); }
+  & .table-counters span::before { content: none; }
+  & .table-counters .stick { display: inline-block; width: clamp(12px, 2.9cqh, 24px); }
+  @container (max-height: 330px) {
+    & .dora { top: 3px; padding-block: 2px; }
+  }
+  /* Even a tall phone must fit two-digit counters and a new claim
+     beside a confirmed North in the same top strip. */
+  @container (max-width: 370px) {
+    & .dora { padding-inline: 4px; column-gap: 4px; }
+    & .board-label, & .table-counters span { font-size: 10px; }
+    & .table-counters .stick { width: 12px; }
+    & .dora-line { --tile-w: 5.6cqw; }
+  }
+}

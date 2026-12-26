@@ -66,6 +66,7 @@ async function check(browser, url, touch) {
     await press(f.locator('#dialog [data-cmd=close]'));
     await act(x+w-3,y+h-3);
     await f.locator('.moon-room [data-cmd=sit]').waitFor();
+    assert.equal(await f.locator('#foyer input[name=players]').count(), 0, 'Third-party setups remain four-player');
     await press(f.locator('[data-pick="0"]'));
     assert.equal(await f.locator('.guest-list [data-candidate]').count(), 4);
     assert.equal(await f.locator('.guest-book :is([data-voice-line],[data-guest-pose],img,[data-quote])').count(), 0);

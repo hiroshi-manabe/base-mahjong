@@ -8,7 +8,7 @@ import { availability, avatar, canPick, cast, character, illustration, personalA
 import { game } from './catalog.js';
 import { modeLinks } from './mode-links.js';
 import { auditions, lines, lineClip } from './voice.js';
-import { positions } from './players.js';
+import { seatPositions } from './seating.js';
 import { characterCard, installPortraitView } from './profile.js';
 
 function restriction({ playable, opponent }) {
@@ -23,7 +23,8 @@ function notice(attribute, label, hint) {
     <div><strong>${escape(label)}</strong>${hint ? `<span>${escape(hint)}</span>` : ''}</div></div>`;
 }
 
-function choices(seat, seats, selected, caption) {
+function choices(seat, seats, selected, caption, sanma) {
+  const positions = seatPositions(seats);
   const gallery = seat === null;
   const isAvatar = seat === 0;
   const buttons = [], notes = [];
@@ -44,9 +45,9 @@ function choices(seat, seats, selected, caption) {
     // selected independently as the human player's avatar.
     const index = gallery || isAvatar ? -1 : seats.indexOf(person.id, 1);
     const status = gallery && restriction(access);
-    const label = [person.name, !isAvatar && person.style, status, positions[index]].filter(Boolean).join('　');
+    const label = [person.name, !isAvatar && !sanma && person.style, status, positions[index]].filter(Boolean).join('　');
     buttons.push(`<button data-candidate="${person.id}" aria-label="${escape(label)}" aria-pressed="${person.id === selected}">
-      ${avatar(person.id)}${caption(person, isAvatar)}${index < 0 ? '' : `<small>${positions[index]}</small>`}${status ? padlock : ''}
+      ${avatar(person.id)}${caption(person, isAvatar || sanma)}${index < 0 ? '' : `<small>${positions[index]}</small>`}${status ? padlock : ''}
       ${isAvatar && person.id === selected ? `<i class="avatar-check">${icon('check')}</i>` : ''}</button>`);
   }
   return buttons.join('') + notes.join('');
@@ -87,6 +88,7 @@ export function createBook(view) {
   function panel(person, context, pose = 'standing') {
     const gallery = context === 'gallery';
     const isAvatar = context === 'avatar';
+    const sanma = context === 'sanma';
     const scenes = { standing: game.art?.standing ? view.profileLabel || '人物' : '人物', ...poses };
     const visible = [];
     let groups;
@@ -110,8 +112,8 @@ export function createBook(view) {
       person, profile: !art, nav, quote: first ? quoteHTML(first) : '',
       menu: first ? dialogueMenu(groups) : '',
       audition: voice ? `<button data-voice-line aria-pressed="false"${lineClip(person.id, groups[0][1], first) ? '' : ' hidden'}>${icon('volume-2')}試聴</button>` : '',
-      card: !art || view.reserveCard ? characterCard(person, view.inlineStats, isAvatar) : '',
-      art, isAvatar, stats: isAvatar ? '' : statsLink(person),
+      card: !art || view.reserveCard ? characterCard(person, view.inlineStats, isAvatar || sanma) : '',
+      art, isAvatar, sanma, stats: isAvatar ? '' : statsLink(person),
     });
     const status = voice ? '<p class="guest-message" role="status"></p>' : '';
     const access = availability(person.id);
@@ -124,6 +126,8 @@ export function createBook(view) {
   function pickerHTML(seat, seats, candidate) {
     const gallery = seat === null;
     const isAvatar = seat === 0;
+    const sanma = !gallery && seats.length === 3;
+    const positions = seatPositions(seats);
     // A saved gallery selection can outlive the progress that revealed it.
     const visible = p => (isAvatar || !p.avatarOnly) && availability(p.id).visibility === 'visible';
     let person = character(candidate);
@@ -133,14 +137,14 @@ export function createBook(view) {
     const label = swap ? positions[owner] + 'と入れ替える' : person ? escape(person.name) + ' に決定' : 'ランダムに決定';
     let detail;
     if (gallery && !person) detail = '<p>今は紹介できる雀士がいません。</p>';
-    else if (!person) detail = view.randomProfile(isAvatar);
+    else if (!person) detail = view.randomProfile(isAvatar, seats.length - 1);
     else if (!gallery && !isAvatar && view.compactProfile)
-      detail = view.compactProfile(characterCard(person, view.inlineStats), statsLink(person));
-    else detail = panel(person, gallery ? 'gallery' : isAvatar ? 'avatar' : 'opponent');
+      detail = view.compactProfile(characterCard(person, view.inlineStats, sanma), statsLink(person), sanma);
+    else detail = panel(person, gallery ? 'gallery' : isAvatar ? 'avatar' : sanma ? 'sanma' : 'opponent');
     return view.layout({
-      gallery, isAvatar, person, seatName: positions[seat], detail,
+      gallery, isAvatar, sanma, person, seatName: positions[seat], detail,
       avatarHint: isAvatar ? avatarChoices(seats, person?.id) : '',
-      list: choices(seat, seats, person?.id, view.caption),
+      list: choices(seat, seats, person?.id, view.caption, sanma),
       random: gallery ? '' : `<button data-candidate="" aria-pressed="${!person}"${canPick(null, seat, seats) ? '' : ' disabled'}>${icon('shuffle')}ランダム</button>`,
       confirm: gallery ? '' : `<button data-confirm-pick class="${view.confirmClass}"${canPick(candidate, seat, seats) ? '' : ' disabled'}>${label}${view.confirmIcon || ''}</button>`,
     });

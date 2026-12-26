@@ -101,7 +101,7 @@ const clips = {
 };
 
 export function yakuClip({ name, han } = {}) {
-  const label = name?.replaceAll('幺', '么');
+  const label = name === '抜きドラ' ? 'ドラ' : name?.replaceAll('幺', '么');
   const key = ['ドラ', '赤ドラ', '裏ドラ'].includes(label) ? `${label} ${han}` : label;
   return Object.hasOwn(clips, key) ? clips[key] : null;
 }

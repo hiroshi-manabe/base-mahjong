@@ -23,10 +23,10 @@ export function styleChart(s) {
     }).join('')}</svg>`
 }
 
-export function trend(values, ranks) {
+export function trend(values, ranks, players = 4) {
   const extent = values.reduce(([a,b],v)=>[Math.min(a,v),Math.max(b,v)],[0,0])
-  const [low,high] = ranks ? [1,4] : extent[0]===extent[1] ? [-1,1] : extent
-  const ticks = ranks ? [1,2,3,4] : [...new Set([low,0,high])]
+  const [low,high] = ranks ? [1,players] : extent[0]===extent[1] ? [-1,1] : extent
+  const ticks = ranks ? Array.from({length:players},(_,i)=>i+1) : [...new Set([low,0,high])]
   const y = v => 14 + 108*(ranks ? v-low : high-v)/(high-low)
   const points = values.map((v,i)=>[66 + 438*i/Math.max(1,values.length-1),y(v)])
   return `<svg class="trend" viewBox="0 0 520 156" role="img" aria-label="${ranks?'順位':'累計成績'}の推移　${values.length}戦">

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { handRecord } from '../src/engine/records.js'
-import { summarize, select } from '../src/statistics/summary.js'
-import { validHand, parseBackup } from '../src/statistics/storage.js'
+import { summarize, select, mangan } from '../src/statistics/summary.js'
+import { validHand, parseBackup, serializeBackup } from '../src/statistics/storage.js'
+import { rulesForMatch } from '../src/engine/rules.js'
 
 const start = {qipai:{zhuangfeng:1,jushu:2,changbang:1}}
 const model = {defen:[25000,25000,25000,25000],player_id:[2,3,0,1]}
@@ -62,4 +63,56 @@ test('recent is applied after format, CPU and opponent filters, excluding the pl
   const shared = {...games[0],lineup:['a','b','a','d']}
   assert.deepEqual(select([...games,shared],{opponent:'a'}),[shared])
   assert.deepEqual(select(games,{opponent:'d',recent:1,strength:'easy'}),[games[0]])
+})
+
+const roster = ['00','01','02','03'].map(id=>({id}))
+const four = {
+  gameId:'base',id:'four',date:2,rules:rulesForMatch({length:'east'}),
+  names:roster.map(p=>p.id),lineup:roster.map(p=>p.id),hands:[record(draw)],
+  standings:[0,1,2,3].map(id=>({id,rank:id+1,score:25000,points:[35,5,-15,-25][id]})),
+}
+const three = {
+  gameId:'base',id:'three',date:1,rules:{sanma:true,length:'east'},
+  names:four.names.slice(0,3),lineup:four.lineup.slice(0,3),
+  standings:[41000,33000,31000].map((score,id)=>({id,rank:id+1,score,points:[36,-7,-29][id]})),
+  hands:[{round:'東一局',wind:'南',honba:0,open:false,riichi:0,tenpai:false,draw:'',nagashi:false,
+    delta:6000,wins:[{winner:0,loser:null,points:6000,han:5,yakuman:0,loss:0,turn:3,
+      code:'p112244s336688z5z5',yaku:[{name:'七対子',han:2,yakuman:0},
+        {name:'門前清自摸和',han:1,yakuman:0},{name:'抜きドラ',han:2,yakuman:0}]}]}],
+}
+
+test('free-play statistics keep three- and four-player fields separate through filtering and backups',()=>{
+  const raw = serializeBackup([four,three],'base')
+  const history = parseBackup(raw,'base',roster)
+  assert.deepEqual(history,[three,four])
+  assert.deepEqual(select(history),[four])
+  const selected = select(history,{players:'3',recent:1,strength:'easy'})
+  assert.deepEqual(selected,[three])
+  const summary = summarize(selected)
+  assert.deepEqual(summary.ranks,[1,0,0])
+  assert.equal(summary.avgDora,2)
+  assert.equal(summary.calls.length,0)
+  assert.equal(mangan(three.hands[0],3),true)
+  assert.equal(mangan(three.hands[0],4),false)
+  assert.equal(mangan({...three.hands[0],wind:'東'},3),false)
+})
+
+test('three-player imports reject fourth seats, wrong totals, mode data and relabelled four-player rules',()=>{
+  const hand = three.hands[0]
+  const win = hand.wins[0]
+  const withWin = data => ({hands:[{...hand,wins:[{...win,...data}]}]})
+  for (const change of [
+    {rules:four.rules},{rules:{...four.rules,sanma:true}},{names:four.names},{lineup:four.lineup},
+    {standings:four.standings},{standings:four.standings.slice(0,3)},
+    {standings:three.standings.map(s=>s.id===2 ? {...s,id:3} : s)},
+    {hands:[{...hand,wind:'北'}]},withWin({winner:3}),withWin({loser:3}),
+    withWin({yaku:[{name:'大三元',han:0,yakuman:1,liable:3}]}),
+  ]) {
+    const raw = serializeBackup([four,{...three,...change}],'base')
+    assert.throws(()=>parseBackup(raw,'base',roster),/Invalid statistics/)
+  }
+  const mode = {...three,modeId:'story'}
+  assert.throws(()=>serializeBackup([mode],'base','story'),/Invalid statistics/)
+  const raw = JSON.stringify({version:2,game:'base',modeId:'story',matches:[mode]})
+  assert.throws(()=>parseBackup(raw,'base',roster,'story'),/Invalid statistics/)
 })

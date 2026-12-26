@@ -773,7 +773,7 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
 .draw-account[data-seat="0"] { grid-area: self; background: linear-gradient(105deg,#472612, #221b17); border-color: #ffcf7f; }
 .draw-account[data-seat="1"] { grid-area: right; }
 .draw-account[data-seat="2"] { grid-area: across; }
-.draw-account[data-seat="3"] { grid-area: left; }
+.draw-account[data-seat="3"], .draw-ledger[data-players="3"] .draw-account[data-seat="2"] { grid-area: left; }
 .draw-account > div { display: flex; align-items: baseline; justify-content: center; gap: .35em; }
 .draw-account b { overflow: hidden; text-overflow: ellipsis; }
 .draw-account div span { color: #ffdc91; }

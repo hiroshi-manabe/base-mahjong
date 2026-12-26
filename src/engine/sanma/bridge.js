@@ -1,0 +1,240 @@
+import { playersFor } from '../../games/players.js'
+import { validLineup } from '../../games/seating.js'
+import { normalizePlayerName } from '../../player-name.js'
+import { supportsSanma } from '../rules.js'
+import { SanmaMatch, chooseAction } from './index.js'
+import { shuffleWall } from './wall.js'
+import { handRecord, publicActions, sanmaTable, scoreSheets } from './presentation.js'
+
+const VERSION = 3
+const defaultNames = ['あなた', '下家', '上家']
+
+function restore(saved, gameId) {
+  const r = saved.round
+  if (saved.version !== VERSION || saved.gameId !== gameId || saved.rules?.sanma !== true
+    || !['single', 'east', 'south'].includes(saved.rules.length) || ![0, 1, 2].includes(saved.firstDealer)
+    || saved.modeId !== undefined || !Array.isArray(saved.names) || saved.names.length !== 3
+    || !saved.names.every(n => typeof n === 'string') || !Array.isArray(saved.decisions)
+    || saved.decisions.length > 256 || !saved.decisions.every(n => Number.isInteger(n) && n >= 0)
+    || !r || !Array.isArray(r.wall) || ![0, 1, 2].includes(r.jushu) || ![0, 1, 2].includes(r.zhuangfeng)
+    || !Array.isArray(r.defen) || r.defen.length !== 3 || !r.defen.every(n => Number.isInteger(n) && n >= 0)
+    || ![r.changbang, r.lizhibang, r.sequence].every(n => Number.isSafeInteger(n) && n >= 0)
+    || !Array.isArray(saved.record?.hands) || typeof saved.record.id !== 'string')
+    throw Error('Invalid suspended sanma match')
+
+  const hand = r.zhuangfeng * 3 + r.jushu
+  const scores = [0, 1, 2].map(seat => r.defen[(saved.firstDealer + hand + seat) % 3])
+  return { hand, scores, sticks: r.lizhibang, honba: r.changbang }
+}
+
+function choices(view) {
+  if (view.actions.length !== 1) return view.actions
+  const { type } = view.actions[0]
+  return type === 'pass' || (type === 'discard' && view.seats[view.seat].riichi) ? [] : view.actions
+}
+
+function snapshot(game, view, wall, sequence) {
+  return {
+    zhuangfeng: view.roundWind, jushu: game.hand % 3, changbang: view.honba,
+    lizhibang: view.sticks, defen: game.scores, wall, sequence,
+  }
+}
+
+export function createSanmaMatch(options, publish, save) {
+  const saved = options.resume
+  const gameId = options.gameId ?? saved?.gameId ?? 'base'
+  const byId = new Map(playersFor(gameId).map(p => [p.id, p]))
+  const lineup = saved ? saved.lineup : options.lineup
+  if (!supportsSanma(gameId) || options.modeId !== undefined || options.scenario !== undefined
+      || (lineup != null || gameId !== 'base') && !validLineup(lineup, id => byId.get(id), 3))
+    throw Error('Invalid game or lineup')
+  const start = saved && restore(saved, gameId)
+  const rules = { sanma: true, length: (saved?.rules ?? options.rules)?.length ?? 'east' }
+  const names = lineup ? lineup.map(id => byId.get(id).name)
+    : [...(saved?.names ?? options.names ?? defaultNames)]
+  if (names.length !== 3 || !names.every(name => typeof name === 'string')) throw Error('Invalid sanma names')
+  if (lineup || options.playerName !== undefined)
+    names[0] = saved?.names[0] ?? (normalizePlayerName(options.playerName) || defaultNames[0])
+  const record = saved ? { ...saved.record, hands: [...saved.record.hands] } : {
+    id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+    partial: false, hands: [],
+  }
+  let wall = saved?.round.wall ?? shuffleWall()
+  const game = new SanmaMatch({ length: rules.length, first: saved?.firstDealer ?? options.firstDealer, wall, ...start })
+  const metadata = { version: VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer: game.first }
+  let sequence = saved?.round.sequence ?? 0
+  let restoring = !!saved
+  let round
+  const decisions = []
+  let savedCount = -1
+
+  function checkpoint() {
+    if (savedCount === decisions.length) return
+    savedCount = decisions.length
+    save({ ...metadata, round, decisions: [...decisions], record: { ...record, hands: [...record.hands] } })
+  }
+
+  // Store the chosen option of every actor in referee order, including CPU
+  // replies. A later change to the CPU must not alter an interrupted hand.
+  function playMoves(view, choice) {
+    const replay = restoring && decisions.length < saved.decisions.length
+    let call
+    for (const id of game.actors) {
+      const acting = id === 0 ? view : game.view(id)
+      const index = replay ? saved.decisions[decisions.length]
+        : id === 0 ? choice ?? 0 : acting.actions.indexOf(chooseAction(acting))
+      const action = acting.actions[index]
+      if (!action) throw Error('Invalid saved sanma decision')
+      if (action.type === 'pon' || action.kind === 'daiminkan') call = action
+      decisions.push(index)
+      game.act(id, action.id)
+    }
+    return call
+  }
+
+  function* events() {
+    for (;;) {
+      let view = game.view(0)
+      round = snapshot(game, view, wall, sequence)
+      decisions.length = 0
+      savedCount = -1
+      yield { view, event: { type: 'deal' }, beforeDraw: true }
+
+      let call
+      while (!view.result) {
+        const player = view.players[view.turn]
+        const event = view.pending ? { type: view.pending.type, tile: view.pending.tile, player }
+          : { type: call?.type === 'pon' ? 'pon' : 'draw', player }
+        const choice = yield { view, event, actions: choices(view) }
+        const previous = view
+        call = playMoves(view, choice)
+        view = game.view(0)
+        if (view.result) break
+        if (call?.kind === 'daiminkan') {
+          yield { view, event: { type: 'kan', player: view.players[view.turn], tile: call.tile }, beforeDraw: true }
+        }
+        for (let i = previous.indicators.length; i < view.indicators.length; i++) {
+          // A deferred kan dora precedes the discard. An immediate reveal
+          // follows the confirmed kan but still precedes the replacement.
+          const drawing = view.phase === 'turn'
+          yield { view: { ...(drawing ? view : previous), indicators: view.indicators.slice(0, i + 1) },
+            event: { type: 'dora', tile: view.indicators[i] }, beforeDraw: drawing }
+        }
+      }
+
+      const sheets = scoreSheets(view)
+      let result
+      for (const [i, sheet] of sheets.entries()) {
+        const draw = sheet.kind === 'draw'
+        result = sheet.kind === 'ron' ? { ...sheet, previousWins: sheets.slice(0, i),
+          moreWinners: i + 1 < sheets.length } : sheet
+        const event = draw ? { type: 'drawGame' } : { type: sheet.kind, player: sheet.winner }
+        yield { view, event, result, owed: sheets.slice(i), actions: [{ type: 'next' }] }
+        if (i + 1 < sheets.length) {
+          if (restoring && saved.decisions[decisions.length] !== 0) throw Error('Invalid saved ron step')
+          decisions.push(0)
+        }
+      }
+      if (restoring) throw Error('Extra saved sanma decisions')
+      record.hands.push(handRecord(view, sheets, round.defen[0]))
+      if (view.final) {
+        const { rank, defen, point } = view.final
+        const standings = rank.map((rank, id) => ({ id, rank, score: defen[id], points: Number(point[id]) }))
+          .sort((a, b) => a.rank - b.rank)
+        yield { view, event: { type: 'end' }, result, standings }
+        return
+      }
+      wall = shuffleWall()
+      game.advance(wall)
+    }
+  }
+
+  const iterator = events()
+  let speed = options.speedMs ?? 210
+  let started = false, disposed = false
+  let timer, current, held, queued
+
+  function display(packet) {
+    if (disposed) return
+    const { view, event, actions = [], result = null, standings = null, beforeDraw, resumed } = packet
+    const table = sanmaTable(view, names, lineup, actions, beforeDraw)
+    if (event.type === 'deal' || standings) table.turn = null
+    if (event.type === 'draw' && event.player === 0) event.tile = table.drawn
+    if (packet.owed) {
+      for (const { deltas } of packet.owed) {
+        for (const p of table.players) p.score -= deltas[p.id]
+        table.riichiSticks += deltas.reduce((sum, d) => sum + d, 0) / 1000
+      }
+    }
+    if (standings) {
+      table.riichiSticks = 0
+      for (const { id, score } of standings) table.players[id].score = score
+      table.record = { ...record, gameId, rules, names, lineup: lineup ?? [], standings, date: Date.now(), legacy: false }
+      save(null)
+    }
+    held = !!options.presentation && !resumed && !result && event.type !== 'dora'
+    current = { ...table, event, result, standings, rules, legacyCPU: false, awaitingPresentation: held,
+      phase: standings ? 'finished' : result ? 'result' : 'playing', actions: publicActions(actions, event.seq) }
+
+    // Animation and CPU dwell run in parallel. Acknowledgements cannot
+    // select a move and a manual decision closes its buttons immediately.
+    if (!result && !resumed && event.type !== 'dora') {
+      const delay = event.type === 'deal' && !held ? Math.max(speed, options.dealMs ?? 0) : speed
+      timer = setTimeout(() => {
+        timer = null
+        if (queued) {
+          const next = queued
+          queued = null
+          display(next)
+        } else if (!held && !current.actions.length) advance()
+      }, delay)
+    }
+    publish(current)
+    if (event.type === 'dora') advance()
+  }
+
+  function advance(index) {
+    if (disposed) return
+    let packet
+    do {
+      packet = iterator.next(index).value
+      packet.event.seq = ++sequence
+    } while (restoring && (decisions.length < saved.decisions.length || !packet.actions?.length))
+    packet.resumed = restoring
+    restoring = false
+    if (!packet.standings) checkpoint()
+    if (timer) queued = packet
+    else display(packet)
+  }
+
+  return {
+    start() {
+      if (started || disposed) return
+      started = true
+      advance()
+    },
+    act(id) {
+      if (disposed || held || !current) return false
+      const index = current.actions.findIndex(a => a.id === id)
+      if (index < 0) return false
+      current = { ...current, actions: [], awaitingPresentation: false }
+      publish(current)
+      advance(index)
+      return true
+    },
+    presented(seq) {
+      if (disposed || !held || seq !== current.event.seq) return false
+      held = false
+      if (!timer && !current.actions.length) advance()
+      return true
+    },
+    setSpeed(ms) {
+      if (Number.isFinite(ms) && ms >= 0) speed = ms
+    },
+    dispose() {
+      disposed = true
+      clearTimeout(timer)
+      iterator.return()
+    },
+  }
+}

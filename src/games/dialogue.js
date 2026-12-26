@@ -1,4 +1,5 @@
-import { bonusCount, bonusTile } from '../dora.js';
+import { tableSeat } from './seating.js';
+import { bonusCount, bonusTiles } from '../dora.js';
 import { game } from './catalog.js';
 import { positions } from './players.js';
 import { lineClip, lines, tableGreetings } from './voice.js';
@@ -6,7 +7,7 @@ export { lineClip, auditions, lines, tableGreetings } from './voice.js';
 
 // Keep this a presentation decision. Even a stall uses only what spectators
 // can see. In particular, three tsumogiri do not prove a lack of useful draws.
-export function dialogueTrigger({ players, event, dora }, random = Math.random) {
+export function dialogueTrigger({ players, event, dora, rules }, random = Math.random) {
   // The human chooses an appearance, never a scripted reaction.
   if (event.player === 0) return;
   const player = players[event.player];
@@ -14,7 +15,7 @@ export function dialogueTrigger({ players, event, dora }, random = Math.random) 
   if (event.type === 'riichi') return 'riichi';
   if (['chi', 'pon', 'kan'].includes(event.type)) return 'call';
   if (event.type !== 'discard') return;
-  if (bonusCount(event.tile, dora.map(bonusTile))) return 'dora';
+  if (bonusCount(event.tile, bonusTiles({ dora, rules }))) return 'dora';
   if (player.riichi) return;
   const river = player.discards;
   const last = river.slice(-4);
@@ -129,12 +130,13 @@ export function showDialogue(state, prefs) {
   }
   const trigger = dialogueTrigger(state);
   if (!trigger) return;
-  const seat = state.event.player;
+  const player = state.players[state.event.player];
+  const seat = tableSeat(state.players, state.event.player);
   const surface = document.querySelector('.table-surface');
   const badge = surface?.querySelector(`.nameplate.seat-${seat}`);
   if (!badge) return;
   const portrait = badge.querySelector('.portrait');
-  const id = state.players[seat].characterId;
+  const id = player.characterId;
   const line = script(id, trigger, performance.now(), state.players);
   if (!line) return;
   clearDialogue();
@@ -144,7 +146,7 @@ export function showDialogue(state, prefs) {
   box.dataset.trigger = trigger;
   box.innerHTML = `<svg class="dialogue-outline" aria-hidden="true"><path/></svg>
     <div class="dialogue-content"><div class="dialogue-speaker">${positions[seat]} <b></b></div><span></span></div>`;
-  box.querySelector('b').textContent = state.players[seat].name || id;
+  box.querySelector('b').textContent = player.name || id;
   box.querySelector('span').textContent = line;
   if (portrait) {
     const face = portrait.cloneNode(true);

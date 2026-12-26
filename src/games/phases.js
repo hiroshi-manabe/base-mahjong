@@ -34,7 +34,7 @@ export function tablePhase(phase, kind, player, target, owner, durationMs) {
       const dialog = document.getElementById('dialog');
       const parent = phase === 'result' ? dialog : document.getElementById('table');
       parent.append(layer);
-      const actor = Number.isInteger(player) ? document.querySelector(`.nameplate.seat-${player}`) : null;
+      const actor = Number.isInteger(player) ? document.querySelector(`.nameplate[data-river-owner="${player}"]`) : null;
       const data = Object.freeze({ phase, kind, player, seat: point(layer, actor), target: point(layer, target) });
       // Cancel a pending import as well as already painted artwork.
       const stop = () => cancel();
@@ -52,7 +52,7 @@ export function tablePhase(phase, kind, player, target, owner, durationMs) {
 export function revealPhase(state, seat, owner, concise) {
   if (concise) return;
   const tenpai = state.result.revealed.some(p => p.id === seat);
-  const row = seat === 0 ? '#rack .laid-hand' : `.opponent-hand.seat-${seat} .laid-hand`;
+  const row = seat === 0 ? '#rack .laid-hand' : `.opponent-hand[data-inspect-seat="${seat}"] .laid-hand`;
   const target = document.querySelector(row);
   // After replacement the projection observer runs before this microtask.
   queueMicrotask(() => {

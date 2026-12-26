@@ -116,6 +116,16 @@
   & small { position:absolute; background:#082422; color:#ade2cf; font-size:10px; top:2px; left:2px; padding:0 3px; border-radius:4px; }
 }
 .random-profile { min-height:100px; }
+@media (min-width: 581px) and (min-height: 641px) and (max-height: 760px) {
+  .free-room:has(.player-count) {
+    padding-bottom: 6px;
+    & .room-title { margin-bottom: 7px; }
+    & .base-rooms label, & .base-seats button { padding-block: 8px; gap: 5px 14px; }
+    & .base-seats .portrait, & .base-seats i { width: 65px; }
+    & .room-heading { margin-top: 12px; padding-top: 5px; }
+    & .salon-gold { margin-top: 12px; }
+  }
+}
 @media (max-width:580px), (max-height:640px) {
   .base-home { padding-block:8px; }
   .base-home footer { justify-content:center; gap:8px; margin-top:10px; }
@@ -315,6 +325,8 @@
   .home-actions p { margin: 6px 0 0; }
   .home-themes h2 { margin-bottom: 4px; }
   .base-home footer { margin-top: 4px; }
+}
+@media (min-width: 455px) and (max-height: 590px) and (orientation: landscape) {
   .base-home:has(.free-room) { padding-inline: 2vw; }
   .free-room {
     width: min(100%, 880px);
@@ -343,6 +355,13 @@
     & .base-seats strong { font-size: clamp(10px, 1.9vw, 14px); }
     & .base-seats .portrait, & .base-seats i { width: min(76%, 16dvh); height: auto; }
     & .seat-tip { grid-area: 4 / 2; font-size: 11px; }
+  }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .free-room:has(.player-count) {
+    & legend { position: absolute; clip-path: inset(50%); }
+    & .base-rooms label { padding-block: 3px; gap: 0; }
+    & .salon-gold { min-height: 38px; margin-top: 0; }
   }
 }
 @media (max-width: 559px) and (orientation: landscape) {
@@ -410,7 +429,7 @@
 
 /* The number is already painted on each avatar. Let the face take the
    caption's space and keep the selected check clear of the digits. */
-.base-picker[data-avatar] .choices button:has(.numbered):not(:has(> span)) {
+.base-picker .choices button:has(.numbered):not(:has(> span)) {
   align-content: center;
   & .numbered { width: clamp(30px, 7.5dvh, 68px); }
   @media (max-height: 410px) {

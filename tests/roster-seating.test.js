@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seating } from '../src/games/players.js';
-import { validLineup } from '../src/games/seating.js';
+import { seatPositions, validLineup } from '../src/games/seating.js';
 
 const both = { visibility: 'visible', playable: true, opponent: true };
 const cpu = { ...both, playable: false };
@@ -92,6 +92,28 @@ test('completed lineups have four IDs but only the CPU IDs must differ', () => {
   assert(validLineup(['d', 'a', 'b', 'c']));
   for (const ids of [[], null, ['a','b','c'], ['a','b','b','c'], ['a','b','c','b'],
     [null,'a','b','c'], ['a',,'b','c'], ['a','b','c','']]) assert.equal(validLineup(ids),false);
+});
+
+test('sanma has two distinct opponents and keeps the left seat independent of the avatar', () => {
+  const { validSeats, drawSeats, canPick, pickSeat } = setup({ me: human, a: both, b: cpu, c: { ...cpu, visibility: 'hidden' } });
+  const initial = validSeats(null, 3);
+  assert.deepEqual(initial, ['me', null, null]);
+  assert.deepEqual(seatPositions(initial), ['あなた', '下家', '上家']);
+  assert.deepEqual(validSeats(['a','a','b']), ['me',null,null,null]);
+  assert.deepEqual(validSeats(['a','a','b','c'], 3), initial);
+  assert.deepEqual(validSeats(['a','a','a'], 3), ['a','a',null]);
+  assert.deepEqual(validSeats(['me','me','c'], 3), initial);
+  const fixed = drawSeats(['a',null,'a'], () => 0);
+  assert.deepEqual(fixed, ['a','b','a']);
+  assert.deepEqual(pickSeat('a', 1, fixed), ['a','a','b']);
+  assert.equal(canPick('b', 3, fixed), false);
+  assert.equal(canPick('me', 1, fixed), false);
+  assert.equal(canPick('a', 0, randomSeats), false);
+  assert.equal(validLineup(fixed), false);
+  const lookup = id => ['me','a','b'].includes(id) && { avatarOnly:id === 'me' };
+  assert(validLineup(fixed, lookup, 3));
+  for (const lineup of [['me','b','b'], ['a','me','b'], ['me','a','missing'], ['me',,'a'], ['a','a','b','c']])
+    assert.equal(validLineup(lineup, lookup, 3), false);
 });
 
 test('unrestricted mode lineups preserve roster order and consume one draw per random seat', () => {

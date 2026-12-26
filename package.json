@@ -2,7 +2,7 @@
   "name": "base-mahjong",
   "version": "1.6.0",
   "private": true,
-  "description": "Base Mahjong (ベース麻雀) — a playable reference implementation of four-player riichi mahjong for the browser",
+  "description": "Base Mahjong (ベース麻雀) — a playable reference implementation of three- and four-player riichi mahjong for the browser",
   "type": "module",
   "license": "MIT",
   "scripts": {

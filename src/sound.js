@@ -1,4 +1,5 @@
 import { tracks, defaultTrack } from './games/music.js';
+import { tableSeat } from './games/seating.js';
 import { yakuClip } from './yaku-voice.js';
 import doraDiscardURL from './audio/dora-discard.wav?inline';
 import tableTilesURL from './audio/table-tiles.wav?inline';
@@ -325,6 +326,7 @@ function unlock() {
 
 function warmCast() {
   if (!context || options.muted || !options.volume || !options.voice || document.hidden) return;
+  if (voices.length === 3) loadRecording('yaku/seat-north');
   for (const file of voices) if (file) loadRecording(file, 'high');
   if (game.speech?.recording && options.dialogue && options.dialogueVoice) {
     for (const file of voices.slice(1)) if (file) loadRecording(file + '-dialogue');
@@ -421,7 +423,7 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
   source.connect(level);
   const pan = context.createStereoPanner?.();
   if (pan) {
-    pan.pan.value = seatPans[seat] || 0;
+    pan.pan.value = seatPans[tableSeat(voices, seat)] || 0;
     level.connect(pan).connect(master);
   } else {
     level.connect(master);
@@ -465,7 +467,8 @@ async function menu(kind) {
 }
 
 async function scheduleDeclaration(call, seat) {
-  const slot = calls.indexOf(call);
+  // Use the existing isolated ペー announcement for all three seats.
+  const slot = call === 'nuki' ? 0 : calls.indexOf(call);
   if (slot < 0 || !options.voice || options.muted || !options.volume || !context || document.hidden) return;
   const speaker = seatPans[seat] !== undefined ? seat : 0;
   const request = generation;
@@ -473,7 +476,7 @@ async function scheduleDeclaration(call, seat) {
   // A late meld voice must never play over the next decision. The win
   // sequence can explicitly wait for a cold recording before reading yaku.
   const winning = call === 'ron' || call === 'tsumo';
-  const file = castVoices ? voices[speaker] : `seat-${speaker}`;
+  const file = call === 'nuki' ? 'yaku/seat-north' : castVoices ? voices[speaker] : `seat-${speaker}`;
   if (!file) return;
   const buffer = await readyForCue(loadRecording(file, 'high'), winning ? declarationWaitMs : 120);
   if (!buffer || context.state !== 'running' || request !== generation ||

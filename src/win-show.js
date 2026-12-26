@@ -1,6 +1,6 @@
 import './win-show.css';
 import './games/score-layout.css';
-import { bonusTile } from './dora.js';
+import { bonusTiles } from './dora.js';
 import { duelArt } from './duel-art.js';
 import { augmentOpening, augmentReading, replaceResult } from './games/extensions.js';
 import { readingData } from './games/extension-host.js';
@@ -49,8 +49,8 @@ function yakuValue(yaku) {
   return yaku.han + ' 翻';
 }
 
-function handRow(tiles, melds, id, indicators, win = false) {
-  const bonuses = indicators.map(bonusTile);
+function handRow(tiles, melds, id, dora, rules, win = false) {
+  const bonuses = bonusTiles({ dora, rules });
   // Only the bottom row contributes to the length of each meld.
   const slots = melds.reduce((sum, m) => {
     return sum + m.tiles.length - Number(!!m.added) + (m.concealed ? .15 : .49);
@@ -141,11 +141,11 @@ function winScene(s, rules) {
   const r = s.result;
   const winner = s.players[r.winner];
   const limit = limitName(r, rules) || '和了';
-  const stamp = r.kind === 'ron' ? 'ロン' : 'ツモ';
+  const stamp = r.source === 'nuki' ? '北抜きにロン' : r.kind === 'ron' ? 'ロン' : 'ツモ';
   const points = format(r.points);
   const breakdown = r.yakuman ? limit : `${r.fu ? r.fu + ' 符　' : ''}${r.han} 翻`;
   // In a multiple ron, only the winner entitled to each ura may use it.
-  const winningRow = w => handRow(w.hand, w.melds, w.winner, s.dora.concat(w.uraDora || []), true);
+  const winningRow = w => handRow(w.hand, w.melds, w.winner, s.dora.concat(w.uraDora || []), rules, true);
   const earlier = (r.previousWins || []).map(w =>
     `<details class="earlier-win"><summary>先の和了　${escape(s.players[w.winner].name)}　${format(w.points)} 点</summary>
        ${winningRow(w)}
@@ -175,12 +175,12 @@ function winScene(s, rules) {
 }
 
 function drawSeats(s) {
-  return [...'東南西北'].map(wind => s.players.find(p => p.wind === wind));
+  return [...'東南西北'].slice(0, s.players.length).map(wind => s.players.find(p => p.wind === wind));
 }
 
 function drawSummary(s) {
   const count = s.result.revealed.length;
-  return count === 0 ? '全員ノーテン' : count === 4 ? '全員テンパイ' : '聴牌 ' + count + ' 家';
+  return count === 0 ? '全員ノーテン' : count === s.players.length ? '全員テンパイ' : '聴牌 ' + count + ' 家';
 }
 
 function drawProgress(s) {
@@ -191,8 +191,8 @@ function drawProgress(s) {
   // extensions or after a player goes below zero.
   const lastWind = s.rules?.length === 'south' ? '南' : '東';
   const possibleEnd = '東南西北'.indexOf(s.roundWind) > '東南西北'.indexOf(lastWind)
-    || (s.roundWind === lastWind && s.handNumber === 4)
-    || (s.rules?.bustEnd && s.players.some(p => p.score + deltas[p.id] < 0));
+    || (s.roundWind === lastWind && s.handNumber === s.players.length)
+    || ((s.rules?.sanma || s.rules?.bustEnd) && s.players.some(p => p.score + deltas[p.id] < 0));
   if (possibleEnd) {
     const dealer = s.players.find(p => p.wind === '東');
     return s.result.revealed.some(h => h.id === dealer.id) ? '親聴牌' : '親ノーテン';
@@ -210,7 +210,7 @@ function publicWaits(result, seat) {
 
 function drawLedger(s) {
   const r = s.result;
-  return `<section class="draw-ledger" aria-label="流局の点棒移動">
+  return `<section class="draw-ledger" data-players="${s.players.length}" aria-label="流局の点棒移動">
     <div class="draw-context"><b>${roundName(s)}</b><span>${s.honba} 本場</span>
       ${s.riichiSticks ? `<span>供託 ${s.riichiSticks} 本</span>` : ''}</div>
     <div class="draw-reason"><b>流局</b><span>${drawSummary(s)}</span>
@@ -230,8 +230,8 @@ function drawLedger(s) {
 function declarationRow(s, p, announced, active = false, hints = false) {
   const open = announced && s.result.revealed.find(hand => hand.id === p.id);
   const melds = p.melds || [];
-  const rack = open ? handRow(open.hand, open.melds, p.id, s.dora)
-    : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id, s.dora);
+  const rack = open ? handRow(open.hand, open.melds, p.id, s.dora, s.rules)
+    : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id, s.dora, s.rules);
   const label = announced ? drawLabel(open) : null;
   const waits = hints && open?.waits?.length
     ? `<p class="draw-waits">待ち　${open.waits.map(tileName).join('・')}</p>` : '';
@@ -245,7 +245,7 @@ function drawScene(s) {
   const hands = exhaustive
     ? `<div class="score-declarations">${drawSeats(s).map(p => declarationRow(s, p, false)).join('')}</div>`
     : `<div class="score-reveals">${r.revealed.map(p =>
-        `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id, s.dora)}</section>`
+        `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id, s.dora, s.rules)}</section>`
       ).join('')}</div>`;
   const backdrop = s.players[0].characterId ? game.art?.result : 'art/moon-lake.webp';
   const art = backdrop ? `<img class="score-art" src="${import.meta.env.BASE_URL}${backdrop}" alt="">`
@@ -281,9 +281,9 @@ export function finalHTML(s) {
     <div class="score-scroll"><div class="score-final-hero">
     <div class="score-player">首位　<bdi data-font="name">${escape(s.players[champion.id].name)}</bdi></div>
     <div class="score-final-title"><span>あなたの順位</span><h3 class="score-brush">${inkDigits[self.rank]}位</h3></div>
-    </div><div class="score-details standings"><div class="score-standing-label"><h4>最終順位</h4><span>持ち点 ／ 成績</span></div>
+    </div><div class="score-details standings"><div class="score-standing-label"><h4>${s.rules?.sanma ? '三麻　' : ''}最終順位</h4><span>持ち点 ／ 成績</span></div>
       ${s.standings.map((p) => {
-        const mood = p.rank === 1 ? 'happy' : p.rank === 4 ? 'sad' : 'normal';
+        const mood = p.rank === 1 ? 'happy' : p.rank === s.players.length ? 'sad' : 'normal';
         return `<div data-seat="${p.id}" class="standing ${p.id === 0 ? 'self' : ''}"><b>${p.rank}<small>位</small></b>${portrait(s.players, p.id, mood)}
           <span data-font="name" dir="auto">${escape(s.players[p.id].name)}</span><span class="standing-score">${format(p.score)}<small> 点</small></span><strong>${p.points > 0 ? '+' : ''}${p.points.toFixed(1)}</strong></div>`;
       }).join('')}
@@ -431,7 +431,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
     if (exhaustive) {
       declarations.innerHTML = drawSeats(s).map(p => declarationRow(s, p, true, false, prefs.showHints !== false)).join('');
       caption.textContent = drawSummary(s);
-      if (boardDraw) onSeats(4, true);
+      if (boardDraw) onSeats(s.players.length, true);
       ledgerWaits(true);
     }
     presentSheet();
@@ -532,7 +532,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
       if (signal.aborted) return;
       // Keep all four labels, but no speaker, while the points are counted.
       declarations.querySelector('[data-active]')?.removeAttribute('data-active');
-      if (boardDraw) onSeats(4);
+      if (boardDraw) onSeats(s.players.length);
       caption.textContent = drawSummary(s);
       await dwell(batch ? 420 : timing.drawHoldMs ?? 220, signal);
       if (signal.aborted) return;

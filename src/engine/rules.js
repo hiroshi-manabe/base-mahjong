@@ -1,5 +1,7 @@
 import { scoringOptions, SCORE_PAIRS, UMA } from './scoring.js'
 
+export const supportsSanma = gameId => gameId === 'base' || gameId === 'tsukikage'
+
 export const DEFAULT_RULES = Object.freeze({
   length: 'east',
   ...scoringOptions({}),

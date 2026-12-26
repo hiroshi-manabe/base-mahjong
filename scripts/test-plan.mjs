@@ -9,6 +9,8 @@ const all = ['chromium', 'firefox', 'webkit'];
 // Browser coverage in Pages. The standalone tests keep their own local defaults.
 export const coverage = {
   'game-smoke': ['chromium'],
+  'sanma-ui': ['chromium','webkit'],
+  'sanma-layout': all,
   gallery: ['chromium','webkit'],
   'challenge-play': ['chromium','webkit'],
   'cpu-policy': ['chromium','webkit'],
@@ -64,7 +66,7 @@ const guest = ['tsukikage', 'tsukikage-media'];
 function affected(file) {
   if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
-  if (file === 'tests/table-layout.mjs') return ['table','game-table'];
+  if (file === 'tests/table-layout.mjs') return ['table','game-table','sanma-layout'];
   if (file === 'tests/journey-scenes.mjs') return ['game-modes'];
   if (/^tests\/transitions[.-]/.test(file)) return ['game-transitions'];
   if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];

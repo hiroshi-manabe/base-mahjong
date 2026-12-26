@@ -2,9 +2,11 @@
 
 [ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [開発者と Codex の対話](docs/conversations/README.md)
 
-ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。三人のCPUと対局でき、アカウント登録は不要です。
+ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ち・三人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)の対局エンジンとAIを基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。二人または三人のCPUと対局でき、アカウント登録は不要です。
 
-タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手3人を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
+タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
+
+**三人打ち**では二〜八萬を使わず、チーはできません。北を引いたら、手に残す、捨てる、「北抜き」で抜いて補充する、のいずれかを選べます。鳴無でも北抜きとロンは可能です。CPUは全員が三人打ち専用の共通の打ち方を使います。成績は対局人数で切り替えられます。[三人打ちのルール](docs/sanma-rules.md)
 
 **プレイヤー名**は「環境設定」またはフリー対局の自分の席にある「名前変更」から、8文字まで入力できます。文字盤でかな・カナ・英字・数字・記号・漢字を選ぶか、「直接入力」で端末のキーボードを使います。空欄で保存すると「あなた」に戻ります。同じブラウザで作品ごとに保存し、次に始める対局から使います。中断した対局と過去の成績には当時の名前が残ります。成績を書き出すと、その名前も含まれます。[作品ごとの設定方法](docs/game-screens.md#アバターと名前入力)
 
@@ -42,24 +44,25 @@
 | 物語で仲間を増やす | [雀士の登場と解放](docs/game-modes.md#雀士の登場と解放)・[台本での操作](docs/game-scripting.md#仲間とフリー対局の解放)。星待麻雀の第二章で一時的な交代と、クリア後のフリー対局への追加を確認できます。 |
 | 作品とテーマ | [作品別の画面](src/games/current.js)、[人物と打ち方](docs/base-cpu.md)、[卓布と牌背](src/games/themes.js)、[場面ごとの選曲](docs/base-music.md)を参照してください。 |
 | ルールとCPUの動作 | [卓の設定](src/engine/rules.js)、[精算と延長の条件](src/engine/scoring.js)、[対局の進行](src/engine/match.js)、[待ち牌の判定](src/engine/core.js)、[CPUの探索と対戦結果](docs/base-cpu.md)を参照してください。 |
+| 三人打ち | [卓と抜き北の表示](docs/research/sanma-ui.md)・ [対局の進め方と動作確認](docs/sanma-rules.md#エンジンの使い方)・[三人打ちのルールと検証局面](docs/sanma-rules.md)・[北抜き、支払いと終局条件の比較](docs/research/sanma-rules.md) |
 | 対局と画面の同期 | [画面からの操作](src/main.js)と[ワーカーとの通信](src/engine/index.js)を追うと、宣言や演出の完了後に対局を進める手順が分かります。[タイミングのテスト](tests/table-pacing.mjs)で確認できます。 |
 | 手牌・副露・河の配置 | [卓の描画](src/table.js)と[画面寸法ごとのテスト](tests/table-layout.mjs)、[河の位置のテスト](tests/river-stability.mjs)を照合できます。 |
 
 ## 卓に着く
 
-1. タイトルで作品を選び、「フリー対局」を押します。
-2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
-3. [対局者の欄](docs/base-avatar-room.webp)で自分の席を押すと、[アバターの選択画面](docs/base-personal-avatar.png)が開きます。相手の席では打ち方の説明とグラフを確認できます。既にほかの相手の席にいる雀士を選ぶと、その二人を入れ替えられます。
-4. 相手3人を先に抽選したいときは「シャッフル」を押します。「ランダム」のままにした席は対局開始時に決まります。
-5. 「対局開始」を押すと、[開局画面](docs/base-intro.webp)に東家から順に四人が並びます。起家は抽選です。
+1. タイトルで作品を選び、「フリー対局」を押し、「四人打ち」「三人打ち」のどちらかを選びます。
+2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。四人打ちでは赤ドラなどの取り決めを「卓のルール」で変更できます。
+3. [対局者の欄](docs/base-avatar-room.webp)で自分の席を押すと、[アバターの選択画面](docs/base-personal-avatar.png)が開きます。四人打ちの相手の席では打ち方の説明とグラフを確認できます。既にほかの相手の席にいる雀士を選ぶと、その二人を入れ替えられます。
+4. 相手を先に抽選したいときは「シャッフル」を押します。「ランダム」のままにした席は対局開始時に決まります。
+5. 「対局開始」を押すと、[開局画面](docs/base-intro.webp)に東家から順に対局者が並びます。起家は抽選です。
 
 ![対局者の一覧と08の立ち絵、表情、打ち方](docs/base-portraits.webp)
 
-鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も相手の名札を押すと確認できます。
+四人打ちの鳴き・打点・守備・立直・速さのグラフは、CPUの判断に使う傾向を5段階で示します。対局中も相手の名札を押すと確認できます。
 
-フリー対局の「CPUの強さ」で、相手3人の強さを「入門」「標準」「強い」から選べます。初期設定は「標準」です。「強い」では、有効牌を引いた後の打牌や、誰から和了すれば順位が上がるかも検討します。全段階で、各自の手牌と公開情報だけを使います。対局速度は別に設定できます。[点差によって鳴きを変える例](docs/base-cpu.md#同じ手牌で選択が変わる例)・[CPU同士の対戦成績](docs/base-cpu.md#対戦成績)
+四人打ちの「CPUの強さ」で、相手3人の強さを「入門」「標準」「強い」から選べます。初期設定は「標準」です。「強い」では、有効牌を引いた後の打牌や、誰から和了すれば順位が上がるかも検討します。全段階で、各自の手牌と公開情報だけを使います。対局速度は別に設定できます。[点差によって鳴きを変える例](docs/base-cpu.md#同じ手牌で選択が変わる例)・[CPU同士の対戦成績](docs/base-cpu.md#対戦成績)
 
-セリフが出るのは対戦相手の3人だけです。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。「月影」では「セリフの音声」だけを切ると、吹き出しと宣言の声を残せます。
+セリフが出るのは対戦相手だけです。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。「月影」では「セリフの音声」だけを切ると、吹き出しと宣言の声を残せます。
 
 回線が遅いときは、ゲームの読み込み、配牌、保存した局面の復元がどこまで進んだかを画面で確認できます。卓の準備が長引いたら「タイトルに戻る」を選べます。
 
@@ -88,7 +91,7 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 - 卓の上の「鳴有」を押すと「鳴無」になり、チー・ポン・大明槓を見送ります。ロンやツモは引き続き選べます。「自動和了」を入れると和了を自動で宣言します。
 - 白・發・中や自風・場風だけを鳴きたいときは、卓上メニューで「鳴有を役牌だけにする」を入れます。卓のスイッチで「役鳴」と「鳴無」を切り替えられます。
 - 「役一覧」には翻数、門前条件、食い下がり、牌姿の例を収録しています。「遊び方」ではフリテンや食い替えも確認できます。
-- 卓の中央に四人の持ち点と残り枚数、左上にめくれたドラ表示牌が並びます。左上を押すと「表示牌 四筒 → ドラ 五筒」のように、槓ドラも含めて一組ずつ確認できます。手牌・副露・河のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。
+- 卓の中央に全員の持ち点と残り枚数を表示します。ドラ表示牌は四人打ちでは左上、三人打ちでは上中央です。表示牌を押すと「表示牌 四筒 → ドラ 五筒」のように、槓ドラも含めて一組ずつ確認できます。手牌・副露・河のドラは金色に光ります。赤ドラや槓ドラを含め、1枚で2翻以上になる牌は少し強く光ります。
 - 河、他家の手牌・副露、または各席の点数を押すと、その人の副露と捨て牌を拡大できます。一覧では鳴かれた牌も含めて打牌順に並びます。卓上の河は、捨てた人から見て左から右へ6枚ずつ3段に並びます。19枚目からは、同じ位置で段を送るか、右側の区画に続けます。牌の大きさと置き場は配牌時に決まります。ツモ切りはツモ牌の端から、手出しは手牌の中央付近から動きます。
 - 遠近感のある卓では、左右の手牌と河、中央の点数表示が奥に向かって狭まります。[捨て牌や対面の副露牌](docs/design/desktop-tile-sides.webp)は、卓上の位置によって見える側面が変わります。各家の河の間に余白を取り、通常の捨て牌だけ[位置と向きをわずかにずらしています](docs/mahjong-game-design.md#デスクトップの遠近感と河の間隔)。立直の宣言牌は各段に対して直角です。平行表示の河や副露牌は整列させています。[画面の比較と配置の考え方](docs/research/desktop-perspective.md)
 - 大明槓はどの席でも4枚一列で、鳴いた牌だけが横向きです。暗槓は両端の2枚を伏せ、加槓はポンの横牌にもう1枚を横向きに重ねます。他家の手元が狭い場合は、大明槓と暗槓のうち2組目を、1組目の奥（河側）に4枚まとめて置きます。[配置の比較と採用理由](docs/research/mobile-kan.md#ベース麻雀での採用方針)
@@ -111,7 +114,7 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 「環境設定」の「演出を短くする」で開局や立直などの演出を短縮できます。CPUの打牌速度は卓上メニューの「対局速度」で別に変更できます。
 
-ロンは河の放銃牌、槍槓は加槓牌、ツモは引いた牌の位置が光ります。満貫以上や一発などではロンに稲妻、ツモに二重の光輪が加わります。「演出を短くする」か端末の視差効果を減らす設定が有効な場合は、牌の縁だけを短く強調します。続いて[ロン・ツモの発声時に和了手を大きく表示](docs/base-kan-tsumo.webp)します。卓上より厚みのある牌を使い、役の読み上げが終わるまで同じ角度で表示します。「結果へ」を押すと、[翻・符・点数と四人の点棒移動](docs/base-kan-score.webp)をすぐに確認できます。「もう一度」で役を聞き直し、「次へ」で対局を進めます。ダブロンは二人目の和了画面で合計の点棒移動と一人目の役を確認できます。
+ロンは河の放銃牌や北抜きの宣言牌、槍槓は槓の宣言牌、ツモは引いた牌の位置が光ります。満貫以上や一発などではロンに稲妻、ツモに二重の光輪が加わります。「演出を短くする」か端末の視差効果を減らす設定が有効な場合は、牌の縁だけを短く強調します。続いて[ロン・ツモの発声時に和了手を大きく表示](docs/base-kan-tsumo.webp)します。卓上より厚みのある牌を使い、役の読み上げが終わるまで同じ角度で表示します。「結果へ」を押すと、[翻・符・点数と点棒移動](docs/base-kan-score.webp)をすぐに確認できます。「もう一度」で役を聞き直し、「次へ」で対局を進めます。ダブロンは二人目の和了画面で合計の点棒移動と一人目の役を確認できます。
 
 大三元・大四喜の責任払いでは、点棒移動の画面で該当する人の名前に「包」の印が付きます。対象の役満と、ロンの場合は放銃した人も確認できます。「遊び方」→「点数・流局」→「包（責任払い）」では、対象外のケースも説明しています。[責任払いの条件と計算例](docs/mahjong-game-design.md#責任払いの表示)
 
@@ -129,6 +132,14 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 リーチを選ぶと立直・ダブル立直を反映し、取り消すと宣言前の点数に戻ります。点数は表ドラ・槓ドラ・赤ドラを含む目安です。一発・裏ドラ・海底など局面次第で加わる分と、本場・供託は含みません。環境設定で点数だけを非表示にできます。
 
+### 三人打ち
+
+初期設定は東風戦、35,000点持ち、40,000点返し、順位ウマは +20・0・−20。ツモ損ありで、チーはできません。荒牌流局では東・南・西の順にテンパイ、ノーテンを発声します。一萬を表示すると九萬、九萬を表示すると一萬がドラです。[北抜き、槓、流局、延長を含む固定ルール](docs/sanma-rules.md)を両作品で使います。
+
+[ベースの縦画面](docs/sanma-base.png)では抜いた北を枚数で示し、[月影の横画面](docs/sanma-tsukikage.png)のように広い卓では実際の枚数を並べます。表示方法はどちらの作品も卓の広さで決まります。
+
+### 四人打ちの卓設定
+
 初期設定は東風戦、25,000点持ち、30,000点返し、順位ウマ10・20。現物・筋の食い替えを禁止します。和了時には手牌、役と翻、符、ドラ表示牌、得点の移動を表示します。
 
 「卓のルール」で対局形式ごとに持ち点・返し点の組み合わせと順位ウマを変更できます。オカとウマを合わせた各順位の加算分も確認できます。例えば初期設定は1位から +40、+10、−10、−20 です。点数設定の「Mリーグ式」などは精算項目だけを切り替えます。同点の順位はどの設定でも起家からの順で決めます。[点数設定の比較](docs/research/match-points.md)
@@ -141,7 +152,7 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 「卓のルール」で東風戦と半荘戦それぞれの連荘方式、延長の有無、終局点（初期値30,000点）を変更できます。どちらも親の和了と途中流局は連荘です。延長ありの場合、オーラスで親が流れ、残り供託を加える前の首位が終局点未満なら次の場に進みます。延長は誰かが終局点に達した局で終了し、東風戦は南四局、半荘戦は西四局が上限です。中断した対局は開始時のルールとCPUで再開します。[連荘・延長条件の比較](docs/research/round-rules.md)
 
-荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。発声中の席を明るくし、テンパイは金色、ノーテンは水色の文字で精算まで残します。四人の宣言がそろうと、席ごとに点棒の増減と精算前後の点数を表示します。「手牌・精算」ではテンパイ者の手牌を、ヒントが有効ならその待ち牌も確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[旧版の荒牌流局の精算画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
+荒牌流局では東・南・西・北の順に「テンパイ」「ノーテン」を発声し、テンパイの手牌は元の席で表向きに、ノーテンの手牌は裏向きに倒します。副露と暗槓はそのままです。発声中の席を明るくし、テンパイは金色、ノーテンは水色の文字で精算まで残します。全員の宣言がそろうと、席ごとに点棒の増減と精算前後の点数を表示します。「手牌・精算」ではテンパイ者の手牌を、ヒントが有効ならその待ち牌も確認できます。他家が和了したときは、リーチ者も自分の手牌を伏せます。[旧版の荒牌流局の精算画面](docs/draw.webp)・[日本プロ麻雀協会競技規定 第17条・第34〜35条](https://npm2001.com/about/regulations/)
 
 赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。飛び終了とオーラスの和了止め・聴牌止めも卓ごとに設定できます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
 
@@ -159,13 +170,15 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 ## Development
 
-Base Mahjong is an independent, playable reference implementation of four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
+Base Mahjong is an independent, playable reference implementation of three- and four-player riichi mahjong built on the rules engine and AI from [電脳麻将](https://github.com/kobalab/Majiang). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
 
 The [loading screen](index.html) selects a game by URL or the last title opened, and the [catalog](src/games/catalog.js) supplies its name and storage keys. The interface and worker use the same [roster selection](src/games/players.js). See [Tsukikage](docs/tsukikage.md), the [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) in Japanese.
 
-The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
+The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and two or three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
 
-Select **CPUの強さ** in free play for Beginner (入門), Standard (標準, the default) or Strong (強い). Each [CPU](src/engine/cpu/player.js) sees its own hand and public information. It uses the table's scoring settings to weigh hand value, risk and likely final placement. The [paired match runner](scripts/cpu-league.mjs) swaps the policies across seats on identical starting walls. Run `npm run benchmark:cpu -- strong normal 32 0 east 0 2` for a short comparison. See the [evaluation and limitations](docs/base-cpu.md) before interpreting small differences.
+Choose **フリー対局 → 三人打ち** in either game to play [sanma](docs/sanma-rules.md). Choose **北抜き** to take a replacement tile, or keep or discard North. The two opponents share a fixed playing policy. The statistics screen separates three-player and four-player results.
+
+Select **CPUの強さ** in four-player free play for Beginner (入門), Standard (標準, the default) or Strong (強い). Each [CPU](src/engine/cpu/player.js) sees its own hand and public information. It uses the table's scoring settings to weigh hand value, risk and likely final placement. The [paired match runner](scripts/cpu-league.mjs) swaps the policies across seats on identical starting walls. Run `npm run benchmark:cpu -- strong normal 32 0 east 0 2` for a short comparison. See the [evaluation and limitations](docs/base-cpu.md) before interpreting small differences.
 
 On touch devices the rotation button switches between landscape and automatic orientation during play. The table menu also offers portrait and a 180° flip. The [display controller](src/display.js) can rotate the game inside the available area when fullscreen or orientation lock is unavailable. Launching the [web app](public/manifest.webmanifest) from the iPhone Home Screen removes the Safari toolbar. Its saves and preferences are separate from the browser tab. Run `node tests/orientation.mjs` after building to check rotation, hit testing and installation assets. Regenerate icons with `node scripts/render-app-icons.mjs` after changing the app mark.
 

@@ -51,12 +51,12 @@ export function validateTransitions(value, fields, fail) {
 
 // Always use the final sorted slots. These are visibility counts, never
 // an alternative allocation of tiles or a reconstruction of a hidden draw.
-export function dealSteps(dealer, order) {
-  const dealt = [0,0,0,0], steps = [];
+export function dealSteps(dealer, order, count = 4) {
+  const dealt = Array(count).fill(0), steps = [];
   for (const n of [4,8,12,13]) {
-    for (let turn = 0; turn < 4; turn++) {
-      dealt[(dealer + turn) % 4] = n;
-      if (order === 'turns' || turn === 3) steps.push(dealt.slice());
+    for (let turn = 0; turn < count; turn++) {
+      dealt[(dealer + turn) % count] = n;
+      if (order === 'turns' || turn === count - 1) steps.push(dealt.slice());
     }
   }
   return steps;

@@ -28,6 +28,7 @@ export function selectionHTML(rules, seats, playerName) {
 }
 
 export { profileHTML } from './profile.js';
+export { supportsSanma } from './views/common.js';
 export { ruleSummary } from './room.js';
 export { validSeats, drawSeats } from './content.js';
 export { themeButtons, applyTheme } from './themes.js';

@@ -8,12 +8,12 @@ import { doraCue, makeCutin, makeWinCutin, placeStick } from './games/stage-effe
 import { cutinFor } from './games/stage-options.js';
 import { tablePhase } from './games/phases.js';
 import { duelArt } from './duel-art.js';
-import { bonusCount, bonusTile } from './dora.js';
-import { escape } from './table.js';
+import { bonusCount, bonusTiles } from './dora.js';
+import { escape, tableSeat } from './table.js';
 import { limitName } from './win-show.js';
 import { physicalDiscard, replaceRiichi } from './games/extensions.js';
 
-const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ' };
+const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let finishBeat;
 
@@ -75,7 +75,7 @@ export function discardOrigin({ event, players }) {
   if (!['discard', 'riichi'].includes(event.type) || reducedMotion() || document.hidden) return null;
   const id = event.player;
   const drawn = players[id].discards.at(-1)?.tsumogiri;
-  const rack = document.querySelector(id === 0 ? '.rack .hand' : `.rack-anchor.seat-${id} .concealed`);
+  const rack = document.querySelector(id === 0 ? '.rack .hand' : `.rack-anchor.seat-${tableSeat(players, id)} .concealed`);
   const piece = drawn && rack?.querySelector(id === 0 ? '.drawn .mj-tile' : '.mj-tile:last-child .tile-crown');
   const rect = (piece || rack)?.getBoundingClientRect();
   return rect?.width ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
@@ -178,12 +178,13 @@ function stockCall(state, compact, duration) {
   const { type, player } = state.event;
   const fx = document.getElementById('table-fx');
   const actor = state.players[player];
+  const seat = tableSeat(state.players, player);
   const riichi = type === 'riichi';
   // Keep the declaration tile uncovered, even in a third row or a small window.
   const target = fx.parentElement.querySelector('.latest-tile')?.getBoundingClientRect();
   const bounds = fx.getBoundingClientRect();
   const below = target && target.top + target.height / 2 < bounds.top + bounds.height / 2;
-  fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${player}${compact ? ' compact' : ''}${below ? ' below' : ''}" data-seat="${player}" style="--call-duration:${duration}ms">
+  fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${seat}${compact ? ' compact' : ''}${below ? ' below' : ''}" data-seat="${seat}" style="--call-duration:${duration}ms">
     <div class="call-band">
       ${duelArt(state.players, player, riichi ? 'riichi-art' : 'call-art', riichi ? 'riichi' : undefined)}
       <strong class="call-stroke">${riichi ? '立直' : calls[type]}</strong>
@@ -209,10 +210,11 @@ function showCall(state, brief, defaultDuration) {
     || (cutin && { anchor:'seat', durationMs:defaultDuration });
   const duration = spec?.durationMs ?? defaultDuration;
   const compact = brief || !riichi || !!spec;
-  const scene = spec ? announcement(type, player, spec) : stockCall(state, compact, duration);
+  const seat = tableSeat(state.players, player);
+  const scene = spec ? announcement(type, seat, spec) : stockCall(state, compact, duration);
   const beat = new AbortController();
   if (!brief && cutin) {
-    const tile = riichi && document.querySelector(`.river-anchor.seat-${player} .latest-tile`);
+    const tile = riichi && document.querySelector(`.river-anchor.seat-${seat} .latest-tile`);
     makeCutin(state.players, player, cutin, duration, tile, beat.signal);
   }
   if (!brief) tablePhase('announce', type, player, scene, beat.signal, duration);
@@ -235,7 +237,11 @@ export function confirmStick(player, concise) {
 export function showWinSource({ players, result, rules }, previous, concise, onSource) {
   const { loser, winner, yaku } = result;
   const kind = winKind(result, previous);
-  const target = winTarget(kind, winner, loser, result.hand?.at(-1));
+  const seat = tableSeat(players, winner);
+  const target = result.source === 'nuki'
+    ? document.querySelector(`.nuki-row[data-player="${loser}"] .nuki-pending .mj-tile__face`)
+    : result.source === 'kan' ? document.querySelector('.kan-pending .mj-tile__face')
+    : winTarget(kind, seat, tableSeat(players, loser), result.hand?.at(-1));
   if (document.hidden) return Promise.resolve();
 
   const special = kind === 'chankan' || yaku.some(y => ['一発', '海底摸月', '河底撈魚', '嶺上開花'].includes(y.name));
@@ -252,7 +258,7 @@ export function showWinSource({ players, result, rules }, previous, concise, onS
     beat.abort();
     return Promise.resolve();
   }
-  const scene = spec ? announcement(kind, winner, spec) : null;
+  const scene = spec ? announcement(kind, seat, spec) : null;
   if (!brief) tablePhase('contact', kind, winner, target, beat.signal, duration);
 
   // Ron can interrupt a dora's contact light before its 150 ms expire.
@@ -267,7 +273,7 @@ export function showWinSource({ players, result, rules }, previous, concise, onS
     if (!animate) target.classList.add('winning-outline');
     if (!claimed && options.color) target.style.setProperty('--win-accent', options.color);
   }
-  const light = animate ? sourceLight(target, kind, options, duration, winner) : null;
+  const light = animate ? sourceLight(target, kind, options, duration, seat) : null;
   const pulse = !animate ? null : target.animate([
     { filter: 'brightness(1)' }, { filter: 'brightness(1.32)', offset: .25 }, { filter: 'brightness(1)' },
   ], { duration });
@@ -300,14 +306,14 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
   const brief = concise || reducedMotion();
   if (type === 'draw') {
     const duration = Math.min(135, dwell);
-    const draw = animateDraw(player, duration);
+    const draw = animateDraw(tableSeat(state.players, player), duration);
     if (draw) await untilFinished(duration, draw);
   }
   if (type === 'dora') await revealDora(state, brief);
   if (type === 'discard' || type === 'riichi') {
     const { tile } = state.event;
     // Riichi has its own accent. Only indicators visible at contact count.
-    const count = type === 'discard' && tile ? bonusCount(tile, state.dora.map(bonusTile)) : 0;
+    const count = type === 'discard' && tile ? bonusCount(tile, bonusTiles(state)) : 0;
     // Physical throws touch down before the short final slide. A skipped
     // frame or a conventional CSS throw still gets exactly one impact.
     let landed = false;
@@ -318,12 +324,12 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
     }
     const motion = origin && !brief && physicalDiscard(signal, state.event, dwell, count, impact);
     const movement = motion || (game.table?.rendering?.mode === 'physical' && brief
-      ? null : animateDiscard(player, origin, dwell, count));
+      ? null : animateDiscard(tableSeat(state.players, player), origin, dwell, count));
     if (movement?.tile) await untilFinished(movement.duration ?? Math.min(165, dwell), movement.tile, movement.shadow);
     if (document.hidden || signal?.aborted) return;
     impact();
     if (count && !brief) {
-      const face = document.querySelector(`.river-anchor.seat-${player} .latest-tile .mj-tile__face`);
+      const face = document.querySelector(`.river-anchor.seat-${tableSeat(state.players, player)} .latest-tile .mj-tile__face`);
       // Never hold the next action or change the depth of a settled tile.
       face?.animate([
         { boxShadow: `inset 0 0 ${count >= 2 ? 13 : 9}px 2px #ffc231`,

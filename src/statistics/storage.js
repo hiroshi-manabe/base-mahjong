@@ -1,25 +1,26 @@
 import { SCORE_PAIRS, LEVELS, UMA, TARGETS } from '../engine/scoring.js'
-import { rulesForMatch } from '../engine/rules.js'
+import { rulesForMatch, supportsSanma } from '../engine/rules.js'
 import { validLineup } from '../games/seating.js'
 
 const integer = n => Number.isSafeInteger(n) && n >= 0
-const seat = n => integer(n) && n < 4
+const seat = (n, count) => integer(n) && n < count
 const text = s => typeof s === 'string' && s.length <= 80
 const points = n => Number.isSafeInteger(n) && n % 100 === 0
-const four = a => Array.isArray(a) && a.length === 4
+const seats = (a, count) => Array.isArray(a) && a.length === count
 
-function validWin(w) {
-  return seat(w.winner) && (w.loser === null || seat(w.loser) && w.loser !== w.winner)
+function validWin(w, count) {
+  return seat(w.winner, count) && (w.loser === null || seat(w.loser, count) && w.loser !== w.winner)
     && points(w.points) && points(w.loss) && integer(w.han) && integer(w.yakuman)
     && Array.isArray(w.yaku) && w.yaku.every(y => text(y.name) && integer(y.han)
-      && integer(y.yakuman) && (y.liable == null || seat(y.liable)))
+      && integer(y.yakuman) && (y.liable == null || seat(y.liable, count)))
     && (w.winner !== 0 || integer(w.turn) && text(w.code) && /^[mpsz0-9,+=-]+$/.test(w.code))
 }
 
-export function validHand(h) {
+export function validHand(h, count = 4) {
   return h && text(h.round) && text(h.wind) && text(h.draw) && integer(h.honba)
+    && (count !== 3 || /^[東南西][一二三]局$/.test(h.round) && /^[東南西]$/.test(h.wind))
     && integer(h.riichi) && [h.tenpai,h.open,h.nagashi].every(v => typeof v === 'boolean')
-    && points(h.delta) && Array.isArray(h.wins) && h.wins.length <= 2 && h.wins.every(validWin)
+    && points(h.delta) && Array.isArray(h.wins) && h.wins.length <= 2 && h.wins.every(w => validWin(w, count))
 }
 
 // A mode may read its completed matches. Copy only the public fields from
@@ -42,7 +43,8 @@ export function publicModeRecord(m, modeId) {
   }
 }
 
-const belongs = (m, game, modeId) => m?.gameId === game && m.modeId === modeId
+const belongs = (m, game, modeId) => m?.gameId === game && m.modeId === modeId &&
+  (!m.rules?.sanma || (modeId === undefined && supportsSanma(game)))
 const invalid = () => { throw Error('Invalid statistics backup') }
 
 // Keep the original free-play format. Version 2 prevents old readers from
@@ -59,21 +61,24 @@ export function parseBackup(raw, game, roster, modeId) {
   const people = new Map(roster.map(p => [p.id, p]))
   const valid = m => {
     const r = m.rules
+    const count = r.sanma === true ? 3 : 4
+    const validRules = count === 3 ? Object.keys(r).every(k => k === 'sanma' || k === 'length')
+      : (r.sanma === undefined || r.sanma === false)
+        && [r.points,r.uma,r.level].every(text) && Object.hasOwn(SCORE_PAIRS,r.points)
+        && TARGETS.includes(r.target)
+        && ['redFives','openTanyao','ippatsu','uraDora','doubleRon','kiriage','bustEnd','agariYame','tenpaiRenchan','extension']
+          .every(key => typeof r[key] === 'boolean')
+        && Object.hasOwn(UMA,r.uma) && Object.hasOwn(LEVELS,r.level)
     return belongs(m,game,modeId) && text(m.id) && m.id && integer(m.date) && m.date < 8640000000000000
       && (modeId === undefined || ['legacy','partial'].every(key=>!(key in m) || typeof m[key] === 'boolean'))
-      && ['single','east','south'].includes(r.length)
-      && [r.points,r.uma,r.level].every(text) && Object.hasOwn(SCORE_PAIRS,r.points)
-      && TARGETS.includes(r.target)
-      && ['redFives','openTanyao','ippatsu','uraDora','doubleRon','kiriage','bustEnd','agariYame','tenpaiRenchan','extension']
-        .every(key => typeof r[key] === 'boolean')
-      && Object.hasOwn(UMA,r.uma) && Object.hasOwn(LEVELS,r.level)
-      && four(m.names) && m.names.every(text)
-      && Array.isArray(m.lineup) && (!m.lineup.length || validLineup(m.lineup, id => people.get(id)))
-      && four(m.standings) && m.standings.every((p,i) => seat(p.id) && p.rank === i + 1
+      && ['single','east','south'].includes(r.length) && validRules
+      && seats(m.names,count) && m.names.every(text)
+      && Array.isArray(m.lineup) && (!m.lineup.length || validLineup(m.lineup, id => people.get(id), count))
+      && seats(m.standings,count) && m.standings.every((p,i) => seat(p.id, count) && p.rank === i + 1
         && points(p.score) && Number.isFinite(p.points))
-      && new Set(m.standings.map(p => p.id)).size === 4
-      && m.standings.reduce((s,p) => s + p.score,0) === SCORE_PAIRS[r.points][0] * 4
-      && Array.isArray(m.hands) && m.hands.length && m.hands.every(validHand)
+      && new Set(m.standings.map(p => p.id)).size === count
+      && m.standings.reduce((s,p) => s + p.score,0) === (count === 3 ? 105000 : SCORE_PAIRS[r.points][0] * 4)
+      && Array.isArray(m.hands) && m.hands.length && m.hands.every(h => validHand(h, count))
   }
   if (data.version !== (modeId === undefined ? 1 : 2) || data.game !== game || data.modeId !== modeId
       || !Array.isArray(data.matches) || !data.matches.every(valid)) invalid()

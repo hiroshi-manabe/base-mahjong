@@ -83,7 +83,7 @@ export function desktopLayout(w, h, rack, portrait, rendering) {
   // CSS reservation also includes padding for the parallel layouts.
   const cosFar = Math.cos(farPitch * Math.PI / 180);
   // The far rack can hold two rows of kans even with a shallow author inset.
-  const rackEnd = farAxis + across.reach * cosFar + 4;
+  const rackEnd = rack.sanma ? rack.far : farAxis + across.reach * cosFar + 4;
   if (rack.wall) rack.wall.top = Math.max(rack.wall.top, rackEnd);
   const view = {distance, focal:f, lift:farLift * (deep ? 1.04 : 1), thickness, scale, aspect, stretchY};
   const available = y => w / 2 - outside + lean * (y-center) - reach - tile * sideWall - 5;
@@ -170,7 +170,9 @@ export function desktopLayout(w, h, rack, portrait, rendering) {
       const maxY = (envelope ? envelope.near - 5 : h - near) - project(limit, -half);
       const fitted = solidWall && fitWall(w, rack.wall, view, half, limit, available);
       if (solidWall ? !fitted || fitted.cy < minY : minY > maxY) continue;
-      const cy = fitted ? fitted.cy : Math.max(minY, Math.min(maxY, .545 * h));
+      // Without an opposite player, centre on the usable felt between
+      // the indicators and the player's reserved North row.
+      const cy = fitted ? fitted.cy : Math.max(minY, Math.min(maxY, (rack.sanma ? .48 : .545) * h));
 
       // The inner edge of each rack and the outer edge of each bank are
       // straight lines. Check both endpoints, allowing for the stacked

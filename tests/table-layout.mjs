@@ -159,6 +159,7 @@ export async function mount({ names, lineup, showCalledDiscards = false } = {}) 
 }
 
 export function checkGeometry(compact = false) {
+  const seatCount = document.querySelector('#felt[data-sanma]') ? 3 : 4;
   // Reuse screen-space measurements only within this synchronous snapshot.
   const rectangles = new Map();
   const bounds = el => {
@@ -184,7 +185,7 @@ export function checkGeometry(compact = false) {
     const { left, top, right, bottom } = bounds(tile.parentElement.querySelector('.river-shadow'));
     return { left, top, right, bottom, faceBottom: bounds(tile).bottom, depth: Number(getComputedStyle(tile).zIndex) };
   });
-  const controls = collect('#felt .nameplate,.dora,.compass,.count-wall,[data-side-controls] .rail-prefs' +
+  const controls = collect('#felt .nameplate,.dora,.compass,.nuki-row .mj-tile,.nuki-row b,.count-wall,[data-side-controls] .rail-prefs' +
     (compact ? ',#felt .riichi-pin,#felt .seat-declaration' : ''));
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
@@ -269,7 +270,7 @@ export function checkGeometry(compact = false) {
     'riichi sticks clear the rivers': !collide(rivers, collect('.bet-anchor .stick')),
     'rivers clear the centre console and badges': !collide(rivers, controls),
     'opponents and discards are distinct': !collide(rivers, players),
-    'each seat has a visible score': nodes('.table-score').length === 4 && collect('.table-score').length === 4,
+    'each seat has a visible score': nodes('.table-score').length === seatCount && collect('.table-score').length === seatCount,
     'all score and wind labels fit the center console': collect('.center-seat .table-score,.center-seat .wind,.round-display')
       .every(rect => inside(rect, bounds(document.querySelector('.compass')))),
     'score buttons clear the round and one another': nodes('.center-seat').every((button, i, buttons) =>
@@ -299,7 +300,7 @@ export function checkGeometry(compact = false) {
       && !collide(ownDeclaration, [...playerTiles, ...collect('#rack .call-btn')]);
   }
   const seats = nodes('.river');
-  check['all four seats have discards to compare'] = new Set(seats.map(river => river.dataset.inspectSeat)).size === 4
+  check['all seats have discards to compare'] = new Set(seats.map(river => river.dataset.inspectSeat)).size === seatCount
     && seats.every(river => river.querySelector('.mj-tile:not(.mj-tile--sideways)'));
   const seatRects = seats.map(river => [...river.querySelectorAll('.mj-tile')].map(bounds));
   for (let a = 0; a < seats.length; a++) {
@@ -322,7 +323,8 @@ export function checkGeometry(compact = false) {
   const lens = document.querySelector('#felt[data-deep-wall]') ? 1.27 : 2050 / 1440;
   const f = lens * Math.min(felt.width, 48 * shortEdges[0]) * (authored?.camera.focal ?? 1);
   for (const river of seats) {
-    const seat = Number(river.dataset.inspectSeat);
+    const id = Number(river.dataset.inspectSeat);
+    const seat = id === 2 && seatCount === 3 ? 3 : id;
     for (const tile of river.querySelectorAll('.mj-tile')) {
       const body = bounds(tile);
       const face = bounds(tile.querySelector('.mj-tile__face'));

@@ -1,10 +1,11 @@
+import { tableSeat } from './games/seating.js';
 import './games/assists.css';
 import { mountScoreGaps, safeWinds } from './games/assists.js';
 import { actionOrder } from './games/table-options.js';
 import { callFocusTiles } from './games/call-focus.js';
 import { discardStyles, prepareRivers, riverRows } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
-import { bonusTile, bonusCount } from './dora.js';
+import { bonusTiles, bonusCount } from './dora.js';
 import { icon } from './icons.js';
 import { avatar, character } from './games/content.js';
 import { game } from './games/catalog.js';
@@ -17,6 +18,7 @@ export const names = ['あなた', '旅人', '白鶴', '夜梟'];
 // player label. Prefer a nickname saved with this match when present.
 export const selfName = p => p.id === 0 && p.name !== names[0] ? p.name : '';
 const seats = ['自分', '下家', '対面', '上家'];
+export { tableSeat };
 const frame = '<div class="inner-frame" aria-hidden="true"></div>';
 export const lengths = { single: '一局戦', east: '東風戦', south: '半荘戦' };
 export const format = (value) => Number(value).toLocaleString('ja-JP');
@@ -25,7 +27,7 @@ export const openingTitle = (s) => s.honba ? roundName(s) + '　' + (kanji[s.hon
 export function openingNote(s, previous) {
   const finalWind = { east: '東', south: '南' }[s.rules.length];
   if (!finalWind) return '';
-  if (s.roundWind === finalWind && s.handNumber === 4) return 'オーラス';
+  if (s.roundWind === finalWind && s.handNumber === (s.rules.sanma ? 3 : 4)) return 'オーラス';
   if (s.roundWind !== previous?.roundWind &&
       '東南西北'.indexOf(s.roundWind) > '東南西北'.indexOf(finalWind) && s.handNumber === 1)
     return s.roundWind + '入';
@@ -45,13 +47,13 @@ const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 
 export function openingHTML(s, note = openingNote(s)) {
-  const lineup = [...'東南西北'].map((wind) => {
+  const lineup = [...'東南西北'].slice(0, s.players.length).map((wind) => {
     const p = s.players.find(player => player.wind === wind);
     const player = character(p.characterId);
     // A numbered CPU card uses the label for its playing style. The human
     // only borrows the portrait, even when facing that same character.
     const nickname = selfName(p);
-    const name = (p.id !== 0 && game.art?.numbered && player?.style) || player?.name ||
+    const name = (!s.rules.sanma && p.id !== 0 && game.art?.numbered && player?.style) || player?.name ||
       (p.id === 0 ? characterName(s.players, p.id) : p.name);
     return `<div class="opening-seat${p.id === 0 ? ' self' : ''}">
       ${duelArt(s.players, p.id, 'opening-art')}
@@ -65,28 +67,28 @@ export function openingHTML(s, note = openingNote(s)) {
     <button class="opening-skip" type="button">スキップ ${icon('fast-forward')}</button>`;
 }
 
-function tilePiece(code, size, bonuses, sideways = false, solid = true) {
-  const face = tile(code, { size, sideways, bonuses });
+function tilePiece(code, size, bonuses, sideways = false, solid = true, classes) {
+  const face = tile(code, { size, sideways, bonuses, classes });
   if (!solid) return face;
   return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="tile-solid" aria-hidden="true"></i></span>`;
 }
 
 export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, upper, bonuses } = {}) {
   const { tiles, calledIndex, concealed, added, from } = meld;
-  const piece = (code, sideways = false) => tilePiece(code, size, bonuses, sideways, onTable);
+  const piece = (code, sideways = false, classes) => tilePiece(code, size, bonuses, sideways, onTable, classes);
   const track = column ? ` style="--meld-column:${column}"${upper ? ' data-upper-kan' : ''}` : '';
   if (concealed)
     return `<span class="meld closed-kan"${track} role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
   const called = tiles[calledIndex];
   const upright = tiles.filter((_, index) => index !== calledIndex && (!added || index !== tiles.length - 1));
-  const relative = (from - owner + 4) % 4;
+  const relative = meld.relative ?? (from - owner + 4) % 4;
   const position = relative === 3 ? 0 : relative === 2 ? 1 : upright.length;
   const pieces = upright.map((v) => piece(v));
   const side = piece(called, true);
   pieces.splice(
     position,
     0,
-    added ? `<span class="stacked-kan">${side}${piece(tiles.at(-1), true)}</span>` : side,
+    added ? `<span class="stacked-kan">${side}${piece(tiles.at(-1), true, meld.pending ? 'kan-pending' : '')}</span>` : side,
   );
   const source = ['', '下家', '対面', '上家'][relative];
   const direct = !added && tiles.length === 4;
@@ -94,10 +96,31 @@ export function meldHTML(meld, owner, size = 'mini', { onTable = false, column, 
   return `<span class="meld${direct ? ' direct-kan' : ''}"${track} role="group" aria-label="${source}からの${label}">${pieces.join('')}</span>`;
 }
 
-function tableMelds(player, bonuses) {
+// Keep the declaration visible during both replies and on a winning
+// ron. A robbed tile never joins the confirmed melds or extracted Norths.
+function publicClaim(s, id) {
+  if (!s.rules?.sanma) return;
+  if (s.pending?.player === id) return s.pending;
+  if (s.result?.loser === id) return { type: s.result.source, kind: s.result.sourceKind, tile: s.result.tile };
+}
+
+function claimName(claim) {
+  if (claim?.type === 'nuki') return '北抜き';
+  if (claim?.type === 'kan') return claim.kind === 'ankan' ? '暗槓' : '加槓';
+  return '';
+}
+
+function tableMelds(s, player, bonuses) {
   // Keep the first call on the right. Only two complete four-tile rows
   // can share a column. A pon may still grow into an added kan.
   const groups = player.melds.slice().reverse();
+  const claim = publicClaim(s, player.id);
+  if (claim?.kind === 'kakan') {
+    const same = code => code.replace('0', '5') === claim.tile.replace('0', '5');
+    const index = groups.findIndex(m => m.kind === 'pon' && same(m.tiles[0]));
+    const pon = groups[index];
+    if (pon) groups[index] = { ...pon, added: true, pending: true, tiles: [...pon.tiles, claim.tile] };
+  }
   const [first, second] = player.id ? player.melds.filter(m => m.tiles.length === 4 && !m.added) : [];
   const base = second && groups.filter(m => m !== second);
   return groups.map(meld => meldHTML(meld, player.id, 'mini', {
@@ -109,7 +132,7 @@ function tableMelds(player, bonuses) {
   })).join('');
 }
 
-function river(player, last, showCalledDiscards, bonuses) {
+function river(player, seat, last, showCalledDiscards, bonuses) {
   let carryRiichi = false, declaration = -1;
   const visible = [];
   for (const [index, d] of player.discards.entries()) {
@@ -130,18 +153,19 @@ function river(player, last, showCalledDiscards, bonuses) {
     });
     visible.push(discard);
   }
-  const styles = discardStyles(player.id, declaration);
+  const styles = discardStyles(seat, declaration);
   const slots = visible.map((discard, i) =>
     `<span class="river-slot" style="${styles[i] ?? ''}"><i class="river-shadow" aria-hidden="true"></i>${discard}</span>`);
-  const rows = riverRows(player.id, slots).map(({ style, tiles }) =>
+  const rows = riverRows(seat, slots).map(({ style, tiles }) =>
     `<div class="river-row" style="${style}">${tiles.join('')}</div>`);
-  return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
+  return `<div class="river-anchor seat-${seat}" data-player="${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
 function seatBadge(players, p, current, declaration) {
-  const style = p.id !== 0 && character(p.characterId)?.style;
-  const role = p.id === 0 ? characterName(players, 0) : seats[p.id];
-  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[p.id]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
+  const seat = tableSeat(players, p.id);
+  const style = players.length === 4 && p.id !== 0 && character(p.characterId)?.style;
+  const role = p.id === 0 ? characterName(players, 0) : seats[seat];
+  return `<button type="button" class="nameplate seat-${seat} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${seats[seat]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
       <span class="seat-role">${windBadge(p)}<span>${escape(role)}</span></span><span class="seat-name">${escape(p.name)}</span>
       ${style ? `<span class="seat-style">${escape(style)}</span>` : ''}
@@ -149,7 +173,9 @@ function seatBadge(players, p, current, declaration) {
       : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
-function opponent(players, p, current, declaration, revealed, bonuses) {
+function opponent(s, p, current, declaration, revealed, bonuses) {
+  const players = s.players;
+  const seat = tableSeat(players, p.id);
   const backs = Array.from({ length: Math.max(0, Math.min(14, p.concealedCount)) }, () =>
     tile('_', { size: 'back' }),
   ).join('');
@@ -157,11 +183,11 @@ function opponent(players, p, current, declaration, revealed, bonuses) {
   const laid = lowered
     ? (revealed?.hand ?? Array(p.concealedCount).fill('_')).map(code => tilePiece(code, 'river', bonuses)).join('')
     : backs;
-  const melding = tableMelds(p, bonuses);
+  const melding = tableMelds(s, p, bonuses);
   // A kan also replaces three concealed slots. Keep the draw slot empty
   // between turns so centering the whole row never moves the other tiles.
   const slots = 14 - 3 * p.melds.length;
-  return `<div class="rack-anchor seat-${p.id}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${seat}" data-player="${p.id}"><div class="opponent-hand seat-${seat}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
 }
 
 export function drawLabel(ready) {
@@ -243,18 +269,32 @@ export function renderFelt(felt, s, last, options) {
   if (gaps) mountScoreGaps(felt, gaps, s.players, previous);
 }
 
+// An ankan has no existing pon to hold a provisional fourth tile. Use
+// the same reserved space as a North declaration, outside the count.
+function northRow(s, player, bonuses) {
+  const claim = publicClaim(s, player.id);
+  const pending = claim?.kind === 'kakan' ? '' : claimName(claim);
+  const count = player.north ?? 0;
+  if (!count && !pending) return '';
+  const label = escape(player.name) + (count ? 'の抜き北' + count + '枚' : '') + (pending ? '、' + pending + '宣言牌' : '');
+  return `<div class="nuki-row seat-${tableSeat(s.players, player.id)}" data-player="${player.id}" data-north="${count}" data-inspect-seat="${player.id}" role="group" aria-label="${label}">
+    ${count ? `<span class="nuki-confirmed">${tile('z4', { size: 'mini', bonuses: [...bonuses, 'z4'] }).repeat(count)}<b>×${count}</b></span>` : ''}
+    ${pending ? `<span class="claim-tile ${claim.type}-pending">${tile(claim.tile, { size: 'mini', bonuses })}</span>` : ''}
+  </div>`;
+}
+
 function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, showCalledDiscards = false } = {}) {
-  prepareRivers();
+  prepareRivers(!!s.rules?.sanma);
   const turn = s.result?.title === '流局' ? null : s.turn;
   const players = drawSettled && s.result?.title === '流局'
     ? s.players.map(p => ({ ...p, score: p.score + s.result.deltas[p.id] })) : s.players;
   const compass = players.map((p) => {
     const score = format(p.score);
-    return `<button type="button" class="center-seat seat-${p.id}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${score}点、捨て牌を見る">
+    return `<button type="button" class="center-seat seat-${tableSeat(players, p.id)}${turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${score}点、捨て牌を見る">
       <span class="seat-identity">${windBadge(p)}<span class="seat-label">${escape(p.name)}</span></span><strong class="table-score${score.length > 6 ? ' long-score' : ''}">${score}</strong></button>`;
   }).join('');
-  const bonuses = s.dora.map(bonusTile);
-  const rivers = players.map((p) => river(p, last, showCalledDiscards, bonuses));
+  const bonuses = bonusTiles(s);
+  const rivers = players.map((p) => river(p, tableSeat(players, p.id), last, showCalledDiscards, bonuses));
   const round = `<b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div>${hubLabels ? `<div class="hub-counters">${counters(s)}</div>` : ''}`;
   const display = gapOption(s) ? `<button type="button" class="round-display">${round}</button>`
     : `<div class="round-display">${round}</div>`;
@@ -262,14 +302,15 @@ function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, 
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);
-        return opponent(players, p, turn === p.id, declaration, revealed, bonuses);
+        return opponent(s, p, turn === p.id, declaration, revealed, bonuses);
       })
       .join('')}
+    ${s.rules?.sanma ? players.map(p => northRow(s, p, bonuses)).join('') : ''}
     <div class="ground">
       <div class="compass" aria-label="持ち点・局・残り枚数">
         <div class="compass-face">
           <div class="compass-ring">${compass}${display}</div>
-          ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet" aria-hidden="true"></i></div>`).join('')}
+          ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${tableSeat(players, p.id)}" data-player="${p.id}"><i class="stick bet" aria-hidden="true"></i></div>`).join('')}
         </div>
       </div>
       <div class="river-plane">${rivers.join('')}</div>
@@ -300,7 +341,9 @@ function callButtons(actions, riichi, picker, bonuses) {
     return choices.join('') + '<button class="call-btn" data-call-picker="">戻る</button>';
   }
   const buttons = [];
-  for (const type of actionOrder(game.table?.actionOrder)) {
+  const order = actionOrder(game.table?.actionOrder);
+  if (calls.some(a => a.type === 'nuki')) order.splice(order.indexOf('kan'), 0, 'nuki');
+  for (const type of order) {
     const group = actions.filter(a => a.type === type);
     if (!group.length) continue;
     if (type === 'riichi') {
@@ -327,7 +370,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
     ? { ...s.players[0], score: s.players[0].score + s.result.deltas[0] } : s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSpeaker);
   const lowered = Boolean(declaration);
-  const bonuses = s.dora.map(bonusTile);
+  const bonuses = bonusTiles(s);
   const standard = s.actions.filter((a) => a.type === (riichi ? 'riichi' : 'discard'));
   const active = standard.length > 0;
   const entries = [
@@ -357,7 +400,10 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   else if (automatic?.type === 'ron' || automatic?.type === 'tsumo') message = '和了を宣言中';
   else if (riichi) message = '立直の宣言牌を選択';
   else if (s.actions.some(a => a.type === 'tsumo')) message = 'ツモできます';
-  else if (s.actions.some(a => a.type === 'ron')) message = 'ロンできます';
+  else if (s.actions.some(a => a.type === 'ron')) {
+    const claim = claimName(s.pending);
+    message = claim ? claim + 'にロンできます' : 'ロンできます';
+  }
   else if (active)
     message = selected != null ? 'もう一度押して打牌' : confirm ? '打つ牌を選択' : '牌を選んで打牌';
   else if (s.actions.length) message = '鳴くか選択';
@@ -366,7 +412,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   return `${frame}<div class="rack-header">${seatBadge(s.players, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : !s.presenting && s.phase === 'playing' && !automatic ? 'idle' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
-    <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self, bonuses)}</div></div>
+    <div class="rack-pieces"><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(s, self, bonuses)}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? handStatus(s, bonuses) : '手牌'}</div>
     <div class="call-actions" role="group" aria-label="鳴き・和了の選択">${callBar}</div></div>`;
 }
