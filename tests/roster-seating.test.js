@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seating } from '../src/games/players.js';
-import { seatPositions, validLineup } from '../src/games/seating.js';
+import { seatPositions, tableSeat, validLineup } from '../src/games/seating.js';
+
+test('only a three-player roster remaps IDs to the left edge', () => {
+  const edges = roster => [0, 1, 2, 3].map(id => tableSeat(roster, id));
+  assert.deepEqual(edges(undefined), [0, 1, 2, 3]);
+  assert.deepEqual(edges(Array(4)), [0, 1, 2, 3]);
+  assert.deepEqual([0, 1, 2].map(id => tableSeat(Array(3), id)), [0, 1, 3]);
+});
 
 const both = { visibility: 'visible', playable: true, opponent: true };
 const cpu = { ...both, playable: false };

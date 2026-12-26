@@ -81,4 +81,5 @@ export function seating(roster, availability = unrestricted) {
 
 // Layout, projection and artwork use the four edges of a square. Commands,
 // score keys and inspectors always retain the engine's dense player IDs.
-export const tableSeat = (players, id) => players.length === 3 && id === 2 ? 3 : id;
+// Standalone effects can receive a physical edge without a match roster.
+export const tableSeat = (players, id) => players?.length === 3 && id === 2 ? 3 : id;
