@@ -7,6 +7,10 @@ export function tableNotice(owner, display, closeMenu) {
 
   function position() {
     if (!badge || owner.aborted) return;
+    if (rail.closest('[data-control-slots][data-display-notice]')) {
+      badge.hidden = false;
+      return;
+    }
     // Work only in the space between controls. In a wide layout the far
     // nameplate bridges the felt and the rail. Reserve its full desktop
     // width even before the first hand or while a seat is being redrawn.

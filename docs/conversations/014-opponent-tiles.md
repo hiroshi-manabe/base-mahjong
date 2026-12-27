@@ -4,7 +4,7 @@
 
 流局で手牌が倒れると、隣の副露牌との大きさの差が分かる。両方をそろえると手牌が小さくなった。そこで左右の牌を大きくしてみると、今度は対面の牌が小さく見えた。
 
-関連資料　[倒した手牌と副露牌の寸法](../mahjong-game-design.md#倒した手牌と副露牌の寸法)・[手牌の大きさと副露の配置](../research/hand-and-meld-size.md)・[卓の配置テスト](../../tests/table-layout.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)・[他家三席の寸法をそろえた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/08c7a26f47426cdc6eaa510fe6a8af805a94c828)
+関連資料　[倒した手牌と副露牌の寸法](../mahjong-game-design.md#倒した手牌と副露牌の寸法)・[手牌の大きさと副露の配置](../research/hand-and-meld-size.md)・[卓の配置テスト](../../tests/table-layout.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)・[他家三席の寸法をそろえた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/08c7a26f47426cdc6eaa510fe6a8af805a94c828)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-110"></a>
 
@@ -57,7 +57,7 @@ The changes are local and ready for publication.
 **Codex の回答要旨**　6作品を調べた。先のPC画面で牌幅を25pxに戻しても、チー・ポン・加槓が各1組の下家は1列に収まる。大明槓4組は収まらない。手牌と副露を両端に寄せ、面子間の余白を調整し、それでも足りなければ副露の一部を別の列に置く案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I compared six mahjong games. My recommendation is to **preserve the original hand size and give melds more flexibility in their placement.**
 
@@ -65,12 +65,12 @@ I compared six mahjong games. My recommendation is to **preserve the original ha
 
 | Game | Observed approach |
 |---|---|
-| [Mahjong Soul](https://note.com/issan_ninyokki/n/n74292ea5f35d) | The player's tiles remain approximately 59 px wide even with four kans. Melds occupy the right end at a smaller scale. |
-| [Tenhou](https://note.com/key3_/n/nd85945573b05) | Revealed hands and melds appear nearly identical in size at an exhaustive draw. |
-| [Raijin](https://prtimes.jp/main/html/rd/p/000000078.000001348.html) | Melds sit near the corners, separated from the concealed hand. |
-| [SEGA MJ](https://sega-mj.com/players/gameguide/manual/operation/assist/) | Side-seat hands and melds occupy opposite ends of their available space. |
-| [Mahjong Fight Club Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2023/0907/index.html) | Players can choose between two tile sizes. |
-| [電脳麻将](https://blog.kobalab.net/entry/2026/03/27/080729) | Supports separate, parallel rows for hands and melds when space permits. |
+| [Game B](../research/sources.md#s116) | The player's tiles remain approximately 59 px wide even with four kans. Melds occupy the right end at a smaller scale. |
+| [Game A](../research/sources.md#s117) | Revealed hands and melds appear nearly identical in size at an exhaustive draw. |
+| [Game D](../research/sources.md#s118) | Melds sit near the corners, separated from the concealed hand. |
+| [Game C](../research/sources.md#s004) | Side-seat hands and melds occupy opposite ends of their available space. |
+| [Game E mobile](../research/sources.md#s026) | Players can choose between two tile sizes. |
+| [Game M](../research/sources.md#s119) | Supports separate, parallel rows for hands and melds when space permits. |
 
 **What this means for Tsukikage**
 
@@ -103,7 +103,7 @@ I've recorded the findings and measurements in the [research notes](../research/
 
 </details>
 
-*編集注　雀魂の例は大明槓2組、加槓1組、暗槓1組の牌譜。天鳳は検討記事の画面からの推定である。上の試算は下家の列に沿った長さだけを測っている。[比較条件と画面ごとの数値](../research/hand-and-meld-size.md#下家の列に必要な長さ)を参照。*
+*編集注　ゲームBの例は大明槓2組、加槓1組、暗槓1組の牌譜。ゲームAは検討記事の画面からの推定である。上の試算は下家の列に沿った長さだけを測っている。[比較条件と画面ごとの数値](../research/hand-and-meld-size.md#下家の列に必要な長さ)を参照。*
 
 <a name="turn-112"></a>
 

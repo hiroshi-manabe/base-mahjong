@@ -15,6 +15,8 @@
 }
 ```
 
+`manualSort`、`autoTsumogiri`、`tenpaiAuto`、`autoplay` で[手動理牌・自動ツモ切り・聴牌オート・代走](game-hand-controls.md)を有効にできる。`showCalledDiscards` では[鳴かれた牌を河に残す初期設定](game-hand-controls.md#鳴かれた牌を河に残す初期設定)を指定する。
+
 ## 打牌方法の初期値
 
 `discard` は作品を初めて遊ぶときの打牌方法。省略時は主な入力装置がタッチの端末で `repeat`、それ以外で `immediate` になる。プレイヤーが「環境設定」で選んだ打牌方法は作品ごとに保存し、初期値より優先する。旧版の「打牌を確認」がオンなら `repeat`、オフなら `immediate` を引き継ぐ。

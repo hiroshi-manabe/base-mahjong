@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 export const local = file => new URL(file, import.meta.url)
 export const out = file => fileURLToPath(local('../../output/level2-study/' + file))
-export const games = {tenhou:'slate', mj:'voltage'}
+export const games = {refA:'slate', refC:'voltage'}
 export const titles = {table:'対局',riichi:'立直',pon:'ポン',kan:'カン',ron:'ロン',win:'ツモ',yakuman:'役満',draw:'流局',settlement:'点棒移動',score:'和了精算',final:'最終順位'}
 export const all = Object.keys(games).flatMap(ref => {
   const samples = JSON.parse(readFileSync(local(ref + '.json')))

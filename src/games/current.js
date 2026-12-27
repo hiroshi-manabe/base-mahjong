@@ -2,19 +2,20 @@ import { createBook } from './book.js';
 import { title, setup, book, template } from './views/common.js';
 import * as classic from './views/classic.js';
 import * as illustrated from './views/illustrated.js';
+import * as authoredSetup from './views/setup.js';
 import * as artwork from './views/artwork.js';
 
 const templates = { classic, illustrated, artwork };
 const home = templates[template(title)];
-const room = templates[template(setup)];
-export const { pickerHTML, installBook } = createBook(templates[template(book)].book);
+const room = setup.layout ? authoredSetup : templates[template(setup)];
+export const { pickerHTML, installBook } = createBook(templates[template(book)].book, book.layout && authoredSetup.pickerLayout);
 export const { titleHTML } = home;
 export const { lineupHTML } = room;
 let detachTitle;
 
-export function installTitle(foyer) {
+export function installTitle(foyer, concise) {
   detachTitle?.();
-  detachTitle = home.installTitle?.(foyer);
+  detachTitle = home.installTitle?.(foyer, concise);
 }
 
 export function releaseTitle() {
@@ -22,9 +23,9 @@ export function releaseTitle() {
   detachTitle = undefined;
 }
 
-export function selectionHTML(rules, seats, playerName) {
+export function selectionHTML(rules, seats, playerName, step) {
   releaseTitle();
-  return room.selectionHTML(rules, seats, playerName);
+  return room.selectionHTML(rules, seats, playerName, step);
 }
 
 export { profileHTML } from './profile.js';

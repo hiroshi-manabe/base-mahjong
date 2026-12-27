@@ -1,3 +1,5 @@
+import { orderOf } from '../scoring.js'
+
 // An exhaustive draw is settled in wind order, with East at index 0.
 // Each nagashi winner receives a mangan tsumo from the other two seats,
 // including any other nagashi winner. Honba and deposits carry over.
@@ -18,12 +20,6 @@ export function drawPayments(tenpai, nagashi = []) {
   // Each noten player gives each tenpai player 1,000 points.
   const ready = tenpai.filter(Boolean).length
   return tenpai.map(t => ((t ? 3 : 0) - ready) * 1000)
-}
-
-// Scores are in fixed player order. Stable sorting resolves ties in
-// starting wind order even when the current dealer has changed.
-function orderOf(scores, first) {
-  return [first, (first + 1) % 3, (first + 2) % 3].sort((a, b) => scores[b] - scores[a])
 }
 
 // Test the just-settled hand before advancing or awarding leftover sticks.

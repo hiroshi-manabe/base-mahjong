@@ -4,7 +4,7 @@
 
 赤牌と表ドラが重なる場合の表示を検討した。通常の五筒と赤五筒を並べた試作から、ドラを切るときの音や光の扱いに話が進んだ。
 
-関連資料　[変更前](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/59df168db04859cfd2fb9b9e7402ec2db5552e07)・[ドラの重複とドラ切り](../research/dora-effects.md)・[手牌のドラとドラ切り](../mahjong-game-design.md#手牌のドラとドラ切り)
+関連資料　[変更前](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/59df168db04859cfd2fb9b9e7402ec2db5552e07)・[ドラの重複とドラ切り](../research/dora-effects.md)・[手牌のドラとドラ切り](../mahjong-game-design.md#手牌のドラとドラ切り)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-211"></a>
 
@@ -124,7 +124,7 @@ I’d lean toward the second variant, provided the stronger reflection remains s
 **Codex の回答要旨**　打牌音や台詞が変わる例を調べた。着地時の短い反射は本作向けの提案だった。
 
 <details>
-<summary>Codex の返信原文抜粋（英語）</summary>
+<summary>Codex の返信原文抜粋（英語）　·　参照情報を匿名化</summary>
 
 Yes. **Special effects when discarding dora are fairly common**, particularly sound effects and character reactions.
 
@@ -132,7 +132,7 @@ Yes. **Special effects when discarding dora are fairly common**, particularly so
 
 ### 3. My recommendation for 月影麻雀
 
-Given our current realistic visual direction, I would favor Mahjong Fight Club's approach.
+Given our current realistic visual direction, I would favor Game E's approach.
 
 | Element | Proposed treatment |
 |---|---|
@@ -200,58 +200,58 @@ All 83 unit tests and cross-browser deployment checks passed. Physical-device te
 
 > ところで、河とか副露牌のドラも光らせているゲームはどれぐらいあるのかな。自分の手牌以外のドラの扱いについても調べてみて。
 
-**Codex の回答要旨**　MJ には河と副露を黄色で示す設定がある。ほかの作品では静止画だけで周期的な反射の有無を判別できなかった。打点の判断に使える面子は強調し、河は着地時に限る案を示した。
+**Codex の回答要旨**　ゲームCには河と副露を黄色で示す設定がある。ほかの作品では静止画だけで周期的な反射の有無を判別できなかった。打点の判断に使える面子は強調し、河は着地時に限る案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I looked into the six major games again, this time focusing on dora outside the player's concealed hand.
 
-**Highlighting dora throughout the table exists, but it appears less universal than highlighting dora in your own hand.** SEGA MJ provides the clearest example.
+**Highlighting dora throughout the table exists, but it appears less universal than highlighting dora in your own hand.** Game C provides the clearest example.
 
 ### 1. Comparison
 
 | Game | Own hand | Exposed melds | Discards |
 |---|---|---|---|
-| **SEGA NET Mahjong MJ** | Yellow | Yellow | Yellow |
-| **Mahjong Fight Club Sp** | Glow | Evidence of glow | Unconfirmed |
-| **Mahjong Soul（雀魂）** | Shimmer | No obvious persistent highlight observed | Unconfirmed |
-| **Riichi City（麻雀一番街）** | Shimmer | Unconfirmed | No obvious persistent highlight observed |
-| **Mahjong Raijin（麻雀雷神）** | Yellow glow | Unconfirmed | Unconfirmed |
-| **Tenhou（天鳳）** | Generally unhighlighted | No evidence found | No evidence found |
+| **Game C** | Yellow | Yellow | Yellow |
+| **Game E mobile** | Glow | Evidence of glow | Unconfirmed |
+| **Game B** | Shimmer | No obvious persistent highlight observed | Unconfirmed |
+| **Game F** | Shimmer | Unconfirmed | No obvious persistent highlight observed |
+| **Game D** | Yellow glow | Unconfirmed | Unconfirmed |
+| **Game A** | Generally unhighlighted | No evidence found | No evidence found |
 
 These findings distinguish confirmed functionality from observations of individual screenshots. A periodic shimmer can easily be missed in a still image.
 
-### SEGA NET Mahjong MJ
+### Game C
 
-SEGA explicitly documents that its dora assist colors every visible dora yellow, including opponents' exposed melds and discarded tiles. The feature can be toggled in settings.
+The publisher explicitly documents that its dora assist colors every visible dora yellow, including opponents' exposed melds and discarded tiles. The feature can be toggled in settings.
 
 This is the strongest precedent for extending our current implementation across the entire table.
 
-[Official assist guide and screenshots](https://sega-mj.com/players/gameguide/manual/operation/assist/)
+[Official assist guide and screenshots](../research/sources.md#s004)
 
-### Mahjong Fight Club Sp
+### Game E mobile
 
-Konami provides a configurable dora glow. Interestingly, an October 2025 update fixed a bug where non-dora tiles could glow after a pon or kan involving a red five.
+The publisher provides a configurable dora glow. Interestingly, an October 2025 update fixed a bug where non-dora tiles could glow after a pon or kan involving a red five.
 
 This is good evidence that the game processes dora highlighting in connection with exposed melds, although it doesn't establish precisely how long the effect lasts or which seats receive it.
 
-[Official assist guide](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html) · [October 2025 release notes](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2025/1030/update/index.html)
+[Official assist guide](../research/sources.md#s021) · [October 2025 release notes](../research/sources.md#s178)
 
-### Mahjong Soul and Riichi City
+### Game B and Game F
 
 I found two particularly useful examples.
 
-- [Mahjong Soul — an opponent calls pon on dora](https://note.com/okuohouko/n/nd37cbd8722c1). The exposed triplet appears fairly ordinary in the subsequent replay frames.
-- [Riichi City — an opponent discards the four of bamboo, which is dora](https://note.com/okuohouko/n/nb11d3b337c7c). The discarded tile appears white alongside the other discards several turns later.
+- [Game B — an opponent calls pon on dora](../research/sources.md#s179). The exposed triplet appears fairly ordinary in the subsequent replay frames.
+- [Game F — an opponent discards the four of bamboo, which is dora](../research/sources.md#s180). The discarded tile appears white alongside the other discards several turns later.
 
 Both are replay screenshots. Live play might behave differently.
 
-Mahjong Soul's [official FAQ](https://mahjongsoul.com/faq) specifically describes glowing tiles in the player's hand.
+Game B's [official FAQ](../research/sources.md#s010) specifically describes glowing tiles in the player's hand.
 
-### Mahjong Raijin and Tenhou
+### Game D and Game A
 
-[An Android review of Raijin](https://octoba.net/archives/20110806-android-1910.html) confirms yellow dora illumination, but doesn't specify its coverage. [This comparison of Tenhou and Mahjong Soul](https://note.com/birsoromyukaba/n/n2f5b2666eab3) describes their differing levels of assistance.
+[An Android review of Game D](../research/sources.md#s181) confirms yellow dora illumination, but doesn't specify its coverage. [This comparison of Game A and Game B](../research/sources.md#s182) describes their differing levels of assistance.
 
 ### 2. My recommendation for 月影麻雀
 
@@ -273,7 +273,7 @@ By contrast, permanently illuminating discarded dora would compete with several 
 
 I would also ensure that revealing a new kan-dora indicator immediately updates existing exposed melds.
 
-**My preference is to extend the shimmer to all exposed melds while keeping settled rivers visually quiet.** MJ's approach could be offered later as an optional assist setting.
+**My preference is to extend the shimmer to all exposed melds while keeping settled rivers visually quiet.** Game C's approach could be offered later as an optional assist setting.
 
 No changes have been made.
 

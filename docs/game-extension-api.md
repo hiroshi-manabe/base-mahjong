@@ -44,16 +44,22 @@
 | `screen.transition`　`augment` | [画面の出入り、着席、局名、配牌](game-transitions.md#レベル2での追加描画)の区間名と表示時間を受け取り、入力を受けない層に描画する | [方位目盛](../tests/games/slate/transition.js)・[走査線](../tests/games/voltage/transition.js) |
 | `table.stage`　`augment` | 常設の描画領域で公開情報を購読する。和了時には対象の位置と時間を取得できる | [実況と和了牌の光](../tests/games/voltage/stage.js) |
 | `table.phase`　`augment` | [宣言、和了牌の強調、倒牌、結果の開始](game-phases.md)に合わせて座席や対象の位置を取得する | [名札の縁取り](../tests/games/voltage/pulse.js) |
+| `table.geometry`　`replace` | `physical` の卓で論理寸法・人数から配置目標を返す同期関数。通常の演出用の引数は渡さない | [設定例と例外の範囲](game-geometry.md#レベル-2-での配置指定) |
 | `table.renderer`　`augment` | [遠近表示の河](#打牌の動きと追加描画)で、打牌の進み方を変えたり動く牌に絵を重ねたりする。1作品につき1件まで | [雷閃の円弧](../tests/games/voltage/arc.js) |
 | `result.win`、`result.settlement`、`result.final`　`replace` | [和了形、役、点棒移動、最終順位](game-results.md)の確定値を使って本文を置き換える | [碧岸](../tests/games/slate/result.js)・[雷閃](../tests/games/voltage/result.js) |
 | `win.yaku`　`augment` | 読み上げる役ごとに和了者の絵の上、見出しの下に装飾を追加する。操作は受け付けない | [朝日](../tests/games/slate/reading.js)・[放電](../tests/games/voltage/reading.js) |
 | `win.yakuman.opening`　`augment` | `data.kind` は `ron` または `tsumo`。`winner` は席番号、`yakuman` は倍数、`counted` は数え役満のとき真。冒頭の絵に入力を受けない領域を重ねる | [光を重ねる](../tests/games/plain-plus/halo.js) |
 | `table.discard`　`observe` | `data` に対局内の通し番号 `seq`、捨てた席 `player`、牌 `tile`、宣言牌かどうか `riichi` が入る。`tileName(code)` で牌名を取得し、`caption(text)` で短い字幕を出せる | [文字実況](../tests/games/kyokuten/commentary.js) |
 | `table.tools`　`augment` | 対局操作欄に領域を追加する。`subscribe` で全席の `id`、`name`、`wind`、`score` を受ける。`id` は 0 が自分、1 が下家、四人打ちでは 2 が対面、3 が上家。三人打ちでは 2 が上家 | [点差](../tests/games/senpu/scores.js)・[挨拶](../tests/games/hanakari/stickers.js) |
+| `table.waitPreview`　`replace` | 自分が確認中の打牌候補または現在の待ち。作品とプレイヤーが有効にした項目だけを `data` に渡す。牌名は `tileName` で取得する。操作と配置は共通側が管理する | [項目一覧と例](game-wait-panel.md#レベル-2-で内容を差し替える) |
 | `table.riichi`　`replace` | `data` に `player`、`wind`、`name`、小型表示のとき真となる `compact` が入る。宣言牌を避けて確保した領域の中だけを差し替える | [テーマ色を使った立直表示](../tests/games/yako/riichi.js) |
 | `stats.screen`　`replace` | 成績画面の本文を置換する。`subscribe` で集計値を受け、`actions` で共通操作を呼ぶ。閉じる操作は共通側に残る | [成績の見出しと絞り込み](../tests/games/plain-plus/stats.js) |
 
 ### 席と作品情報の表示
+
+`table.tools` の `actions` から[卓上の共通操作](game-hand-controls.md#レベル-2-から利用する)を呼び出せる。設定で配置できるボタンは [controlLayout](game-control-layout.md) を使うと、操作禁止、退避、メニューからの選択を共通処理で扱える。
+
+[部品名による卓の装飾](game-table-parts.md)、[手牌欄の行構成](game-rack.md)、[選択肢の個別配置と局名・持ち点表示](game-action-layout.md)、[打牌候補・待ちの情報と配置](game-wait-panel.md)はレベル 1 で指定できる。卓の内部要素を探す処理は不要。作品固有の進行や応答だけを拡張に分けられる。
 
 `table.tools`、`table.stage`、`table.discard` はコンテキストの `match` で次の読み取り専用の値を受け取る。
 
@@ -119,6 +125,7 @@ export default function ({match, hud, subscribe}) {
 | `camera.verticalScale` | 1 | 0.8〜1。山のない遠近卓の投影後の縦倍率。山を置く場合は山に合わせて算出する。中央表示と自家の操作牌の寸法は独立 |
 | `camera.focal` | 1 | 0.7〜2。卓の基準焦点距離に掛ける倍率 |
 | `tile.aspect`、`tile.thickness` | 1.34、0.72 | 短辺を1とした長辺（1.25〜1.45）と厚さ（0.55〜0.8） |
+| `handView` | `"solid"` | `"face"` は操作中の自家の手牌を正面から表示する。手牌の間隔、ツモ牌、入力範囲、副露、他家、河は変えない。`"solid"` は通常の立体表示 |
 | `handTilt` | 38 | 0〜55度。自家の手牌を立てた状態から卓の中央に向けて傾ける角度 |
 | `material.back`、`material.ivory` | `null`、`"#fffaf0"` | 背色と牌本体の色を `#RRGGBB` で指定。背色の `null` はテーマに従う。利用者が明示的に選んだ背色を優先する |
 | `material.sideRound`、`material.endRound` | 0.06、0.08 | 短辺を1とした牌面の左右の縁（0.02〜0.1）と上下の縁（0.02〜0.14）の丸み |
@@ -131,9 +138,12 @@ export default function ({match, hud, subscribe}) {
 | `maxWidth` | 1024 | 320〜2048の整数。内部描画領域の長辺の上限（画素）。卓の論理寸法や端末の画素比とは別に指定する |
 | `samples` | 3 | 2または3。1画素を2 × 2点または3 × 3点で計算する。倒牌中の牌だけ途中の姿勢を1点で計算する |
 | `motion.duration` | 165 | 80〜280の整数（ms）。打牌の開始から停止までの時間。対局速度に応じた上限がある |
+| `motion.callPause` | false | 遠近表示の物理描画で、鳴きやロンを手動で見送れる場合に限り、返答まで打牌を仮置きする。通常は本来の位置より打牌者側へ短辺の32%、狭いときは16%ずらす。返答後は卓に接したまま100 msで整列する。接触音は最初の着地時に一度だけ鳴らす |
 | `motion.lift` | 0.3 | 0.05〜0.45。短辺を1とした打牌開始時の持ち上げ量。周囲の空きに応じて共通側で調整する |
 
 ## 打牌の動きと追加描画
+
+他家の手出しの始点だけを変える場合は、レベル1の [`table.opponentTedashi`](game-customization.md#他家の手出しの始点) を指定する。描画拡張の登録は不要。
 
 レベル2では `table.rendering.mode` が `"physical"` の作品に限り、次のように `extensions` に1件だけ登録できる。[雷閃麻雀の定義](../tests/games/voltage/game.json)と[円弧の描画例](../tests/games/voltage/arc.js)を参照。
 
@@ -170,7 +180,7 @@ export default function ({match, hud, subscribe}) {
 - **手動**　残り29枚の中盤から自由に打てる。**一局戦** は新しい配牌で始まる。**ホーム** は各作品のタイトルを開く。横幅が狭い場合は家のアイコンで表示する。
 - **打牌・リーチ・ポン・ロン・ツモ・役満・流局**　同じ[中断局](../tests/fixtures/game-scenes.mjs)を復元し、対局画面のボタンを操作してその場面へ進む。「もう一度」で繰り返せる。
 
-上部の選択欄で同じ中断局を開き直す。「L1 作品設定」は拡張を一件も登録しない。「L2 ＋演出」は全登録を有効にする。「標準卓＋演出」は従来の試験で、投影指定だけを残して卓の設定と `table.stage`、`table.phase`、`table.renderer` を外す。作品の登録方式は共通で、レベルの切り替えはこの開発画面だけにある。
+上部の選択欄で同じ中断局を開き直す。「L1 作品設定」は拡張を一件も登録しない。「L2 ＋演出」は全登録を有効にする。「標準卓＋演出」は従来の試験で、投影指定だけを残して卓の設定と `table.stage`、`table.phase`、`table.renderer`、`table.geometry` を外す。作品の登録方式は共通で、レベルの切り替えはこの開発画面だけにある。
 
 `/tests/level2.html?game=slate&scene=kan&theme=shell&level=1&fit=1` のように指定できる。`theme` は作品のテーマIDで、省略時は先頭のテーマを使う。`themeOptions.<ID>.material` で上表の `faceGloss`、`backGloss`、`faceTexture`、`backTexture`、`markings` を[上書きできる](game-customization.md#牌の表と裏の画像)。`level=1` を省けば拡張あり。`stock=1` は標準卓。寸法ボタン（`fit=1`）では作品指定の横長の論理画面を表示領域に合わせ、解除すると可変寸法に戻す。寸法ボタンの切り替えでは局を読み直さない。[撮影と比較の手順](../scripts/level2-study/README.md)も参照。
 
@@ -186,5 +196,8 @@ export default function ({match, hud, subscribe}) {
 
 - [特殊対局](game-scenario.md#残量と演出の購読)では、自分の残り回数を `abilities.exchange` と `abilities.redeal`、その局面での使用可否を `abilities.available.exchange` と `abilities.available.redeal` で取得する。成立した操作名は `abilities.used`（自分は `scenario`、CPU は `draw` の通知）、対象席は `event.player`。未使用時と `resume` 時の `used` は `null`。残量制の席には `abilities.charges[番号]` があり、今回の増減は `abilities.refilled` と `abilities.spent`。交換牌、他家の待ち、ツモ予告、抽選結果は含めない。通常対局には `abilities` はない。
 - `locate(part, seat)` は `seat`、`discard`、`win` を指定して名札、直近の捨て牌、和了牌の位置を取得する。結果は領域内の中心 `x, y` と `width, height`。位置を取得できない場合や領域外なら `null`。
+- `locate('hub')`、`locate('dora')`、`locate('counters')` は計器、ドラ表示牌の列、本場・供託の位置。`locate('score', id)` は得点ボタン、`locate('rack', id)` は他家の手牌の外接矩形で、副露は含まない。席はプレイヤー ID で指定する。三人卓の左は 2。`locate('control', 'menu')` などは名前付きの常設操作が描画領域内にある場合に取得できる。
+- `contacts()` は[物理描画の牌同士の接触](game-geometry.md#実際の配置の確認)を検査する。描画がない場合は `null`。
+- `geometry()` は[計算した卓面の寸法](game-geometry.md)を返す。購読値には `turn`（手番の ID、未設定時は null）と `riichiSticks`（供託本数）も含む。リサイズ時には描画後に位置を取り直す。
 - 和了の通知を受けた時点で共通側の強調時間と対象を使う。自家の手牌欄まで含める場合は、同期的に `winOverlay()` で一時領域とその領域内の対象を受け取る。描画を引き受けた場合だけ `claimWinLight()` を呼び、受理されたときに共通の光を省く。短縮表示、動きを減らす設定、中断を優先する。宣言や精算への移行は共通側で決める。
 - [枚数の検査](../tests/level2-trials.test.js)は `node --test tests/level2-trials.test.js`、[実際の対局での検査](../tests/level2-trials.mjs)は `node tests/level2-trials.mjs` で実行する。[比較の手順](../scripts/level2-study/README.md)には資料と同じ画面比での撮影方法を記載した。

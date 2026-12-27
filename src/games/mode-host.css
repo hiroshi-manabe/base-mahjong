@@ -26,7 +26,15 @@
   white-space: nowrap;
 }
 .mode-shell > header button:hover { background: var(--line); }
-.mode-shell > [data-mode-content] { position: relative; overflow: auto; isolation: isolate; }
+.mode-shell > [data-mode-content] { grid-area: 2 / 1; position: relative; overflow: auto; isolation: isolate; }
+.mode-shell > .mode-loading {
+  grid-area: 2 / 1;
+  place-self: center;
+  pointer-events: none;
+  font-size: 1rem;
+  color: var(--gold);
+}
+.mode-shell > [data-mode-content]:not(:empty) + .mode-loading { display: none; }
 .mode-shell > [data-mode-content]:focus { outline: none; }
 .mode-shell > [data-mode-content] > [role=alert], .mode-shell > [data-mode-content] > .btn { margin: 1rem; }
 

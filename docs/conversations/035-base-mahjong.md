@@ -4,7 +4,7 @@
 
 対戦相手を選べるフリー対局の検討から、他の開発者が実装の参考にする場合にどこまでの機能が必要かという話になった。プロジェクト名を「ベース麻雀」（Base Mahjong）に変え、従来の卓や登場人物を含む外観に「月影」（Tsukikage）というテーマ名を残すことにした。
 
-関連資料　[改名と公開](https://github.com/hiroshi-manabe/base-mahjong/commit/20ddfd78b00918c9d62538b38285cff8c4ec59c1)・[改名前のREADME](https://github.com/hiroshi-manabe/base-mahjong/blob/3c48d9a97999848dabc5084d529662cd3a038455/README.md)・[ベース麻雀の概要](../../README.md)・[設計と検証](../mahjong-game-design.md)・[比較調査](../research/README.md)
+関連資料　[改名と公開](https://github.com/hiroshi-manabe/base-mahjong/commit/20ddfd78b00918c9d62538b38285cff8c4ec59c1)・[改名前のREADME](https://github.com/hiroshi-manabe/base-mahjong/blob/3c48d9a97999848dabc5084d529662cd3a038455/README.md)・[ベース麻雀の概要](../../README.md)・[設計と検証](../mahjong-game-design.md)・[比較調査](../research/README.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-237"></a>
 
@@ -98,10 +98,10 @@ Free play and differentiated computer opponents both satisfy that criterion. In 
 
 > じゃあ、まずは他の麻雀ゲームで、フリー対局とか、キャラクターごとの打ち方の癖とかをどういうふうにしているか調べてみて。
 
-**Codex の回答要旨**　「麻雀 雷神」の手役・鳴き・押し引きの3項目に立直傾向を加え、強さとは別に表示する案を示した。「AI麻雀」の雀風による相手選びや、「雀天」のCPU同士の対局で打ち方を検証する方法を紹介した。配牌やツモを操作せず、打牌や鳴きの判断で個性を出す。
+**Codex の回答要旨**　「ゲームD」の手役・鳴き・押し引きの3項目に立直傾向を加え、強さとは別に表示する案を示した。「ゲームP」の雀風による相手選びや、「ゲームU」のCPU同士の対局で打ち方を検証する方法を紹介した。配牌やツモを操作せず、打牌や鳴きの判断で個性を出す。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I investigated both modern online mahjong games and traditional single-player mahjong games. The latter turned out to be particularly relevant to what we're considering.
 
@@ -111,32 +111,32 @@ I investigated both modern online mahjong games and traditional single-player ma
 
 | Game | Opponent selection | Playing personality |
 |---|---|---|
-| [麻雀 雷神 -Rising-](https://majandofu.com/online-mahjong-majanrising) | Manual selection | Five strength levels and three personality dimensions |
-| [本格AI搭載 銀星麻雀](https://www.silverstar.co.jp/02products/ai_gmahjong/) | 20 selectable opponents | Different strengths and tendencies, including a character who rarely calls |
-| [みんなの麻雀](https://play.google.com/store/apps/details?hl=ja&id=jp.co.unbalance.android.mjminna) | 30 opponents across 10 mahjong parlors | Individual personalities and difficulty levels |
-| [麻雀 昇龍神](https://media.jannavi.net/mahjong-shoryujin/) | Eight initial opponents, expandable to 24 according to the review | Three personality dimensions, each rated on five levels |
-| [雀天](https://janten.net/) | 29 CPU characters, plus four neural-network opponents on desktop | Multiple decision profiles |
-| [AI麻雀 Version 14](https://game.e-frontier.co.jp/ai/mahjong14/manual.pdf#page=13) | Manual, random, strength-based and style-based selection | Riichi, damaten, calling and hand-development preferences |
-| [役満Wii](https://www.nintendo.co.jp/wii/wiiware/waqj/pdf/man_waqj.pdf#page=26) | Manual and random selection | Includes CPU replicas of actual players |
-| [Wi-Fi対応 役満DS](https://www.nintendo.co.jp/ds/aykj/family/index.html) | Character-based opponents | Each character has a recognizable playing style |
-| [カスタム麻雀](https://www.success-corp.co.jp/software/sl2500/custom_majan/index.html) | Selectable and editable CPU profiles | User-configurable decision tendencies |
-| [麻雀格闘倶楽部](https://p.eagate.573.jp/game/mfc/playguide/contents/mode_beginner.html) | Dedicated matches against three professional-player CPUs | Multiple decision routines |
-| [THE 麻雀](https://www.d3p.co.jp/switch/mahjong/) | Selectable difficulty in free play | Separate league mode features approximately 500 characters |
+| [Game D](../research/sources.md#s067) | Manual selection | Five strength levels and three personality dimensions |
+| [Game AJ](../research/sources.md#s183) | 20 selectable opponents | Different strengths and tendencies, including a character who rarely calls |
+| [Game AQ](../research/sources.md#s184) | 30 opponents across 10 mahjong parlors | Individual personalities and difficulty levels |
+| [Game J](../research/sources.md#s185) | Eight initial opponents, expandable to 24 according to the review | Three personality dimensions, each rated on five levels |
+| [Game U](../research/sources.md#s186) | 29 CPU characters, plus four neural-network opponents on desktop | Multiple decision profiles |
+| [Game P Version 14](../research/sources.md#s012) | Manual, random, strength-based and style-based selection | Riichi, damaten, calling and hand-development preferences |
+| [Game N Wii version p.26](../research/sources.md#s020) | Manual and random selection | Includes CPU replicas of actual players |
+| [Game N DS version](../research/sources.md#s187) | Character-based opponents | Each character has a recognizable playing style |
+| [Game AS](../research/sources.md#s188) | Selectable and editable CPU profiles | User-configurable decision tendencies |
+| [Game E](../research/sources.md#s189) | Dedicated matches against three professional-player CPUs | Multiple decision routines |
+| [Game AT](../research/sources.md#s190) | Selectable difficulty in free play | Separate league mode features approximately 500 characters |
 
 The roster sizes are documented product features. I haven't independently measured each game's AI behavior through statistical playtesting.
 
-#### 2. 麻雀 雷神 — probably the best reference for us
+#### 2. Game D — probably the best reference for us
 
-雷神 has a particularly sensible design.
+Game D has a particularly sensible design.
 
 Its single-player mode is divided into two experiences.
 
 - **フリー対局** — choose opponents and play freely.
-- **雷神バトル** — progress through 96 challenges with different opponent combinations.
+- **Game D challenge mode** — progress through 96 challenges with different opponent combinations.
 
-The developer's [Google Play listing](https://play.google.com/store/apps/details?hl=ja&id=am.ate.android.olmahjong) confirms these modes.
+The developer's [Google Play listing](../research/sources.md#s015) confirms these modes.
 
-More importantly, according to an [illustrated review from 2022](https://majandofu.com/online-mahjong-majanrising), its CPU characters have five strength levels and three behavioral dimensions.
+More importantly, according to an [illustrated review from 2022](../research/sources.md#s067), its CPU characters have five strength levels and three behavioral dimensions.
 
 | Dimension | One extreme | Other extreme |
 |---|---|---|
@@ -150,11 +150,11 @@ I particularly like how understandable these three dimensions are. Even a relati
 
 The distinction between strength and playing personality is also important. A player who frequently calls can be either highly competent or reckless.
 
-#### 3. AI麻雀 — the most interesting free-play selection system
+#### 3. Game P — the most interesting free-play selection system
 
-The Windows game AI麻雀 Version 14 has a feature I hadn't originally considered.
+The Windows edition of Game P Version 14 has a feature I hadn't originally considered.
 
-According to its [official manual, pages 13–14](https://game.e-frontier.co.jp/ai/mahjong14/manual.pdf#page=13), players can choose opponents using a variety of criteria.
+According to its [official manual, pages 13–14](../research/sources.md#s012), players can choose opponents using a variety of criteria.
 
 | Selection | Behavior |
 |---|---|
@@ -177,25 +177,25 @@ A player who wants to practice defending against aggressive riichi players can i
 
 It also solves a usability problem that emerges when the roster becomes large. Players don't need to memorize everyone.
 
-The game additionally provides a [CPU-only demonstration mode](https://game.e-frontier.co.jp/ai/mahjong14/manual.pdf#page=42), with the option to observe everyone's hands. That would be particularly useful for studying AI behavior.
+The game additionally provides a [CPU-only demonstration mode p.42](../research/sources.md#s012), with the option to observe everyone's hands. That would be particularly useful for studying AI behavior.
 
-#### 4. 役満シリーズ — modeling actual players
+#### 4. Game N series — modeling actual players
 
-Nintendo's approach is also worth examining.
+Game N’s approach is also worth examining.
 
-##### 役満DS
+##### Game N DS version
 
-Nintendo explicitly describes different playing styles for its characters.
+The publisher of Game N explicitly describes different playing styles for its characters.
 
-- [Mario](https://www.nintendo.co.jp/ds/aykj/family/index.html) — balanced attack and defense.
-- [Peach](https://www.nintendo.co.jp/ds/aykj/beginner/index.html) — cautious, avoids dealing into opponents.
-- [Luigi](https://www.nintendo.co.jp/ds/aykj/expert/index.html) — attacks through riichi.
+- [Game N · character 1](../research/sources.md#s187) — balanced attack and defense.
+- [Game N · character 2](../research/sources.md#s191) — cautious, avoids dealing into opponents.
+- [Game N · character 3](../research/sources.md#s192) — attacks through riichi.
 
 These are immediately understandable character descriptions that require very little statistical knowledge.
 
-##### 役満Wii
+##### Game N Wii version
 
-The [official manual, pages 26–28](https://www.nintendo.co.jp/wii/wiiware/waqj/pdf/man_waqj.pdf#page=26) describes the following sequence.
+The [official manual, pages 26–28](../research/sources.md#s020) describes the following sequence.
 
 1. Select manual or automatic opponent selection.
 2. Choose three opponents.
@@ -211,11 +211,11 @@ Up to 100 opponent records, including built-in CPUs, can be stored.
 
 I wouldn't introduce this immediately, but it's a particularly interesting research direction for an open-source implementation.
 
-#### 5. 雀天 — the most useful engineering reference
+#### 5. Game U — the most useful engineering reference
 
-[雀天](https://janten.net/) is a browser-based mahjong game. It supports manually selecting three opponents and introduced [random opponent selection in version 1.3.2](https://janten.net/changelog/1.3.2).
+[Game U](../research/sources.md#s186) is a browser-based mahjong game. It supports manually selecting three opponents and introduced [random opponent selection in version 1.3.2](../research/sources.md#s193).
 
-Its developers published a [technical article explaining their rule-based AI](https://aduce.jp/lab/rule-based-game-ai-mahjong) in April 2026.
+Its developers published a [technical article explaining their rule-based AI](../research/sources.md#s194) in April 2026.
 
 They describe four basic personalities.
 
@@ -254,15 +254,15 @@ These results were used to tune the personalities.
 
 This is very close to what I would like 月影麻雀 to demonstrate as a reference implementation.
 
-#### 6. ぎゅわんぶらあ自己中心派 — how to make personalities recognizable
+#### 6. Game BA — how to make personalities recognizable
 
-I found a particularly interesting [2018 interview with developer Yoichi Miyaji](https://news.denfaminicogamer.jp/interview/181024).
+I found a particularly interesting [2018 interview with the developer](../research/sources.md#s195).
 
 The original game evaluated potential hand-building strategies and applied character-specific adjustments to individual tile evaluations.
 
 Some characters preferred particular kinds of hands. Others had distinctive attitudes toward dangerous tiles.
 
-A later [developer interview](https://www.gamespark.jp/article/2026/08/21/171024.html) gives memorable examples of a character who hoards honor tiles and another who enthusiastically declares kans.
+A later [developer interview](../research/sources.md#s196) gives memorable examples of a character who hoards honor tiles and another who enthusiastically declares kans.
 
 However, the developer also explains that ordinary evaluation adjustments sometimes produced differences that were too subtle for players to recognize. The original game therefore introduced biased draws for certain characters.
 
@@ -280,15 +280,15 @@ The major online titles generally have different priorities.
 
 | Game | CPU experience |
 |---|---|
-| [雀魂](https://mahjongsoul.com/startguide/) | CPUs can fill empty seats in friendly matches. Difficulty settings are [documented in player guides](https://mahjong-portal.com/jong-tama/cpu/). |
-| [麻雀一番街](https://kinmaweb.jp/game/mahjong-ichibangai) | CPUs can fill empty seats in private friendly matches. |
-| [セガNET麻雀 MJ](https://sega-mj.com/players/gameguide/manual/mode/cpu_match/) | Untimed CPU practice, including offline play. |
-| [天鳳](https://tenhou.net/man/index.html) | Test-play opponents simply discard their drawn tiles. |
-| [麻雀格闘倶楽部](https://p.eagate.573.jp/game/mfc/playguide/contents/enjoy.html) | Multiple CPU decision routines, with explicit assurances of fair play. |
+| [Game B](../research/sources.md#s024) | CPUs can fill empty seats in friendly matches. Difficulty settings are [documented in player guides](../research/sources.md#s197). |
+| [Game F](../research/sources.md#s198) | CPUs can fill empty seats in private friendly matches. |
+| [Game C](../research/sources.md#s199) | Untimed CPU practice, including offline play. |
+| [Game A](../research/sources.md#s089) | Test-play opponents simply discard their drawn tiles. |
+| [Game E](../research/sources.md#s200) | Multiple CPU decision routines, with explicit assurances of fair play. |
 
 For the first three, I couldn't establish a comparable system of selectable, personality-driven CPU characters in their standard practice modes.
 
-麻雀格闘倶楽部 is particularly useful for its explicit design commitments. Konami states that CPU players use their own hands and publicly available information, receive fair deals and never cooperate with one another.
+Game E is particularly useful for its explicit design commitments. The publisher states that CPU players use their own hands and publicly available information, receive fair deals and never cooperate with one another.
 
 I'd adopt those guarantees as invariants.
 
@@ -306,7 +306,7 @@ I'd provide approximately eight recognizable playing archetypes, with individual
 
 ##### Personality dimensions
 
-I'd use 雷神 as the foundation and add one additional dimension.
+I'd use Game D as the foundation and add one additional dimension.
 
 | Dimension | Low | High |
 |---|---|---|
@@ -361,11 +361,11 @@ I'd retain the current AI as the standard reference player.
 
 The three strongest references for this project are:
 
-- **麻雀 雷神** for presenting individual playing tendencies.
-- **AI麻雀 Version 14** for free-play opponent selection.
-- **雀天** for implementing and statistically validating different AI personalities.
+- **Game D** for presenting individual playing tendencies.
+- **Game P Version 14** for free-play opponent selection.
+- **Game U** for implementing and statistically validating different AI personalities.
 
-I'd also draw on 麻雀格闘倶楽部 for fairness guarantees and ぎゅわんぶらあ自己中心派 for making personalities genuinely noticeable.
+I'd also draw on Game E for fairness guarantees and Game BA for making personalities genuinely noticeable.
 
 This investigation has made me more confident that character-specific playing styles belong within the project's scope. The opportunity to demonstrate how to implement, explain and verify different mahjong opponents could become one of 月影麻雀's most valuable contributions as a reference implementation.
 
@@ -383,18 +383,18 @@ No files have been changed or published.
 
 > ところで、現状で、うちみたいなリファレンス実装という方向性でやっているところはないかな。
 
-**Codex の回答要旨**　電脳麻将の部品ごとの実装と解説、Riichi Mahjong RSの強さと雀風の分離、Pomaxの開発過程を読める教材などを紹介した。月影麻雀では、設計の理由から、同じ局面を操作できる例、実装、回帰テストまでたどれるようにする案を示した。
+**Codex の回答要旨**　ゲームMの部品ごとの実装と解説、ゲームBCの強さと雀風の分離、ゲームBFの開発過程を読める教材などを紹介した。月影麻雀では、設計の理由から、同じ局面を操作できる例、実装、回帰テストまでたどれるようにする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Yes. I found several projects with similar ambitions, including one that is surprisingly close to what we've been discussing.
 
 However, I haven't found a project that combines all the aspects of 月影麻雀's current direction.
 
-#### 1. 電脳麻将 — our closest predecessor
+#### 1. Game M — our closest predecessor
 
-**[Website](https://kobalab.net/majiang/) · [GitHub](https://github.com/kobalab/Majiang) · [Development blog](https://blog.kobalab.net/)**
+**[Website](../research/sources.md#s201) · [GitHub](../research/sources.md#s001) · [Development blog](../research/sources.md#s202)**
 
 This is, of course, the project whose rules engine and AI we already use.
 
@@ -416,18 +416,18 @@ The author has also published a book explaining the implementation, [対戦型�
 
 Some of these address almost exactly the problems we've encountered.
 
-- [電脳麻将UI 〜 設計思想](https://blog.kobalab.net/entry/2026/04/09/081902) — separation of presentation, game logic and interaction.
-- [電脳麻将UI 〜 layout](https://blog.kobalab.net/entry/2026/04/01/200641) — responsive layouts for desktops, smartphones and tablets, explicitly considering iPhone SE and iPad Pro proportions.
-- [麻雀アプリのデバッグに使える牌姿](https://blog.kobalab.net/entry/2022/04/17/174206) — difficult hand evaluations, including the nonexistent fifth-tile problem we encountered.
-- [鳴かない麻雀の成績への影響をシミュレーションする](https://blog.kobalab.net/entry/2025/02/28/203123) — modifying AI behavior and comparing results using identical walls.
+- [Game M UI 〜 設計思想](../research/sources.md#s203) — separation of presentation, game logic and interaction.
+- [Game M UI 〜 layout](../research/sources.md#s204) — responsive layouts for desktops, smartphones and tablets, explicitly considering iPhone SE and iPad Pro proportions.
+- [麻雀アプリのデバッグに使える牌姿](../research/sources.md#s205) — difficult hand evaluations, including the nonexistent fifth-tile problem we encountered.
+- [鳴かない麻雀の成績への影響をシミュレーションする](../research/sources.md#s206) — modifying AI behavior and comparing results using identical walls.
 
-The repository's [development article index](https://github.com/kobalab/Majiang#ブログ記事) is worth reading in its entirety. It also covers sound, preloading, accessibility, meld rendering and discard placement.
+The repository's [development article index](../research/sources.md#s207) is worth reading in its entirety. It also covers sound, preloading, accessibility, meld rendering and discard placement.
 
-電脳麻将 is already a substantial reference implementation in practice. 月影麻雀 itself demonstrates the value of that approach.
+Game M is already a substantial reference implementation in practice. 月影麻雀 itself demonstrates the value of that approach.
 
-#### 2. Riichi Mahjong RS — remarkably close to our next steps
+#### 2. Game BC — remarkably close to our next steps
 
-**[GitHub](https://github.com/h1g0/riichi_mahjong_rs) · [Play online](https://h1g0.itch.io/riichi-mahjong-rs) · [Japanese architecture guide](https://github.com/h1g0/riichi_mahjong_rs/blob/main/docs/architecture.ja.md)**
+**[GitHub](../research/sources.md#s208) · [Play online](../research/sources.md#s209) · [Japanese architecture guide](../research/sources.md#s210)**
 
 This was the most interesting new discovery for me.
 
@@ -444,7 +444,7 @@ It provides:
 
 And, particularly relevant to our previous discussion, **it already implements independent CPU strength and personality settings.**
 
-Its [actual personality definitions](https://github.com/h1g0/riichi_mahjong_rs/blob/main/crates/mahjong-server/src/cpu/personalities.rs) contain the following parameters.
+Its [actual personality definitions](../research/sources.md#s211) contain the following parameters.
 
 | Parameter | Balanced | Speedy | High-value | Defensive |
 |---|---:|---:|---:|---:|
@@ -456,13 +456,13 @@ Its [actual personality definitions](https://github.com/h1g0/riichi_mahjong_rs/b
 
 Its three difficulty levels are configured separately.
 
-The [contribution guidelines](https://github.com/h1g0/riichi_mahjong_rs/blob/main/CONTRIBUTING.md) also specify reproducible simulations for AI changes and before-and-after screenshots for UI changes.
+The [contribution guidelines](../research/sources.md#s212) also specify reproducible simulations for AI changes and before-and-after screenshots for UI changes.
 
 There is considerable overlap with our proposed direction.
 
-#### 3. Riichi Advanced — a reference for extensible rules
+#### 3. Game BD — a reference for extensible rules
 
-**[Website](https://riichiadvanced.com/) · [GitHub](https://github.com/EpicOrange/riichi_advanced)**
+**[Website](../research/sources.md#s213) · [GitHub](../research/sources.md#s214)**
 
 This project explores how far mahjong rules can be generalized.
 
@@ -476,21 +476,21 @@ Particularly interesting features include:
 - Configurable walls for reproducing specific situations.
 - Debugging tools for observing internal game state.
 
-Its [contributor documentation](https://github.com/EpicOrange/riichi_advanced/blob/main/CONTRIBUTING.md#quality-assurance) explicitly encourages reproducing difficult rule situations through predetermined walls.
+Its [contributor documentation](../research/sources.md#s215) explicitly encourages reproducing difficult rule situations through predetermined walls.
 
 This is a valuable reference for making mahjong rules experimentally accessible.
 
-#### 4. Salasasa — a reference for rendering and testing
+#### 4. Game BE — a reference for rendering and testing
 
-**[GitHub](https://github.com/xelnagamiao/open_mahjong_unity) · [Japanese documentation](https://github.com/xelnagamiao/open_mahjong_unity/blob/master/other/readme/README.ja.md)**
+**[GitHub](../research/sources.md#s216) · [Japanese documentation](../research/sources.md#s217)**
 
 This Chinese project is developing a customizable mahjong platform using Unity, Python and web technologies.
 
 Two aspects caught my attention.
 
-First, its [riichi rule definitions](https://github.com/xelnagamiao/open_mahjong_unity/blob/master/open_mahjong_server/docs/riichi-rule-presets.md) document differences between rulesets such as Tenhou, Mahjong Soul and M.League. It checks configuration consistency across multiple clients and the server.
+First, its [riichi rule definitions](../research/sources.md#s218) document differences between rulesets such as Game A, Game B and M.League. It checks configuration consistency across multiple clients and the server.
 
-Second, it provides a [dedicated table rendering demonstration](https://github.com/xelnagamiao/open_mahjong_unity/blob/master/open_mahjong_web/docs/game2d-table-demo.md) that:
+Second, it provides a [dedicated table rendering demonstration](../research/sources.md#s219) that:
 
 - Reuses the actual game renderer.
 - Supports predetermined discard and calling situations.
@@ -501,9 +501,9 @@ That last feature is something I'd seriously consider introducing into 月影麻
 
 The project has separate licensing restrictions on some visual and other resources.
 
-#### 5. Pomax's Mahjong — explicitly educational
+#### 5. Game BF — explicitly educational
 
-**[Playable tutorial](https://pomax.github.io/mahjong/) · [GitHub](https://github.com/Pomax/mahjong)**
+**[Playable tutorial](../research/sources.md#s220) · [GitHub](../research/sources.md#s221)**
 
 This project implements Chinese Classical and Cantonese mahjong, so its rules are less relevant to us.
 
@@ -521,11 +521,11 @@ My assessment of the projects' primary areas of emphasis is as follows.
 
 | Project | Particularly valuable as a reference for |
 |---|---|
-| 電脳麻将 | Reusable mahjong libraries, algorithms and implementation explanations |
-| Riichi Mahjong RS | Software architecture, CPU personalities and reproducible evaluation |
-| Riichi Advanced | Extensible rules and variant development |
-| Salasasa | Cross-platform implementation and rendering demonstrations |
-| Pomax's Mahjong | Teaching substantial software development |
+| Game M | Reusable mahjong libraries, algorithms and implementation explanations |
+| Game BC | Software architecture, CPU personalities and reproducible evaluation |
+| Game BD | Extensible rules and variant development |
+| Game BE | Cross-platform implementation and rendering demonstrations |
+| Game BF | Teaching substantial software development |
 | **月影麻雀** | **Game design decisions, presentation quality and systematic verification** |
 
 What I find relatively unusual about 月影麻雀 is the combination of the following.
@@ -565,36 +565,36 @@ Each topic could connect four things.
 
 That would give developers something particularly useful that I haven't seen comprehensively implemented elsewhere.
 
-I think there's room for 月影麻雀 to coexist quite naturally with 電脳麻将. Its author's work has already solved many fundamental problems for us. We can build on that foundation and concentrate on the accumulated knowledge required to turn a functioning mahjong engine into a polished, convincing game.
+I think there's room for 月影麻雀 to coexist quite naturally with Game M. Its author's work has already solved many fundamental problems for us. We can build on that foundation and concentrate on the accumulated knowledge required to turn a functioning mahjong engine into a polished, convincing game.
 
 </details>
 
 <a name="turn-240"></a>
 
-## 240　電脳麻将との関係
+## 240　ゲームMとの関係
 
 **開発者**
 
-> 実際のところ、このプロジェクトは電脳麻将のいい感じのUI付きという感じとして位置づけてもいいと思うんだよね。本家はそういう態度を歓迎しそうかな。
+> 実際のところ、このプロジェクトはゲームMのいい感じのUI付きという感じとして位置づけてもいいと思うんだよね。本家はそういう態度を歓迎しそうかな。
 
-**Codex の回答要旨**　電脳麻将の作者は改変や再利用を認め、UIを簡潔に保つ意向を示していた。そこで、利用したエンジンとAIを明記し、異なる画面や演出を試す独立の実装例として紹介することを勧めた。本作に対する作者の意向は推測で、本人に確認したものではない。
+**Codex の回答要旨**　ゲームMの作者は改変や再利用を認め、UIを簡潔に保つ意向を示していた。そこで、利用したエンジンとAIを明記し、異なる画面や演出を試す独立の実装例として紹介することを勧めた。本作に対する作者の意向は推測で、本人に確認したものではない。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-Yes. Based on what I've found, **I think the author of 電脳麻将 would probably welcome that direction.** There are several encouraging indications beyond the MIT license itself.
+Yes. Based on what I've found, **I think the author of Game M would probably welcome that direction.** There are several encouraging indications beyond the MIT license itself.
 
 #### 1. He explicitly encourages reuse and modification
 
-On the [official About page](https://kobalab.net/majiang/about.html), Satoshi Kobayashi writes:
+On the [official About page](../research/sources.md#s222), Satoshi Kobayashi writes:
 
 > どなたでもそのまま利用、あるいは改造して利用いただけます。
 
-He also publishes [tutorials on using the underlying library](https://qiita.com/kobalab/items/defd326e5d1d2ccf482a) and [developing alternative AI implementations](https://blog.kobalab.net/entry/2025/02/20/010020).
+He also publishes [tutorials on using the underlying library](../research/sources.md#s223) and [developing alternative AI implementations](../research/sources.md#s224).
 
 #### 2. His architectural philosophy is compatible with our approach
 
-In his April 2026 article [電脳麻将UI 〜 設計思想](https://blog.kobalab.net/entry/2026/04/09/081902), he specifically discusses separating design from implementation and the possibility of integrating the game with independently designed HTML and CSS.
+In his April 2026 article [Game M UI 〜 設計思想](../research/sources.md#s203), he specifically discusses separating design from implementation and the possibility of integrating the game with independently designed HTML and CSS.
 
 The separation of `majiang-core`, `majiang-ai` and `majiang-ui` makes projects like ours particularly natural.
 
@@ -602,7 +602,7 @@ The separation of `majiang-core`, `majiang-ai` and `majiang-ui` makes projects l
 
 This was perhaps the most interesting discovery.
 
-In [GitHub issue #119](https://github.com/kobalab/Majiang/issues/119#issuecomment-2962256962), a user requested several features familiar from commercial mahjong games, including graying out tiles that cannot be discarded and explaining why a player cannot win.
+In [GitHub issue #119](../research/sources.md#s225), a user requested several features familiar from commercial mahjong games, including graying out tiles that cannot be discarded and explaining why a player cannot win.
 
 Kobayashi responded:
 
@@ -610,31 +610,31 @@ Kobayashi responded:
 
 Some of those features are precisely the kinds of things we've implemented.
 
-That suggests a complementary relationship is possible. He can maintain 電脳麻将's deliberately simple interface, while 月影麻雀 explores a richer presentation using the same foundation.
+That suggests a complementary relationship is possible. He can maintain Game M's deliberately simple interface, while 月影麻雀 explores a richer presentation using the same foundation.
 
-In another [discussion about accessibility](https://github.com/kobalab/Majiang/issues/89#issuecomment-800169542), he was also open to considering a separate fork and provided technical guidance to the developer.
+In another [discussion about accessibility](../research/sources.md#s226), he was also open to considering a separate fork and provided technical guidance to the developer.
 
 #### How I'd position 月影麻雀
 
 I'd make the relationship much more prominent in our README. Something along these lines:
 
-> 月影麻雀は、小林聡氏のオープンソース麻雀ソフト「電脳麻将」の対局エンジンと麻雀AIを利用し、独自のユーザーインターフェースと演出を実装したブラウザ麻雀ゲームです。
+> 月影麻雀は、小林聡氏のオープンソース麻雀ソフト「Game M」の対局エンジンと麻雀AIを利用し、独自のユーザーインターフェースと演出を実装したブラウザ麻雀ゲームです。
 >
-> 電脳麻将の優れた実装を基盤として、麻雀ゲームの画面設計、操作性、牌の描画、音声、演出などについて研究し、その成果を再利用可能なリファレンス実装として公開することを目的としています。
+> Game Mの優れた実装を基盤として、麻雀ゲームの画面設計、操作性、牌の描画、音声、演出などについて研究し、その成果を再利用可能なリファレンス実装として公開することを目的としています。
 
 I'd also prominently link to his game, repositories, technical articles and book.
 
 We're already crediting him in the README, dependency notices and in-game credits, but we could give that relationship considerably more prominence.
 
-I would avoid describing 月影麻雀 publicly as an *improved version* of 電脳麻将. His preference for simplicity is a legitimate design choice, and we have made some independent rule decisions as well.
+I would avoid describing 月影麻雀 publicly as an *improved version* of Game M. His preference for simplicity is a legitimate design choice, and we have made some independent rule decisions as well.
 
-**I think positioning 月影麻雀 as an independent reference implementation demonstrating what can be built with 電脳麻将 is both accurate and respectful.**
+**I think positioning 月影麻雀 as an independent reference implementation demonstrating what can be built with Game M is both accurate and respectful.**
 
 Of course, I haven't found a statement specifically endorsing our project, so his personal reaction remains an inference. I haven't contacted him.
 
 </details>
 
-**編集注**　本作は電脳麻将の `@kobalab/majiang-core` と `@kobalab/majiang-ai` を利用した独立のプロジェクトである。[対局の進行](../../src/engine/match.js)や[副露を含む待ち牌の判定](../../src/engine/core.js)には本作固有の処理がある。
+**編集注**　本作はゲームMの `@kobalab/majiang-core` と `@kobalab/majiang-ai` を利用した独立のプロジェクトである。[対局の進行](../../src/engine/match.js)や[副露を含む待ち牌の判定](../../src/engine/core.js)には本作固有の処理がある。
 
 <a name="turn-241"></a>
 
@@ -647,7 +647,7 @@ Of course, I haven't found a statement specifically endorsing our project, so hi
 **Codex の回答要旨**　「電脳雀卓」などの名称を挙げた。プロジェクトに中立的な名前を付け、従来の絵や登場人物、音楽は「月影」というテーマにまとめる案も示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think that's a natural direction, especially if the intended audience increasingly includes developers.
 
@@ -659,7 +659,7 @@ Some possible directions:
 
 | Name | Impression |
 |---|---|
-| **電脳麻雀卓** | A virtual mahjong table, closely associated with 電脳麻将 |
+| **電脳麻雀卓** | A virtual mahjong table, closely associated with Game M |
 | **電脳雀卓** | Concise, technical and memorable |
 | **麻雀工房** | A place for developing and experimenting with mahjong software |
 | **麻雀研究室** | Emphasizes research and experimentation |
@@ -669,7 +669,7 @@ Some possible directions:
 
 Personally, I quite like **電脳雀卓**. It suggests an interesting division of responsibilities.
 
-- 電脳麻将 provides the mahjong engine and intelligence.
+- Game M provides the mahjong engine and intelligence.
 - 電脳雀卓 provides the environment in which the game is experienced.
 
 Given the similarity of the names, though, I'd want to hear Kobayashi's thoughts before adopting it.
@@ -704,10 +704,10 @@ In fact, as the project develops into a reference implementation, demonstrating 
 
 > なるほど、月影はテーマ名として残すというのはいいアイデアだね。じゃあ、プロジェクト名のほうをもう少しいろいろ考えてみてくれるかな。
 
-**Codex の回答要旨**　「雀卓」「仮想雀卓」「Riichi by Example」などを比較し、この時点では「雀卓 / Jantaku」を推した。「電脳麻将」に近い名前を付けると、公式の関連パッケージと誤解されるおそれがあるとした。
+**Codex の回答要旨**　「雀卓」「仮想雀卓」「Riichi by Example」などを比較し、この時点では「雀卓 / Jantaku」を推した。「ゲームM」に近い名前を付けると、公式の関連パッケージと誤解されるおそれがあるとした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think retaining 月影 as a theme name gives us considerably more freedom in naming the project itself.
 
@@ -717,13 +717,13 @@ There are several directions worth exploring.
 
 #### 1. Neutral Japanese names
 
-These have something of the character of 電脳麻将. They sound like the names of software developed by someone interested in mahjong itself.
+These have something of the character of Game M. They sound like the names of software developed by someone interested in mahjong itself.
 
 | Name | Reading | Impression |
 |---|---|---|
 | **雀卓** | じゃんたく | Extremely simple. The table itself. |
 | **仮想雀卓** | かそうじゃんたく | A virtual mahjong table. Technically descriptive. |
-| **電脳雀卓** | でんのうじゃんたく | A natural companion to 電脳麻将. |
+| **電脳雀卓** | でんのうじゃんたく | A natural companion to Game M. |
 | **電子雀卓** | でんしじゃんたく | Slightly retro, reminiscent of electronic equipment. |
 | **卓上麻雀** | たくじょうまーじゃん | Traditional and unpretentious. |
 | **四人麻雀** | よにんまーじゃん | Straightforward, although restrictive if we add sanma. |
@@ -770,18 +770,18 @@ These would work particularly well as GitHub repository names.
 
 However, **Jantaku** has the advantage of being short, distinctly Japanese and independent of any particular implementation philosophy.
 
-#### 4. Names acknowledging 電脳麻将
+#### 4. Names acknowledging Game M
 
 If we want to emphasize our relationship with the upstream project, there are also these possibilities.
 
 | Name | Impression |
 |---|---|
 | **電脳雀卓** | A companion project |
-| **電脳麻将の卓** | A table built for 電脳麻将 |
-| **Majiang Table** | Consistent with upstream package naming |
-| **Majiang Frontend** | Technically descriptive |
-| **Majiang UI Showcase** | Demonstrates interface possibilities |
-| **Majiang Table Reference** | Explicitly educational |
+| **Game Mの卓** | A table built for Game M |
+| **Game M Table** | Consistent with upstream package naming |
+| **Game M Frontend** | Technically descriptive |
+| **Game M UI Showcase** | Demonstrates interface possibilities |
+| **Game M Table Reference** | Explicitly educational |
 
 I'd be somewhat cautious with this direction. Names such as `majiang-table` could easily be mistaken for another official package alongside `majiang-core`, `majiang-ai` and `majiang-ui`.
 
@@ -808,7 +808,7 @@ My current favorite would be something like this.
 
 *A reference implementation of Japanese riichi mahjong.*
 
-電脳麻将の対局エンジンと麻雀AIを利用した、リーチ麻雀ゲームのリファレンス実装。
+Game Mの対局エンジンと麻雀AIを利用した、リーチ麻雀ゲームのリファレンス実装。
 
 麻雀ゲームの画面設計、操作性、牌の描画、音声、演出および検証方法を研究し、その成果を公開しています。
 
@@ -822,7 +822,7 @@ My current favorite would be something like this.
 | Standard | A possible neutral presentation |
 | Minimal | A possible lightweight presentation |
 
-Powered by 電脳麻将 · MIT License
+Powered by Game M · MIT License
 
 ---
 
@@ -831,7 +831,7 @@ The playable game itself could still display **月影麻雀** on its title scree
 The relationship would be quite natural.
 
 ```text
-電脳麻将
+Game M
     ├── majiang-core
     └── majiang-ai
             │
@@ -860,7 +860,7 @@ These are naming candidates at this stage. I haven't checked repository availabi
 **Codex の回答要旨**　他の人が麻雀ゲームを作る土台になるという意図が伝わり、ゲーム名としても自然な「ベース麻雀」を第一候補とした。英語名は Base Mahjong、リポジトリ名は `base-mahjong` とする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I actually quite like **ベース麻雀**.
 
@@ -869,7 +869,7 @@ It communicates something that none of my previous candidates expressed quite as
 | Name | Impression |
 |---|---|
 | 雀卓 | A virtual mahjong table |
-| 電脳雀卓 | A companion to 電脳麻将 |
+| 電脳雀卓 | A companion to Game M |
 | ベース麻雀 | A foundation for mahjong games |
 | 麻雀ベース | A platform or development infrastructure |
 | 月影麻雀 | An individual game with its own identity |
@@ -891,7 +891,7 @@ The README could open like this.
 
 **リーチ麻雀ゲームのリファレンス実装**
 
-ベース麻雀は、電脳麻将の対局エンジンと麻雀AIを利用した、ブラウザで動作するオープンソースの麻雀ゲームです。
+ベース麻雀は、Game Mの対局エンジンと麻雀AIを利用した、ブラウザで動作するオープンソースの麻雀ゲームです。
 
 麻雀ゲームを開発する際のベースとして利用できることを目指しています。
 
@@ -899,7 +899,7 @@ The README could open like this.
 
 My only slight reservation is that *Base* might suggest a bare-bones implementation. But the contrast between that modest name and the quality of the actual game could be rather appealing.
 
-**I think this is now my favorite candidate.** It's unpretentious, independent of 電脳麻将's branding, and directly expresses the project's purpose.
+**I think this is now my favorite candidate.** It's unpretentious, independent of Game M's branding, and directly expresses the project's purpose.
 
 </details>
 
@@ -914,7 +914,7 @@ My only slight reservation is that *Base* might suggest a bare-bones implementat
 **Codex の回答要旨**　調べた範囲で同名のゲームやプロジェクトは見つからなかった。英語の検索ではリーチ麻雀だと分かる説明を添える案を示した。商標の調査は含んでいない。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I found **no existing game or software project with the exact name ベース麻雀 (Base Mahjong)**. I think we can proceed with it.
 
@@ -934,9 +934,9 @@ I also checked spelling variations including ベースマージャン, ベース
 
 ### Similar names
 
-- [mahjong_base](https://github.com/jaegernaut/mahjong_base) — A JavaScript mahjong implementation supporting Chinese Classical and Cantonese rules. Probably the closest match.
-- [Basic Mahjong](https://www.solitaire.org/basic-mahjong/) — A mahjong solitaire game.
-- [Base Mahjong Rules](https://freemahjongplay.com/american-mahjong-rules/base-rules/) — A rules explanation using the phrase descriptively.
+- [Game BK](../research/sources.md#s227) — A JavaScript mahjong implementation supporting Chinese Classical and Cantonese rules. Probably the closest match.
+- [Game BG](../research/sources.md#s228) — A mahjong solitaire game.
+- [Base Mahjong Rules](../research/sources.md#s229) — A rules explanation using the phrase descriptively.
 
 None of these seems particularly concerning for our project.
 

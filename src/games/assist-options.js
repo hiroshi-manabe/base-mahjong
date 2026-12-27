@@ -14,10 +14,11 @@ export function discardMode(prefs, assists, coarse) {
 }
 
 export function validateAssists(value, fields, fail) {
-  fields(value, 'table.assists', ['discard', 'scoreGaps', 'touchMatch', 'safeTiles']);
+  const switches = ['touchMatch', 'safeTiles', 'autoTsumogiri', 'manualSort', 'autoplay', 'tenpaiAuto', 'showCalledDiscards'];
+  fields(value, 'table.assists', ['discard', 'scoreGaps', ...switches]);
   if ('discard' in value && !isMode(value.discard)) fail('table.assists.discard');
   if ('scoreGaps' in value && !['off', 'self', 'leader', 'both'].includes(value.scoreGaps))
     fail('table.assists.scoreGaps');
-  for (const name of ['touchMatch', 'safeTiles'])
+  for (const name of switches)
     if (name in value && typeof value[name] !== 'boolean') fail('table.assists.' + name);
 }

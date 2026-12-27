@@ -4,7 +4,7 @@
 
 [前章](026-desktop-perspective.md#turn-170)でデスクトップの河に遠近感を付けると、今度は牌の側面が見えないことに気付いた。三家が副露している局面で牌に丸みと厚みを付けたところ、上家と下家の捨て牌に欠けが見つかった。左右の河を拡大して修正を確認した後、中央の点数表示にも卓と同じ遠近感を付けてみた。
 
-関連資料　[河に遠近感を付けた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/d31d154e5307481df4fd3f3934ed6e253597825f)・[卓の視点の比較](../research/desktop-perspective.md)・[河と副露牌の投影](../mahjong-game-design.md#河と副露牌の投影)・[点数を中央に集めた経緯](006-table-layout.md#turn-050)
+関連資料　[河に遠近感を付けた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/d31d154e5307481df4fd3f3934ed6e253597825f)・[卓の視点の比較](../research/desktop-perspective.md)・[河と副露牌の投影](../mahjong-game-design.md#河と副露牌の投影)・[点数を中央に集めた経緯](006-table-layout.md#turn-050)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-171"></a>
 
@@ -14,10 +14,10 @@
 
 > やっぱり、こういうふうに角度をつけると、側面がないのが偽物っぽく見えるな。疑似3Dでどこまで頑張るかという話もあるけど。他の麻雀ソフトについて調べてみて。また、それらが疑似3Dか3Dレンダリングかについても調べてみて。
 
-**Codex の回答要旨**　正面から描いた牌の画像全体を傾けても、横から見えるはずの側面が現れない。位置に応じた画像を合成する天鳳 Desktop4K を参考に、各牌の丸みや側面を卓上の位置に応じて個別に投影するB案を勧めた。
+**Codex の回答要旨**　正面から描いた牌の画像全体を傾けても、横から見えるはずの側面が現れない。位置に応じた画像を合成するゲームA Desktop4K を参考に、各牌の丸みや側面を卓上の位置に応じて個別に投影するB案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think the new perspective has exposed a limitation of our current rendering method. **The stronger the perspective becomes, the more noticeable the missing side faces become.**
 
@@ -27,10 +27,10 @@ I investigated the four games from our desktop layout study, including their ren
 
 | Game | Visible side faces | Rendering method |
 |---|---|---|
-| [Mahjong Soul](https://www.4gamer.net/games/517/G051738/SS/005.jpg) | Subtle around the rivers, pronounced on standing tiles | Unity WebGL, likely 3D |
-| [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | Clearly visible on exposed melds and outer tiles | Strong evidence of real-time 3D |
-| [Tenhou Desktop4K](https://stat.ameba.jp/user_images/20201209/04/ryukyu1956/d7/d2/j/o1366076814863689617.jpg) | Convincing side faces that vary with position | **Pre-rendered 2D compositing** |
-| [Mahjong Raijin](https://www.gaming-city.com/images/cms/0029/2968/005.jpg?t=1599982184) | Restrained lateral faces, substantial standing tile backs | Strong evidence of real-time 3D |
+| [Game B](../research/sources.md#s150) | Subtle around the rivers, pronounced on standing tiles | Unity WebGL, likely 3D |
+| [Game F](../research/sources.md#s113) | Clearly visible on exposed melds and outer tiles | Strong evidence of real-time 3D |
+| [Game A Desktop4K](../research/sources.md#s162) | Convincing side faces that vary with position | **Pre-rendered 2D compositing** |
+| [Game D 26666369:44](../research/sources.md#s156) | Restrained lateral faces, substantial standing tile backs | Strong evidence of real-time 3D |
 
 The most useful observation is that the apparent thickness changes direction according to the tile's position.
 
@@ -39,35 +39,35 @@ The most useful observation is that the apparent thickness changes direction acc
 - **Center:** almost exclusively the front face is visible.
 - **Between adjacent tiles:** neighboring tiles naturally conceal most side faces.
 
-This is particularly apparent in the upper-right melds in the Riichi City screenshot and the exposed hands in [Tenhou's official Windows screenshot](https://cdn.tenhou.net/img/shot2f.jpg).
+This is particularly apparent in the upper-right melds in the Game F screenshot and the exposed hands in [Game A's official Windows screenshot](../research/sources.md#s151).
 
 #### 2. Which games actually use 3D?
 
-##### Mahjong Soul
+##### Game B
 
-The current [Japanese browser client](https://game.mahjongsoul.com/) uses Unity WebGL. The [official App Store description](https://apps.apple.com/tw/app/%E9%9B%80%E9%AD%82%E9%BA%BB%E5%B0%87/id1502673857) also explicitly describes a 3D table.
+The current [Japanese browser client](../research/sources.md#s163) uses Unity WebGL. The [official App Store description](../research/sources.md#s164) also explicitly describes a 3D table.
 
 I couldn't independently establish whether every individual discard is rendered as a 3D mesh.
 
-##### Riichi City
+##### Game F
 
-This one has particularly strong technical evidence. Its [Steam installation manifest](https://steamdb.info/depot/1954421/) contains tile meshes, table models, tile materials, shadow materials and cameras within its default 3D mahjong scene.
+This one has particularly strong technical evidence. Its [Steam installation manifest](../research/sources.md#s165) contains tile meshes, table models, tile materials, shadow materials and cameras within its default 3D mahjong scene.
 
-##### Mahjong Raijin
+##### Game D
 
-The original iPad edition explicitly used OpenGL ES 2.0 for its 3D graphics. Ateam also described its subsequent redesign as a full-fledged 3D mahjong application. [GAME Watch](https://game.watch.impress.co.jp/docs/news/392087.html) · [Ateam announcement](https://www.a-tm.co.jp/news/service-3666/)
+The original iPad edition explicitly used OpenGL ES 2.0 for its 3D graphics. The publisher also described its subsequent redesign as a full-fledged 3D mahjong application. [Release coverage](../research/sources.md#s166) · [Publisher announcement](../research/sources.md#s052)
 
-##### Tenhou
+##### Game A
 
 **This is the most interesting example for us.**
 
-I inspected the public rendering code of both the [Web edition](https://tenhou.net/3/latest.js) and [Desktop4K edition](https://tenhou.net/4/latest.js).
+I inspected the public rendering code of both the [Web edition](../research/sources.md#s167) and [Desktop4K edition](../research/sources.md#s168).
 
 Desktop4K uses precomputed, position-specific tile images, caches the pixel data and composites them using Canvas 2D. It achieves convincing perspective without requiring real-time polygon rendering.
 
 The native Windows edition's implementation remains unconfirmed.
 
-Maru-Jan also provides another documented example of sprite-based mahjong rendering in its [published patent](https://patents.google.com/patent/JP5781876B2/ja).
+Game H also provides another documented example of sprite-based mahjong rendering in its [published patent](../research/sources.md#s169).
 
 #### 3. What's happening in Tsukikage Mahjong?
 
@@ -89,7 +89,7 @@ I see three viable approaches.
 | B. Calculate each tile's projected body individually | Very good | Moderate |
 | C. Render all tabletop tiles using WebGL | Excellent | High |
 
-**I recommend B, with Tenhou as the technical reference.**
+**I recommend B, with Game A as the technical reference.**
 
 We could retain our existing layout engine and engraved tile artwork while calculating the projected geometry of each rounded tile individually.
 
@@ -99,13 +99,13 @@ I'd also propose a new rendering invariant.
 
 > Every visible surface of a tile must be consistent with its position, orientation and the shared viewing direction of the table. Adjacent tiles must conceal surfaces that would be physically hidden.
 
-Before committing to a full WebGL migration, I'd like to see how convincing this intermediate approach can become. Tenhou demonstrates that the ceiling for pseudo-3D is considerably higher than our current implementation.
+Before committing to a full WebGL migration, I'd like to see how convincing this intermediate approach can become. Game A demonstrates that the ceiling for pseudo-3D is considerably higher than our current implementation.
 
 No code changes have been made yet.
 
 </details>
 
-*編集注　天鳳の描画処理を確認したのはWeb版と Desktop4K。Windows用のネイティブ版は未確認である。以下の編集注は月影麻雀の試作画像とその描画処理に基づく。*
+*編集注　ゲームAの描画処理を確認したのはWeb版と Desktop4K。Windows用のネイティブ版は未確認である。以下の編集注は月影麻雀の試作画像とその描画処理に基づく。*
 
 <a name="turn-172"></a>
 
@@ -219,7 +219,7 @@ Updated desktop table
 
 </details>
 
-*編集注　返信に添付した画像は確認できなかった。下の画像は同じ版の変更記録に残っていた対局画面である。[牌の側面と中央の表示を変更した後](https://github.com/hiroshi-manabe/base-mahjong/commit/209016fe045cd3efa7797a08ec281ed6025a63e6)、[桁の多い点数と立直棒が重ならないように調整した](https://github.com/hiroshi-manabe/base-mahjong/commit/50b3849aa85470f0e9b9c6b19bd2f80c4b343817)。[次章](028-river-contacts.md#turn-176)で天鳳との見え方の差を再検討した。*
+*編集注　返信に添付した画像は確認できなかった。下の画像は同じ版の変更記録に残っていた対局画面である。[牌の側面と中央の表示を変更した後](https://github.com/hiroshi-manabe/base-mahjong/commit/209016fe045cd3efa7797a08ec281ed6025a63e6)、[桁の多い点数と立直棒が重ならないように調整した](https://github.com/hiroshi-manabe/base-mahjong/commit/50b3849aa85470f0e9b9c6b19bd2f80c4b343817)。[次章](028-river-contacts.md#turn-176)でゲームAとの見え方の差を再検討した。*
 
 ![当時の変更記録の画面。左右の河に側面があり、中央の点数表示は卓の奥に向かって狭まる](../design/desktop-tile-sides.webp)
 

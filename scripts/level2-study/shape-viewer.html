@@ -172,7 +172,7 @@ const titles={
   hand:['Player hand tilt','The top edge tips toward the table centre. The tile dimensions stay fixed.']
 }
 const modes={corners:'zoom',seams:'edges',filter:'river',compare:'pair',hand:'fit',gloss:'ends'}
-let region='left',shape='subtle',angle=0,tab,position=50,showDemo=!!images.demo,indigo=false
+let region='left',shape='subtle',angle=0,tab,position=50,indigo=false
 const html=(node,value)=>{node.innerHTML=value}
 const select=(id,name,choices,selected)=>'<label for="'+id+'">'+name+'</label><select id="'+id+'">'+
   choices.map(([value,label])=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+label+'</option>').join('')+'</select>'
@@ -212,13 +212,11 @@ function render(){
   if(tab==='filter'){
     const wall=mode==='wall'
     const area=wall?[644,526,132,95]:[391,382,205,66]
-    const demo=wall?'demo':'still'
     const compare=(key,label,info,crop)=>card(label,image(key,label,crop),'<small>'+info+'</small>')
     const effect=(key,label,info)=>compare((wall?'strip-':'crop-')+key,label,info,[0,0,area[2],area[3]])
     tools=buttons('view',[['river','Discards'],['wall','Near wall']],mode)+
       '<span class="sub">Filter tests on Slate · 1024 × 768</span>'
     content='<div class="grid seams wide" style="--n:'+(wall?3:2)+'">'+
-      (images[demo]?compare(demo,'Tenhou',wall?'Demo · 0:45':'Still',wall?area:[391,397,205,66]):'')+
       compare('touch-table','Unfiltered','Symmetric',area)+
       effect('blur','Blur','0.7 px')+effect('sharp','Sharpen','1.1 px · 100%')+
       effect('contrast','Sharpen + levels','White at 94%')+
@@ -227,27 +225,23 @@ function render(){
   } else if(tab==='seams'){
     const covered=mode==='wall'
     tools=buttons('view',[['edges','Far seat'],['kan','Left seat'],['river','Discards'],['rack','Hand'],['wall','Flip test']],mode)+
-      '<a class="source" href="https://cdn.tenhou.net/img/shot2f.jpg" target="_blank" rel="noopener">Tenhou still ↗</a>'
+      '<span class="source">Game A · S151 (measured)</span>'
     const example=(label,key,crop,desc)=>card(label,image(key,label+' · '+desc,crop),'<small>'+desc+'</small>')
     if(covered){
       const crop=[644,526,132,95]
-      const reference=images.still && images.demo
       content='<div class="grid seams" style="--n:2;max-width:660px">'+
-        (reference?example('Tenhou','still',crop,'Back · still')+example('Tenhou','demo',crop,'Face · demo 0:45'):'')+
         example('Slate','covered-table',crop,'Back')+example('Slate','soft-table',crop,'Face')+'</div>'
-      notes='<b>Same position</b> The centre tile catches light differently on the two sides. Both Slate tiles have identical front and back radii.'+
-        (reference?' The two Tenhou frames come from separate hands.':'')
+      notes='<b>Same position</b> The centre tile catches light differently on the two sides. Both Slate tiles have identical front and back radii.'
     } else {
-      const [ref,crop]={
-        edges:[[237,19,130,62],[242,19,130,62]],
-        river:[[391,397,205,66],[391,382,205,66]],
-        kan:[[24,368,114,188],[16,410,114,188]],
-        rack:[[192,628,280,94],[218,628,280,94]]
+      const crop={
+        edges:[242,19,130,62],
+        river:[391,382,205,66],
+        kan:[16,410,114,188],
+        rack:[218,628,280,94]
       }[mode]
       const directional=mode==='edges'||mode==='kan'
-      const n=mode==='kan'?(images.still?4:3):2
+      const n=mode==='kan'?3:2
       content='<div class="grid seams '+(mode==='kan'?'withReference':'wide')+'" style="--n:'+n+'">'+
-        (images.still?example('Tenhou','still',ref,mode==='kan'?'Revealed hand':'Still'):'')+
         (directional?'':example('Balanced','soft-table',crop,mode==='river'?'Natural placement':'0.8% gap')+
           example('Touching','touch-table',crop,'7.5% all edges'))+
         example('Tight face','tight-table',crop,'5% all face edges')+
@@ -260,15 +254,13 @@ function render(){
   } else if(tab==='hand'){
     tools=buttons('angles',angles.map(a=>[a,a+'°']),angle)+buttons('view',[['fit','Fit'],['native','1:1']],mode)
     const native=mode==='native'
-    const reference=images.demo?'<figure><figcaption><h2>Tenhou · 0:45</h2><a class="source" href="https://cdn.tenhou.net/img/demo1024x768.mp4#t=45" target="_blank" rel="noopener">Demo ↗</a></figcaption><div class="pair '+(native?'native':'')+'">'+image('demo','Player hand in demo',[160,613,704,116])+'</div></figure>':''
     content='<div class="hand">'+handCard(angle,'3D',native)+handCard(angle,'Pseudo-3D',native,true)+
-      (angle!==38?handCard(38,'Fixed 3D',native):'')+reference+'</div>'
+      (angle!==38?handCard(38,'Fixed 3D',native):'')+'</div>'
     notes='<b>Balanced profile</b> 0° is upright. At 90° the tiles lie face up. The side view places the player on the right.'
   } else if(tab==='gloss'){
     tools=buttons('view',[['ends','Near & far'],['side','Right wall'],['table','Full table']],mode)+
-      (images.demo?'<label class="demo"><input id="demo" type="checkbox" '+(showDemo?'checked':'')+'>Show reference</label>':'')+
       '<label class="demo"><input id="indigo" type="checkbox" '+(indigo?'checked':'')+'>Indigo test</label>'+
-      '<a class="source" href="https://cdn.tenhou.net/img/demo1024x768.mp4#t=45" target="_blank" rel="noopener">Tenhou demo · 0:45 ↗</a>'
+      '<span class="source">Game A · S172 · 0:45 (measured)</span>'
     const views={
       ends:[['Near wall',[578,519,339,114]],['Far hand and wall',[383,4,408,151]]],
       side:[['Right wall',[735,61,172,493]]],
@@ -276,14 +268,12 @@ function render(){
     }
     for(const [location,area] of views[mode]){
       const compare=(name,key)=>card(name,image(key,name+' · '+location,area),'<small>'+location+'</small>')
-      const reference=showDemo?compare('Tenhou · 0:45','demo'):''
-      const count=showDemo?3:2
+      const count=2
       content+='<div class="grid glossViews '+(mode==='side'?'':'wide')+'" style="--n:'+count+';max-width:'+
-        (mode==='side'?204*count:1120)+'px">'+reference+compare('Previous','gloss-before')+
+        (mode==='side'?204*count:1120)+'px">'+compare('Previous','gloss-before')+
           compare(indigo?'Revised · indigo':'Revised',indigo?'indigo-table':'soft-table')+'</div>'
     }
     notes='<b>On the wall</b> Both Slate views use the balanced shape. '+(indigo?'The right view also darkens the backing of every tile.':'Only the reflection changes. Both sets use the original teal backing.')
-    if(showDemo)notes+=' The reference shows a different hand at approximately 0:45 in the Tenhou demo.'
   } else {
     tools='<div class="form">'+select('region','View',Object.entries(regions).map(([k,r])=>[k,r[0]]),region)
     const full=region==='table'
@@ -293,13 +283,10 @@ function render(){
       if(region==='left')choices.push(['detail','4× render'])
       tools+='</div>'+buttons('view',choices,mode)
       const native=mode==='native',detail=mode==='detail'
-      const reference=region==='left' && images.still && !detail
-      const n=reference?4:3
+      const n=3
       const grid=native?(w>340?'nativeGrid widest':'nativeGrid'):full?'wide':''
       const sizing=native?'--w:'+w+'px':'max-width:calc('+maxWidth*n+'px + '+(n-1)+' * var(--gap))'
-      content='<div class="scroll"><div class="grid '+grid+(reference?' withReference':'')+'" style="--n:'+n+';'+sizing+'">'+
-        (reference?card('Tenhou',image('still','Left seat · revealed hand',[24,368,114,188]),'',
-          '<dl><dt>Revealed hand</dt><dd><a class="source" href="https://cdn.tenhou.net/img/shot2f.jpg" target="_blank" rel="noopener">Source ↗</a></dd></dl>'):'')+
+      content='<div class="scroll"><div class="grid '+grid+'" style="--n:'+n+';'+sizing+'">'+
         shapes.map(s=>card(s.label,image(s.id+(detail?'-detail':'-table'),s.label+' · '+regions[region][0],detail?[0,0,456,752]:area),
           '',metrics(s))).join('')+'</div></div>'
       notes='<b>Tile width = 100%</b> '+(detail?'A new render at four times the original pixel density.':'These crops come from the full 3D render. ')+
@@ -337,7 +324,6 @@ $('.tools').addEventListener('change',e=>{
     region=e.target.value
     if(region!=='left'&&modes.corners==='detail')modes.corners='zoom'
   }else if(e.target.id==='profile')shape=e.target.value
-  else if(e.target.id==='demo')showDemo=e.target.checked
   else if(e.target.id==='indigo')indigo=e.target.checked
   render()
   $('#'+e.target.id).focus({preventScroll:true})
@@ -351,7 +337,7 @@ $('section').addEventListener('click',e=>{
   const button=e.target.closest('.open')
   if(!button)return
   const figure=button.closest('figure')
-  const subject=figure.querySelector('img').dataset.source==='still'?'Left seat · revealed hand':regions[region][0]
+  const subject=regions[region][0]
   $('dialog h2').textContent=figure.querySelector('h2').textContent+' · '+(figure.querySelector('small')?.textContent??subject)
   $('#detail').replaceChildren(figure.querySelector('.crop').cloneNode(true))
   dialog.showModal()

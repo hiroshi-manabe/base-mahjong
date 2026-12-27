@@ -2,9 +2,9 @@
 
 2026年12月22〜23日（日本時間）　·　[← 前章](044-river-renderer.md)　·　[会話の目次](README.md)　·　[次章 →](046-pao.md)
 
-[番号を付けた「ベース」の人物](037-free-play.md#turn-270)には、立直や和了の絵とは別に、対局中の名札に使う小さな肖像がある。PC-98版『麻雀大会』の記憶から、点棒を受け取った人や放銃した人の表情を変える案が出た。まず01で、顔の描き込みを増やさずに喜びと落胆を区別できるか試した。
+[番号を付けた「ベース」の人物](037-free-play.md#turn-270)には、立直や和了の絵とは別に、対局中の名札に使う小さな肖像がある。PC-98版『ゲームQ』の記憶から、点棒を受け取った人や放銃した人の表情を変える案が出た。まず01で、顔の描き込みを増やさずに喜びと落胆を区別できるか試した。
 
-関連資料　[局の結果と人物の表情](../research/player-portraits.md#局の結果と人物の表情)・[名札と演出の肖像](../mahjong-game-design.md#名札と演出の肖像)・[「月影」の十六人](../tsukikage.md)
+関連資料　[局の結果と人物の表情](../research/player-portraits.md#局の結果と人物の表情)・[名札と演出の肖像](../mahjong-game-design.md#名札と演出の肖像)・[「月影」の十六人](../tsukikage.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-330"></a>
 
@@ -12,12 +12,12 @@
 
 **開発者**
 
-> ところで、それぞれのキャラだけど、立ち絵と、その他に「通常」「うれしい」「悲しい」の3種類ぐらいのアイコンがあったほうがいい気がしてきた。勝ったときとか負けたときとかのために。98の麻雀大会にはそういうのがあった（立ち絵はなかったと思うけど）。このあたりについて、最近の、特にキャラが立っている麻雀ゲームについて調べてみて。
+> ところで、それぞれのキャラだけど、立ち絵と、その他に「通常」「うれしい」「悲しい」の3種類ぐらいのアイコンがあったほうがいい気がしてきた。勝ったときとか負けたときとかのために。98のゲームQにはそういうのがあった（立ち絵はなかったと思うけど）。このあたりについて、最近の、特にキャラが立っている麻雀ゲームについて調べてみて。
 
 **Codex の回答要旨**　立ち絵と表情を使い分ける例や、和了者の大きな絵を出して点棒移動では通常の肖像を使う例を比べた。首位のまま放銃することもあるので、局の結果と最終順位を別々に判定する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think your proposal is a good fit for Base Mahjong. **One standing illustration and three portrait variants per character** would be a sensible minimum for a character-driven mahjong game.
 
@@ -27,52 +27,52 @@ There are several recent precedents, particularly among games focused on playing
 
 | Game | Character presentation | Automatic reactions |
 |---|---|---|
-| **偉人雀荘** | Portraits and dialogue | Both winning and losing characters react. [Official site](https://sheepsoft.mntside.net/ijin-janso/) |
-| **RiichiMahjong.com** | 16 characters with individual standing illustrations | Expressions change according to the progress of the hand. [Official announcement](https://riichimahjong.com/ja/news/membership-launch) |
-| **美少女麻雀２** | Three opponent portraits above the table | Expressions and voices change for riichi, winning, dealing in and exhaustive draws. [Official site](https://chibicon.net/mini/mahjong2/) |
-| **雀国志** | Character illustrations and expressive portraits | Celebratory full-body artwork when winning, frustrated expressions when dealing in. [Release notes](https://apps.apple.com/jp/app/%E9%9B%80%E5%9B%BD%E5%BF%97-%E5%A4%A9%E4%B8%8B%E8%B8%8F%E7%A0%B4%E3%81%AE%E9%BA%BB%E9%9B%80%E6%97%85/id6815122821) |
-| **東方幻想麻雀** | Character illustrations with expression variants | Characters react differently to victory and defeat according to their personality. [Switch review](https://cooroot.hatenablog.jp/entry/2020/02/04/182030) |
-| **雀魂** | Portraits, winning illustrations and stamps | In the replay examined, the small portraits remained unchanged during settlement. [Replay](https://note.com/brave_auklet18/n/n49959e955cdd) |
-| **麻雀一番街** | Portraits, selectable emotes and winning animations | Dedicated winning presentations. Automatic changes to ordinary seat portraits remain unconfirmed. [Update announcement](https://store.steampowered.com/news/posts/?enddate=1705480152&feed=steam_community_announcements) |
+| **Game R** | Portraits and dialogue | Both winning and losing characters react. [Official site](../research/sources.md#s241) |
+| **Game AN** | 16 characters with individual standing illustrations | Expressions change according to the progress of the hand. [Official announcement](../research/sources.md#s328) |
+| **Game AL** | Three opponent portraits above the table | Expressions and voices change for riichi, winning, dealing in and exhaustive draws. [Official site](../research/sources.md#s329) |
+| **Game AM** | Character illustrations and expressive portraits | Celebratory full-body artwork when winning, frustrated expressions when dealing in. [Release notes](../research/sources.md#s330) |
+| **Game I** | Character illustrations with expression variants | Characters react differently to victory and defeat according to their personality. [Switch review](../research/sources.md#s331) |
+| **Game B** | Portraits, winning illustrations and stamps | In the replay examined, the small portraits remained unchanged during settlement. [Replay](../research/sources.md#s332) |
+| **Game F** | Portraits, selectable emotes and winning animations | Dedicated winning presentations. Automatic changes to ordinary seat portraits remain unconfirmed. [Update announcement](../research/sources.md#s333) |
 
-Your recollection of **PC-98 麻雀大会** is also accurate. A [2025 retrospective](https://akiba-pc.watch.impress.co.jp/docs/column/retrosoft/2060873.html) specifically describes facial icons laughing, crying and becoming angry beside speech bubbles.
+Your recollection of **PC-98 Game Q** is also accurate. A [2025 retrospective](../research/sources.md#s239) specifically describes facial icons laughing, crying and becoming angry beside speech bubbles.
 
 ##### 2. Particularly useful visual references
 
-###### 偉人雀荘
+###### Game R
 
 This is probably the closest reference for what you have in mind.
 
-- [Ordinary gameplay and pon presentation](https://sheepsoft.mntside.net/ijin-janso/assets/shot_pon.jpg?v=2)
-- [Winning and losing expressions during settlement](https://sheepsoft.mntside.net/ijin-janso/assets/shot_result.jpg?v=2)
+- [Ordinary gameplay and pon presentation](../research/sources.md#s271)
+- [Winning and losing expressions during settlement](../research/sources.md#s273)
 
-Cleopatra celebrates while Date Masamune grits his teeth.
+Character 1 (the ancient queen) celebrates while character 2 (the feudal lord) grits his teeth.
 
-One correction to my earlier observation — this example is a tsumo. Date Masamune is the dealer paying the largest share. All three opponents pay, yet only two characters receive expressive portraits and dialogue.
+One correction to my earlier observation — this example is a tsumo. Character 2 (the feudal lord) is the dealer paying the largest share. All three opponents pay, yet only two characters receive expressive portraits and dialogue.
 
 That is an interesting way of keeping the presentation focused.
 
-###### 東方幻想麻雀
+###### Game I
 
-[Comparison of facial expressions from the developer](https://www.dna-softwares.com/thmj4/img/snapshot/faces.jpg)
+[Comparison of facial expressions from the developer](../research/sources.md#s334)
 
 Although this comparison comes from the earlier PC version, it illustrates something important. Characters express the same outcome differently through their eyes, mouths, posture and gestures.
 
 The Switch version also reportedly includes characters who remain remarkably unconcerned about losing.
 
-###### RiichiMahjong.com
+###### Game AN
 
-[Actual gameplay screenshot](https://riichimahjong.com/news-img/membership-launch/ja/table.webp)
+[Actual gameplay screenshot](../research/sources.md#s335)
 
 This is particularly relevant because it is a browser game with **16 characters**, individual standing illustrations and automatic expression changes. Its announcement does not specify how many expressions each character has.
 
-###### 雀魂
+###### Game B
 
-- [Immediately before ron](https://assets.st-note.com/img/1691297996364-srQoOo4quN.png?width=1200)
-- [Winning presentation](https://assets.st-note.com/img/1691298058882-kWKxRZZsMW.png?width=1200)
-- [Score transfer](https://assets.st-note.com/img/1691298061326-XJsetb4Dn0.png?width=1200)
+- [Immediately before ron](../research/sources.md#s336)
+- [Winning presentation](../research/sources.md#s337)
+- [Score transfer](../research/sources.md#s338)
 
-Interestingly, the separate official [Desktop Mate integration](https://www.infiniteloop.co.jp/pr-blog/2025/08/desktop-mate-mahjong-soul-chibi-ichihime-dlc/) has exactly the kind of emotional behavior under consideration. The companion celebrates a win, becomes sad when the player deals in, and changes the intensity of its celebration according to final placement.
+Interestingly, the separate official [デスクトップ連動アプリ integration](../research/sources.md#s339) has exactly the kind of emotional behavior under consideration. The companion celebrates a win, becomes sad when the player deals in, and changes the intensity of its celebration according to final placement.
 
 ##### 3. My recommendation for Base Mahjong
 
@@ -109,7 +109,7 @@ Three portrait variants seem sufficient initially. I found no evidence that exac
 | Final second or third place | Normal |
 | Final fourth place | Disappointed |
 
-I would also distinguish **winning a hand from winning the match**. In the Mahjong Soul replay above, the player dealing in retained first place with 35,300 points, while the winner remained second with 27,000. Their expressions during settlement and at final standings could reasonably be different.
+I would also distinguish **winning a hand from winning the match**. In the Game B replay above, the player dealing in retained first place with 35,300 points, while the winner remained second with 27,000. Their expressions during settlement and at final standings could reasonably be different.
 
 ##### 4. Personality should influence the expressions
 
@@ -135,7 +135,7 @@ No game implementation or deployment has been performed.
 
 </details>
 
-**編集注**　返信中の訂正は、調査中に『偉人雀荘』の掲載例をロンとして説明したことを指す。クレオパトラがツモ和了し、支払う3人のうち親の伊達政宗の顔とセリフが出ている。
+**編集注**　返信中の訂正は、調査中に『ゲームR』の掲載例をロンとして説明したことを指す。人物1（古代の女王）がツモ和了し、支払う3人のうち親の人物2（戦国武将）の顔とセリフが出ている。
 
 <a name="turn-331"></a>
 

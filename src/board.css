@@ -100,7 +100,7 @@
   --side-room: max(11.5cqw, 21cqh);
   --far-room: calc(2.1cqh + min(5.15cqw, 6.3cqh, 53px) * 2.18 + 1px);
   --near-room: 8px;
-  --cy: calc((100cqh + var(--far-room) + var(--far-extra, 0px) - var(--near-room)) / 2 + var(--river-offset, 0px));
+  --cy: calc((100cqh + var(--parallel-far, var(--far-room)) + var(--far-extra, 0px) - var(--parallel-near, var(--near-room))) / 2 + var(--river-offset, 0px));
   --edge-gap: clamp(5px, .9cqh, 9px);
   --tile-w: var(--discard-width, 18px);
   position: absolute;
@@ -183,7 +183,7 @@
 .bet-anchor.seat-3 { transform: rotate(90deg); }
 .river-measure {
   display: grid;
-  grid-template-columns: var(--side-room) var(--far-room) var(--near-room) var(--hub-width) var(--hub-height) var(--edge-gap);
+  grid-template-columns: var(--side-room) var(--parallel-far, var(--far-room)) var(--parallel-near, var(--near-room)) var(--hub-width) var(--hub-height) var(--parallel-edge, var(--edge-gap));
   visibility: hidden;
 }
 /* Project all four rivers together. Only the ink turns with the seat,
@@ -269,7 +269,7 @@
 .rack-anchor.seat-2 {
   --rack-span: 84cqw;
   --tile-w: min(5.15cqw, 6.3cqh, 53px);
-  left: 50%;
+  left: calc(50% + var(--far-hand-offset, 0px));
   top: calc(var(--opponent-width, var(--tile-w)) * 1.18 + 4px);
   --rotation: 180deg;
 }
@@ -451,8 +451,9 @@
   cursor: pointer;
 }
 .hand-tile.drawn { margin-left: var(--draw-gap); }
+.hand.reserve-draw { padding-inline-end: calc(var(--standing-width) + var(--hand-gap) + var(--draw-gap)); }
 /* Keep the button under a stationary pointer at the bottom of the rack. */
-.hand-tile > .mj-tile, .hand-tile[data-preview]::before {
+.hand-tile > .mj-tile, .hand-tile[data-ready]::before {
   translate: 0 var(--hand-lift, 0px);
   transition: translate .13s ease-out;
 }
@@ -509,7 +510,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hand-tile > .mj-tile, .hand-tile[data-preview]::before { transition: none; }
+  .hand-tile > .mj-tile, .hand-tile[data-ready]::before { transition: none; }
 }
 @container (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; }
@@ -616,7 +617,7 @@
   .dora-line:has(> :nth-child(4)) { --tile-w: min(4.1cqw, 16px); gap: 0; }
 }
 
-.hand-tile[data-preview]::before { content:"▾"; position:absolute; top:-.6em; left:50%; transform:translateX(-50%); color:#ffd783; text-shadow:0 1px 2px #30291e; z-index:2; pointer-events:none; }
+.hand-tile[data-ready]::before { content:"▾"; position:absolute; top:-.6em; left:50%; transform:translateX(-50%); color:#ffd783; text-shadow:0 1px 2px #30291e; z-index:2; pointer-events:none; }
 .rack-pieces { position:relative; }
 
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {

@@ -52,7 +52,7 @@ function choices(seat, seats, selected, caption, sanma) {
       ${avatar(person.id)}${caption(person, isAvatar)}${index < 0 ? '' : `<small>${positions[index]}</small>`}${status ? padlock : ''}
       ${isAvatar && person.id === selected ? `<i class="avatar-check">${icon('check')}</i>` : ''}</button>`);
   }
-  return buttons.join('') + notes.join('');
+  return { list: buttons.join('') + notes.join(''), count: buttons.length + notes.length };
 }
 
 // Keep the personal choice next to Random so it doesn't shift the usual
@@ -103,7 +103,7 @@ function galleryFormats(sanma, hint) {
   </div>`;
 }
 
-export function createBook(view) {
+export function createBook(view, pickerLayout) {
   let gallerySanma = !supportsFormat(game, false);
 
   function panel(person, context, sanma, pose = 'standing') {
@@ -163,10 +163,11 @@ export function createBook(view) {
     else if (!gallery && !isAvatar && view.compactProfile)
       detail = view.compactProfile(characterCard(person, view.inlineStats, isAvatar, sanma), statsLink(person, sanma), hint);
     else detail = panel(person, gallery ? 'gallery' : isAvatar ? 'avatar' : 'opponent', sanma, pose);
-    return view.layout({
+    const layout = !gallery && pickerLayout || view.layout;
+    return layout({
       gallery, isAvatar, hint, formats: gallery ? galleryFormats(sanma, hint) : '', person, seatName: positions[seat], detail,
       avatarHint: isAvatar ? avatarChoices(seats, person?.id) : '',
-      list: choices(seat, seats, person?.id, view.caption, sanma),
+      ...choices(seat, seats, person?.id, view.caption, sanma),
       random: gallery ? '' : `<button data-candidate="" aria-pressed="${!person}"${canPick(null, seat, seats) ? '' : ' disabled'}>${icon('shuffle')}ランダム</button>`,
       confirm: gallery ? '' : `<button data-confirm-pick class="${view.confirmClass}"${canPick(candidate, seat, seats) ? '' : ' disabled'}>${label}${view.confirmIcon || ''}</button>`,
     });

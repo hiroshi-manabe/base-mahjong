@@ -32,12 +32,15 @@ export const rooms = ({ sanma }) => [
   ['single','一局限り','p1'], ['east',sanma ? '基本三局' : '基本四局','z1'], ['south',sanma ? '基本六局' : '基本八局','z2'],
 ];
 
+export function toolbarTools() {
+  return `<div>${orientationButton()}<button data-icon-button data-cmd="mute"></button>
+    <button data-icon-button data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button></div>`;
+}
+
 export function toolbar(cls, back = false) {
   return `<header class="${cls}">${back
     ? `<button data-cmd="title">${icon('door-open')}タイトルへ</button>` : gameLinks()}
-    <div>${orientationButton()}<button data-icon-button data-cmd="mute"></button>
-      <button data-icon-button data-cmd="settings" aria-label="環境設定" title="環境設定">${icon('settings')}</button>
-    </div></header>`;
+    ${toolbarTools()}</header>`;
 }
 
 export function footer({ bookLink }) {

@@ -20,7 +20,7 @@ export function wallTiles(felt, {wall}, {scale, T}) {
         const node = stack.children[level];
         if (node.hidden) continue;
         const code = level ? node.dataset.indicator : undefined;
-        tiles.push({x,y,z:U*T*(level+.5),U,angle:-90*seat,
+        tiles.push({kind:'wall',seat,slot:2*index+level+1,x,y,z:U*T*(level+.5),U,angle:-90*seat,
           tip:code ? 0 : 180, code:code ?? '_', concealed:!code});
       }
     }

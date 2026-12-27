@@ -35,7 +35,7 @@ export function edgeGrid(ends) {
   return ends ? [profiles.find(p=>p.id===pilot),...endSweep] : profiles
 }
 
-const shot='shot2f.jpg', early='demo-45.png', late='demo-125.74.png'
+const shot='S151.jpg', early='S172-45.png', late='S172-125.74.png'
 export const samples=[
   {id:'chi',label:'Far seat · two calls',file:shot,group:'fit',rect:[137,20,230,59],
     origin:[358.95,27.67],offset:-4-2*aspect,angle:180,rows:['p5 p4 p6* m4 m3 m2*'],
@@ -88,4 +88,23 @@ export function edgeScene(sample,profile) {
     ...(profile.insetSections?{insetSections:true}:{}),
     dimensions:{aspect,thickness,corner:.112,roll,drop,endRoll,endDrop,backRoll:.075,backDrop:.09},
     finish:'#01012b',polish:1,tiles}
+}
+
+// Show the registered face footprints at the original crop scale. The
+// luminance fit is still computed on the private input, never on these lines.
+export function edgeDiagram(sample) {
+  const [x0,y0,width,height] = sample.rect
+  const scene = edgeScene(sample,profiles[0])
+  const outlines = scene.tiles.map(({x,y,angle})=>{
+    const w=unit*(angle%180 ? aspect : 1)/2, h=unit*(angle%180 ? 1 : aspect)/2
+    const points=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([dx,dy])=>{
+      const [cx,cy]=project(x+dx,y+dy)
+      return (cx-x0).toFixed(2)+','+(cy-y0).toFixed(2)
+    })
+    return '<polygon points="'+points.join(' ')+'"/>'
+  })
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'">'+
+    '<rect width="100%" height="100%" fill="#112731"/><g fill="#b1dfd3" stroke="#186c63" stroke-width=".85">'+
+    outlines.join('')+'</g></svg>'
+  return 'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')
 }

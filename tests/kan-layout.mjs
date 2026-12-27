@@ -57,11 +57,26 @@ function checkPositions() {
   for (const seat of [0, 1, 2, 3]) for (const sequence of sequences) {
     const calls = [];
     const placed = new Map();
+    const standing = new Map();
     function check(phase) {
       const row = window.renderKans(seat, calls, phase, 1);
       const groups = [...row.querySelectorAll('.meld')].reverse();
       const label = innerWidth + '×' + innerHeight + ' seat ' + seat + ' / ' + calls + ' / ' + phase;
       if (groups.length !== calls.length) throw Error(label + ' missing meld');
+      if (seat === 0 && ['call', 'draw', 'discard'].includes(phase)) {
+        const tiles = [...row.querySelectorAll('.hand-tile:not(.drawn) .mj-tile')];
+        if (phase === 'call') {
+          const end = tiles.at(-1).getBoundingClientRect().right;
+          if (row.querySelector('.hand').getBoundingClientRect().right > end + .1)
+            throw Error(label + ' redundant draw slot before first discard');
+        } else {
+          const slots = tiles.map(tile => tile.getBoundingClientRect().toJSON());
+          const key = calls.join(',');
+          if (!standing.has(key)) standing.set(key, slots);
+          if (JSON.stringify(standing.get(key)) !== JSON.stringify(slots))
+            throw Error(label + ' standing tiles moved with the draw');
+        }
+      }
       groups.forEach((group, index) => {
         const tiles = [...group.querySelectorAll('.meld-piece')];
         if (tiles.length !== calls[index].match(/\d/g).length) throw Error(label + ' missing tile');

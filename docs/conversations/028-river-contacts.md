@@ -2,9 +2,9 @@
 
 2026年12月18日（日本時間）　·　[← 前章](027-tile-sides.md)　·　[会話の目次](README.md)　·　[次章 →](029-tile-rendering.md)
 
-[前章](027-tile-sides.md#turn-175)で牌の側面を付けた卓を実際に使うと、参考にした天鳳とはまだ印象が違った。牌の丸みや光の当たり方を変えた試作では、上家の二筒の左下が欠けて見えた。そこで、隣の牌に隠れない四家の第一打を先に比較し、次に複数の牌が接する部分を調べた。河と副露に適用する段階で、竹色の背や副露牌の厚みも見直した。
+[前章](027-tile-sides.md#turn-175)で牌の側面を付けた卓を実際に使うと、参考にしたゲームAとはまだ印象が違った。牌の丸みや光の当たり方を変えた試作では、上家の二筒の左下が欠けて見えた。そこで、隣の牌に隠れない四家の第一打を先に比較し、次に複数の牌が接する部分を調べた。河と副露に適用する段階で、竹色の背や副露牌の厚みも見直した。
 
-関連資料　[卓の位置に応じて側面を描いた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/209016fe045cd3efa7797a08ec281ed6025a63e6)・[天鳳の河の牌の重なりと影](../research/desktop-perspective.md#天鳳の河の牌の重なりと影)・[河の牌面と卓上の影](../mahjong-game-design.md#河の牌面と卓上の影)・[対面の捨て牌に影が落ちた例](021-river-shadows.md#turn-144)
+関連資料　[卓の位置に応じて側面を描いた変更](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/209016fe045cd3efa7797a08ec281ed6025a63e6)・[ゲームAの河の牌の重なりと影](../research/desktop-perspective.md#ゲームaの河の牌の重なりと影)・[河の牌面と卓上の影](../mahjong-game-design.md#河の牌面と卓上の影)・[対面の捨て牌に影が落ちた例](021-river-shadows.md#turn-144)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-176"></a>
 
@@ -12,12 +12,12 @@
 
 **開発者**
 
-> やってみた感じ、やっぱり天鳳とは全然違うな。まずは、天鳳とほぼドット単位で同じ結果になるようなやり方を試して、そこから独自にずらすのはどうかな。今回は作業しないでいい。
+> やってみた感じ、やっぱりゲームAとは全然違うな。まずは、ゲームAとほぼドット単位で同じ結果になるようなやり方を試して、そこから独自にずらすのはどうかな。今回は作業しないでいい。
 
-**Codex の回答要旨**　天鳳の画面から牌の寸法や消失点を測り、卓全体を一つの視点で説明できるかを調べる案を出した。月影麻雀の牌画と操作画面で試作し、位置の差を測ってから一項目ずつ変える。
+**Codex の回答要旨**　ゲームAの画面から牌の寸法や消失点を測り、卓全体を一つの視点で説明できるかを調べる案を出した。月影麻雀の牌画と操作画面で試作し、位置の差を測ってから一項目ずつ変える。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think that would be a much better approach than continuing to adjust individual parameters by eye.
 
@@ -25,7 +25,7 @@ The current implementation has accumulated many reasonable decisions individuall
 
 I would approach the next iteration in four stages.
 
-1. **Measure Tenhou precisely.** Collect screenshots at several resolutions and measure tile dimensions, projected angles, spacing, vanishing points, visible thickness, and the relative positions of all four seats.
+1. **Measure Game A precisely.** Collect screenshots at several resolutions and measure tile dimensions, projected angles, spacing, vanishing points, visible thickness, and the relative positions of all four seats.
 2. **Reconstruct the camera geometry.** Determine whether a single perspective projection explains the observed layout or whether different parts of the table use independent projections.
 3. **Build a comparison prototype.** Use our own tiles, artwork and interface, aiming for pixel-level accuracy in the measured geometry. Compare corresponding positions with overlays and numerical error measurements.
 4. **Introduce deliberate differences.** Adjust readability, tile sizes, spacing and visual character one parameter at a time, so we understand exactly what each departure achieves.
@@ -44,16 +44,16 @@ No changes this time.
 
 **開発者**
 
-> ジオメトリもあるかもしれないけど、牌の感じも大きい。丸みとかの微妙な質感。もちろん、牌の模様は今のやつを使うし、そこは問題ないんだけど、それ以外について、まずは天鳳を再現したい。今回は作業しないでいい。
+> ジオメトリもあるかもしれないけど、牌の感じも大きい。丸みとかの微妙な質感。もちろん、牌の模様は今のやつを使うし、そこは問題ないんだけど、それ以外について、まずはゲームAを再現したい。今回は作業しないでいい。
 
 **Codex の回答要旨**　視点に気を取られ、牌自体の質感を見落としていた。模様のない白で角の丸み、牌面から側面へのつながり、光沢や厚みを比べ、次に牌を並べたときの継ぎ目と卓全体を確認する案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 That makes sense. I may have been concentrating too much on perspective and overlooking the **material qualities of the tiles themselves**.
 
-For the next prototype, I would use Tenhou as the visual benchmark and examine these details in particular.
+For the next prototype, I would use Game A as the visual benchmark and examine these details in particular.
 
 - **Corner curvature** — both the silhouette and the three-dimensional rounding where surfaces meet.
 - **Edge transitions** — how gradually the face curves into the sides.
@@ -79,12 +79,12 @@ No work this time.
 
 > じゃあ、その方針でお願い。
 
-**Codex の回答要旨**　天鳳 Windows 版の牌譜画面を参考に、角を丸くし、牌面の明るさを抑え、背を濃紺にした。カメラ、牌の位置、彫りのある牌画はそのままで、白と縁を拡大して比較できるようにした。
+**Codex の回答要旨**　ゲームA Windows 版の牌譜画面を参考に、角を丸くし、牌面の明るさを抑え、背を濃紺にした。カメラ、牌の位置、彫りのある牌画はそのままで、白と縁を拡大して比較できるようにした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は静止画を収録</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は静止画を収録　·　参照情報を匿名化</summary>
 
-I’ve built a desktop prototype using [Tenhou’s Windows replay](https://cdn.tenhou.net/img/shot2f.jpg) as the visual reference, retaining our existing engraved tile markings.
+I’ve built a desktop prototype using [Game A’s Windows replay](../research/sources.md#s151) as the visual reference, retaining our existing engraved tile markings.
 
 The main changes are softer three-dimensional edges, subdued ivory surfaces, deep indigo backs, and more realistic lighting on standing tiles.
 
@@ -108,14 +108,14 @@ This is still a prototype. The published game remains unchanged.
 
 **開発者**
 
-> なんか、上家の河の2ピンとか、明らかにおかしい気がするな。とりあえず、隠れてない4方向の河の牌の画像を天鳳から持ってきて、その模様以外のところをドット単位で再現できないかやってみて、再現結果と元画像を並べて見せて。
+> なんか、上家の河の2ピンとか、明らかにおかしい気がするな。とりあえず、隠れてない4方向の河の牌の画像をゲームAから持ってきて、その模様以外のところをドット単位で再現できないかやってみて、再現結果と元画像を並べて見せて。
 
 **Codex の回答要旨**　四家が第一打に南を切った四風連打の場面を使った。各席の牌に合わせて試作した結果、左右の輪郭位置の差は平均約0.14画素だった。別に、上家の二筒の欠けが描画順によって生じることを確認した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-I found a particularly useful [Tenhou screenshot](https://hagurin-tenhou.up.seesaa.net/image/60630.jpg) in a [four-wind draw report](https://hagurin-tenhou.seesaa.net/article/483139011.html). All four players discarded 南, leaving every tile completely unobstructed.
+I found a particularly useful [Game A screenshot](../research/sources.md#s170) in a [four-wind draw report](../research/sources.md#s171). All four players discarded 南, leaving every tile completely unobstructed.
 
 The left images are the originals. The right images are independently rendered using our engraved markings.
 
@@ -137,14 +137,14 @@ I also confirmed that the 二筒 problem was a drawing-order defect. The second 
 
 **開発者**
 
-> いい感じだね。じゃあ、今度はそのやり方で、実際に河に牌が何枚も並んでいる状態を天鳳と比較してみて。特に上家と下家の牌の重なり方とか、影のでき方とか。
+> いい感じだね。じゃあ、今度はそのやり方で、実際に河に牌が何枚も並んでいる状態をゲームAと比較してみて。特に上家と下家の牌の重なり方とか、影のでき方とか。
 
-**Codex の回答要旨**　天鳳 Windows 版の牌譜画面にある43枚を月影麻雀の牌画で並べた。上家では八索が五萬の側面の一部を隠し、下家では九索と九萬の胴が連続して見えた。牌の背の色と卓面に落ちた影を区別するため、試作では影を切り替えられるようにした。
+**Codex の回答要旨**　ゲームA Windows 版の牌譜画面にある43枚を月影麻雀の牌画で並べた。上家では八索が五萬の側面の一部を隠し、下家では九索と九萬の胴が連続して見えた。牌の背の色と卓面に落ちた影を区別するため、試作では影を切り替えられるようにした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-I matched all 43 discards in [Tenhou’s official Windows replay screenshot](https://cdn.tenhou.net/img/shot2f.jpg), using the same rendering approach as our previous experiment and our own engraved tile markings.
+I matched all 43 discards in [Game A’s official Windows replay screenshot](../research/sources.md#s151), using the same rendering approach as our previous experiment and our own engraved tile markings.
 
 Select **境目を拡大** to inspect the overlaps. **試作の落ち影** toggles the prototype’s cast shadows.
 
@@ -162,7 +162,7 @@ The published game remains unchanged.
 
 </details>
 
-*編集注　当時の比較画面では、席ごとに原画像と試作を左右に並べ、境目を拡大できた。ここには月影麻雀の牌画と試作用の青い卓面で描いた四家の河を載せた。原画像は[天鳳の公式資料](https://cdn.tenhou.net/img/shot2f.jpg)を参照。画素数の測定と描画順の比較は、この1場面で行った。*
+*編集注　当時の比較画面では、席ごとに原画像と試作を左右に並べ、境目を拡大できた。ここには月影麻雀の牌画と試作用の青い卓面で描いた四家の河を載せた。原画像は[ゲームAの公式資料](../research/sources.md#s151)を参照。画素数の測定と描画順の比較は、この1場面で行った。*
 
 ![月影麻雀の試作。左の河は五萬の隣に八索が手前へ1枚分出ている。右の河は九索と九萬の手前の縁がそろう](images/river-contact-trial.png)
 
@@ -192,7 +192,7 @@ The published game remains unchanged.
 
 **開発者**
 
-> 途中で文句をつけるけど、天鳳の真似をする際に、牌の裏側の色も真似をしなかったかな。紺色というか。もちろん、すべての牌は同じ裏側を持たないといけない。標準的な竹色。あと、他家の副露が薄く見えるけど、気のせいかな。
+> 途中で文句をつけるけど、ゲームAの真似をする際に、牌の裏側の色も真似をしなかったかな。紺色というか。もちろん、すべての牌は同じ裏側を持たないといけない。標準的な竹色。あと、他家の副露が薄く見えるけど、気のせいかな。
 
 *編集注　[最初の実装](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/18f21c3e6e5d623de1bf3292ecd2866b03cc0c35)では、河と副露で表向きに置いた牌の下端に濃紺の帯があり、立てた手牌や伏せた牌の竹色と一致していなかった。厚みにも投影上の差があった。投影前の短辺を基準にすると、画面上の側面の高さは卓の中央に換算した河で49%、対面の副露牌で約29%、上家・下家の副露牌で約28%だった。[設計ガイド](../mahjong-game-design.md#デスクトップの河と副露牌の縁)に変更後の卓と検証方法を記載した。この版の公開処理は配信前に停止した。[188](#turn-188)は調整後の公開報告。*
 

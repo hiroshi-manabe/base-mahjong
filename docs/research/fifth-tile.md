@@ -8,7 +8,7 @@
 
 | 対象 | 判定の根拠 |
 | --- | --- |
-| [天鳳・段位戦4人打ち](https://tenhou.net/man/) | 公式マニュアルは純手牌で4枚使っていなければ5枚目待ちを認める。例えばポンに3枚、手の内に1枚ある場合も認めると読める。実機での立直操作は未確認。 |
+| [ゲームA・段位戦4人打ち](sources.md#s002) | 公式マニュアルは純手牌で4枚使っていなければ5枚目待ちを認める。例えばポンに3枚、手の内に1枚ある場合も認めると読める。実機での立直操作は未確認。 |
 | [ベース麻雀・修正前の東風戦](https://github.com/hiroshi-manabe/base-mahjong/tree/35fa0c779b120e887cf804af7589a31eaefb766a) | 初期設定で下表の局面をローカルで検証。手の内だけで4枚使った牌は待ちから除外していた。副露や暗槓に含まれる分は残り枚数から引いていたが、待ちの成立判定には使っていなかった。 |
 
 比較対象の競技規定では、[Mリーグ第11条第2項](https://m-league.jp/about/)と[日本プロ麻雀協会第17条ハ](https://npm2001.com/about/regulations/)が、自分の手牌と副露牌で和了牌を使い切った形をノーテンとする。[最高位戦第52条第6項](https://saikouisen.com/pdf/saikouisen_regulation.pdf#page=18)は副露面子を固定し、4枚使用済みの牌を補う候補から除く。[WRC 2025のテンパイの定義](https://www.worldriichi.org/s/WRC-Rules-2025-42fx.pdf#page=10)は、河・他家の手・王牌にすべての和了牌がある場合もテンパイとする。
@@ -40,6 +40,6 @@
 
 ## 参考資料・調査日
 
-- 2026年12月14日。上記の各団体の規定と天鳳のマニュアルを参照。ベース麻雀では [`@kobalab/majiang-core` 1.4.1](../../package.json) の `Util.xiangting` と `Util.tingpai`、`Game.allow_lizhi` と `Game.pingju` を確認した。
+- 2026年12月14日。上記の各団体の規定とゲームAのマニュアルを参照。ベース麻雀では [`@kobalab/majiang-core` 1.4.1](../../package.json) の `Util.xiangting` と `Util.tingpai`、`Game.allow_lizhi` と `Game.pingju` を確認した。
 - [対局エンジンでの待ちの絞り込み](../../src/engine/core.js)と[判定テスト](../../tests/fifth-tile.test.js)。`node --test tests/fifth-tile.test.js` で、打牌前後の表示、立直、暗槓、流局時の開示、聴牌料と連荘を確認できる。
 - 再現には[待ち牌別の点数テスト](../../tests/wait-scores.test.js)と同じ方法で東家の手を設定する。最初の2例のツモ前の牌姿は `m11222233p789z55` と `m11233p789z55,m222+`。北をツモらせ、[打牌候補と待ち](../../src/engine/presentation.js)を[手牌欄](../../src/table.js)と[待ち表示](../../src/wait-preview.js)の出力、流局時の開示内容と照合する。競技規定との比較では、全34種から自分が4枚使った牌を除き、残る候補ごとに `Util.hule_mianzi` で和了形の有無を調べた。

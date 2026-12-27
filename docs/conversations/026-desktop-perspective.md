@@ -4,7 +4,7 @@
 
 [第19章](019-river-depth.md#turn-134)で河の牌に厚みを付け、隣り合う牌の隙間を詰めた。その後、デスクトップでは左右の手牌が斜めに立っているのに河の列が平行で、同じ卓の上に見えにくいという指摘があった。視点を変えた試作を見た後、別の人の河との間にどれだけ余白を取るか、同じ河の中で捨て牌の位置や向きをどこまでそろえるかを検討した。
 
-関連資料　[変更前の卓](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/3782d279aecc66053d24542fbf09fdbfc6fa8663/src/board.css#L670-L710)・[4作品の比較](../research/desktop-perspective.md)・[デスクトップの遠近感と河の間隔](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)・[27枚分の確保](020-river-overflow.md#turn-142)
+関連資料　[変更前の卓](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/3782d279aecc66053d24542fbf09fdbfc6fa8663/src/board.css#L670-L710)・[4作品の比較](../research/desktop-perspective.md)・[デスクトップの遠近感と河の間隔](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)・[27枚分の確保](020-river-overflow.md#turn-142)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-165"></a>
 
@@ -17,7 +17,7 @@
 **Codex の回答要旨**　16作品の17通りの卓を比べた。遠近感のある卓では、中央に近い河の傾きは左右の手牌より小さい。月影麻雀で左右の手牌（4.94度）と河の消失点をそろえると、河の最も内側は約1.46度傾くと見積もった。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
 I compared **17 table layouts across 16 mahjong titles**, including desktop games, browser clients and several relevant arcade and mobile references.
 
@@ -37,20 +37,20 @@ I found two main approaches.
 
 **Consistent perspective.** The side hands lean noticeably, the rivers lean more gently, and the central panel has a subtle taper.
 
-- [Mahjong Soul](https://www.4gamer.net/games/517/G051738/SS/005.jpg)
-- [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg)
-- [SEGA NET Mahjong MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/01.jpg)
-- [Tenhou Windows replay](https://cdn.tenhou.net/img/shot2f.jpg)
-- [Mahjong Fight Girl](https://www.4gamer.net/games/660/G066032/20230130008/SS/023.jpg)
-- [Mahjong Raijin HD](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg)
+- [Game B](../research/sources.md#s150)
+- [Game F](../research/sources.md#s113)
+- [Game C](../research/sources.md#s129)
+- [Game A Windows replay](../research/sources.md#s151)
+- [Game G](../research/sources.md#s152)
+- [Game D HD](../research/sources.md#s131)
 
 **Parallel projection.** The hands, melds and rivers remain aligned with the screen. Tile thickness, rounded edges and shading provide depth.
 
-- [Maru-Jan](https://www.maru-jan.com/image/game/4k/image_01_ss.jpg)
-- [Tenhou HTML5](https://tenhou.net/mjlog.html), verified directly using its official replay sample
-- [Mahjong Tensei](https://mj-dragon.com/common/images/game/tensei-g1.jpg)
-- [Mahjong Fight Club Sp](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg)
-- [FFXIV Doman Mahjong](https://reki.wtf/blog/images/2019-07-14-dangerous-tiles.avif)
+- [Game H](../research/sources.md#s153)
+- [Game A HTML5](../research/sources.md#s120), verified directly using its official replay sample
+- [Game Y](../research/sources.md#s154)
+- [Game E mobile](../research/sources.md#s102)
+- [Game L](../research/sources.md#s155)
 
 I found no clear example in the sampled views that combines Tsukikage’s particular degree of rack convergence with completely parallel rivers.
 
@@ -62,7 +62,7 @@ Extending Tsukikage’s existing rack directions to a common vanishing point sug
 
 #### 4. My recommendation
 
-I would prioritize **mild, consistent perspective** for the desktop layout, given your preference for Raijin.
+I would prioritize **mild, consistent perspective** for the desktop layout, given your preference for Game D.
 
 The next comparison should cover three versions of the same actual game position.
 
@@ -82,18 +82,18 @@ The report distinguishes screenshot estimates from directly measured values. I a
 
 <a name="turn-166"></a>
 
-## 166　雀魂、麻雀一番街、天鳳、麻雀雷神の角度と牌の大きさ
+## 166　ゲームB、ゲームF、ゲームA、ゲームDの角度と牌の大きさ
 
 **開発者**
 
-> 雀魂・麻雀一番街・天鳳・麻雀雷神あたりが参考になりそうだ。セガNET麻雀MJはちょっと雰囲気が違うし、麻雀ファイトガールはリアル路線じゃないな。4つのゲームについて、実際にどういうアングルが採用されているかとか、牌の大きさ（河・手牌）とかを調べてみて。
+> ゲームB・ゲームF・ゲームA・ゲームDあたりが参考になりそうだ。ゲームCはちょっと雰囲気が違うし、ゲームGはリアル路線じゃないな。4つのゲームについて、実際にどういうアングルが採用されているかとか、牌の大きさ（河・手牌）とかを調べてみて。
 
-**Codex の回答要旨**　麻雀雷神の添付画面では、上家の手牌は鉛直から6度、河の内側は2.2度傾いていた。手前と奥の捨て牌の幅の比は約1.05倍だった。卓上の寸法をそろえたまま、奥行きに応じて表示上の寸法が変わる案を勧めた。
+**Codex の回答要旨**　ゲームDの添付画面では、上家の手牌は鉛直から6度、河の内側は2.2度傾いていた。手前と奥の捨て牌の幅の比は約1.05倍だった。卓上の寸法をそろえたまま、奥行きに応じて表示上の寸法が変わる案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
-I examined all four games in greater detail, including your original Raijin screenshots. **Raijin is a particularly interesting reference because it achieves convincing perspective while preserving almost the full shape of the discard faces.**
+I examined all four games in greater detail, including your original Game D screenshots. **Game D is a particularly interesting reference because it achieves convincing perspective while preserving almost the full shape of the discard faces.**
 
 Open the full comparison report, including interactive size comparisons and angle diagrams · Measurement data (CSV)
 
@@ -103,18 +103,18 @@ I measured the edges of the tiles directly from screenshots. The first two angle
 
 | Game | Side hands | Inner river | Estimated camera elevation |
 |---|---:|---:|---:|
-| [Mahjong Soul](https://www.4gamer.net/games/517/G051738/SS/005.jpg) | 18.2° | 5.0° | 45–50° |
-| [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | 12.9° | 3.5° | 40–45° |
-| [Tenhou Windows](https://cdn.tenhou.net/img/shot2f.jpg) | 11.0° | 2.8° | 45–55° |
-| **Raijin — your screenshot** | **6.0°** | **2.2°** | **75–85°** |
-| [Raijin — widescreen](https://www.gaming-city.com/images/cms/0029/2968/005.jpg?t=1599982184) | 6.4° | 2.4° | 75–85° |
+| [Game B](../research/sources.md#s150) | 18.2° | 5.0° | 45–50° |
+| [Game F](../research/sources.md#s113) | 12.9° | 3.5° | 40–45° |
+| [Game A Windows](../research/sources.md#s151) | 11.0° | 2.8° | 45–55° |
+| **Game D — your screenshot** | **6.0°** | **2.2°** | **75–85°** |
+| [Game D — widescreen 26666369:44](../research/sources.md#s156) | 6.4° | 2.4° | 75–85° |
 | Tsukikage — current desktop | 4.94° | 0° | 66° for rivers |
 
 The precise camera parameters are unpublished. The elevation estimates assume a conventional perspective camera and equal physical tile dimensions.
 
-Interestingly, [Raijin’s original 2010 iPad release](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg) used considerably stronger perspective, with side hands at 10.8°.
+Interestingly, [Game D’s original 2010 iPad release](../research/sources.md#s131) used considerably stronger perspective, with side hands at 10.8°.
 
-##### An important detail in your Raijin screenshot
+##### An important detail in your Game D screenshot
 
 I measured three separate edges on the left side.
 
@@ -130,14 +130,14 @@ These are approximate horizontal pitches in pixels, measured at each source imag
 
 | Game | Resolution | Near river | Far river | Player hand | Opposite hand |
 |---|---:|---:|---:|---:|---:|
-| Mahjong Soul | 1200×675 | 38.5 | 33.3 | 59.2 | 29.4 |
-| Riichi City | 1920×1080 | 62.5 | 56.8 | 99.0 | 51.4 |
-| Tenhou Windows | 1024×768 | 38.0 | 34.7 | 46.5 | 32.0 |
-| Raijin | 1640×1230 | 74.4 | 70.7 | 107.0 | 68.8 |
-| Raijin widescreen | 800×450 | 29.5 | 27.9 | 52.5 | 27.1 |
+| Game B | 1200×675 | 38.5 | 33.3 | 59.2 | 29.4 |
+| Game F | 1920×1080 | 62.5 | 56.8 | 99.0 | 51.4 |
+| Game A Windows | 1024×768 | 38.0 | 34.7 | 46.5 | 32.0 |
+| Game D | 1640×1230 | 74.4 | 70.7 | 107.0 | 68.8 |
+| Game D widescreen | 800×450 | 29.5 | 27.9 | 52.5 | 27.1 |
 | **Tsukikage** | **1440×900** | **47** | **47** | **82** | **37** |
 
-For Tenhou, I also checked the [official Windows gameplay demonstration at 1:18](https://www.youtube.com/watch?v=KRYMGHOeOtw&t=78s). Its measurements agree closely with the replay image. The HTML5 client uses a separate parallel layout.
+For Game A, I also checked the [official Windows gameplay demonstration at 1:18](../research/sources.md#s157). Its measurements agree closely with the replay image. The HTML5 client uses a separate parallel layout.
 
 #### 3. Relative tile sizes
 
@@ -145,11 +145,11 @@ Normalizing the measurements reveals some more useful differences.
 
 | Game | Near / far river | Player / near river | Opposite / far river |
 |---|---:|---:|---:|
-| Mahjong Soul | 1.16× | 1.54× | 0.88× |
-| Riichi City | 1.10× | 1.58× | 0.90× |
-| Tenhou Windows | 1.10× | 1.22× | 0.92× |
-| Raijin | 1.05× | 1.44× | 0.97× |
-| Raijin widescreen | 1.06× | 1.78× | 0.97× |
+| Game B | 1.16× | 1.54× | 0.88× |
+| Game F | 1.10× | 1.58× | 0.90× |
+| Game A Windows | 1.10× | 1.22× | 0.92× |
+| Game D | 1.05× | 1.44× | 0.97× |
+| Game D widescreen | 1.06× | 1.78× | 0.97× |
 | **Tsukikage** | **1.00×** | **1.74×** | **0.79×** |
 
 This reveals another potential issue in our current layout. **The opponents’ hands are relatively small.** At 1920×1080, Tsukikage’s opposite-hand pitch falls to just 73% of the discard pitch.
@@ -160,18 +160,18 @@ I also compared vertical and horizontal spacing for the same short dimension of 
 
 | Game | Vertical / horizontal spacing |
 |---|---:|
-| Mahjong Soul | 70% |
-| Riichi City | 66% |
-| Tenhou Windows | 74% |
-| Raijin | 97% |
-| Raijin widescreen | 98% |
+| Game B | 70% |
+| Game F | 66% |
+| Game A Windows | 74% |
+| Game D | 97% |
+| Game D widescreen | 98% |
 | Tsukikage | 91% |
 
-This helps explain why Raijin's tiles remain so easy to read. Its table is viewed from relatively high above, with gentle perspective.
+This helps explain why Game D's tiles remain so easy to read. Its table is viewed from relatively high above, with gentle perspective.
 
 #### 5. My recommendation for Tsukikage
 
-I would use Raijin as the primary reference for the next desktop layout study.
+I would use Game D as the primary reference for the next desktop layout study.
 
 | Parameter | Proposed starting range |
 |---|---:|
@@ -238,10 +238,10 @@ These are static layout mockups using the actual game artwork. The live game rem
 
 > 1と3は好みの問題という感じがあるな。ちょっと3寄りだけど、その前にもうひとつのポイントがある。こういうリアル路線だと、河の牌は微妙にずらしたりしてリアル感を出すことがあると思うから、それを調べてほしい。あと、デスクトップ版みたいにある程度余裕がある場合は、河の牌の大きさよりも、それぞれの人の河の間とかにある程度余裕を持たせたりして、ごちゃっと感を減らすことが優先されたりすると思う。そのへんも調べてみて。
 
-**Codex の回答要旨**　雀魂と麻雀一番街では、同じ段でも角度が少し違う牌があった。麻雀雷神では牌を大きく表示しながら四席の河の間に余白を取っていた。3案目の配置を計算し直すと、3段までは牌を縮めずに余白が取れた。27枚分を確保した場合には重なりが残った。
+**Codex の回答要旨**　ゲームBとゲームFでは、同じ段でも角度が少し違う牌があった。ゲームDでは牌を大きく表示しながら四席の河の間に余白を取っていた。3案目の配置を計算し直すと、3段までは牌を縮めずに余白が取れた。27枚分を確保した場合には重なりが残った。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Both of your observations are supported by existing games. I’d give **more space between players’ rivers** the higher priority for Tsukikage.
 
@@ -251,12 +251,12 @@ Several games deliberately appear less mechanically aligned than our current imp
 
 | Game | Observed behavior |
 |---|---|
-| [雀魂](https://www.4gamer.net/games/517/G051738/SS/005.jpg) | Individual tiles rotate by roughly ±1–1.5°. Slight positional variation and small gaps. |
-| [麻雀一番街](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | Most tiles are straight, with occasional rotations around 2°. |
-| [天鳳](https://cdn.tenhou.net/img/shot2f.jpg) | Very regular in replays. A [table designer](https://note.com/sasaki_non_0208/n/n19fe734457e9) reports randomized placement in ranked games. |
-| [麻雀雷神](https://www.gaming-city.com/images/cms/0029/2968/005.jpg?t=1599982184) | Very regular rows. I couldn't establish intentional individual rotation. |
+| [Game B](../research/sources.md#s150) | Individual tiles rotate by roughly ±1–1.5°. Slight positional variation and small gaps. |
+| [Game F](../research/sources.md#s113) | Most tiles are straight, with occasional rotations around 2°. |
+| [Game A](../research/sources.md#s151) | Very regular in replays. A [table designer](../research/sources.md#s158) reports randomized placement in ranked games. |
+| [Game D 26666369:44](../research/sources.md#s156) | Very regular rows. I couldn't establish intentional individual rotation. |
 
-Interestingly, [Famitsu's 2019 review of 雀魂](https://www.famitsu.com/news/201904/26175224.html) specifically praises the slightly irregular angles and gaps for making the game feel realistic. An independent [image-recognition study](https://qiita.com/xenepic/items/4d083a37d1cb02d07aac) also encountered these variations.
+Interestingly, [Famitsu's 2019 review of Game B](../research/sources.md#s159) specifically praises the slightly irregular angles and gaps for making the game feel realistic. An independent [image-recognition study](../research/sources.md#s160) also encountered these variations.
 
 #### 2. Space between different players’ rivers
 
@@ -264,15 +264,15 @@ I measured the visible clearance at the four corners surrounding the central sco
 
 | Game | Approximate clearance |
 |---|---:|
-| 雀魂 | 0.35–0.55 tiles |
-| 麻雀一番街 | 0.03–0.30 tiles |
-| 天鳳 | 0–0.06 tiles |
-| 麻雀雷神 | **0.25–0.68 tiles** |
+| Game B | 0.35–0.55 tiles |
+| Game F | 0.03–0.30 tiles |
+| Game A | 0–0.06 tiles |
+| Game D | **0.25–0.68 tiles** |
 | 月影麻雀 mock ③ | Nearly zero at several corners |
 
-The Raijin result is particularly interesting. Both your 4:3 screenshot and the [16:9 reference](https://www.gaming-city.com/games/869) show similar spacing.
+The Game D result is particularly interesting. Both your 4:3 screenshot and the [16:9 reference](../research/sources.md#s161) show similar spacing.
 
-Raijin also has proportionally larger discards than 雀魂 and 麻雀一番街 in the sampled 16:9 screens. Large tiles and generous spacing can coexist.
+Game D also has proportionally larger discards than Game B and Game F in the sampled 16:9 screens. Large tiles and generous spacing can coexist.
 
 #### 3. My recommendation for Tsukikage
 

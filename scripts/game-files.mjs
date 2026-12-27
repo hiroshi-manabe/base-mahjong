@@ -1,3 +1,4 @@
+import { compileParts } from './table-parts.mjs';
 // The browser, match worker, and Node tests start from the same checked files.
 // Never discover a game from a URL, checkpoint or untrusted backup.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -6,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { validateTransitions } from '../src/games/transition-options.js';
 import { validateUI } from '../src/games/ui-options.js';
 import { strikeNames } from '../src/games/strike-options.js';
+import { validateResultFrames } from '../src/games/result-frames.js';
 import { validateTable } from '../src/games/table-options.js';
 import { validateThemeMaterial } from '../src/games/render-options.js';
 import { playerAccess } from '../src/games/roster.js';
@@ -27,9 +29,9 @@ const targets = {
   'screen.transition': 'augment',
   'win.yaku': 'augment',
   'win.yakuman.opening': 'augment', 'table.discard': 'observe', 'table.tools': 'augment',
-  'table.stage': 'augment', 'table.phase': 'augment', 'table.renderer': 'augment',
+  'table.stage': 'augment', 'table.phase': 'augment', 'table.renderer': 'augment', 'table.geometry': 'replace',
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
-  'table.riichi': 'replace', 'stats.screen': 'replace', 'profile.chart': 'replace',
+  'table.riichi': 'replace', 'table.waitPreview': 'replace', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
 const top = new Set(['switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','nameInput',
   'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies']);
@@ -177,7 +179,8 @@ export function validateGame(g, folder = g?.id) {
   if ('transitions' in g) validateTransitions(g.transitions, fields, fail);
   if ('scoreArt' in g) {
     const types = ['ドラ','赤ドラ','裏ドラ'];
-    fields(g.scoreArt,'scoreArt',['yaku','limits','dora','layout']);
+    fields(g.scoreArt,'scoreArt',['yaku','limits','dora','layout','frames']);
+    if ('frames' in g.scoreArt) validateResultFrames(g.scoreArt.frames, fail);
     if ('layout' in g.scoreArt && !['classic','panel','header'].includes(g.scoreArt.layout)) fail('scoreArt.layout');
     function labels(map, key, accepts) {
       if (!object(map)) fail(key);
@@ -269,6 +272,7 @@ export function validateGame(g, folder = g?.id) {
     const mode = Object.hasOwn(targets,e.target) ? targets[e.target] : undefined;
     if (e.apiVersion !== 1 || !mode || mode !== e.mode)
       fail(`extensions[${i}] target, mode or apiVersion`);
+    if (e.target === 'table.geometry' && g.table?.rendering?.mode !== 'physical') fail('table.geometry requires table.rendering.mode: physical');
     if (e.target === 'table.renderer') {
       if (g.table?.rendering?.mode !== 'physical') fail('table.renderer requires table.rendering.mode: physical');
       if (used.has(e.target)) fail('duplicate table.renderer');
@@ -408,6 +412,14 @@ function definition(file, assets, includePublic) {
   images(g.table?.effects);
   images(g.themes);
   images(g.table?.skin?.images);
+  if (g.table?.parts) {
+    const css = readFileSync(local(g.table.parts),'utf8');
+    try {
+      g.table.compiledParts = compileParts(css, asset);
+    } catch (error) {
+      throw Error(id+' '+g.table.parts+': '+error.message, { cause:error });
+    }
+  }
   images(g.table?.rendering?.material);
   if (g.art?.result) g.art.result = asset(g.art.result);
   if (g.art?.numbered) for (const [pose,scene] of Object.entries(g.art.numbered)) {

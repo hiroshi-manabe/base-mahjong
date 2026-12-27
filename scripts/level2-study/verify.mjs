@@ -1,5 +1,4 @@
-// Check the local comparison and data. Pass the loopback URL to check private
-// reference decoding as well. The file version only needs our own captures.
+// Both file and loopback views must show an anonymous diagram beside our own capture.
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
@@ -14,7 +13,8 @@ for (const game of ['slate','voltage']) {
   assert.deepEqual(new Set(all.filter(a=>a.game===game).map(a=>a.scene)),new Set(Object.keys(titles)))
 }
 for (const {source,id,kind} of all) {
-  assert.equal(new URL(source.url).protocol,'https:')
+  assert.match(source.source,/^S[0-9]{3,}$/)
+  assert(!/https?:|data:image|"image":|[.]mp4/.test(JSON.stringify(source)))
   const run = read(id+'-framework')
   assert.equal(source.width*run.height,source.height*run.width,id)
   const records = [source,run]
@@ -57,11 +57,11 @@ for (const engine of [chromium,webkit]) {
   page.on('response',r=>{if(r.status()>=400) errors.push(r.url())})
   const waitPictures = () => page.waitForFunction(count =>
     [...document.querySelectorAll('.stage img')].filter(i=>i.complete && i.naturalWidth).length===count,
-    url===offline?1:2)
+    1)
   try {
     await page.goto(url)
     let visits=0, frames=0
-    for (const ref of ['tenhou','mj']) {
+    for (const ref of ['refA','refC']) {
       await page.locator('#games [value='+ref+']').click()
       for (const scene of Object.keys(titles)) {
         await page.locator('#scenes [value='+scene+']').click()
@@ -70,6 +70,9 @@ for (const engine of [chromium,webkit]) {
           if(i) await page.selectOption('#sample',String(i))
           await waitPictures()
           assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true)
+          assert.equal(await page.locator('#a img').count(),0)
+          assert.equal(await page.locator('#a svg').count(),1)
+          assert.match(await page.locator('#link').textContent(),/^資料 S[0-9]+$/)
           const label = await page.locator('#heading').textContent()
           assert(all.some(e=>e.ref===ref && e.scene===scene && e.source.label===label),label)
           if(await page.isVisible('#variant')) {
@@ -95,7 +98,7 @@ for (const engine of [chromium,webkit]) {
           assert.equal(await page.isVisible('#motionLink'), scene==='table')
           if(scene==='table'){
             const preview = new URL(await page.locator('#motionLink').getAttribute('href'))
-            assert.equal(preview.searchParams.get('game'),ref==='tenhou'?'slate':'voltage')
+            assert.equal(preview.searchParams.get('game'),ref==='refA'?'slate':'voltage')
             assert.equal(preview.searchParams.get('scene'),'discard')
           }
           visits++

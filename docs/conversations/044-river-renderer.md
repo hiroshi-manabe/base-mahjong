@@ -2,32 +2,32 @@
 
 2026年12月22日（日本時間）　·　[← 前章](043-waits-and-landscape.md)　·　[会話の目次](README.md)　·　[次章 →](045-character-reactions.md)
 
-[以前の比較](026-desktop-perspective.md#turn-169)で河を少しずらすことにしたが、[実際にはずれが目に付かない](038-dialogue-and-orientation.md#turn-283)という指摘があった。雀魂の画像で位置と角度を測り、牌の向きに応じた側面や隣の牌との重なりを WebGL 2 と CSS で試した。最後に、ずれを付ける範囲を河と副露に分けて検討した。
+[以前の比較](026-desktop-perspective.md#turn-169)で河を少しずらすことにしたが、[実際にはずれが目に付かない](038-dialogue-and-orientation.md#turn-283)という指摘があった。ゲームBの画像で位置と角度を測り、牌の向きに応じた側面や隣の牌との重なりを WebGL 2 と CSS で試した。最後に、ずれを付ける範囲を河と副露に分けて検討した。
 
-関連資料　[雀魂の画像と立体モデルの比較](../research/desktop-perspective.md#雀魂の画像と立体モデルの比較)・[卓の遠近感と河の間隔](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)・[副露牌の位置](../mahjong-game-design.md#副露牌の位置)
+関連資料　[ゲームBの画像と立体モデルの比較](../research/desktop-perspective.md#ゲームbの画像と立体モデルの比較)・[卓の遠近感と河の間隔](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)・[副露牌の位置](../mahjong-game-design.md#副露牌の位置)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-317"></a>
 
-## 317　雀魂の河で位置と回転の影響を分ける
+## 317　ゲームBの河で位置と回転の影響を分ける
 
 **開発者**
 
-> さて、パースペクティブで牌をずらすことをまた考えたい。とりあえず、雀魂で牌がどのぐらいずらされているか、3Dモデルを使って再現して、画像同士を比較して、確認してみて。
+> さて、パースペクティブで牌をずらすことをまた考えたい。とりあえず、ゲームBで牌がどのぐらいずらされているか、3Dモデルを使って再現して、画像同士を比較して、確認してみて。
 
-**Codex の回答要旨**　雀魂の牌譜2枚から通常の捨て牌78枚を測った。回転角の絶対値の中央値は0.91度、同じ段にある6枚の前後差の中央値は牌幅の5%。手前の牌の上辺は、中心をずらしただけでも元画像に近づいた。
+**Codex の回答要旨**　ゲームBの牌譜2枚から通常の捨て牌78枚を測った。回転角の絶対値の中央値は0.91度、同じ段にある6枚の前後差の中央値は牌幅の5%。手前の牌の上辺は、中心をずらしただけでも元画像に近づいた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面と計測ファイルは未収録</summary>
+<summary>Codex の返信原文（英語）　·　比較画面と計測ファイルは未収録　·　参照情報を匿名化</summary>
 
-**Mahjong Soul offsets its discards considerably more than Base Mahjong currently does.** The most important difference is the variation in tile positions.
+**Game B offsets its discards considerably more than Base Mahjong currently does.** The most important difference is the variation in tile positions.
 
-I reconstructed three Mahjong Soul scenes using ray-traced 3D tiles, keeping Base Mahjong’s tile artwork and matching the camera perspective to each screenshot.
+I reconstructed three Game B scenes using ray-traced 3D tiles, keeping Base Mahjong’s tile artwork and matching the camera perspective to each screenshot.
 
 ##### Image comparison
 
-Original Mahjong Soul screenshot and three 3D reconstructions
+Original Game B screenshot and three 3D reconstructions
 
-- **Top left** — Mahjong Soul
+- **Top left** — Game B
 - **Top right** — 3D reconstruction with measured offsets and rotations
 - **Bottom left** — Perfectly aligned 3D tiles
 - **Bottom right** — Base Mahjong’s current offset and rotation settings applied to the same geometry
@@ -38,18 +38,18 @@ The interactive version includes three scenes, individual seat views, a comparis
 
 ##### Measurements
 
-I measured 78 ordinary discards across 13 complete rows from [two Mahjong Soul replay screenshots](https://note.com/harry_mahjong/n/n19a72c2f1f35), excluding rows containing sideways riichi tiles.
+I measured 78 ordinary discards across 13 complete rows from [two Game B replay screenshots](../research/sources.md#s324), excluding rows containing sideways riichi tiles.
 
-| Measurement | Mahjong Soul | Base Mahjong |
+| Measurement | Game B | Base Mahjong |
 |---|---:|---:|
 | Median absolute rotation | 0.91° | 0.29° |
 | Maximum observed rotation | 2.16° | 0.33° |
 | Median front-to-back spread within a row | 5.0% | 0.75% |
 | Median individual along-row displacement | 0.7% | 0% |
 
-Percentages are relative to tile width before projection. A separate [4Gamer PC screenshot](https://www.4gamer.net/games/517/G051738/SS/005.jpg) produced similar results, with 0.77° median rotation and 5.2% front-to-back spread.
+Percentages are relative to tile width before projection. A separate [4Gamer PC screenshot](../research/sources.md#s150) produced similar results, with 0.77° median rotation and 5.2% front-to-back spread.
 
-These are estimates from images. Mahjong Soul’s actual internal parameters remain unknown.
+These are estimates from images. Game B’s actual internal parameters remain unknown.
 
 ##### What makes the difference?
 
@@ -70,7 +70,7 @@ I saved the measurements and 3D scene parameters for future experiments and upda
 
 </details>
 
-**編集注**　他作品を含む比較画像は転載せず、[計測条件と出典](../research/desktop-perspective.md#雀魂の河の位置と回転)を記載した。「前後差」は段内の最大値と最小値の差で、1枚をずらす量とは異なる。
+**編集注**　他作品を含む比較画像は転載せず、[計測条件と出典](../research/desktop-perspective.md#ゲームbの河の位置と回転)を記載した。「前後差」は段内の最大値と最小値の差で、1枚をずらす量とは異なる。
 
 <a name="turn-318"></a>
 
@@ -80,12 +80,12 @@ I saved the measurements and 3D scene parameters for future experiments and upda
 
 > そうだね。ところで、疑似3Dでこの回転とかを実装するにあたって困難なところとかはないかな。
 
-**Codex の回答要旨**　雀魂の画像から推定した位置と回転を当時の牌の間隔に当てはめると、隣接する65組のうち54組が干渉した。横向きの立直宣言牌や後から置く牌も考慮し、初めに全27枚分の場所を取る案を示した。
+**Codex の回答要旨**　ゲームBの画像から推定した位置と回転を当時の牌の間隔に当てはめると、隣接する65組のうち54組が干渉した。横向きの立直宣言牌や後から置く牌も考慮し、初めに全27枚分の場所を取る案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-Yes, there are a few challenges, but **I think the current pseudo-3D renderer can handle Mahjong Soul–level variation without switching to real-time 3D.**
+Yes, there are a few challenges, but **I think the current pseudo-3D renderer can handle Game B–level variation without switching to real-time 3D.**
 
 The biggest difficulty is spacing.
 
@@ -95,12 +95,12 @@ I checked the estimated geometry from the previous study.
 
 | | Center-to-center spacing |
 |---|---:|
-| Mahjong Soul — East 3 | 107.2% of tile width |
-| Mahjong Soul — East 4 | 106.5% |
-| Mahjong Soul — PC | 107.3% |
+| Game B — East 3 | 107.2% of tile width |
+| Game B — East 4 | 106.5% |
+| Game B — PC | 107.3% |
 | Base Mahjong | 100% |
 
-Mahjong Soul appears to leave some room for individual variation.
+Game B appears to leave some room for individual variation.
 
 I also calculated what would happen if we applied the measured rotations and offsets to Base Mahjong's current spacing. Of 65 adjacent pairs, 54 would geometrically intersect, even accounting for rounded corners.
 
@@ -130,7 +130,7 @@ I would initially prototype three approaches.
 |---|---:|---:|
 | A — Conservative | ±1° | 102% |
 | B — Balanced | ±1.5° | 103–104% |
-| C — Mahjong Soul-inspired | ±2° | 106–107% |
+| C — Game B-inspired | ±2° | 106–107% |
 
 All three would include individual positional offsets.
 
@@ -151,7 +151,7 @@ The portrait layout can retain its current precise alignment.
 **Codex の回答要旨**　卓や操作部分は従来どおり表示し、牌の位置、向き、光の当たり方、前後関係を独立に計算する案を検討した。奥行きを使って手前の面を選べても、牌同士が食い込まない配置は別に計算する必要がある。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think it's very realistic. In fact, given how far we've taken pseudo-3D, **a dedicated 3D tile renderer may now be a better architectural choice.**
 
@@ -229,7 +229,7 @@ I would compare four versions of the same scene:
 1. Current pseudo-3D
 2. Offline ray-traced 3D reference
 3. Real-time WebGL with carefully tuned lighting
-4. Real-time WebGL with Mahjong Soul–level positional variation
+4. Real-time WebGL with Game B–level positional variation
 
 The prototype should include all four rivers, exposed melds, standing hands, stacked kans and tile-reveal animations.
 
@@ -250,7 +250,7 @@ I'd also want to preserve the ability to use an orthographic camera for portrait
 **Codex の回答要旨**　卓の周囲を静止画にして92枚の牌を描き、光線追跡で作った基準画像と比較した。描く順序を逆にした場合の画素差を調べ、WebKit と Chromium で処理時間を測った。
 
 <details>
-<summary>Codex の返信原文（英語）　·　試作は静止画を収録</summary>
+<summary>Codex の返信原文（英語）　·　試作は静止画を収録　·　参照情報を匿名化</summary>
 
 I built a working **dedicated WebGL 2 mahjong tile renderer**. I think the approach is promising enough to pursue seriously.
 
@@ -263,7 +263,7 @@ It runs offline and lets you rotate the camera, adjust discard placement, inspec
 | Top left | Top right |
 |---|---|
 | Current pseudo-3D | Ray-traced reference |
-| Real-time WebGL | WebGL with Mahjong Soul–level variation |
+| Real-time WebGL | WebGL with Game B–level variation |
 
 ![Four rendering approaches](images/gl-comparison.webp)
 
@@ -688,12 +688,12 @@ This remains a standalone prototype with a fixed camera and 92 tiles. Full-game 
 **Codex の回答要旨**　試作の「自然」は100%、「強め」は200%。「強め」では回転量を倍にし、中心のばらつきは保ったまま角が干渉しないよう間隔を広げた。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 - **自然 — 100%** (maximum rotation 1.85°)
 - **強め — 200%** (maximum rotation 3.69°)
 
-The 100% setting approximates the variation measured in Mahjong Soul. At 200%, the rotation doubles, while the positional variation stays the same, with slightly more spacing to prevent collisions.
+The 100% setting approximates the variation measured in Game B. At 200%, the rotation doubles, while the positional variation stays the same, with slightly more spacing to prevent collisions.
 
 </details>
 
@@ -745,21 +745,21 @@ The distinction between the two modes is becoming quite coherent.
 
 > あと、他のゲームで、副露にもずれを適用しているかどうか調べてみて。
 
-**Codex の回答要旨**　雀魂や麻雀一番街では河に傾きの異なる牌があっても、副露の外縁はそろっていた。6製品の観察から、ずれを加える対象は遠近表示の通常の捨て牌に限ることを提案した。
+**Codex の回答要旨**　ゲームBやゲームFでは河に傾きの異なる牌があっても、副露の外縁はそろっていた。6製品の観察から、ずれを加える対象は遠近表示の通常の捨て牌に限ることを提案した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I checked six mahjong games. **None showed convincing evidence of deliberately irregular meld placement**, even when individual discards were visibly rotated.
 
 | Game | Findings |
 |---|---|
-| [Mahjong Soul](https://assets.st-note.com/production/uploads/images/141408817/picture_pc_7b5316407aa45d3da511547c2ba46e1a.png) | Eight upright tiles across four melds aligned within 0.1 px. The same player's discards tilted between −0.9° and +1.5°. |
-| [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | A kan and a pon followed the same perspective line within 0.7 px. A discard tilted about 2°. |
-| [Tenhou](https://cdn.tenhou.net/img/shot2f.jpg) | Both exposed sequences aligned closely, including the sideways tiles. |
-| [SEGA NET Mahjong MJ](https://m-s-y.com/app/review/sega-net-mahjong-mj/) | The opponent's North pon followed a common perspective line. |
-| [Mahjong Fight Club](https://p.eagate.573.jp/game/emp/tournament/season/2022/01/report/13.html) | Melds stayed aligned before and after an added kan. |
-| [Raijin HD](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg) | The white dragon pon appeared aligned, although the screenshot resolution limits measurement. |
+| [Game B](../research/sources.md#s325) | Eight upright tiles across four melds aligned within 0.1 px. The same player's discards tilted between −0.9° and +1.5°. |
+| [Game F](../research/sources.md#s113) | A kan and a pon followed the same perspective line within 0.7 px. A discard tilted about 2°. |
+| [Game A](../research/sources.md#s151) | Both exposed sequences aligned closely, including the sideways tiles. |
+| [Game C](../research/sources.md#s326) | The opponent's North pon followed a common perspective line. |
+| [Game E](../research/sources.md#s327) | Melds stayed aligned before and after an added kan. |
+| [Game D HD](../research/sources.md#s131) | The white dragon pon appeared aligned, although the screenshot resolution limits measurement. |
 
 These are measurements of rendered images. Tiny variations in the underlying coordinates remain possible.
 
@@ -774,7 +774,7 @@ These are measurements of rendered images. Tiny variations in the underlying coo
 
 This also makes sense physically. Players discard individual tiles with relatively casual movements, whereas they arrange exposed groups deliberately. Keeping melds orderly helps communicate their composition and the direction of each call.
 
-I recorded the findings in the [research notes](../research/desktop-perspective.md#副露牌の位置と回転) and corrected an earlier Riichi City caption that had mistaken the dead wall for a concealed kan. No gameplay changes or publication this time.
+I recorded the findings in the [research notes](../research/desktop-perspective.md#副露牌の位置と回転) and corrected an earlier Game F caption that had mistaken the dead wall for a concealed kan. No gameplay changes or publication this time.
 
 </details>
 

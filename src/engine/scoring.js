@@ -30,7 +30,8 @@ export function scoringOptions({ points, uma, target, level }) {
 // Seat order for the referee is by player ID. Forecasts can use wind
 // order instead, provided first is also expressed in wind order.
 export function orderOf(scores, first) {
-  return [first, (first+1)%4, (first+2)%4, (first+3)%4].sort((a,b) => scores[b] - scores[a])
+  return Array.from({ length: scores.length }, (_, i) => (first + i) % scores.length)
+    .sort((a,b) => scores[b] - scores[a])
 }
 
 export function bonuses(rule) {

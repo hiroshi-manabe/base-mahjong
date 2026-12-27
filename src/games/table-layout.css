@@ -1,3 +1,4 @@
+@import './table-display.css';
 /* Leave the full hand readable while the offered combinations stand out. */
 .hand-tile.call-muted { filter: brightness(.8); }
 
@@ -278,5 +279,20 @@
       width: min(16cqw,175px);
     }
     & #rack { padding-block: 4px 7px; }
+  }
+}
+
+/* Keep touch targets, selection lift, and drawn-tile spacing unchanged.
+   The software renderer points the tile normal at the rack camera. */
+#table[data-face-hand] #rack:not([data-physical-player]) .hand-tile > .mj-tile {
+  background: none;
+  box-shadow: none;
+  &::before { content: none; }
+  & .mj-tile__face {
+    inset: 50% 0 auto;
+    translate: 0 -50%;
+    height: var(--mj-height);
+    background: linear-gradient(#fffef8, #f9f7ee);
+    box-shadow: inset 0 0 0 1px #47351b29;
   }
 }

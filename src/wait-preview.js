@@ -1,9 +1,11 @@
+import { waitData } from './games/wait-panel.js';
 import { tile, tileName } from './tiles.js';
 import { format } from './table.js';
 import './wait-preview.css';
 
 function face({ tile: code, remaining }, bonuses, compact = false) {
-  return `<span class="wait-face${remaining ? '' : ' exhausted'}">${tile(code, { size: 'mini', bonuses })}<span>${compact ? '' : '残り'}${remaining}枚</span></span>`;
+  const count = remaining == null ? '' : `<span>${compact ? '' : '残り'}${remaining}枚</span>`;
+  return `<span class="wait-face${remaining === 0 ? ' exhausted' : ''}">${tile(code, { size: 'mini', bonuses })}${count}</span>`;
 }
 
 function tsumoValue({ tsumo, payments }) {
@@ -38,22 +40,23 @@ function scoreTable(groups, dealer) {
   </table>`;
 }
 
-export function waitPreviewHTML(hint, { code, riichi, self, bonuses, showScores }) {
-  const declaring = riichi && !!hint.riichiScores;
-  const scores = declaring ? hint.riichiScores : hint.scores;
+export function waitPreviewHTML(hint, options) {
+  return renderWaitData(waitData(hint, options), options.bonuses);
+}
+
+export function renderWaitData({ discard: code, riichi, dealer, waits, furiten, scores }, bonuses) {
   const title = code ? `打 ${tileName(code)} → 聴牌` : '聴牌';
-  const level = hint.riichiLevel === 2 ? 'ダブル立直' : '立直';
-  const badge = declaring || self.riichi ? `<strong>${level}</strong>` : '';
-  const total = hint.waits.reduce((sum, wait) => sum + wait.remaining, 0);
-  const head = `<div class="wait-title"><b>${title}</b>${badge}<span>${hint.waits.length}種　残り ${total} 枚</span></div>`;
-  if (!showScores) {
-    const waits = hint.waits.map(w => `<span>${face(w, bonuses)}${!declaring && !w.ronYaku ? '（通常ロン役なし）' : ''}</span>`);
-    return `${head}<div class="wait-counts">${hint.furiten ? `<b class="blocked">${code ? '打牌後' : ''}フリテン</b>` : ''}${waits.join('')}</div>`;
+  const badge = riichi ? `<strong>${riichi === 2 ? 'ダブル立直' : '立直'}</strong>` : '';
+  const total = waits[0]?.remaining == null ? '' : `　残り ${waits.reduce((sum, w) => sum + w.remaining, 0)} 枚`;
+  const head = `<div class="wait-title"><b>${title}</b>${badge}<span>${waits.length}種${total}</span></div>`;
+  if (!scores) {
+    const faces = waits.map(w => `<span>${face(w, bonuses)}${!w.ronYaku ? '（通常ロン役なし）' : ''}</span>`);
+    return `${head}<div class="wait-counts">${furiten ? `<b class="blocked">${code ? '打牌後' : ''}フリテン</b>` : ''}${faces.join('')}</div>`;
   }
-  const groups = columns(scores, hint.furiten, bonuses);
+  const groups = columns(scores, furiten, bonuses);
   let tables = '';
   for (let i = 0; i < groups.length; i += 3) {
-    tables += scoreTable(groups.slice(i, i + 3), self.wind === '東');
+    tables += scoreTable(groups.slice(i, i + 3), dealer);
   }
   return `<div class="wait-sheet${scores.length > 3 ? ' multi-wait' : ''}" style="--wait-columns:${Math.min(scores.length, 3)}">${head}${tables}</div>`;
 }

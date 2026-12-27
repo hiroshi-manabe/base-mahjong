@@ -104,3 +104,15 @@
   & p { white-space: pre-line; margin: .3rem 0; }
   & button { margin-top: .4rem; }
 }
+
+/* Optional author readouts. Hiding a badge keeps its clearance reservation. */
+#table[data-seat-peek]:not([data-show-seats]):not(:has(.seat-declaration)) :is(#felt,#rack) .nameplate {
+  visibility: hidden;
+}
+[data-readout] { flex: none; white-space: nowrap; pointer-events: none; }
+[data-readout="credit"]::before { content: attr(data-unit) " "; }
+[data-readout="seats"] { pointer-events: auto; }
+:where([data-control-slots]) [data-readout] { position: absolute; top: 6px; }
+:where([data-control-slots]) [data-readout="round"] { left: calc(50% - 8em); }
+:where([data-control-slots]) [data-readout="credit"] { right: calc(50% - 9em); }
+:where([data-control-slots]) [data-readout="seats"] { right: calc(50% - 2em); }

@@ -1,8 +1,11 @@
 import './win-show.css';
+import { displayFor } from './games/display-options.js';
 import './games/score-layout.css';
+import './games/result-frames.css';
+import { mountResultFrames } from './games/result-frames.js';
 import { bonusTiles } from './dora.js';
 import { duelArt } from './duel-art.js';
-import { augmentOpening, augmentReading, replaceResult } from './games/extensions.js';
+import { augmentOpening, augmentReading, replaceResult, resultEntry } from './games/extensions.js';
 import { readingData } from './games/extension-host.js';
 import { prepareScoreArt } from './games/score-art.js';
 import { settlementData, standingsData } from './games/results.js';
@@ -102,12 +105,21 @@ function paymentRoute(data) {
   return route ? `<div class="payment-route">${escape(route)}</div>` : '';
 }
 
+function showRanks() {
+  return game.table?.display && displayFor(game.table.display, matchMedia('(orientation: portrait)').matches).ranks;
+}
+
+function rankBadge({beforeRank,afterRank}) {
+  return `<span class="payment-rank" aria-label="精算前 ${beforeRank} 位、精算後 ${afterRank} 位">${beforeRank === afterRank ? '' : beforeRank + '→'}${afterRank}位</span>`;
+}
+
 function payments(s) {
   const r = s.result;
   const extras = [];
   const draw = r.kind === 'draw';
   const data = settlementData(s);
   const { seats, wins, deposits, honbaPoints } = data;
+  const ranks = showRanks();
   const liabilities = wins.flatMap(w => w.yaku.filter(y => y.liable != null));
   const multiple = wins.length > 1 || r.moreWinners;
   if (!draw) {
@@ -131,7 +143,7 @@ function payments(s) {
     const mood = won ? 'happy' : dealtIn || liable ? 'sad' : 'normal';
     const badge = liable ? '<b class="pao-badge" title="責任払い">包</b>' : '';
     return `<div class="delta${won ? ' winner' : ''}" data-seat="${p.id}">
-      ${portrait(s.players, p.id, mood)}<span><b class="payment-wind">${escape(p.wind)}</b><bdi data-font="name">${escape(p.name)}</bdi>${badge}</span>
+      ${portrait(s.players, p.id, mood)}<span>${ranks ? rankBadge(seats[p.id]) : ''}<b class="payment-wind">${escape(p.wind)}</b><bdi data-font="name">${escape(p.name)}</bdi>${badge}</span>
       <div class="payment-balance">${d ? `<span>${format(before)} ↓</span>` : ''}<small>${format(after)}<span class="score-unit"> 点</span></small></div>
       <strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">${signed(d)}</strong></div>`;
   }).join('')}</div>${extras.length ? '<div class="score-pay-title">' + extras.join('　') + '</div>' : ''}${paymentRoute(data)}</section>`;
@@ -210,6 +222,7 @@ function publicWaits(result, seat) {
 
 function drawLedger(s) {
   const r = s.result;
+  const ranks = showRanks() && settlementData(s).seats;
   return `<section class="draw-ledger" data-players="${s.players.length}" aria-label="流局の点棒移動">
     <div class="draw-context"><b>${roundName(s)}</b><span>${s.honba} 本場</span>
       ${s.riichiSticks ? `<span>供託 ${s.riichiSticks} 本</span>` : ''}</div>
@@ -220,7 +233,7 @@ function drawLedger(s) {
       const label = drawLabel(r.revealed.some(h => h.id === p.id));
       const d = r.deltas[p.id];
       return `<div data-seat="${p.id}" class="draw-account ${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">
-        <div><span>${escape(p.wind)}</span><b data-font="name" dir="auto">${escape(p.name)}</b><em data-declaration="${label.status}">${label.text}</em></div>
+        <div>${ranks ? rankBadge(ranks[p.id]) : ''}<span>${escape(p.wind)}</span><b data-font="name" dir="auto">${escape(p.name)}</b><em data-declaration="${label.status}">${label.text}</em></div>
         <strong>${d ? signed(d) : '±0'}</strong>
         <small>${format(p.score)}<span> → ${format(p.score + d)}</span></small>
       </div>`;
@@ -265,12 +278,14 @@ function nextButton(s) {
 export function resultHTML(s, rules) {
   if (!s.result) return '';
   const win = s.result.kind !== 'draw';
+  const nextFirst = game.table?.display && displayFor(game.table.display, matchMedia('(orientation: portrait)').matches).resultActions === 'nextFirst';
   const replay = win ? '役をもう一度' : s.result.title === '流局' ? '宣言をもう一度' : '';
   return `<article class="score-scene ${win ? 'score-win' : 'score-draw'}" data-show="settled">${win ? winScene(s, rules) : drawScene(s)}
     <div class="score-controls">
+      ${nextFirst ? nextButton(s) : ''}
       ${replay ? `<button type="button" data-score="replay" aria-label="${replay}">もう一度</button><button type="button" data-score="skip">結果へ${icon('chevron-right')}</button>` : ''}
       ${win ? `<div class="score-dora">${indicators('ドラ表示', s.dora)}${indicators('裏ドラ表示', s.result.uraDora)}</div>` : ''}
-      ${nextButton(s)}
+      ${nextFirst ? '' : nextButton(s)}
     </div></article>`;
 }
 
@@ -324,10 +339,18 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
   const scene = dialog.querySelector('.score-scene');
   const lifetime = new AbortController();
   mounted = lifetime;
+  const direct = game.transitions?.timing?.transferMs === 0;
+  const target = dialog.dataset.scoreView === 'draw' ? 'result.settlement' : 'result.' + dialog.dataset.scoreView;
+  const renderer = resultEntry(target, direct && name !== 'final');
+  // The Level 2 renderer owns its replacement. Use authored coordinates
+  // only while the matching host nodes are present.
+  const prepareFrames = () => !renderer && game.scoreArt?.frames ?
+    mountResultFrames(dialog, scene, game.scoreArt.frames, s.players.length, lifetime.signal) : undefined;
+  let updateFrames = dialog.dataset.scoreView === 'draw' ? undefined : prepareFrames();
   if (name === 'final') {
     if (game.table?.standings) scene.dataset.standings = game.table.standings;
     if (autoplay && !prefs.concise && !document.hidden) scene.classList.add('arriving');
-    replaceResult('result.final', scene.querySelector('.score-scroll'), lifetime.signal, standingsData(s));
+    replaceResult(renderer, scene.querySelector('.score-scroll'), lifetime.signal, standingsData(s));
     return;
   }
   if (game.table?.payments) scene.dataset.payments = game.table.payments;
@@ -341,8 +364,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
     const win = s.result.kind !== 'draw';
     const sheet = win ? scene.querySelector('.score-scroll') :
       scene.querySelector('.draw-ledger') ?? scene.querySelector('.score-pay');
-    dismissSheet = replaceResult(win ? 'result.win' : 'result.settlement', sheet,
-      lifetime.signal, settlementData(s));
+    dismissSheet = replaceResult(renderer, sheet, lifetime.signal, settlementData(s));
   }
   if (dialog.dataset.scoreView !== 'win' && !exhaustive) return presentSheet();
 
@@ -375,8 +397,10 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
     details.onclick = () => {
       const expanded = dialog.toggleAttribute('data-draw-details');
       details.textContent = expanded ? '卓を見る' : '手牌・精算';
+      updateFrames?.();
     };
     controls.prepend(details);
+    updateFrames = prepareFrames();
   }
   const declarations = scene.querySelector('.score-declarations');
   const caption = scene.querySelector('.score-draw-title p');
@@ -396,8 +420,8 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
   function highlightRows(indices) {
     scene.toggleAttribute('data-double-wind', indices.length === 2);
     yakuRows.forEach((row, index) => row.classList.toggle('reading-yaku', indices.includes(index)));
-    if (indices.length && scene.dataset.scoreLayout === 'panel') {
-      const panel = scene.querySelector('.score-review');
+    if (indices.length && (dialog.dataset.resultFrame === 'reading' || scene.dataset.scoreLayout === 'panel')) {
+      const panel = scene.querySelector(dialog.dataset.resultFrame === 'reading' ? '.score-yaku' : '.score-review');
       const row = yakuRows[indices[0]];
       if (panel.scrollHeight > panel.clientHeight)
         panel.scrollTop = row.offsetTop - (panel.clientHeight - row.offsetHeight) / 2;
@@ -425,6 +449,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
     sequence?.abort();
     const skipFocused = document.activeElement === controls.querySelector('[data-score="skip"]');
     scene.dataset.show = 'settled';
+    updateFrames?.();
     scene.removeAttribute('data-opening');
     if (next) next.disabled = false;
     highlightRows([]);
@@ -485,6 +510,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
     }
     const replayFocused = scene.querySelector('[data-score="replay"]') === document.activeElement;
     scene.dataset.show = 'reading';
+    updateFrames?.();
     if (next) next.disabled = true;
     scene.querySelector('.score-scroll').scrollTop = 0;
     if (replayFocused) {
@@ -536,11 +562,14 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
       caption.textContent = drawSummary(s);
       await dwell(batch ? 420 : timing.drawHoldMs ?? 220, signal);
       if (signal.aborted) return;
-      ledgerWaits(true);
-      scene.dataset.show = 'transfer';
-      count(timing.transferMs ?? 480);
+      if (!direct) {
+        ledgerWaits(true);
+        scene.dataset.show = 'transfer';
+        updateFrames?.();
+        count(timing.transferMs ?? 480);
+      }
       if (intro) onCue?.('transfer', s);
-      await dwell(prefs.concise ? 250 : timing.transferMs ?? 480, signal);
+      if (!direct) await dwell(prefs.concise ? 250 : timing.transferMs ?? 480, signal);
       if (!signal.aborted) settle();
       return;
     }
@@ -590,7 +619,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
     }
     if (!signal.aborted) {
       settle();
-      count(timing.transferMs ?? 640);
+      if (!direct) count(timing.transferMs ?? 640);
       if (intro && !s.result.moreWinners) onCue?.('win', s);
     }
   }

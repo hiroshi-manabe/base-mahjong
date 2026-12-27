@@ -85,12 +85,14 @@ export function setDisplay(choice) {
 
 export function syncDisplay() {
   document.body.classList.toggle('table-expanded', expanded);
-  const expand = document.querySelector('[data-cmd="expand"]');
   const label = expanded ? '拡大表示を終了' : '卓を拡大';
-  expand.innerHTML = icon(expanded ? 'minimize' : 'maximize');
-  expand.setAttribute('aria-pressed', String(expanded));
-  expand.setAttribute('aria-label', label);
-  expand.title = label;
+  for (const expand of document.querySelectorAll('[data-cmd="expand"]')) {
+    expand.innerHTML = icon(expanded ? 'minimize' : 'maximize') +
+      (expand.hasAttribute('data-icon-button') ? '' : '<span>' + label + '</span>');
+    expand.setAttribute('aria-pressed', String(expanded));
+    expand.setAttribute('aria-label', label);
+    expand.title = label;
+  }
   for (const button of document.querySelectorAll('[data-cmd="orient"]')) {
     const auto = mode === 'auto';
     button.title = auto ? '横画面でプレイ' : '画面の向きを自動に戻す';

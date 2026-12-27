@@ -6,6 +6,10 @@ import { marked } from 'marked';
 
 // A curated game release excludes the project's documentation site.
 if (process.env.BM_DEPLOYMENT) process.exit(0);
+// A standalone archive export may contain only the conversation chapters.
+const references = existsSync('docs/research/games.md')
+  ? await import('./reference-atlas/build.mjs') : null;
+const turnCounts = new Map();
 
 const src = 'docs/conversations';
 const dest = 'dist/conversations';
@@ -54,6 +58,11 @@ function link(attr, url) {
   }
   assert.equal(attr, 'href', 'Only repository images may be embedded');
   assert(existsSync(target), 'Missing repository link ' + url);
+  const local = references?.localPath(target, fragment);
+  if (local) {
+    const source = /^s\d+$/.test(fragment) ? ' data-source="' + fragment.toUpperCase() + '"' : '';
+    return 'href="../references/' + local + '"' + source;
+  }
   return 'href="' + repo + target + (fragment ? '#' + fragment : '') + '"';
 }
 
@@ -92,12 +101,20 @@ for (const [file, { n, first, last }] of chapters) {
     page.count++;
     assert(head.startsWith('## ' + id + '　'), head);
     const subject = marked.parseInline(head.slice(4 + id.length));
-    page.blocks += '<article id="turn-' + id + '"><h3><a href="#turn-' + id + '">' + id + '</a>' +
-      subject + '</h3>' + render(body.join('\n')) + '</article>\n';
+    const codes = references?.subjectCodes(entry) || [];
+    for (const code of codes) turnCounts.set(code, (turnCounts.get(code) || 0) + 1);
+    const related = codes.map(code => '<a href="../references/index.html#game-' +
+      code.toLowerCase() + '">ゲーム' + code + '</a>').join('');
+    // Keep editorial navigation outside both speakers' text.
+    const topics = related ? '<div class="subjects">比較資料' + related + '</div>' : '';
+    page.blocks += '<article id="turn-' + id + '" data-games="' + codes.join(' ') +
+      '"><h3><a href="#turn-' + id + '">' + id + '</a>' +
+      subject + '</h3>' + topics + render(body.join('\n')) + '</article>\n';
   }
   page.blocks += '</section>\n';
 }
 const html = read('scripts/conversations.html').replace(/%%(\w+)%%/g, (_, key) => page[key]);
 for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert(html.includes('id="' + id + '"'), id);
+await references?.buildReferences(turnCounts);
 writeFileSync(dest + '/index.html', html);
 console.log('Conversations:', chapters.size, 'chapters,', page.count, 'entries,', photos.size, 'images');

@@ -8,12 +8,12 @@
 
 | 作品 | 対象と確認内容 |
 | --- | --- |
-| 雀魂 | 公式紹介映像では[通常時の曲](https://www.youtube.com/watch?v=un0WNEExzas&t=85s)と[立直時の曲](https://www.youtube.com/watch?v=un0WNEExzas&t=93s)を分けて紹介している。 |
-| MJ Arcade | [公式BGM設定](https://www.sega-mj.com/arcade/howto/custom/bgm.html)では、曲の固定、通常時と立直時の切り替え、場風・親子・オーラスなどによる指定ができる。[演出設定](https://www.sega-mj.com/arcade/howto/custom/effect.html)を「シンプル」にすると和了ボタンの点灯音が鳴らなくなる。 |
-| セガNET麻雀 MJ | [公式ガイド](https://sega-mj.com/players/gameguide/manual/item/bgm_item/)では対局中と立直中の曲を局別または一括で指定できる。[役姫](https://pl.sega-mj.com/help/v8/free/yakuhime_01)を獲得すると、和了後の役表示に合わせて対応する役名を読み上げる。 |
-| 麻雀格闘倶楽部 | [KONAMIの対局BGM曲目表](https://p.eagate.573.jp/game/mfc/ac/event/soundtrack/2025/0605/index.html)では、オーラス、自家立直、他家立直に加え、追いかけ立直にも複数の曲を割り当てている。 |
-| 麻雀ファイトガール | [稼働開始時の公式案内](https://www.konami.com/amusement/corporate/ja/topics/20230317/)では、キャラクターの好感度に応じてボイスやリーチソングを獲得できる。[ファミ通の試遊記事](https://www.famitsu.com/news/202303/30297105.html)には、立直後の曲を変更できるとの記載がある。 |
-| 任天堂『麻雀』 | [Nintendo DREAM WEBの配信曲目表](https://www.ndw.jp/nintendo-music-list/#:~:text=プレイヤーのアガリ)では、ファミコン版のタイトル、対局開始、配牌、自分と相手の和了、流局、対局終了が別の曲として収録されている。 |
+| ゲームB | 公式紹介映像では[通常時の曲 85s](sources.md#s097)と[立直時の曲 93s](sources.md#s097)を分けて紹介している。 |
+| ゲームC・AC版 | [公式BGM設定](sources.md#s436)では、曲の固定、通常時と立直時の切り替え、場風・親子・オーラスなどによる指定ができる。[演出設定](sources.md#s057)を「シンプル」にすると和了ボタンの点灯音が鳴らなくなる。 |
+| ゲームC | [公式ガイド](sources.md#s488)では対局中と立直中の曲を局別または一括で指定できる。[役名を読む人物](sources.md#s045)を獲得すると、和了後の役表示に合わせて対応する役名を読み上げる。 |
+| ゲームE | [提供元の対局BGM曲目表](sources.md#s085)では、オーラス、自家立直、他家立直に加え、追いかけ立直にも複数の曲を割り当てている。 |
+| ゲームG | [稼働開始時の公式案内](sources.md#s489)では、キャラクターの好感度に応じてボイスやリーチソングを獲得できる。[ファミ通の試遊記事](sources.md#s236)には、立直後の曲を変更できるとの記載がある。 |
+| ゲームAZ | [ゲーム誌の配信曲目表](sources.md#s490)では、ファミコン版のタイトル、対局開始、配牌、自分と相手の和了、流局、対局終了が別の曲として収録されている。 |
 
 ## 比較と考察
 
@@ -42,7 +42,7 @@
 ## 参考資料・調査日
 
 - 2026年12月10〜11日　[打牌音の録音と合成曲の導入](https://github.com/hiroshi-manabe/base-mahjong/commit/bdbe0443882b480001eaf7dddb23cbbe9adc8200)、[既存曲への変更](https://github.com/hiroshi-manabe/base-mahjong/commit/c15082d60f4f1c701750aee95a0274438c6e62cf)、[選曲の見直しと配牌前の読み込み](https://github.com/hiroshi-manabe/base-mahjong/commit/a540bb1053a6a80a1c28201b4da8be21e5e79fab)の履歴。初期に採用したバッハの「アリア」は試聴時の評価を受けて「Airport Lounge」に変更した。
-- 2026年12月13日　[場面別BGMの導入前](https://github.com/hiroshi-manabe/base-mahjong/blob/482a56b3803c4f8fe85d3cf5269fc22679f82b45/src/main.js#L67-L76)の調査記録から映像の再生位置と選曲の比較を復元した。上記の公式資料、試遊記事、配信曲目表を再確認し、MJの役名の読み上げについて[過去の比較](../table-presentation.md#配置の参考)を参照した。
+- 2026年12月13日　[場面別BGMの導入前](https://github.com/hiroshi-manabe/base-mahjong/blob/482a56b3803c4f8fe85d3cf5269fc22679f82b45/src/main.js#L67-L76)の調査記録から映像の再生位置と選曲の比較を復元した。上記の公式資料、試遊記事、配信曲目表を再確認し、ゲームCの役名の読み上げについて[過去の比較](../table-presentation.md#配置の参考)を参照した。
 - [再生条件](../../src/main.js)・[曲の切り替え](../../src/scene-music.js)・[発声と効果音](../../src/sound.js)・[音声の出典](../../third_party/audio.md)
 - 2026年12月16日　オーラス、追いかけ立直の再生条件を改訂。場面別音源のファイルは580,608バイトから1,464,912バイトになった。
 - [音楽テスト](../../tests/music.mjs)では、通信を切った後の繰り返し再生と、追いかけ立直で曲が先頭に戻らないことを確認する。立直曲の一時停止と再開では、Web Audioの時刻を基準に再生位置の差が0.1秒未満かを調べる。[読み込みテスト](../../tests/loading.mjs)と[演出テスト](../../tests/presentation.mjs)では、取得失敗や発声の遅延を扱う。

@@ -75,7 +75,7 @@ bm-plot {
   body[data-ui-even] .delta .even::before { --symbol: var(--ui-even); display:inline-block; vertical-align: -.12em; }
   body[data-ui-plus] .stat-help summary::after { --symbol: var(--ui-plus); }
   body[data-ui-minus] .stat-help details[open] >summary::after { --symbol: var(--ui-minus); }
-  body[data-ui-sprites] .hand-tile[data-preview]::before {
+  body[data-ui-sprites] .hand-tile[data-ready]::before {
     content: ''; border: .27em solid transparent; border-top-color: #ffd783;
     filter: drop-shadow(0 1px 1px #30291e); top: -.33em;
   }

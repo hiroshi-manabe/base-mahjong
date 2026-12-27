@@ -1,5 +1,5 @@
 import { createCompositor } from './compositor.js';
-import { bounds } from './flight.js';
+import { bounds, project, unproject } from './flight.js';
 import { steps } from '../reveal-geometry.js';
 import { turnPose, turnStep } from './rack.js';
 
@@ -29,7 +29,7 @@ function closeUp(model, U, W, H, pitch, cy) {
     light:{...model.light,shadow:0} };
 }
 
-function handPainter(model, ink, lean, fail) {
+function handPainter(model, ink, {handView, handTilt}, fail) {
   const surfaces = [];
   let prior = new Map(), recent = [], last;
   return hand => {
@@ -49,6 +49,9 @@ function handPainter(model, ink, lean, fail) {
     shape.repeatPose = true;
     if (turn && step>0) shape.S = 1;
     const down = slots[0].classList.contains('face-down');
+    // A front-on hand has its face normal on the camera axis. Continue
+    // from this same pose during the reveal without changing button size.
+    const lean = handView === 'face' ? 90 - pitch : handTilt;
     const pose = turnPose(shape,down,step,lean);
     // Frame the tile centre in the fixed button. Height still determines
     // the rounded corner in contact with the supporting plane.
@@ -131,8 +134,8 @@ function meldPainter(model, ink, fail) {
   };
 }
 
-export function playerPainter(model,ink,lean,fail) {
-  const hand = handPainter(model,ink,lean,fail);
+export function playerPainter(model,ink,options,fail) {
+  const hand = handPainter(model,ink,options,fail);
   const melds = meldPainter(model,ink,fail);
   return rack=>{
     const row = rack.querySelector('.hand');
@@ -146,4 +149,51 @@ export function playerPainter(model,ink,lean,fail) {
     hand(row);
     melds(rack.querySelector('.own-melds'));
   };
+}
+
+// The human rack is outside the clipped felt and has its own close-up
+// camera. Carry just the departing tile across that boundary. At lift-off
+// the lens and framing match handPainter. At the end of the carry they
+// match the main camera, which takes over depth, shadows and contact.
+export function playerDeparture(view, origin, target) {
+  const { model, ink, options } = view;
+  const canvas = view.ctx.canvas;
+  const table = canvas.closest('#table');
+  const root = table.getBoundingClientRect(), rect = canvas.getBoundingClientRect();
+  const sx = model.W/rect.width, sy = model.H/rect.height;
+  const x = (origin.x-rect.left)*sx, y = (origin.y-rect.top)*sy;
+  const { camera, U } = model;
+  const { f, pitch, stretchY, zOrigin } = camera;
+  const lean = options.handView === 'face' ? 56 : options.handTilt;
+  const pose = turnPose(model,false,0,lean);
+  const [u,v] = unproject(model,x,y,pose.z);
+  const source = { ...target, ...pose, x:u,y:v,angle:0,muted:false };
+  const sheet = document.createElement('canvas');
+  sheet.className = 'physical-release';
+  sheet.setAttribute('aria-hidden','true');
+  const ctx = sheet.getContext('2d');
+  const remove = () => sheet.remove();
+  const mix = (a,b,k) => a+(b-a)*k;
+  function paint(tile,t) {
+    const k = Math.min(1,t/.45);
+    const [px,py] = project(model,tile.x,tile.y,tile.z);
+    // Interpolate the ray direction and inverse focal length. A linear
+    // blend of focal lengths would change the view in the very last frame.
+    const zoom = mix(origin.width/U,1,k);
+    const local = { ...tile, U:U*zoom, x:tile.x*k*zoom, y:tile.y*k*zoom, z:tile.z*zoom };
+    const lens = { pitch:mix(34,pitch,k), zOrigin:zOrigin*k*zoom, stretchY:mix(1,stretchY,k),
+      cx:0,cy:0,f:zoom/mix(1/(10000*U),1/f,k) };
+    const shape = { ...model, camera:lens, U:U*zoom, light:{ ...model.light, shadow:0 } };
+    const [dx,dy] = project(shape,local.x,local.y,local.z);
+    const box = bounds(shape,local);
+    const W = sheet.width = 2*Math.ceil(Math.max(dx-box.x0,box.x1-dx)+1);
+    const H = sheet.height = 2*Math.ceil(Math.max(dy-box.y0,box.y1-dy)+1);
+    lens.cx = W/2-dx;
+    lens.cy = H/2-dy;
+    createCompositor({...shape,W,H},ink.bytes,ink.codes)(ctx,[local]);
+    const width = W*mix(1,1/sx,k), height = H*mix(1,1/sy,k);
+    sheet.style.cssText = `left:${rect.left-root.left+px/sx-width/2}px;top:${rect.top-root.top+py/sy-height/2}px;width:${width}px;height:${height}px`;
+    if (!sheet.isConnected) table.append(sheet);
+  }
+  return { source, paint, remove };
 }

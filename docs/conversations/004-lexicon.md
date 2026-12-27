@@ -4,7 +4,7 @@
 
 三色同順の読みを例に、かな、発音、アクセントをどう記録するかを決めた。「だいみんかん」を口にする場面があるか、という質問から収録範囲も変わった。
 
-関連資料　[発声辞典](https://github.com/hiroshi-manabe/riichi-voice-lexicon)・[編集用の原稿](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/main/data/entries.txt)
+関連資料　[発声辞典](https://github.com/hiroshi-manabe/riichi-voice-lexicon)・[編集用の原稿](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/main/data/entries.txt)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-025"></a>
 
@@ -221,11 +221,11 @@ The updated database has **438 entries and 819 variants**. All 94 of Tsukikage M
 **Codex の回答要旨**　十三不靠と十三無靠は対局中の発声例や読みを確認できず、両方を削除した。別の役である十三不塔は、ゲームでの採用例があり残した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-**十三不靠** does appear as an alternate name for the obscure local hand **十三無靠**. I couldn’t verify either name being announced in a riichi game, or substantiate the reading 「シーサンプーティー」, so I removed both from the in-game lexicon. [Local-hand reference](https://queji.com/zh-hant/yaku/koyaku/) · [Updated TSV](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/main/data/lexicon.tsv)
+**十三不靠** does appear as an alternate name for the obscure local hand **十三無靠**. I couldn’t verify either name being announced in a riichi game, or substantiate the reading 「シーサンプーティー」, so I removed both from the in-game lexicon. [Local-hand reference](../research/sources.md#s029) · [Updated TSV](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/main/data/lexicon.tsv)
 
-I kept **十三不塔（シーサンプーター）**. It’s a different hand with one pair, and Mahjong Toryu explicitly lists it as an optional yaku. [Mahjong Toryu’s game listing](https://apps.apple.com/jp/app/id1256255831)
+I kept **十三不塔（シーサンプーター）**. It’s a different hand with one pair, and Game S explicitly lists it as an optional yaku. [Game S’s game listing](../research/sources.md#s030)
 
 </details>
 

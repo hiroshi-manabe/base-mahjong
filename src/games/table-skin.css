@@ -113,7 +113,9 @@
   & #rack, & #game-rail { background: transparent; border-color: transparent; }
   & #rack > .inner-frame { border-color: transparent; }
   & #felt > .inner-frame { border-color: transparent; }
-  & #game-rail {
+  /* The ordinary toolbar has a gradient and sizes its buttons to the
+     reserved strip. A slotted rail is a transparent full-table overlay. */
+  &:not([data-control-slots]) #game-rail {
     color: var(--type);
     background: var(--table-skin-image-rail,none) center / 100% 100%, linear-gradient(0deg,#0413225c,transparent);
     & .rail-name, & .table-type { display: none; }

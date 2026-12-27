@@ -1,0 +1,111 @@
+/* Compact landscape otherwise reserves a separate right rail on both
+   the table and the draw dialog, shifting the hand away from the centre. */
+body:has(#table[data-control-slots]) { --toolbar-width: 0px; }
+
+/* These named boxes also host the dynamic scenario shortcut. The surrounding
+   full-size layer never intercepts touches between the controls. */
+#match-screen #table[data-control-slots]:has(#game-rail) {
+  --toolbar-height: 0px;
+  & #game-rail {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+
+    & .rail-name, & .table-type { display: none; }
+    & :is(.rail-inspect,.rail-prefs,.rail-tools) { display: contents; }
+    & [data-target="table.tools"] { pointer-events: auto; }
+    & [data-control] {
+      position: absolute;
+      pointer-events: auto;
+      container-type: size;
+      &[hidden] { display: none; }
+    }
+    & [data-control] > button {
+      box-sizing: border-box;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      margin: 0;
+      padding: 2px;
+      border: 1px solid var(--table-skin-edge, #8d9d99);
+      border-radius: 6px;
+      color: var(--table-skin-text, #fff6da);
+      background: var(--table-skin-panel, #10222b);
+      font: 650 clamp(9px, min(28cqw, 43cqh), 18px)/1.08 var(--sans);
+      text-shadow: none;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      &:is(:hover,:focus-visible) { outline: 2px solid var(--table-skin-accent, #ffec9e); }
+      &:is([aria-pressed="true"],[aria-checked="true"]) {
+        border-color: var(--table-skin-accent, #ffec9e);
+        background: var(--raised, #375956);
+        box-shadow: inset 0 -3px var(--table-skin-accent, #ffec9e);
+      }
+      &:disabled { opacity: .58; }
+      & .icon { width: min(55cqmin, 28px); height: min(55cqmin, 28px); }
+      & :is(i,small), &:has(> .icon) > span:not(.icon) { display: none; }
+      & > span:not(.icon) { text-wrap: balance; }
+    }
+    & [data-control="noCalls"] > button { font-size: min(35cqw,45cqh,19px); }
+    & [data-control="autoTsumogiri"] > button { font-size: clamp(8px,min(27cqw,34cqh),17px); }
+    @container (min-width: 92px) {
+      & .rail-tools[data-captions] [data-control] > button:has(> .icon) {
+        flex-direction: row;
+        font-size: min(11cqw, 39cqh, 16px);
+        & > span:not(.icon) { display: inline; white-space: nowrap; }
+      }
+      & [data-control] > button[role=switch] {
+        flex-direction: row;
+        gap: 4px;
+        & small { display: inline; }
+      }
+    }
+  }
+}
+
+/* A portrait-only slot map leaves the normal landscape rail intact. */
+#table:not([data-control-slots]) #game-rail [data-control] {
+  display: contents;
+  &[data-slot-only] { display: none; }
+}
+
+/* These two options suppress only the markers. Tile selection, descriptions
+   for screen readers and the detailed wait preview remain available. */
+#match-screen #table.hide-safeTiles #rack .safe-winds { display: none; }
+#match-screen #table.hide-readyTiles #rack .hand-tile[data-ready]::before { display: none; }
+
+/* Preserve the normal shelf for the combination picker and wide choices.
+   Only the decision group floats. The hand and tile input stay put. */
+#match-screen #table #rack .rack-foot:has(.call-actions[data-placement]) {
+  position: static;
+  & .call-actions[data-placement] {
+    position: absolute;
+    grid-area: auto;
+    z-index: 4;
+    width: max-content;
+    max-width: none;
+    flex-flow: row nowrap;
+    overflow: visible;
+    left: var(--decision-x, 0);
+    bottom: calc(100% + var(--decision-gap, 8px));
+    &[data-placement="stagger"]:has(.pass) {
+      align-items: flex-start;
+      & .pass { margin-top: calc(var(--action-row) + 5px); }
+    }
+  }
+}

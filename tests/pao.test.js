@@ -57,7 +57,7 @@ function drawAndDiscard(game, id, dapai) {
 }
 
 test('four kans, one honba: South supplies the last dragon, West supplies the fourth kan', () => {
-  // https://qiita.com/shosy/items/dd68340ea6cc9a30afc6
+  // Liability example S346, docs/research/sources.md#s346
   const game = deal([
     'm11z55556666777', 'm234678p3468s78z1', 'm234678p4678s34z2', 'm236789p134s179z3',
   ], ['m1', 'z7', 's2', 'm1'], ['p2', 's4', 's6', 'p2'])

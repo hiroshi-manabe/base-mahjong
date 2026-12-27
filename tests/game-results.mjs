@@ -24,6 +24,21 @@ async function check(browser, url, game, draw, broken = false) {
   try {
     await page.goto(url + 'tests/level2.html?manual=1&game=' + game + '&scene=' + (draw ? 'draw' : 'ron'));
     const f = await (await page.waitForSelector('#game:not([inert])')).contentFrame();
+    const direct = draw && game === 'voltage';
+    if (direct) await f.evaluate(async () => {
+      const { game } = await import('/src/games/catalog.js');
+      game.transitions.timing.transferMs = 0;
+      window.drawFrames = [];
+      requestAnimationFrame(function tick() {
+        const scene = document.querySelector('.score-draw');
+        if (scene) {
+          const next = [scene.dataset.show, !!scene.querySelector('[data-target="result.settlement"]')];
+          if (next.join() !== window.drawFrames.at(-1)?.join()) window.drawFrames.push(next);
+          if (next[0] === 'settled') return;
+        }
+        requestAnimationFrame(tick);
+      });
+    });
     if (draw) await f.locator('#rack .drawn[data-action]').click();
     else await f.getByRole('button', {name:'ロン', exact:true}).click();
     const dialog = f.locator('#dialog[open]');
@@ -50,6 +65,10 @@ async function check(browser, url, game, draw, broken = false) {
       });
       await result.waitFor({state:'attached'});
       assert.equal(requests, 1);
+    } else if (direct) {
+      await f.waitForFunction(() => window.drawFrames.at(-1)?.[0] === 'settled');
+      assert.deepEqual(await f.evaluate(() => window.drawFrames), [['reading',false],['settled',!broken]]);
+      assert(await dialog.locator('.draw-details-button').isEnabled());
     } else await skip.click();
     await dialog.locator('.score-controls:not([inert])').waitFor();
     await dialog.locator(sheet).waitFor();
@@ -125,15 +144,84 @@ async function check(browser, url, game, draw, broken = false) {
   } finally { await page.close(); }
 }
 
+// Exercise the actual dialog from a checkpoint. Inject layout data, never
+// score data. The host owns advance, replay and the return to the title.
+async function checkFrames(browser,url,draw) {
+  const page = await browser.newPage({ viewport:{width:1024,height:768} });
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror',error => errors.push(error.message));
+  const cards = [[39,530,280,128],[337,530,210,98],[561,530,210,98],[788,530,210,98]];
+  const frames = {
+    canvas:[1024,768],
+    reading:{hand:[34,72,617,90],panel:[0,240,650,440],slant:90,portrait:[645,74,365,470],next:[750,650,232,68]},
+    settlement:{seats:[[335,602,354,98],[683,301,333,94],[335,75,354,97],[8,301,333,94]],
+      notes:[349,248,326,186],details:[33,630,235,62],replay:[30,27,222,60],next:[730,630,222,60]},
+    final:draw ? {cards,contours:cards.map(()=>[0,0,92,5,100,72,8,100]),leader:[0,0,573,661],
+      title:[34,675,215,60],next:[680,675,290,60]} : {list:[133,217,760,392],banner:[273,36,455,152],
+      title:[34,675,215,60],next:[680,675,290,60]},
+  };
+  try {
+    await page.goto(url+'tests/level2.html?manual=1&game=slate&level=1&scene='+(draw?'draw':'ron'));
+    const f = await (await page.waitForSelector('#game:not([inert])')).contentFrame();
+    await f.evaluate(async frames => {
+      const {game} = await import('/src/games/catalog.js');
+      game.scoreArt.frames = frames;
+    }, frames);
+    const dialog = f.locator('#dialog[open]');
+    async function rect(selector,target) {
+      const painted = await dialog.locator(selector).evaluate(el=>{
+        const {x,y,width,height} = el.getBoundingClientRect();
+        return [x,y,width,height].map(Math.round);
+      });
+      assert.deepEqual(painted,target,selector+' '+painted);
+    }
+    if (draw) await f.locator('#rack .drawn[data-action]').click();
+    else await f.getByRole('button',{name:'ロン',exact:true}).click();
+    const skip = dialog.locator('[data-score=skip]');
+    await skip.waitFor();
+    if (!draw) {
+      await rect('.score-review',frames.reading.panel);
+      assert.match(await dialog.locator('.score-review').evaluate(el=>getComputedStyle(el).clipPath),/^polygon/);
+      await rect('[data-score=skip]',frames.reading.next);
+    }
+    await skip.click();
+    const card = draw ? '.draw-account' : '.delta';
+    const detail = dialog.locator(draw ? '.draw-details-button' : '[data-score=details]');
+    await detail.waitFor();
+    for (const [i,r] of frames.settlement.seats.entries()) await rect(card+'[data-seat="'+i+'"]',r);
+    await detail.click();
+    await dialog.locator('.score-pay').waitFor();
+    assert.equal(await dialog.getAttribute('data-result-frame'),null);
+    await detail.click();
+    await rect('[data-score=replay]',frames.settlement.replay);
+    await dialog.locator('[data-score=replay]').click();
+    await skip.click();
+    await dialog.locator('.score-primary').click();
+    await dialog.locator('.standing').first().waitFor();
+    await dialog.evaluate(async root => Promise.allSettled(root.getAnimations({subtree:true})
+      .filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished)));
+    if (draw) for (const [i,r] of cards.entries()) await rect('.standing:nth-of-type('+(i+2)+')',r);
+    else await rect('.standings',frames.final.list);
+    await rect('[data-cmd=title]',frames.final.title);
+    await dialog.locator('[data-cmd=title]').click();
+    await f.locator('body[data-screen=title]').waitFor();
+    assert.deepEqual(errors,[]);
+    console.log(browser.browserType().name(),draw?'draw':'win','authored result coordinates passed');
+  } finally { await page.close(); }
+}
+
 await withGames(async url => {
   for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser = await ({chromium,webkit})[name].launch();
     try {
+      for (const draw of [false,true]) await checkFrames(browser,url,draw);
       for (const game of ['slate','voltage']) {
         await check(browser, url, game, false);
         await check(browser, url, game, true);
       }
       await check(browser, url, 'slate', false, true);
+      await check(browser, url, 'voltage', true, true);
     } finally { await browser.close(); }
   }
 });

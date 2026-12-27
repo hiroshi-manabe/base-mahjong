@@ -721,7 +721,7 @@ body:has(#dialog[open][data-board-draw]) #rack [data-cmd="result"] { visibility:
   font-size: clamp(12px, 4.1cqw, 17px);
   line-height: 1.2;
 }
-#dialog[data-board-draw]:not([data-draw-details]):has(.score-draw:not([data-show="reading"])) {
+#dialog[data-board-draw]:not([data-draw-details],[data-result-frame]):has(.score-draw:not([data-show="reading"])) {
   width: min(max(256px, 75vw), 107dvh, 620px);
   &::backdrop { background: #00101338; }
   & .score-scroll { display: none; }
@@ -912,7 +912,7 @@ body[data-cloth] #dialog[data-board-draw]:not([data-draw-details]) {
 }
 
 /* An explicit list needs a separate row for the navigation controls. */
-#dialog[data-board-draw]:not([data-draw-details]):has(.score-draw[data-payments="list"]:not([data-show="reading"])) {
+#dialog[data-board-draw]:not([data-draw-details],[data-result-frame]):has(.score-draw[data-payments="list"]:not([data-show="reading"])) {
   & .draw-ledger {
     grid-template-areas: "context reason";
     grid-template-columns: 1fr 2fr;

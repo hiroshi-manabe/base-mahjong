@@ -1,3 +1,4 @@
+@import './control-layout.css';
 /* Both games use these controls in the foyer and in the match menu. */
 @font-face {
   font-family: 'Tsukikage Brush';

@@ -114,3 +114,10 @@ export function riverStyles(layout, seat, declaration) {
   ordered.forEach((p, i) => { styles[p.index] = style(p, camera, i); });
   return styles;
 }
+
+// Reproject the hit area and highlight with the same optical transform
+// as the regular slot. Only the unconfirmed discard has a second pose.
+export function pausedRiverStyle(layout, seat, declaration, index, x, y, rank) {
+  const piece = riverPieces(layout, seat, declaration)[index];
+  return style({ ...piece, center:[x,y,0] }, riverCamera(layout), rank);
+}

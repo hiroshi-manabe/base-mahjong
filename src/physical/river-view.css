@@ -6,6 +6,9 @@
   z-index: -1;
 }
 .physical-effect { z-index: 0; }
+#felt[data-perspective] :is([data-physical],[data-physical-rack]) .mj-tile[data-physical-covered] {
+  opacity: 0;
+}
 #felt[data-perspective] .ground[data-physical] {
   & .river-plane { filter: none; }
   & .river-shadow, & .river .mj-tile__ink { visibility: hidden; }
@@ -65,4 +68,11 @@
 }
 :is(#rack[data-physical-player], #felt[data-perspective] [data-physical-rack]) .turning {
   & .meld-piece::before, & .meld-piece > :is(.turn-ink,.turn-start) { display: none; }
+}
+
+/* The hand and wait preview sit at level 5 on wide tables. */
+#table > .physical-release {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
 }

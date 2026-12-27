@@ -5,6 +5,8 @@ import { fallbackByPolicy, formatGames } from '../../games/lineups.js'
 import { cpuFor, policyIds, profileFor, supportsFormat } from '../../games/formats.js'
 import { seatPolicies } from '../cpu-options.js'
 import { LEVELS } from '../scoring.js'
+import Majiang from '../core.js'
+import { handTiles } from '../presentation.js'
 import { createPolicyClient, policyFallback, policyStatus } from '../cpu/policy-client.js'
 import { policyContext } from './policy.js'
 import { SanmaMatch, chooseAction } from './index.js'
@@ -108,6 +110,8 @@ export function createSanmaMatch(options, publish, save) {
     const moves = game.actors.map((id, offset) => {
       const acting = id === 0 ? view : game.view(id)
       const move = { id, actions: acting.actions, index: choice ?? 0 }
+      if (id !== 0 && options.opponentTedashi === 'actual' && acting.phase === 'turn')
+        move.hand = acting.hand
       if (replay) move.index = saved.decisions[decisions.length + offset]
       else if (id !== 0) {
         const standard = chooseAction(acting)
@@ -130,15 +134,21 @@ export function createSanmaMatch(options, publish, save) {
       let remaining = requests.length
       for (const request of requests) request(() => { if (--remaining === 0) resume() })
     } }
-    let call
-    for (const { id, actions, index } of moves) {
+    const played = {}
+    for (const { id, actions, index, hand } of moves) {
       const action = actions[index]
       if (!action) throw Error('Invalid saved sanma decision')
-      if (action.type === 'pon' || action.kind === 'daiminkan') call = action
+      if (action.type === 'pon' || action.kind === 'daiminkan') played.call = action
+      // Derive this only in the screen bridge. Putting it in the referee's
+      // pending action would also send it to both responding CPU policies.
+      if (hand && !action.drawn && (action.type === 'discard' || action.type === 'riichi')) {
+        const slot = handTiles(Majiang.Shoupai.fromString(hand)).tiles.indexOf(action.tile)
+        if (slot >= 0) played.handIndex = slot
+      }
       decisions.push(index)
       game.act(id, action.id)
     }
-    return call
+    return played
   }
 
   function* events() {
@@ -149,18 +159,19 @@ export function createSanmaMatch(options, publish, save) {
       savedCount = -1
       yield { view, event: { type: 'deal' }, beforeDraw: true }
 
-      let call
+      let played = {}
       while (!view.result) {
         const player = view.players[view.turn]
         const event = view.pending ? { type: view.pending.type, tile: view.pending.tile, player }
-          : { type: call?.type === 'pon' ? 'pon' : 'draw', player }
+          : { type: played.call?.type === 'pon' ? 'pon' : 'draw', player }
+        if (played.handIndex !== undefined) event.handIndex = played.handIndex
         const choice = yield { view, event, actions: choices(view) }
         const previous = view
-        call = yield* playMoves(view, choice)
+        played = yield* playMoves(view, choice)
         view = game.view(0)
         if (view.result) break
-        if (call?.kind === 'daiminkan') {
-          yield { view, event: { type: 'kan', player: view.players[view.turn], tile: call.tile }, beforeDraw: true }
+        if (played.call?.kind === 'daiminkan') {
+          yield { view, event: { type: 'kan', player: view.players[view.turn], tile: played.call.tile }, beforeDraw: true }
         }
         for (let i = previous.indicators.length; i < view.indicators.length; i++) {
           // A deferred kan dora precedes the discard. An immediate reveal

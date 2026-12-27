@@ -74,16 +74,7 @@ try {
       await compose('side-'+angle,png(file('angle-'+angle+'-side')),{area:sideRect,transparent:true})
     }
     const template = readFileSync(new URL('./shape-viewer.html',import.meta.url),'utf8')
-    const build = name => {
-      const compiled = template.replace('/*SHAPE_DATA*/{}',()=>JSON.stringify({shapes,seams,angles,images}))
-      writeFileSync(join(out,name+'.html'),compiled)
-    }
-    build('shapes')
-    // Supplied by the researcher, outside the project. No external requests.
-    const local = options.find(s=>s.startsWith('--reference='))
-    const still = options.find(s=>s.startsWith('--still='))
-    if (local) images.demo = png(local.slice('--reference='.length))
-    if (still) images.still = 'data:image/jpeg;base64,'+readFileSync(still.slice('--still='.length)).toString('base64')
-    if (local || still) build('private-comparison')
+    const compiled = template.replace('/*SHAPE_DATA*/{}',()=>JSON.stringify({shapes,seams,angles,images}))
+    writeFileSync(join(out,'shapes.html'),compiled)
   }
 } finally { await browser.close() }

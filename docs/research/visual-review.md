@@ -2,6 +2,8 @@
 
 ## 調査目的
 
+[参照作品の記号](games.md)は「ゲームA」のように表記する。評価表の A・B は各回で入れ替えた左右の表示位置であり、参照作品の記号とは独立している。
+
 ベース麻雀の初期案から「紅月」の採用までに、どの画面で情報の所属や操作の意味を読み取りにくかったかを調べた。商用作品を判別できたかという問いと、画面の読みやすさや仕上がりの評価を分けて記録した。
 
 ## 各製品の実装
@@ -10,10 +12,10 @@
 
 | 場面 | 比較に用いた画面 |
 | --- | --- |
-| タイトル、局開始 | 麻雀 雷神 -Rising- の[iPhone版](https://apps.apple.com/jp/app/id401608919)と[HD版](https://apps.apple.com/jp/app/id388624969)のストア掲載画像。両版には似た絵柄が使われている。 |
-| 対局 | [麻雀格闘倶楽部Spの対局機能](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html)と[雀魂](https://mahjongsoul.com/)のリプレイ画像。雀魂のリンクは製品の識別用。比較時の画像の掲載元は復元できなかった。 |
-| 立直 | [MJ ARCADEの演出](https://www.sega-mj.com/arcade/howto/custom/effect.html)と[麻雀ファイトガールの取材記事](https://nlab.itmedia.co.jp/cont/articles/3366247/2/)に掲載された演出中の画像。 |
-| 和了、点数表示 | [麻雀ファイトガールの遊び方](https://p.eagate.573.jp/game/mfg/1/howto/index.html)と上記取材記事、[セガNET麻雀 MJの役姫](https://pl.sega-mj.com/help/v8/free/yakuhime_01)。ロンとツモ、役の表示と精算など、表示段階に差がある。 |
+| タイトル、局開始 | ゲームDの[iPhone版](sources.md#s358)と[HD版](sources.md#s019)のストア掲載画像。両版には似た絵柄が使われている。 |
+| 対局 | [ゲームE・スマホ版の対局機能](sources.md#s021)と[ゲームB](sources.md#s575)のリプレイ画像。ゲームBの資料番号は比較対象の識別用。比較時の画像の掲載元は復元できなかった。 |
+| 立直 | [ゲームC・AC版の演出](sources.md#s057)と[ゲームGの取材記事](sources.md#s062)に掲載された演出中の画像。 |
+| 和了、点数表示 | [ゲームGの遊び方](sources.md#s522)と上記取材記事、[ゲームCの役名を読む人物](sources.md#s045)。ロンとツモ、役の表示と精算など、表示段階に差がある。 |
 
 ## 比較と考察
 

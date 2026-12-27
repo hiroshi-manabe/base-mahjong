@@ -4,7 +4,7 @@
 
 [第14章](014-opponent-tiles.md)では他家三席の牌の寸法をそろえ、[第15章](015-mobile-kan.md)では列が短い席で大明槓の横牌を別の段に移した。自分の副露牌が手牌より小さいことをきっかけに、他作品では自分と他家で寸法の決め方が違うかを調べた。他家の大明槓を4枚一列に戻した場合の牌幅も比較した。
 
-関連資料　[手牌の大きさと副露の配置](../research/hand-and-meld-size.md)・[大明槓と加槓の比較](../research/mobile-kan.md)・[大明槓と加槓が混在する場合](../mahjong-game-design.md#大明槓と加槓が混在する場合)・[副露牌の描画順](../mahjong-game-design.md#副露牌の描画順)
+関連資料　[手牌の大きさと副露の配置](../research/hand-and-meld-size.md)・[大明槓と加槓の比較](../research/mobile-kan.md)・[大明槓と加槓が混在する場合](../mahjong-game-design.md#大明槓と加槓が混在する場合)・[副露牌の描画順](../mahjong-game-design.md#副露牌の描画順)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-146"></a>
 
@@ -14,10 +14,10 @@
 
 > ところで、情けないことに、自分の副露牌は小さく表示されているということにこれまで気づいていなかった。まあ、自分の手牌は元々大きめだし、副露牌は固定したものになるから、扱いを変えることに理由はあるとはいえるかもしれないけど。他のゲームではどうかな。調べてみて。
 
-**Codex の回答要旨**　雀魂や麻雀一番街では、自分の副露牌の幅は手牌の約7割だった。月影麻雀では画面により66〜73%で、傾きのため牌面の面積は34〜43%になった。打牌を選ぶ手牌の大きさを保ち、副露牌の傾きを見直す案を出した。
+**Codex の回答要旨**　ゲームBやゲームFでは、自分の副露牌の幅は手牌の約7割だった。月影麻雀では画面により66〜73%で、傾きのため牌面の面積は34〜43%になった。打牌を選ぶ手牌の大きさを保ち、副露牌の傾きを見直す案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 **Displaying your own melds smaller than your playable hand is quite common.** 月影麻雀 is broadly consistent with the commercial games I examined.
 
@@ -27,19 +27,19 @@ I compared the horizontal width of ordinary, non-sideways meld tiles against the
 
 | Game | Hand | Meld | Ratio |
 |---|---:|---:|---:|
-| [雀魂](https://assets.st-note.com/production/uploads/images/141408789/picture_pc_40e6af3e79d66c39b6bf2c299bcee38f.png?width=1200) | 59px | 43–44px | 74% |
-| [麻雀一番街](https://assets.st-note.com/production/uploads/images/113513057/picture_pc_5cc1d08d32434d59ec668beb537e071f.png?width=1200) | 65px | 45–46px | 70% |
-| [麻雀格闘倶楽部Sp](https://ameblo.jp/wien-washington/entry-12302652207.html) | 54px | 30–31px | 57% |
-| [天鳳 smartphone](https://mj-news.net/game-app/tenhou/2017012558251) | 66px | 40px | 60% |
-| [天鳳 HTML5 replay](https://tenhou.net/mjlog.html) | 43px | 43px | 100% |
+| [Game B](../research/sources.md#s124) | 59px | 43–44px | 74% |
+| [Game F](../research/sources.md#s125) | 65px | 45–46px | 70% |
+| [Game E mobile](../research/sources.md#s126) | 54px | 30–31px | 57% |
+| [Game A smartphone](../research/sources.md#s104) | 66px | 40px | 60% |
+| [Game A HTML5 replay](../research/sources.md#s120) | 43px | 43px | 100% |
 | 月影麻雀 | Variable | Variable | **66–73%** |
 
-The first two measurements come from replay screenshots. The smartphone examples for 麻雀格闘倶楽部Sp and 天鳳 are from 2017, with the former showing a winning animation. I couldn't establish reliable figures for 雷神 or MJ.
+The first two measurements come from replay screenshots. The smartphone examples for Game E mobile and Game A are from 2017, with the former showing a winning animation. I couldn't establish reliable figures for Game D or Game C.
 
 Two particularly interesting observations emerged.
 
-- **雀魂** maintains approximately the same tile sizes from [one meld](https://assets.st-note.com/production/uploads/images/141408789/picture_pc_40e6af3e79d66c39b6bf2c299bcee38f.png?width=1200) through [four melds](https://assets.st-note.com/production/uploads/images/141408817/picture_pc_7b5316407aa45d3da511547c2ba46e1a.png?width=1200).
-- **電脳麻将** explicitly specifies 56px and 42px heights for the player's hand and melds, while using 42px for both among opponents. [Source code](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/desktop.styl#L76-L88)
+- **Game B** maintains approximately the same tile sizes from [one meld](../research/sources.md#s124) through [four melds](../research/sources.md#s122).
+- **Game M** explicitly specifies 56px and 42px heights for the player's hand and melds, while using 42px for both among opponents. [Source code](../research/sources.md#s127)
 
 #### 月影麻雀's current implementation
 
@@ -94,7 +94,7 @@ No changes have been made to the game.
 **Codex の回答要旨**　他家については、手元の牌と副露牌の寸法が近い例が多かった。月影麻雀で他家三席の牌幅をそろえたまま、通常の大明槓を何組まで置けるかを調べた。375 × 502 CSS px では、4枚一列の大明槓を1組分確保すると牌幅は19pxから18pxに、4組分確保すると15pxになった。通常の配置を優先し、入りきらない分だけ横牌を別の段に置く案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The results are quite different for opponents. **Most of the games I examined keep opponents’ melds approximately the same size as their remaining hand tiles.** There are exceptions, but I found little support for substantially shrinking them.
 
@@ -104,19 +104,19 @@ I compared ordinary, unturned tiles within the same seat, accounting for perspec
 
 | Game | Opponent meld size relative to hand | Kan arrangement |
 |---|---:|---|
-| [Mahjong Soul](https://assets.st-note.com/img/1794154474-dcA91xzK84NqvlZPoRuUMgXW.png?width=1200) | Approximately 100% | Conventional four-tile 大明槓 |
-| [Tenhou](https://tenhou.net/mjlog.html) | 100% | Compact arrangement for both 大明槓 and 加槓 |
-| [SEGA MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/01.jpg) | Approximately equal | The example shows a pon |
-| [麻雀格闘倶楽部Sp](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg) | Approximately equal | Compact concealed kan |
-| [麻雀格闘倶楽部Sp tournament](https://eacache.s.konaminet.jp/game/emp/tournament/season/2022/01/report/img/13/04.jpg) | Approximately 85–90% | Conventional 加槓 |
-| [雷神 HD](https://prtimes.jp/i/1348/78/resize/84b8ce98b49410300d8f36bc8b79ad2f.jpg) | Apparently smaller | Strong perspective makes the underlying size uncertain |
-| [電脳麻将](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/desktop.styl#L76-L88) | 100% desktop, [97–100% tablet](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/tablet.styl#L81-L98) | Supports separate rows |
+| [Game B](../research/sources.md#s128) | Approximately 100% | Conventional four-tile 大明槓 |
+| [Game A](../research/sources.md#s120) | 100% | Compact arrangement for both 大明槓 and 加槓 |
+| [Game C](../research/sources.md#s129) | Approximately equal | The example shows a pon |
+| [Game E mobile](../research/sources.md#s102) | Approximately equal | Compact concealed kan |
+| [Game E mobile tournament](../research/sources.md#s130) | Approximately 85–90% | Conventional 加槓 |
+| [Game D HD](../research/sources.md#s131) | Apparently smaller | Strong perspective makes the underlying size uncertain |
+| [Game M](../research/sources.md#s127) | 100% desktop, [97–100% tablet](../research/sources.md#s132) | Supports separate rows |
 
-The most interesting examples are Mahjong Soul and Tenhou.
+The most interesting examples are Game B and Game A.
 
-**Mahjong Soul** has an excellent [example showing two 大明槓 and a pon at the opposite seat](https://note.com/ymdesign/n/n13b69f998fa9). The exposed tiles and remaining hand tiles are both approximately 30 pixels wide. Both direct kans use the conventional four-tile arrangement.
+**Game B** has an excellent [example showing two 大明槓 and a pon at the opposite seat](../research/sources.md#s133). The exposed tiles and remaining hand tiles are both approximately 30 pixels wide. Both direct kans use the conventional four-tile arrangement.
 
-**Tenhou** takes a different approach. I replayed its official four-kan example at 375 × 502 and switched between the three opponent positions. The opposite seat uses 19-pixel spacing for both concealed and exposed tiles. The side seats use 16-pixel spacing for both. However, 大明槓 and 加槓 end up with the same arrangement, making them indistinguishable from the settled tiles alone.
+**Game A** takes a different approach. I replayed its official four-kan example at 375 × 502 and switched between the three opponent positions. The opposite seat uses 19-pixel spacing for both concealed and exposed tiles. The side seats use 16-pixel spacing for both. However, 大明槓 and 加槓 end up with the same arrangement, making them indistinguishable from the settled tiles alone.
 
 ### What this would cost in 月影麻雀
 

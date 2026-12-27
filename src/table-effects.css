@@ -322,3 +322,12 @@
   width: min(100%, 2.7 * var(--band-height));
   mask-image: linear-gradient(90deg, transparent, black 20%);
 }
+
+#rack .discard-release {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  --mj-depth-ratio: .19;
+}

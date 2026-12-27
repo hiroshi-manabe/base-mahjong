@@ -26,7 +26,8 @@ async function checkFailure(browser,url) {
   try {
     await page.route('**/tests/games/journey/journey.story*', route => route.fulfill({
       contentType:'text/javascript',
-      body:`let previous;
+      body:`await new Promise(resolve=>window.releaseImport = resolve);
+        let previous;
         export default function story(ctx) {
           if (!previous) {
             previous = ctx;
@@ -44,9 +45,19 @@ async function checkFailure(browser,url) {
     await page.goto(url+'?game=journey');
     await page.locator('[data-cmd=mode]').first().click();
     const layer = page.locator('[data-mode-content]');
+    const loading = page.locator('.mode-shell > [role=status]');
+    await page.waitForFunction(()=>!!window.releaseImport);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert(await loading.isVisible());
+    assert.equal(await layer.getAttribute('aria-busy'),'true');
+    await page.evaluate(()=>window.releaseImport());
     await layer.locator('[role=alert]').waitFor();
+    assert.equal(await loading.count(),0);
+    assert.equal(await layer.getAttribute('aria-busy'),null);
     await layer.locator('button').click();
     await layer.getByText('Recovered').waitFor();
+    assert.equal(await loading.count(),0);
+    assert.equal(await layer.getAttribute('aria-busy'),null);
     await page.locator('[data-mode-home]').click();
     await page.locator('#foyer [data-cmd=choose]').waitFor();
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key+'mode.story'),null);
@@ -364,8 +375,44 @@ async function checkUnlocks(browser,url,touch) {
   async function reload() { await page.reload(); f = await screen(); }
 }
 
-// The copyable author example exercises real module loading, including a
-// physical reload, with no hooks into the worker or the mode save.
+// Hold the real worker request across paint boundaries, then fail just
+// the exit write. The work's HUD and menu must survive until retry succeeds.
+async function delayedExit(f,click) {
+  await f.evaluate(()=>{
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function(message,...args) {
+      if (message?.method !== 'suspend') return send.call(this,message,...args);
+      Worker.prototype.postMessage = send;
+      window.releaseSave = ()=>send.call(this,message,...args);
+    };
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(k,value) {
+      if (k==='base-mahjong.port.v1.mode.trip') {
+        Storage.prototype.setItem = save;
+        throw new DOMException('Full','QuotaExceededError');
+      }
+      return save.call(this,k,value);
+    };
+  });
+  await click(f.locator('.table-exit'));
+  await f.waitForFunction(()=>!!window.releaseSave);
+  const kept = await f.evaluate(async()=>{
+    document.querySelector('.match-notices button')?.click();
+    for (let i=0;i<3;i++) {
+      await new Promise(requestAnimationFrame);
+      if (!document.querySelector('#dialog[open] .match-notices')?.getClientRects().length ||
+          !document.querySelector('.rail-notice')) return false;
+    }
+    return true;
+  });
+  assert(kept,'the original menu and stage must remain intact and locked during suspension');
+  await f.evaluate(()=>window.releaseSave());
+  await f.locator('.mode-write-error[open]').waitFor();
+  assert.equal(await f.locator('#dialog[open] .match-notices').count(),1);
+  await click(f.getByRole('button',{name:'保存を再試行'}));
+}
+
+// The copyable author example exercises real module loading and a physical reload.
 async function checkPort(browser,url,touch) {
   const page = await browser.newPage({viewport:touch?{width:375,height:502}:{width:1366,height:820},
     hasTouch:touch,isMobile:touch,reducedMotion:'reduce'});
@@ -427,7 +474,7 @@ async function checkPort(browser,url,touch) {
       if (resume) {
         await menu();
         await detail.getByText(/^首位　/).waitFor();
-        await click(f.locator('.table-exit'));
+        await delayedExit(f,click);
       }
     }
     await button('航海を破棄').waitFor();

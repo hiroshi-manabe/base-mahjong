@@ -1,3 +1,10 @@
+import { validateReadouts } from './table-readouts.js';
+import { actionTypes, validateActionLayout } from './action-layout.js';
+import { validateRack } from './rack-options.js';
+import { validateWaitPanel } from './wait-panel.js';
+import { validateDisplay } from './display-options.js';
+import { validateControls } from './control-layout.js';
+import { validateGeometry } from './geometry-options.js';
 import { validAnnouncements } from './announcement-policy.js';
 import { validateRendering } from './render-options.js';
 import { isImage } from './screens.js';
@@ -5,7 +12,7 @@ import { validateWinEffects } from './win-effect-options.js';
 import { validateStageEffects } from './stage-options.js';
 import { validateAssists } from './assist-options.js';
 
-export const actionTypes = ['ron', 'tsumo', 'riichi', 'nuki', 'kan', 'pon', 'chi', 'abort', 'pass'];
+export { actionTypes };
 
 // A priority list only changes order. Even a partial author list can never
 // suppress a legal decision (including pass), or create a new one.
@@ -17,6 +24,7 @@ const presets = {
   projection: ['auto','parallel','perspective'],
   orientation: ['auto','landscape','portrait'],
   wall: ['off','count','tiles'],
+  opponentTedashi: ['random','actual','center'],
   controls: ['top','sides','bottom','corners'],
   payments: ['seats','list'],
   standings: ['seats','list'],
@@ -25,7 +33,15 @@ const bounded = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const pair = v => Array.isArray(v) && v.length === 2;
 
 export function validateTable(table, fields, fail) {
-  fields(table, 'table', [...Object.keys(presets), 'resolution', 'announcements', 'actionOrder', 'actionImages', 'announcementImages', 'layout', 'wallOptions', 'rendering', 'skin', 'effects', 'assists']);
+  fields(table, 'table', [...Object.keys(presets), 'resolution', 'announcements', 'actionOrder', 'actionImages', 'announcementImages', 'layout', 'wallOptions', 'rendering', 'skin', 'parts', 'readouts', 'effects', 'assists', 'display', 'waitPanel', 'rack', 'actionLayout', 'controlLayout', 'geometry']);
+  if ('parts' in table && (typeof table.parts !== 'string' || !/^\.\/(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.css$/.test(table.parts))) fail('table.parts');
+  if ('readouts' in table) validateReadouts(table.readouts, fields, fail);
+  if ('waitPanel' in table) validateWaitPanel(table.waitPanel, fields, fail);
+  if ('rack' in table) validateRack(table.rack, fields, fail);
+  if ('actionLayout' in table) validateActionLayout(table.actionLayout, fields, fail);
+  if ('display' in table) validateDisplay(table.display, fields, fail);
+  if ('controlLayout' in table) validateControls(table.controlLayout, fail);
+  if ('geometry' in table) validateGeometry(table.geometry, fail);
   if ('assists' in table) validateAssists(table.assists, fields, fail);
   if ('effects' in table) {
     const effects = table.effects;

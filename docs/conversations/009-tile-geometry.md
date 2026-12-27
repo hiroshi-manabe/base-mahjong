@@ -4,7 +4,7 @@
 
 13枚目を置く場所、立体的に見せた牌の角、列の途中だけ広がる隙間を、画面を見ながら順に直した。待ち表示では、引いた牌によって役が変わる手を取り上げた。
 
-関連資料　[立体表示の比較](../research/tile-rendering.md)・[待ちと和了点](../research/wait-previews.md)・[河の位置の検査](../../tests/river-stability.mjs)
+関連資料　[立体表示の比較](../research/tile-rendering.md)・[待ちと和了点](../research/wait-previews.md)・[河の位置の検査](../../tests/river-stability.mjs)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-075"></a>
 
@@ -81,14 +81,14 @@ Desktop preview · Portrait · Landscape
 
 > 斜めのときの上家と下家の牌と副露牌の表示が不自然な気がする。3D風表示をしている他の麻雀ゲームを研究して、どうするのが自然かを調べて適用してみて。
 
-**Codex の回答要旨**　雷神・MJ・雀魂を比較し、左右の手牌が奥に向かって寄り、背が卓の中央を向くよう斜め表示を修正した。副露牌にも同じ遠近感を適用し、牌面の欠けを画像で検出するテストを追加した。
+**Codex の回答要旨**　ゲームD・ゲームC・ゲームBを比較し、左右の手牌が奥に向かって寄り、背が卓の中央を向くよう斜め表示を修正した。副露牌にも同じ遠近感を適用し、牌面の欠けを画像で検出するテストを追加した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
 Implemented and [published the update](https://hiroshi-manabe.github.io/base-mahjong/).
 
-I compared [Raijin](https://res.www.a-tm.co.jp/wp-content/uploads/2017/03/24100309/PR_raijin_02_graphics.jpg), [SEGA MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/5/02.jpg), and [Mahjong Soul](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png). I chose a relatively subtle perspective inspired by Raijin and MJ.
+I compared [Game D](../research/sources.md#s074), [Game C](../research/sources.md#s075), and [Game B](../research/sources.md#s076). I chose a relatively subtle perspective inspired by Game D and Game C.
 
 [Before and after comparison](images/side-comparison.png)
 
@@ -120,11 +120,11 @@ View the full updated table
 **Codex の回答要旨**　角を丸めた立体の牌を事前に描画し、角をまたいで光が連続するようにした。隣の牌との境目と彫り入りの絵柄を残し、不自然な暗い線を検出するテストを追加した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
 Updated and [published](https://hiroshi-manabe.github.io/base-mahjong/).
 
-After reviewing [Raijin](https://res.www.a-tm.co.jp/wp-content/uploads/2017/03/24100309/PR_raijin_02_graphics.jpg), [MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/110/03.jpg), and [Mahjong Soul](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png), I replaced the individually drawn surfaces with **genuinely rounded 3D tile bodies**, rendered in advance.
+After reviewing [Game D](../research/sources.md#s074), [Game C](../research/sources.md#s077), and [Game B](../research/sources.md#s076), I replaced the individually drawn surfaces with **genuinely rounded 3D tile bodies**, rendered in advance.
 
 [Before and after](../design/rounded-comparison.png)
 
@@ -234,40 +234,40 @@ Desktop · Mobile · [GitHub commit](https://github.com/hiroshi-manabe/tsukikage
 
 > ところで、麻雀ゲームでは、これを捨てたらテンパイというときに、何待ちでそれぞれロンは何点ツモは何点とか出るゲームもあるんじゃないかな。まずは研究してみて。
 
-**Codex の回答要旨**　雷神の高目表示とAI麻雀の待ち別表示を比較した。二索で三色同順が付き、五索では付かない例を挙げ、待ちごとにロン点とツモの支払額を示す案を勧めた。
+**Codex の回答要旨**　ゲームDの高目表示とゲームPの待ち別表示を比較した。二索で三色同順が付き、五索では付かない例を挙げ、待ちごとにロン点とツモの支払額を示す案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-Yes. **Raijin already has something very close to what you're describing.** I found several interesting approaches, including one that provides even more detailed information.
+Yes. **Game D already has something very close to what you're describing.** I found several interesting approaches, including one that provides even more detailed information.
 
 **1. How existing games handle it**
 
 | Game | Waits | Remaining copies | Score preview |
 |---|---|---|---|
-| 麻雀 雷神 | ✓ | ✓ | Ron and tsumo, highest possible score |
-| AI麻雀 Version 14 | ✓ | ✓ | Individual scores and yaku for each wait |
-| セガNET麻雀 MJ | ✓ | ✓ | Confirmed and potential yaku |
-| 麻雀格闘倶楽部Sp | ✓ | ✓ | Yaku assistance |
-| 雀魂 | ✓ | ✓ | Yaku eligibility and furiten |
+| Game D | ✓ | ✓ | Ron and tsumo, highest possible score |
+| Game P Version 14 | ✓ | ✓ | Individual scores and yaku for each wait |
+| Game C | ✓ | ✓ | Confirmed and potential yaku |
+| Game E mobile | ✓ | ✓ | Yaku assistance |
+| Game B | ✓ | ✓ | Yaku eligibility and furiten |
 | 月影麻雀 (current) | ✓ | ✓ | Ron eligibility and furiten |
 
-For MJ, Fight Club and Mahjong Soul, I couldn't verify numerical score previews during discard selection.
+For Game C, Fight Club and Game B, I couldn't verify numerical score previews during discard selection.
 
-**麻雀 雷神**
+**Game D**
 
 I examined two historical screenshots showing the actual interface.
 
-- [Single-wait screenshot](https://majandofu.com/wp-content/uploads/2022/04/riginonline7.jpg) — 八萬, three remaining, tsumo 8,000 and ron 5,200.
-- [Multiple-wait screenshot](https://itamiwake.com/wp/wp-content/uploads/2013/02/03.jpg) — 三筒・六筒・九筒, two remaining each, with ツモ高目 8,000点 and ロン高目 5,200点.
+- [Single-wait screenshot](../research/sources.md#s078) — 八萬, three remaining, tsumo 8,000 and ron 5,200.
+- [Multiple-wait screenshot](../research/sources.md#s079) — 三筒・六筒・九筒, two remaining each, with ツモ高目 8,000点 and ロン高目 5,200点.
 
 Both screenshots show the preview **before the discard is committed**, during riichi selection.
 
-The interesting detail is that Raijin summarizes multiple waits using their highest possible scores. This saves considerable screen space, although it can obscure the difference between high-value and low-value waits.
+The interesting detail is that Game D summarizes multiple waits using their highest possible scores. This saves considerable screen space, although it can obscure the difference between high-value and low-value waits.
 
-Sources include [麻雀豆腐](https://majandofu.com/online-mahjong-majanrising) and [いたみわけ.com](https://itamiwake.com/mahjong-rising/).
+Sources include [麻雀豆腐](../research/sources.md#s067) and [いたみわけ.com](../research/sources.md#s080).
 
-**AI麻雀 Version 14**
+**Game P Version 14**
 
 This is the closest match to your proposal. Its hint screen updates as the player selects different discard candidates and displays:
 
@@ -278,19 +278,19 @@ This is the closest match to your proposal. Its hint screen updates as the playe
 
 The player can switch between ron and tsumo, enable or disable riichi, and even simulate ippatsu.
 
-[Official product page](https://www.e-frontier.com/wp/ai-majan-v14/) · [Official manual, section 3.5.3](https://game.e-frontier.co.jp/ai/mahjong14/manual.pdf#page=34)
+[Official product page](../research/sources.md#s081) · [Official manual, section 3.5.3](../research/sources.md#s012)
 
 **Other references**
 
-[SEGA MJ's official guide](https://sega-mj.com/players/gameguide/manual/operation/assist/) documents a particularly good interaction model. Selecting a discard once reveals the waits, remaining copies and yaku information. A separate button recalls the waits after tenpai.
+[Game C's official guide](../research/sources.md#s004) documents a particularly good interaction model. Selecting a discard once reveals the waits, remaining copies and yaku information. A separate button recalls the waits after tenpai.
 
-[麻雀格闘倶楽部Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html) places remaining counts directly alongside the waiting tiles.
+[Game E mobile](../research/sources.md#s021) places remaining counts directly alongside the waiting tiles.
 
-[雀カク](https://jankaku.com/tools/wait), a calculation tool, goes further and provides four score values per wait, covering ron and tsumo both with and without riichi.
+[Game BI](../research/sources.md#s082), a calculation tool, goes further and provides four score values per wait, covering ron and tsumo both with and without riichi.
 
 **2. What I recommend for 月影麻雀**
 
-I'd combine Raijin's compact presentation with AI麻雀's individual calculations.
+I'd combine Game D's compact presentation with Game P's individual calculations.
 
 For example, I tested the following closed hand using our actual scoring engine, assuming the East round, South seat and no relevant dora.
 

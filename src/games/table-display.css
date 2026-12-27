@@ -1,0 +1,181 @@
+/* The same dimensions apply to the measuring probe and the painted hub. */
+#match-screen #table[data-display-hub] #felt .ground {
+  --hub-width: min(var(--display-width), 48cqw);
+  --hub-height: min(var(--display-height), 40cqh);
+}
+#felt[data-above-hub]:not([data-perspective]) .compass {
+  top: calc(var(--reserved-above-hub, 0px) / 2);
+}
+
+.hub-dice, .dealer-pin, .display-remaining, .dora-slot > .mj-tile { display:none; }
+#match-screen #table {
+  /* Apply one projective transform to the live controls, skin, dice and
+     turn light. Cancel the legacy approximation on the inner edges. */
+  &[data-display-hub-projection="table"] #felt[data-perspective] .compass-face {
+    --compass-lean: 0;
+    --compass-spread: 0;
+    transform: var(--hub-plane, none) !important;
+    transform-origin: center;
+  }
+  &[data-display-header] {padding-top:var(--display-header);}
+  &[data-display-footer] {padding-bottom:var(--display-footer);}
+  &[data-display-dora-back="tile"] #felt .dora-slot {
+    border:none;
+    background:none;
+    height:auto;
+    display:flex;
+    & > .mj-tile {
+      display:inline-block;
+      background: var(--skin-reading-tiles) calc((2% + 104% * var(--reading-column)) / 3.16) 50% / 416% 104% no-repeat;
+    }
+  }
+  &[data-display-remaining] .display-remaining {
+    display:grid;
+    grid-area:1 / 1 / 3 / 2;
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+    & b {font-size:1.55em;}
+  }
+  &[data-display-counters="hub"] #felt, & #felt:has(> .dora[data-docked]) {
+    & .dora .table-counters {display:none;}
+    & .round-display .hub-counters {
+      display:flex;gap:5px;justify-content:center;font:600 10px/1.1 var(--sans);
+      & span {display:flex;align-items:center;gap:2px;}
+      & i {width:11px;height:4px;}
+    }
+  }
+  &[data-display-stickinset] #felt .bet-anchor > .stick {
+    top: calc(var(--outward-hub) / 2 - var(--stick-height) - var(--display-stick));
+  }
+  &[data-display-turn="edge"] #felt .compass {
+    --edge-light: var(--table-skin-turn, #63fbc7);
+    &:has(.seat-0.current) { --rim-x:0px; --rim-y:3px; }
+    &:has(.seat-1.current) { --rim-x:3px; --rim-y:0px; }
+    &:has(.seat-2.current) { --rim-x:0px; --rim-y:-3px; }
+    &:has(.seat-3.current) { --rim-x:-3px; --rim-y:0px; }
+    & .compass-face:has(.center-seat.current)::after {
+      content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+      box-shadow:var(--rim-x) var(--rim-y) 0 var(--edge-light),
+        calc(2 * var(--rim-x)) calc(2 * var(--rim-y)) 8px color-mix(in srgb,var(--edge-light) 55%,transparent);
+    }
+  }
+  &[data-display-hub-frame="recessed"] #felt .compass-face {
+    background:linear-gradient(175deg,#e3cc92,#584532 45%,#191c2b);
+    padding:4px 6px 8px;
+    border-radius:9px;
+    box-shadow:0 3px 0 #110c0a,0 6px 10px #050606a1;
+    & .compass-ring {box-shadow:inset 0 3px 8px #000a,0 1px 1px #fff4;}
+  }
+  &[data-display-dealer="pin"] .dealer-pin {
+    position:absolute; display:grid; place-items:center; width:1.55em; height:1.55em;
+    border-radius:50%; background:#933117; color:#ffe399; border:1px solid currentColor;
+    font:800 clamp(9px,calc(var(--hub-height) / 12),16px)/1 var(--serif);
+    pointer-events:none; box-shadow:0 1px 2px #0009;
+    &.seat-0 {bottom:23%;left:23%;}
+    &.seat-1 {bottom:23%;right:23%;}
+    &.seat-2 {top:23%;right:23%;}
+    &.seat-3 {top:23%;left:23%;}
+  }
+  &[data-display-dice] .hub-dice {
+    position:absolute;left:50%;top:45%;translate:-50% -50%;border-radius:50%;
+    width:39%;height:35%;background:radial-gradient(ellipse,#30455a,#112332);
+    box-shadow:inset 0 4px 9px #0009,0 1px 2px #dbbd8066;
+    display:flex;gap:14%;align-items:center;justify-content:center;pointer-events:none;
+    & i{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:21%;aspect-ratio:1;padding:3%;gap:3%;background:#faebd0;border-radius:16%;box-shadow:0 3px #b6a285,2px 6px 7px #001221;transform:rotate(14deg)}
+    & b{background:#342529;border-radius:50%}
+    & i:last-child{background:#e45030;transform:rotate(-11deg) translateY(-12%);box-shadow:0 3px #892825,1px 6px 6px #0008}
+    & i:last-child b{background:white}
+  }
+  &[data-seat-scores][data-display-winds="corners"] #felt .compass-ring .center-seat {
+    & .seat-identity {
+      display:grid; place-items:center; position:absolute; margin:0; inset:auto;
+      width:1.25em; height:1.25em;
+    }
+    & .seat-label {display:none;}
+    &.seat-0 .seat-identity {left:calc(50% - var(--hub-width) * .42);bottom:0;}
+    &.seat-2 .seat-identity {left:calc(50% - var(--hub-width) * .42);top:0;}
+    &.seat-1 .seat-identity, &.seat-3 .seat-identity {left:calc(50% - var(--hub-height) * .42);}
+  }
+  &:not([data-show-seats])[data-display-portraits="event"] #felt .nameplate:not(:has(.seat-declaration,.riichi-pin)),
+  &:not([data-show-seats])[data-display-portraits="turn"] #felt .nameplate:not(.current,:has(.seat-declaration,.riichi-pin)) {
+    visibility:hidden;
+  }
+  &[data-display-safe-mark="triangle"] #rack .safe-winds {
+    background:#115e51;
+    box-shadow:0 0 0 1px #a8f0dd;
+    &::before {content:'▲';font-size:.8em;margin-right:1px;}
+  }
+  & #felt .nameplate[data-badge-placement="collapsed"] { visibility:hidden; }
+  & .nameplate[data-badge-placement]:not([data-badge-placement="collapsed"]) {
+    /* A relocated portrait uses the badge height even when the desktop
+       toolbar has no height and its rules load after this stylesheet. */
+    &.seat-2 { --far-portrait:min(var(--badge-h), 56px)!important; }
+    position:fixed!important;
+    inset:var(--badge-y) auto auto var(--badge-x)!important;
+    translate:-50% -50%!important;
+    rotate:var(--badge-angle)!important;
+    transform:var(--badge-plane, none)!important;
+    transform-origin:center;
+    margin:0!important;
+    width:var(--badge-w)!important;height:var(--badge-h)!important;
+    min-width:0;min-height:0;max-width:none;max-height:none;
+  }
+  & .badge-meter {
+    display:flex;gap:3px;align-items:center;font:700 11px/1 var(--sans);font-variant-numeric:tabular-nums;
+    & i{width:100%;height:8px;background:#061722;border-radius:2px;overflow:hidden}
+    & i b{width:var(--charge);height:100%;display:block;background:currentColor;mask:repeating-linear-gradient(to right,black 0 calc(var(--unit) - 1px),transparent calc(var(--unit) - 1px) var(--unit))}
+  }
+  & #felt > .dora[data-docked] {
+    position:absolute; inset:var(--dora-y) auto auto var(--dora-x);
+    translate:none; transform:none; margin:0; padding:1px 3px;
+    display:flex; width:max-content; height:auto; border-radius:4px;
+    & .dora-inspect {position:absolute;inset:0;z-index:1;width:100%;height:100%;opacity:0;}
+    & .dora-line {display:flex;gap:1px;--tile-w:var(--dock-tile);}
+    & .table-counters, & .display-remaining {display:none;}
+  }
+}
+
+/* WebKit can return a projective DOM quad but paint an affine snapshot
+   using just the top left corner. Cut both live surfaces to the two
+   camera rays instead. Keep the local seat and stick transforms and
+   apply the turn light outside the cut. No duplicate controls or text. */
+@supports (-webkit-hyphens: none) {
+  #match-screen #table[data-display-hub-projection="table"] #felt[data-perspective] .compass {
+    --hub-corner: calc(var(--hub-width) * var(--compass-spread));
+    --hub-clip: polygon(var(--hub-corner) 0,calc(100% - var(--hub-corner)) 0,100% 100%,0 100%);
+    & .compass-face {
+      --compass-lean: inherit;
+      --compass-spread: inherit;
+      inset-inline:calc(var(--hub-corner) * -.5);
+      transform:none!important;
+      clip-path:var(--hub-clip);
+    }
+    & .compass-ring { clip-path:var(--hub-clip); }
+    & .compass-ring::before, & .compass-ring::after { transform:none; }
+  }
+  #match-screen #table[data-display-hub-projection="table"][data-display-turn="edge"] #felt[data-perspective] .compass:has(.center-seat.current) {
+    filter:drop-shadow(var(--rim-x) var(--rim-y) 0 var(--edge-light));
+    & .compass-face::after { display:none; }
+  }
+}
+
+#match-screen #table[data-control-slots][data-display-notice] #game-rail button.rail-notice {
+  display:block;
+  position:absolute;
+  inset:var(--display-notice-y) auto auto var(--display-notice-x);
+  width:var(--display-notice-w);
+  height:var(--display-notice-h);
+  transform:none;
+  translate:none;
+  pointer-events:auto;
+}
+#match-screen #table[data-control-slots][data-display-formatbadge]:has(#game-rail) #game-rail .table-type {
+  display:grid;
+  position:absolute;
+  inset:var(--display-formatbadge-y) auto auto var(--display-formatbadge-x);
+  width:var(--display-formatbadge-w);
+  height:var(--display-formatbadge-h);
+  place-items:center;
+  margin:0;
+  pointer-events:none;
+}

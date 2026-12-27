@@ -4,7 +4,7 @@
 
 [16人のフリー対局](037-free-play.md#turn-271)で、自分の席にも対局者の絵を選べるなら、その人物は自分の打牌に合わせて話すのか。セリフを他家だけに絞り、吹き出しと名札の位置を見直した。さらに、河の牌のずれが目に付かないという指摘から、スマートフォンを横に持ったときにデスクトップの卓にどこまで近づけるかを検討した。
 
-関連資料　[フリー対局を追加した変更](https://github.com/hiroshi-manabe/base-mahjong/commit/88919b9db711fa3a03f2e96901cfd28bec9c1dc2)・[自分の席のセリフの比較](../research/character-dialogue.md)・[他家の名札の配置](../research/seat-identity.md)・[スマートフォンの縦横表示と全画面](../research/mobile-orientation.md)
+関連資料　[フリー対局を追加した変更](https://github.com/hiroshi-manabe/base-mahjong/commit/88919b9db711fa3a03f2e96901cfd28bec9c1dc2)・[自分の席のセリフの比較](../research/character-dialogue.md)・[他家の名札の配置](../research/seat-identity.md)・[スマートフォンの縦横表示と全画面](../research/mobile-orientation.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-272"></a>
 
@@ -17,7 +17,7 @@
 **Codex の回答要旨**　自分の外見と対戦相手を別々に選ぶ例を比較した。自分専用の00を初期値にし、01〜16も選べるようにする案を出した。同卓する番号の重複は避け、シャッフルの対象は他家だけとした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Yes. **Choosing a character to represent yourself is quite common**, including in single-player mahjong games. What varies considerably is how that choice relates to the CPU opponents.
 
@@ -25,20 +25,20 @@ Yes. **Choosing a character to represent yourself is quite common**, including i
 
 | Game | Treatment of the human player |
 |---|---|
-| [麻雀雷神](https://majandofu.com/online-mahjong-majanrising) | Enter a player name and choose a character portrait during initial setup. You can change it later. CPU opponents are selected separately. |
-| [麻雀天聖](https://media.jannavi.net/mahjong-tensei/) | A dedicated character-change function determines your appearance without affecting gameplay. |
-| [雀魂](https://mahjong-item.jp/character-ikusei/) | Choose your active character from the roster in 寮舎. The character provides your appearance, voice and reactions. |
-| [麻雀一番街](https://mahjong-item.jp/riichicity-character/) | Choose a character through your player profile. |
-| [セガNET麻雀MJ](https://sega-mj.com/players/gameguide/manual/item/character/) | Equip a character as your avatar, with additional appearance customization. |
-| [麻雀ファイトガール](https://dengekionline.com/articles/178036/) | Choose a character with distinctive voices and presentation. Character choice has no competitive advantage. |
-| [東方幻想麻雀](https://thmj.dna-softwares.com/manpage/ja/gamemodes.html) | Select your character and CPU opponents together when setting up a free match. Special abilities are optional. |
-| [MJ卓](https://mjtaku.app/iphone-app/manual.html) | You can even swap a CPU character into your own position. The portrait and voice change while the CPU strategy remains unchanged. |
+| [Game D](../research/sources.md#s067) | Enter a player name and choose a character portrait during initial setup. You can change it later. CPU opponents are selected separately. |
+| [Game Y](../research/sources.md#s251) | A dedicated character-change function determines your appearance without affecting gameplay. |
+| [Game B](../research/sources.md#s252) | Choose your active character from the roster in 寮舎. The character provides your appearance, voice and reactions. |
+| [Game F](../research/sources.md#s253) | Choose a character through your player profile. |
+| [Game C](../research/sources.md#s237) | Equip a character as your avatar, with additional appearance customization. |
+| [Game G](../research/sources.md#s254) | Choose a character with distinctive voices and presentation. Character choice has no competitive advantage. |
+| [Game I](../research/sources.md#s255) | Select your character and CPU opponents together when setting up a free match. Special abilities are optional. |
+| [Game AY](../research/sources.md#s028) | You can even swap a CPU character into your own position. The portrait and voice change while the CPU strategy remains unchanged. |
 
-Raijin is particularly relevant to us. Its review includes separate screenshots of [the player's character selection](https://majandofu.com/wp-content/uploads/2022/04/riginonline30.jpg) and [the opponent selection](https://majandofu.com/wp-content/uploads/2022/04/riginonline21.jpg).
+Game D is particularly relevant to us. Its review includes separate screenshots of [the player's character selection](../research/sources.md#s256) and [the opponent selection](../research/sources.md#s257).
 
 #### Can two players use the same character?
 
-Some games allow this. An early [雀魂 review](https://appget.com/appli/view/73084/) shows a CPU match populated by multiple copies of 一姫.
+Some games allow this. An early [Game B review](../research/sources.md#s258) shows a CPU match populated by multiple copies of character 1.
 
 I couldn't establish a general convention for duplicate characters in single-player games with individually programmed CPU personalities.
 
@@ -90,10 +90,10 @@ No implementation changes made yet.
 
 > どちらかというと、既存のキャラクターから選べて、同じ外見のキャラとも戦えるのが主流じゃないかな？
 
-**Codex の回答要旨**　雀魂で4人とも同じ姿の例や、麻雀一番街で3人が同じ姿の例を確認した。00の案を取り下げ、自分と同じ人物を対戦相手にも選べる案に改めた。CPU同士の重複は避ける。これが多数派かどうかは判断を保留した。
+**Codex の回答要旨**　ゲームBで4人とも同じ姿の例や、ゲームFで3人が同じ姿の例を確認した。00の案を取り下げ、自分と同じ人物を対戦相手にも選べる案に改めた。CPU同士の重複は避ける。これが多数派かどうかは判断を保留した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Yes, I think your intuition is closer to the convention in modern character-based mahjong games. I was putting too much weight on keeping every portrait unique.
 
@@ -101,10 +101,10 @@ I checked several concrete examples.
 
 | Game | Same character as an opponent? |
 |---|---|
-| [Mahjong Soul](https://appget.com/c/wp-content/uploads/2019/04/73084-5-1.jpg) | Yes. This screenshot shows the player and all three CPUs using Ichihime. |
-| [Riichi City](https://mahjong-item.jp/wp-content/uploads/2021/12/mahjong-ichibangai3189.jpg) | Yes. Three players share the same portrait. |
-| [Saki Achiga Portable](https://w.atwiki.jp/sakiapsp/pages/35.html) | Yes. Free play explicitly permits duplicate character selection. |
-| [Mahjong Tensei](https://www.web-jong.com/game/tensei/) | No. I tested it directly. The player's selected portrait was unavailable when choosing CPU opponents. |
+| [Game B](../research/sources.md#s259) | Yes. This screenshot shows the player and all three CPUs using character 1. |
+| [Game F](../research/sources.md#s260) | Yes. Three players share the same portrait. |
+| [Game AD portable edition](../research/sources.md#s261) | Yes. Free play explicitly permits duplicate character selection. |
+| [Game Y](../research/sources.md#s262) | No. I tested it directly. The player's selected portrait was unavailable when choosing CPU opponents. |
 
 The evidence supports your impression, although it doesn't establish a numerical majority across CPU-based games.
 
@@ -133,16 +133,16 @@ I would drop my earlier proposal for a dedicated 00 character.
 **Codex の回答要旨**　名前と外見を別々に設定する例を比較した。初期値は「あなた」とし、希望者は8文字までの名前を設定できる案を出した。同じ顔が並んでも席を区別できる。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I'd recommend **an optional player name, independent of the selected character**. This is a well-established convention.
 
 | Game | Player name handling |
 |---|---|
-| [Mahjong Raijin](https://majandofu.com/online-mahjong-majanrising) | Enter a player name, then separately choose a character. |
-| [Mahjong Soul](https://mahjongsoul.com/startguide/) | Register a unique player name independently of the character. |
-| [MJ Arcade](https://www.sega-mj.com/arcade/howto/custom/avator.html) | Separate nickname and avatar settings. |
-| [Jong City](https://www.fuzz.co.jp/app/jongcity/manual/jongcity_manual.pdf#page=7) | Separate name and portrait settings. Up to seven full-width characters. |
+| [Game D](../research/sources.md#s067) | Enter a player name, then separately choose a character. |
+| [Game B](../research/sources.md#s024) | Register a unique player name independently of the character. |
+| [Game C arcade](../research/sources.md#s263) | Separate nickname and avatar settings. |
+| [Game W p.7](../research/sources.md#s011) | Separate name and portrait settings. Up to seven full-width characters. |
 
 ##### My recommendation for Base Mahjong
 
@@ -181,7 +181,7 @@ I'd put the name editor inside the player's character selection screen. There's 
 **Codex の回答要旨**　話者の顔のそばに吹き出しを置く例を調べた。デスクトップでは名札の周囲に発言用の場所を確保し、スマートフォンでは卓を隠しそうな場合に短い字幕にする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The most relevant pattern I found is **placing dialogue near the speaking character's portrait**. Modern games also use larger character panels, voice acting and cut-ins.
 
@@ -189,36 +189,36 @@ The most relevant pattern I found is **placing dialogue near the speaking charac
 
 | Game | Presentation |
 |---|---|
-| [麻雀大会 (PC-98)](https://akiba-pc.watch.impress.co.jp/docs/column/retrosoft/2060873.html) | Small white speech bubbles beside each portrait. Multiple characters can speak simultaneously. Facial expressions change. |
-| [ぎゅわんぶらあ自己中心派](https://note.com/beep21/n/n0a5fbc6cb812) | Manga-style speech bubbles containing remarks and thoughts, sometimes prompting reactions from other characters. |
-| [偉人雀荘](https://sheepsoft.mntside.net/ijin-janso/) | A translucent panel with an enlarged portrait, character name and one or two lines of dialogue, positioned toward the speaker. |
-| [SEGA MJ](https://sega-mj.com/players/gameguide/manual/mode/private_game/) | Short message strips along each player's side of the table. This example is player-triggered chat. The arcade edition also supports [CPU chat](https://www.sega-mj.com/arcade/howto/custom/chat.html). |
-| [麻雀ファイトガール](https://www.famitsu.com/news/202303/30297105.html) | Animated character reactions and voice acting. Play continues during conversations. More elaborate presentation follows a win. |
+| [Game Q (PC-98)](../research/sources.md#s239) | Small white speech bubbles beside each portrait. Multiple characters can speak simultaneously. Facial expressions change. |
+| [Game BA](../research/sources.md#s264) | Manga-style speech bubbles containing remarks and thoughts, sometimes prompting reactions from other characters. |
+| [Game R](../research/sources.md#s241) | A translucent panel with an enlarged portrait, character name and one or two lines of dialogue, positioned toward the speaker. |
+| [Game C](../research/sources.md#s265) | Short message strips along each player's side of the table. This example is player-triggered chat. The arcade edition also supports [CPU chat](../research/sources.md#s266). |
+| [Game G](../research/sources.md#s236) | Animated character reactions and voice acting. Play continues during conversations. More elaborate presentation follows a win. |
 
 ##### Particularly useful screenshots
 
-**麻雀大会** is still a remarkably good reference for this project.
+**Game Q** is still a remarkably good reference for this project.
 
-- [Right player's speech bubble](https://asset.watch.impress.co.jp/img/ah/docs/2060/873/12_s.png)
-- [Opposite player's speech bubble](https://asset.watch.impress.co.jp/img/ah/docs/2060/873/10_s.png)
-- [Two characters speaking simultaneously](https://asset.watch.impress.co.jp/img/ah/docs/2060/873/11_s.png)
+- [Right player's speech bubble](../research/sources.md#s267)
+- [Opposite player's speech bubble](../research/sources.md#s268)
+- [Two characters speaking simultaneously](../research/sources.md#s269)
 
 The dialogue occupies space already reserved for character portraits, leaving the playing area unobstructed.
 
-**偉人雀荘** is an interesting modern equivalent.
+**Game R** is an interesting modern equivalent.
 
-- [Left player's dialogue](https://sheepsoft.mntside.net/ijin-janso/assets/shot_kakeai.jpg?v=2)
-- [Opposite player's pon](https://sheepsoft.mntside.net/ijin-janso/assets/shot_pon.jpg?v=2)
-- [Right player's dialogue on iPad](https://sheepsoft.mntside.net/ijin-janso/assets/shot_ipad_table.jpg?v=2)
-- [Winner and opponent exchanging remarks](https://sheepsoft.mntside.net/ijin-janso/assets/shot_result.jpg?v=2)
+- [Left player's dialogue](../research/sources.md#s270)
+- [Opposite player's pon](../research/sources.md#s271)
+- [Right player's dialogue on iPad](../research/sources.md#s272)
+- [Winner and opponent exchanging remarks](../research/sources.md#s273)
 
-Interestingly, the promotional screenshots show dialogue obscuring discards. The developer specifically addressed this problem in the [release notes](https://apps.apple.com/jp/app/id6789448242?platform=ipad). That's a useful lesson for Base Mahjong.
+Interestingly, the promotional screenshots show dialogue obscuring discards. The developer specifically addressed this problem in the [release notes](../research/sources.md#s274). That's a useful lesson for Base Mahjong.
 
 #### What I'd recommend for Base Mahjong
 
 Our current implementation displays a character number and dialogue in the toolbar for up to 2.85 seconds. It's space-efficient, but the connection between the speaker and the text is relatively weak.
 
-I'd move closer to the original 麻雀大会 approach.
+I'd move closer to the original Game Q approach.
 
 | Situation | Recommended presentation |
 |---|---|
@@ -240,7 +240,7 @@ I'd also establish four invariants.
 - Casual dialogue must never delay gameplay.
 - All dialogue must remain readable from the human player's orientation.
 
-I particularly like the idea of **characters responding to one another**. That was one of the strengths of 麻雀大会, and it could make the 16 characters feel considerably more alive without requiring extensive new artwork or voice recordings.
+I particularly like the idea of **characters responding to one another**. That was one of the strengths of Game Q, and it could make the 16 characters feel considerably more alive without requiring extensive new artwork or voice recordings.
 
 </details>
 
@@ -252,12 +252,12 @@ I particularly like the idea of **characters responding to one another**. That w
 
 **開発者**
 
-> "Dialogue must never obscure tiles, scores or action buttons." これはそこまで絶対的なものじゃないんじゃないかな。そもそも、セリフはオフにもできるわけだし、偉人雀荘では半透明にしてるわけだし。初代麻雀大会はスマホ時代の参考にはあまりならないんだよね。昔のゲームで解像度は低いとはいえ、物理的なサイズは大きいし、麻雀牌が小さくなりすぎるとかいった問題とは無縁だしね。そもそも、最近のゲームではよくしゃべる（リーチとか和了や鳴きとかだけでなく、手の進行とか完全な雑談とかをする）やつは少ない気もする。イベント時にしゃべるだけなら、半透明の吹き出しで一時的に隠れるぐらいは大丈夫なんじゃないかな。ともあれ、いろいろなゲームについて調べてみて。
+> "Dialogue must never obscure tiles, scores or action buttons." これはそこまで絶対的なものじゃないんじゃないかな。そもそも、セリフはオフにもできるわけだし、ゲームRでは半透明にしてるわけだし。初代ゲームQはスマホ時代の参考にはあまりならないんだよね。昔のゲームで解像度は低いとはいえ、物理的なサイズは大きいし、麻雀牌が小さくなりすぎるとかいった問題とは無縁だしね。そもそも、最近のゲームではよくしゃべる（リーチとか和了や鳴きとかだけでなく、手の進行とか完全な雑談とかをする）やつは少ない気もする。イベント時にしゃべるだけなら、半透明の吹き出しで一時的に隠れるぐらいは大丈夫なんじゃないかな。ともあれ、いろいろなゲームについて調べてみて。
 
 **Codex の回答要旨**　発声や和了などのイベント、手の進み具合への反応、雑談を分けて各作品を比較した。常に場所を空けておくと牌を小さくする必要がある。判断に必要な情報を確かめられ、操作もできる範囲で、一時的な半透明の重なりを許す案に改めた。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I'd revise my earlier recommendation. **Brief, translucent dialogue overlapping the table is a reasonable design choice**, particularly on smartphones. Reserving permanent space for occasional dialogue would come at a considerable cost to tile readability.
 
@@ -273,20 +273,20 @@ The third category appears relatively uncommon in modern mobile mahjong games.
 
 | Game | Major events | Situational reactions | Casual conversation |
 |---|---|---|---|
-| 雀魂 | Yes | Yes | Unconfirmed |
-| 麻雀一番街 | Yes | Yes | Unconfirmed |
-| セガNET麻雀 MJ | Yes | Limited evidence | Unconfirmed |
-| 麻雀格闘倶楽部Sp | Yes | Yes, configurable | Unconfirmed |
-| 雀龍門M | Yes | Yes | Unconfirmed |
-| 麻雀ファイトガール | Yes | Extensive | Yes |
-| 雀エボライブ | Yes | Yes | Unconfirmed |
-| 偉人雀荘 | Yes | Yes | Character exchanges |
-| ホロじゃん | Yes | Some evidence | Unconfirmed |
-| ドマ式麻雀 | Yes | Limited | Unconfirmed |
+| Game B | Yes | Yes | Unconfirmed |
+| Game F | Yes | Yes | Unconfirmed |
+| Game C | Yes | Limited evidence | Unconfirmed |
+| Game E mobile | Yes | Yes, configurable | Unconfirmed |
+| Game K mobile | Yes | Yes | Unconfirmed |
+| Game G | Yes | Extensive | Yes |
+| Game Z | Yes | Yes | Unconfirmed |
+| Game R | Yes | Yes | Character exchanges |
+| Game O | Yes | Some evidence | Unconfirmed |
+| Game L | Yes | Limited | Unconfirmed |
 
 This table includes voice acting. Evidence of spoken dialogue doesn't necessarily establish that matching subtitles appear. 「Unconfirmed」 means I couldn't establish the behavior from the available material.
 
-##### 雀魂
+##### Game B
 
 Interestingly, it has considerably more situational dialogue than I initially thought.
 
@@ -298,21 +298,21 @@ Its unlockable SP voices include:
 - Reaching yakuman tenpai
 - Ten or fewer tiles remaining
 
-Some of these are audible exclusively to the player, which avoids revealing concealed information to opponents. [Character voice catalogue](https://vg-mjg.github.io/MajsoulData/jp/characters/200002/) · [Trigger verification and official tips](https://nekomimi.ws/~nikukyu/jantama/jt_chc.html)
+Some of these are audible exclusively to the player, which avoids revealing concealed information to opponents. [Character voice catalogue](../research/sources.md#s039) · [Trigger verification and official tips](../research/sources.md#s275)
 
-##### 麻雀一番街 and 雀龍門M
+##### Game F and Game K mobile
 
 Both have personality-driven reactions during ordinary play.
 
-A [Riichi City player report](https://note.com/nemata3939/n/nd7130a66ffd2) describes an opponent commenting when discarding dora. [Famitsu's Janryumon M review](https://app.famitsu.com/20200814_1680138/) also describes reactions to dora discards and consecutive identical discards.
+A [Game F player report](../research/sources.md#s276) describes an opponent commenting when discarding dora. [Famitsu's Game K mobile review](../research/sources.md#s277) also describes reactions to dora discards and consecutive identical discards.
 
 These provide useful precedents for our existing dialogue triggers.
 
-##### 麻雀格闘倶楽部Sp
+##### Game E mobile
 
 This is probably the most useful discovery for Base Mahjong.
 
-In June 2025, Konami introduced an explicit choice between two presentation styles.
+In June 2025, the publisher introduced an explicit choice between two presentation styles.
 
 | シンプル | ワイワイ |
 |---|---|
@@ -320,11 +320,11 @@ In June 2025, Konami introduced an explicit choice between two presentation styl
 | Extra discard voices disabled | Extra discard voices enabled |
 | Minimal reactions | More expressive reactions |
 
-[Official comparison graphic](https://eacache.s.konaminet.jp/game/mfc/mfc_sp/news/info/2025/0626/update/img/twitter2.jpg) · [Official announcement](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2025/0626/update/index.html)
+[Official comparison graphic](../research/sources.md#s278) · [Official announcement](../research/sources.md#s248)
 
-A [player-compiled voice catalogue](https://note.com/oboeyasuidesu/n/ndefc17660c42) also documents separate lines for ordinary draws, one-shanten, two-shanten, repeated tsumogiri and dora discards.
+A [player-compiled voice catalogue](../research/sources.md#s279) also documents separate lines for ordinary draws, one-shanten, two-shanten, repeated tsumogiri and dora discards.
 
-##### 麻雀ファイトガール
+##### Game G
 
 This is the clearest modern example of a genuinely talkative mahjong game.
 
@@ -332,7 +332,7 @@ Characters react to dangerous discards, safe discards, repeated tsumogiri, long 
 
 There are even unrelated remarks about school and homework. Players report that these occur when the hand isn't progressing.
 
-[Konami's voice categories](https://p.eagate.573.jp/game/mfg/1/campaign/voicegacha/index.html) · [Player experience](https://note.com/fernery/n/n6dc923419746) · [Idle conversation report](https://note.com/agile_heron6542/n/n4ef9600ec22e) · [Dialogue catalogue](https://w.atwiki.jp/mfgkonami/pages/18.html)
+[The publisher's voice categories](../research/sources.md#s243) · [Player experience](../research/sources.md#s280) · [Idle conversation report](../research/sources.md#s281) · [Dialogue catalogue](../research/sources.md#s282)
 
 This is an arcade game, however, with substantially more physical display space than a phone.
 
@@ -340,30 +340,30 @@ This is an arcade game, however, with substantially more physical display space 
 
 Three mobile examples are particularly relevant.
 
-##### 偉人雀荘 — translucent character panels
+##### Game R — translucent character panels
 
-- [Left player's dialogue](https://sheepsoft.mntside.net/ijin-janso/assets/shot_kakeai.jpg?v=2)
-- [Opposite player's pon](https://sheepsoft.mntside.net/ijin-janso/assets/shot_pon.jpg?v=2)
-- [Right player's dialogue on iPad](https://sheepsoft.mntside.net/ijin-janso/assets/shot_ipad_table.jpg?v=2)
-- [Winner and loser exchanging remarks](https://sheepsoft.mntside.net/ijin-janso/assets/shot_result.jpg?v=2)
+- [Left player's dialogue](../research/sources.md#s270)
+- [Opposite player's pon](../research/sources.md#s271)
+- [Right player's dialogue on iPad](../research/sources.md#s272)
+- [Winner and loser exchanging remarks](../research/sources.md#s273)
 
 The panel includes an enlarged portrait, character name and one or two lines of horizontal text. It sometimes covers substantial portions of the river and score display.
 
-There is a useful caution here. A player complained about the overlap, and the developer acknowledged that the placement still needed improvement. Version 1.2.0 introduced an enlarged river viewer as a partial solution. [App Store review and developer response](https://apps.apple.com/jp/app/id6789448242?platform=ipad)
+There is a useful caution here. A player complained about the overlap, and the developer acknowledged that the placement still needed improvement. Version 1.2.0 introduced an enlarged river viewer as a partial solution. [App Store review and developer response](../research/sources.md#s274)
 
-##### 雀エボライブ — smaller speech bubbles
+##### Game Z — smaller speech bubbles
 
-[Actual gameplay screenshot](https://img.gameappch.com/image/app/09/09811/8.jpg)
+[Actual gameplay screenshot](../research/sources.md#s283)
 
 This is particularly interesting because a dialogue bubble is visible **while the player is being offered Ron or Skip**.
 
-The bubble appears near the character portrait. The game also generates reactions when four copies of a tile become visible or when the player draws dora. [Gameplay review](https://gameappch.com/app/?app=09811)
+The bubble appears near the character portrait. The game also generates reactions when four copies of a tile become visible or when the player draws dora. [Gameplay review](../research/sources.md#s284)
 
-##### 4人打ち麻雀 — temporarily replacing score information
+##### Game AX — temporarily replacing score information
 
 The developers deliberately moved pon, chi, kan and ron bubbles into the corresponding player's area of the central score display.
 
-Their stated reasons were to keep discards visible and make the speaker immediately identifiable. This concerns declaration bubbles, but the layout principle is relevant. [Version 1.40 release notes](https://apps.apple.com/jp/app/4人打ち麻雀-オフラインで遊べる本格マージャン/id6798853688?platform=ipad)
+Their stated reasons were to keep discards visible and make the speaker immediately identifiable. This concerns declaration bubbles, but the layout principle is relevant. [Version 1.40 release notes](../research/sources.md#s285)
 
 #### 3. A timing issue specific to Base Mahjong
 
@@ -385,7 +385,7 @@ Currently this is harmless because dialogue appears in the toolbar. Moving the s
 
 ##### Dialogue frequency
 
-I'd introduce three settings, borrowing the idea from 麻雀格闘倶楽部Sp.
+I'd introduce three settings, borrowing the idea from Game E mobile.
 
 | Trigger | オフ | 標準 | にぎやか |
 |---|:---:|:---:|:---:|
@@ -402,7 +402,7 @@ I'd make **標準 the default**. Required mahjong declarations would remain enab
 
 ##### Visual presentation
 
-I'd try something close to 偉人雀荘, with a lighter touch.
+I'd try something close to Game R, with a lighter touch.
 
 - A translucent dark speech bubble near the speaker.
 - A portrait, display name and short horizontal text.
@@ -482,18 +482,18 @@ I reduced bubble opacity from **80% to 50%**, keeping the text fully opaque. The
 **Codex の回答要旨**　プレイヤーが自分として打つ場合、選んだ人物が自動で話すと自分の意図と食い違うことがある。他作品の発声と雑談の例を比べ、ポンなどの発声や演出は全席に残し、自動のセリフは他家だけにする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Your intuition seems right for **automatic speech bubbles**, although several games give the player's own character situational voice lines.
 
 | Game | Player’s own character |
 |---|---|
-| [偉人雀荘](https://sheepsoft.mntside.net/ijin-janso/) | The three selected opponents supply the conversation. No automatic player dialogue is documented. |
-| [麻雀大会（PC-98）](https://akiba-pc.watch.impress.co.jp/docs/column/retrosoft/2060873.html) | Opponents display speech bubbles, jokes and bluffs. I found no evidence of equivalent player chatter. |
-| [雀魂](https://www.reddit.com/r/mahjongsoul/comments/18udztk/) | Unlocked character voices react to events such as discarding a dora or three identical tiles consecutively. |
-| [雀龍門M](https://app.famitsu.com/20200814_1680138/) | The player's customized voice can complain about particular discards. |
-| [麻雀ファイトガール](https://www.famitsu.com/news/202303/30297105.html) | The player's character talks frequently, including tactical comments. The player is explicitly cast as her coach. |
-| [セガNET麻雀MJ](https://sega-mj.com/players/gameguide/manual/item/voice/) | Customizable calls and greetings at the beginning and end of matches. |
+| [Game R](../research/sources.md#s241) | The three selected opponents supply the conversation. No automatic player dialogue is documented. |
+| [Game Q（PC-98）](../research/sources.md#s239) | Opponents display speech bubbles, jokes and bluffs. I found no evidence of equivalent player chatter. |
+| [Game B](../research/sources.md#s286) | Unlocked character voices react to events such as discarding a dora or three identical tiles consecutively. |
+| [Game K mobile](../research/sources.md#s277) | The player's customized voice can complain about particular discards. |
+| [Game G](../research/sources.md#s236) | The player's character talks frequently, including tactical comments. The player is explicitly cast as her coach. |
+| [Game C](../research/sources.md#s287) | Customizable calls and greetings at the beginning and end of matches. |
 
 The distinction I find particularly important is whether the player **represents themselves or directs an independent character**.
 
@@ -620,7 +620,7 @@ I also added a regression check and documented the cause and solution.
 **Codex の回答要旨**　捨て牌の傾きはデスクトップ版で最大約0.33度まで小さくなり、1,440 × 900の画面で中心のずれは0.27〜0.34 CSS pxだった。スマートフォンでも傾きを付けている作品がある。遠近感のある卓と平行な卓を分けて調整する案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は未収録</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照情報を匿名化</summary>
 
 Your observation about Base Mahjong is accurate. The variation is still implemented, but it has become almost imperceptible.
 
@@ -634,42 +634,42 @@ The comparison below normalizes tile widths. The switch exaggerates vertical dif
 
 These are estimates from individual screenshots, with Base Mahjong measured directly from its projected geometry. They do not establish each game's internal randomization parameters.
 
-##### Mahjong Soul (雀魂)
+##### Game B
 
-- [PC screenshot](https://www.4gamer.net/games/517/G051738/SS/005.jpg) — approximately 1.6° of individual rotation.
-- [Smartphone replay](https://assets.st-note.com/img/1773961653-GKzg7nUoJECYrIsZD285hNlQ.jpg) — approximately 1.2°, with noticeable variation between neighboring tiles. The [author identifies themselves as a smartphone player](https://note.com/fast_phlox8840/n/n2d1f31468784).
+- [PC screenshot](../research/sources.md#s150) — approximately 1.6° of individual rotation.
+- [Smartphone replay](../research/sources.md#s288) — approximately 1.2°, with noticeable variation between neighboring tiles. The [author identifies themselves as a smartphone player](../research/sources.md#s289).
 
-Interestingly, [Famitsu's original browser-version review](https://www.famitsu.com/news/201904/26175224.html) specifically praised the slight gaps and irregular angles for contributing to realism.
+Interestingly, [Famitsu's original browser-version review](../research/sources.md#s159) specifically praised the slight gaps and irregular angles for contributing to realism.
 
-##### Riichi City (麻雀一番街)
+##### Game F
 
-- [PC screenshot](https://www.4gamer.net/games/640/G064036/SS/002.jpg) — five nearly horizontal tiles followed by one tilted approximately 2°.
-- [Mobile app review screenshot](https://appget.com/c/wp-content/uploads/2022/01/76678-s4.jpg) — several visibly tilted tiles, reaching approximately 2.9°. [Review](https://appget.com/appli/view/76678/)
+- [PC screenshot](../research/sources.md#s113) — five nearly horizontal tiles followed by one tilted approximately 2°.
+- [Mobile app review screenshot](../research/sources.md#s290) — several visibly tilted tiles, reaching approximately 2.9°. [Review](../research/sources.md#s291)
 
 This is particularly interesting because the tiles' centers remain remarkably well aligned. Most of the natural appearance comes from **rotation**, with very little positional displacement.
 
-##### Tenhou (天鳳)
+##### Game A
 
-I compared the same hand from an [official replay](https://tenhou.net/mjlog.html) in two clients.
+I compared the same hand from an [official replay](../research/sources.md#s120) in two clients.
 
-- [Desktop4K](https://tenhou.net/4/?log=2012060420gm-0009-10011-acfd4b57) — almost perfectly aligned.
-- [Mobile-sized Web](https://tenhou.net/3/?log=2012060420gm-0009-10011-acfd4b57) — also almost perfectly aligned.
+- [Desktop4K](../research/sources.md#s292) — almost perfectly aligned.
+- [Mobile-sized Web](../research/sources.md#s293) — also almost perfectly aligned.
 
-However, a [Tenhou table-skin designer](https://note.com/sasaki_non_0208/n/n19fe734457e9) explicitly describes randomized discard positions during ranked matches. Live ranked play may behave differently from replay playback. I couldn't independently establish its magnitude.
+However, a [Game A table-skin designer](../research/sources.md#s158) explicitly describes randomized discard positions during ranked matches. Live ranked play may behave differently from replay playback. I couldn't independently establish its magnitude.
 
-##### Maru-Jan
+##### Game H
 
 This is the clearest evidence of deliberate design intent.
 
-The [official explanation](https://www.maru-jan.com/game/game_real.html) explicitly identifies slightly displaced discards as a realism feature. Its [illustration](https://www.maru-jan.com/image/game/game_real/image_02.jpg) shows considerably stronger irregularity than Mahjong Soul, including a tile tilted approximately 4°.
+The [official explanation](../research/sources.md#s294) explicitly identifies slightly displaced discards as a realism feature. Its [illustration](../research/sources.md#s295) shows considerably stronger irregularity than Game B, including a tile tilted approximately 4°.
 
 ##### Other games
 
 | Game | Observation |
 |---|---|
-| SEGA NET Mahjong MJ | Small variations in both [PC](https://majandofu.com/wp-content/uploads/2015/08/mj32.jpg) and [mobile](https://www.4gamer.net/games/226/G022696/20210719094/SS/008.jpg) examples. |
-| Mahjong Fight Club | Fairly orderly rows in both [Sp](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/taikyoku_kinou/img/img3.png) and [arcade](https://www.konami.com/products_master_kam/jp_publish/am_mfc_union/jp/ja/images/mfc_union_img4.jpg) examples. |
-| Mahjong Raijin | Very consistent row alignment in the supplied screenshots and [another landscape example](https://www.gaming-city.com/images/cms/0029/2968/005.jpg?t=1599982184). |
+| Game C | Small variations in both [PC](../research/sources.md#s296) and [mobile](../research/sources.md#s297) examples. |
+| Game E | Fairly orderly rows in both [Sp](../research/sources.md#s298) and [arcade](../research/sources.md#s299) examples. |
+| Game D | Very consistent row alignment in the supplied screenshots and [another landscape example 26666369:44](../research/sources.md#s156). |
 
 The available images cannot reliably distinguish extremely small rotations from rendering artifacts in these three games.
 
@@ -711,9 +711,9 @@ I would also preserve several existing conditions.
 - Each row retains its established starting position.
 - All 27 possible discards still fit.
 
-**Riichi City is probably the most useful reference for this particular adjustment.** Its example demonstrates how individually tilted tiles can create a convincing human touch while retaining an orderly, readable river.
+**Game F is probably the most useful reference for this particular adjustment.** Its example demonstrates how individually tilted tiles can create a convincing human touch while retaining an orderly, readable river.
 
-For the next preview, I would compare the current implementation, a restrained Mahjong Soul-inspired version, and a slightly stronger Riichi City-inspired version using exactly the same hand.
+For the next preview, I would compare the current implementation, a restrained Game B-inspired version, and a slightly stronger Game F-inspired version using exactly the same hand.
 
 No game files have been changed or published.
 
@@ -727,12 +727,12 @@ No game files have been changed or published.
 
 **開発者**
 
-> 雀魂とか見てみたけど、これはユーザーにランドスケープモードにさせて、それでデスクトップ版と比較的近いUIでやってるっぽいな。これはひとつのやり方だけど、現状のベース麻雀は違うよね。スマホ版は、ポートレートのままで気軽に遊べるけど、専用のUIになって、デスクトップ版のような3Dっぽさは大幅に経る。これは選択の問題だな。ちょっと考えてみて。
+> ゲームBとか見てみたけど、これはユーザーにランドスケープモードにさせて、それでデスクトップ版と比較的近いUIでやってるっぽいな。これはひとつのやり方だけど、現状のベース麻雀は違うよね。スマホ版は、ポートレートのままで気軽に遊べるけど、専用のUIになって、デスクトップ版のような3Dっぽさは大幅に経る。これは選択の問題だな。ちょっと考えてみて。
 
 **Codex の回答要旨**　縦持ちですぐ打てる配置を維持し、横持ちでは奥行きを強める案を出した。縦持ちでも個々の牌の厚み、丸み、反射や倒れる動きは残し、卓全体の遠近感や装飾を控えめにする。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think this is a fairly fundamental design decision for Base Mahjong.
 
@@ -747,7 +747,7 @@ There are two coherent approaches.
 | Starting a casual game | Requires rotating the phone | Immediate |
 | Development complexity | More shared presentation | More specialized layouts |
 
-Mahjong Soul and Riichi City appear to favor the former. Base Mahjong currently favors the latter.
+Game B and Game F appear to favor the former. Base Mahjong currently favors the latter.
 
 #### Where Base Mahjong stands
 
@@ -801,7 +801,7 @@ That seems particularly appropriate for the kind of reference implementation Bas
 **Codex の回答要旨**　横持ちのスマートフォンとデスクトップで卓の見せ方を共通にする案に改めた。端末の向きを固定していてもゲーム内で横表示を選べるようにし、局の途中で切り替えても手牌や保留中の操作を維持する。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 After looking into this, I would revise my previous recommendation. **I think Base Mahjong should have two fundamental layouts, with landscape phones and desktops sharing the same visual design.**
 
@@ -811,46 +811,46 @@ There is little reason to maintain a third, intermediate visual style.
 
 | Game | Landscape phone vs. desktop | Portrait support |
 |---|---|---|
-| **Mahjong Soul（雀魂）** | Essentially the same perspective and composition | Browser version can rotate its own content |
-| **Riichi City（麻雀一番街）** | Very similar perspective, table and controls | Landscape-only in the reviewed version |
-| **SEGA NET Mahjong MJ** | Explicitly shares game-screen contents | Introduced in 2021, subsequently removed |
-| **Tenhou（天鳳）** | Same Web layout adapted to available space. Desktop4K is a separate presentation | Supported |
-| **Maru-Jan** | Mobile-specific adjustments to improve readability | Dedicated mobile presentation |
+| **Game B** | Essentially the same perspective and composition | Browser version can rotate its own content |
+| **Game F** | Very similar perspective, table and controls | Landscape-only in the reviewed version |
+| **Game C** | Explicitly shares game-screen contents | Introduced in 2021, subsequently removed |
+| **Game A** | Same Web layout adapted to available space. Desktop4K is a separate presentation | Supported |
+| **Game H** | Mobile-specific adjustments to improve readability | Dedicated mobile presentation |
 
-##### Mahjong Soul
+##### Game B
 
-Compare the [PC screenshot](https://www.4gamer.net/games/517/G051738/SS/005.jpg) with the [official smartphone tutorial screenshot](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png).
+Compare the [PC screenshot](../research/sources.md#s150) with the [official smartphone tutorial screenshot](../research/sources.md#s076).
 
 The perspective, arrangement of players, central score display, dora indicators and control positions are remarkably consistent.
 
-The Windows version has additional resolution and mouse controls, according to [Famitsu](https://www.famitsu.com/news/202403/28338254.html).
+The Windows version has additional resolution and mouse controls, according to [Famitsu](../research/sources.md#s300).
 
-##### Riichi City
+##### Game F
 
-Its [PC screenshot](https://www.4gamer.net/games/640/G064036/SS/002.jpg) and [app review screenshot](https://majandofu.com/wp-content/uploads/2022/02/ichibangai8.png) follow a similar approach. The [review](https://majandofu.com/online-mahjong-ichibangai) specifically describes landscape-only gameplay.
+Its [PC screenshot](../research/sources.md#s113) and [app review screenshot](../research/sources.md#s301) follow a similar approach. The [review](../research/sources.md#s302) specifically describes landscape-only gameplay.
 
-##### SEGA NET Mahjong MJ
+##### Game C
 
 This is an especially interesting precedent.
 
-- **May 2021:** Added portrait support, including [orientation selection buttons](https://pl.sega-mj.com/uploads/news/aae3de9e.jpg), an enlarged hand and swipe controls. Switching was unavailable during a match. [Official announcement](https://www.sega.jp/topics/detail/210528_3/)
-- **December 2021:** Removed portrait support and returned to landscape-only gameplay. [Official announcement](https://pl.sega-mj.com/official_view/page?news_id=6625)
+- **May 2021:** Added portrait support, including [orientation selection buttons](../research/sources.md#s303), an enlarged hand and swipe controls. Switching was unavailable during a match. [Official announcement](../research/sources.md#s027)
+- **December 2021:** Removed portrait support and returned to landscape-only gameplay. [Official announcement](../research/sources.md#s304)
 
-I couldn't establish why SEGA removed it.
+I couldn't establish why the publisher removed it.
 
-The [current PC browser manual](https://sega-mj.com/players/gameguide/manual/operation/operation_pcbrowser/) explicitly states that the game screen shares its contents with the app version.
+The [current PC browser manual](../research/sources.md#s305) explicitly states that the game screen shares its contents with the app version.
 
-##### Tenhou
+##### Game A
 
-I compared the same [official replay](https://tenhou.net/3/?log=2012060420gm-0009-10011-acfd4b57) at desktop and mobile viewport sizes.
+I compared the same [official replay](../research/sources.md#s293) at desktop and mobile viewport sizes.
 
-The Web client maintains the same basic table in landscape, moving its replay controls below the table in portrait. Its separate [Desktop4K client](https://tenhou.net/4/?log=2012060420gm-0009-10011-acfd4b57) provides the more realistic perspective.
+The Web client maintains the same basic table in landscape, moving its replay controls below the table in portrait. Its separate [Desktop4K client](../research/sources.md#s292) provides the more realistic perspective.
 
 #### 2. Playing in landscape with rotation lock enabled
 
-**Mahjong Soul already provides a particularly relevant example of this.**
+**Game B already provides a particularly relevant example of this.**
 
-I tested its [browser version](https://game.mahjongsoul.com/) using mobile viewport emulation in Chromium and WebKit.
+I tested its [browser version](../research/sources.md#s163) using mobile viewport emulation in Chromium and WebKit.
 
 | Browser viewport | Observed game presentation |
 |---|---|
@@ -860,16 +860,16 @@ I tested its [browser version](https://game.mahjongsoul.com/) using mobile viewp
 
 These observations were made on the loading screen, before login.
 
-There is also a [2023 report from an iPhone player](https://mahjongsoul.info/iphone_homeindicator/) describing actual gameplay with portrait orientation lock enabled and the browser version launched from the Home Screen. The phone remains in portrait orientation while Mahjong Soul displays its game sideways.
+There is also a [2023 report from an iPhone player](../research/sources.md#s306) describing actual gameplay with portrait orientation lock enabled and the browser version launched from the Home Screen. The phone remains in portrait orientation while Game B displays its game sideways.
 
 This is essentially what you're suggesting.
 
 Other games provide additional precedents.
 
-- [みんなの麻雀](https://play.google.com/store/apps/details?gl=JP&hl=ja&id=jp.co.unbalance.android.mjminna) supports both orientations and an orientation-lock setting.
-- [清一色1000](https://apps.apple.com/jp/app/id1559676655) offers automatic, portrait-locked and landscape-locked modes.
-- [雀奏](https://note.com/virtuarian/n/nc4d0577ffae5), a browser mahjong game, switches layouts during gameplay without interrupting the hand.
-- [Cyracle Games](https://www.cyracle.com/ja/help/) explicitly provides a rotation button for landscape browser games on portrait phones.
+- [Game AQ](../research/sources.md#s307) supports both orientations and an orientation-lock setting.
+- [Game AW](../research/sources.md#s308) offers automatic, portrait-locked and landscape-locked modes.
+- [Game V](../research/sources.md#s309), a browser mahjong game, switches layouts during gameplay without interrupting the hand.
+- [Game BL](../research/sources.md#s310) explicitly provides a rotation button for landscape browser games on portrait phones.
 
 #### 3. What browsers actually allow
 
@@ -956,7 +956,7 @@ No implementation changes have been made.
 **Codex の回答要旨**　iPhoneのSafariの通常タブ、ホーム画面から起動する場合、iPadのSafariを分けて整理した。通常タブからの全画面表示には制約があるため、ゲーム内の回転とホーム画面への追加を別々に用意する案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The situation is somewhat better than it sounds. **On iPhone, we can achieve an almost app-like fullscreen experience, but we cannot guarantee it with a single button inside an ordinary Safari tab.**
 
@@ -1004,7 +1004,7 @@ One important caveat is that Safari and Home Screen web apps have separate local
 
 #### 4. Landscape with rotation lock enabled
 
-This remains entirely feasible through game-level rotation, as demonstrated by Mahjong Soul.
+This remains entirely feasible through game-level rotation, as demonstrated by Game B.
 
 For an SE 3, the theoretical difference is substantial.
 

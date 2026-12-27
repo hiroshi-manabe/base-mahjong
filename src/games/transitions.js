@@ -15,13 +15,13 @@ let curtain, releaseBridge;
 // A worker can take another frame to suspend, deal, or publish standings.
 // Retain the closed cover only across this gap. Loading and failure screens
 // must remain reachable even if no worker reply arrives.
-function bridge(spec) {
+function bridge(spec, parent) {
   releaseBridge?.();
   const panel = document.createElement('div');
   panel.className = 'transition-bridge';
   panel.setAttribute('aria-hidden','true');
   paint(panel,spec);
-  document.body.append(panel);
+  parent.append(panel);
   const timer = setTimeout(clear,450);
   function clear() {
     clearTimeout(timer);
@@ -29,6 +29,14 @@ function bridge(spec) {
     releaseBridge = undefined;
   }
   releaseBridge = clear;
+}
+
+// A pending worker suspension owns the source controls even after the
+// outgoing animation ends, including when transitions are disabled.
+export function lockDeparture(signal) {
+  const lock = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  for (const type of ['click','keydown','submit','pointerdown','cancel'])
+    document.addEventListener(type, lock, { capture:true, signal });
 }
 
 function paint(el, spec) {
@@ -84,9 +92,7 @@ function cover(name, part, ms, spec, then) {
   if (modal) dialog.addEventListener('close', () => { if (!dialog.open) end(); }, { signal });
   if (closing) {
     // Swallow a second activation, including Enter on a focused control.
-    const lock = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-    for (const type of ['click','keydown','submit','pointerdown','cancel'])
-      document.addEventListener(type, lock, { capture:true, signal });
+    lockDeparture(signal);
   } else {
     for (const type of ['pointerdown','keydown'])
       document.addEventListener(type,end,{ capture:true, signal });
@@ -94,7 +100,13 @@ function cover(name, part, ms, spec, then) {
   decorate(el,signal,ms,{ name, part, durationMs:ms });
   // Defer the destination until teardown has also cancelled the extension.
   if (then) signal.addEventListener('abort',() => {
-    if (['advance','back','reselect'].includes(name) && !quiet(false)) bridge(spec);
+    // Warm starts often need just a few frames for the worker. Avoid a
+    // flash of the loading panel between the closed and opening covers.
+    const loading = (name === 'start' || name === 'resume') && spec.inMs;
+    if ((loading || ['advance','back','reselect'].includes(name)) && !quiet(false)) {
+      // A modal kept open while saving sits above a document-level cover.
+      bridge(spec, !loading && name !== 'advance' && dialog.open ? dialog : document.body);
+    }
     then();
   },{ once:true });
   const finished = new Promise(resolve => signal.addEventListener('abort', () => resolve(), {once:true}));
@@ -138,7 +150,7 @@ function dealMask(s) {
   const felt = document.getElementById('felt');
   const wall = table.querySelector('.tiles-wall');
   const draw = wall && wallPainter(wall,game.table.wallOptions);
-  return (counts, built) => {
+  return (counts, built, parallel = false) => {
     if (counts) table.dataset.dealt = counts[0];
     else delete table.dataset.dealt;
     const rows = [table.querySelector('#rack .hand'), ...s.players.slice(1).map(({ id }) =>
@@ -148,7 +160,7 @@ function dealMask(s) {
         slot.toggleAttribute('data-deal-hidden', !!counts && i >= counts[id]);
     }
     const hidden = counts ? 13 * s.players.length - counts.reduce((a,b) => a+b,0) : 0;
-    draw?.({ remaining:s.remaining + hidden, dora:s.dora, replacements:0, players:s.players, built });
+    draw?.({ remaining:s.remaining + hidden, dora:s.dora, replacements:0, players:s.players, built, parallel });
     if (!counts) delete felt.dataset.dealing;
     else felt.dataset.dealing = counts.join('/');
   };
@@ -234,9 +246,11 @@ export async function openHand(intro, s, note, first, session, entrance) {
         <small>${note || lengths[s.rules.length]}</small><strong>${escape(data.round)}</strong></div>`);
       if (build) {
         const start = performance.now();
-        for (let i=1; i<=8 && !signal.aborted; i++) {
-          mask(none, Math.round(stacks*i/8));
-          await wait(Math.max(0,start + roundMs*i/8 - performance.now()));
+        const parallel = config.buildWall === 'parallel';
+        const steps = parallel ? 17 : 8;
+        for (let i=1; i<=steps && !signal.aborted; i++) {
+          mask(none, parallel ? i*4 : Math.round(stacks*i/steps), parallel);
+          await wait(Math.max(0,start + roundMs*i/steps - performance.now()));
         }
       } else await wait(roundMs);
       beat.abort();

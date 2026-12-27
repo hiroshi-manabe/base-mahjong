@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { desktopLayout, riverPieces } from '../src/desktop-layout.js';
 import { resolveRendering } from '../src/games/render-options.js';
-import { bounds, contact, planFlight, sampleFlight, separate } from '../src/physical/flight.js';
+import { bounds, contact, corners, planCallPause, planFlight, planRelease, project, sampleFlight, separate, unproject } from '../src/physical/flight.js';
 
 // Table coordinates from the four 3D reference throws, sampled every 5%.
 // Each row gives release x/y, final x/y/yaw, then x/y/yaw at frames
@@ -42,6 +42,30 @@ test('Release, lift, contact and settlement match the reference on all sides', (
   });
 });
 
+test('a call offer keeps contact, orientation and neighbours fixed through the final slide', () => {
+  const model = {U:32,T:.72,A:1.34,camera:{cx:512,cy:330,pitch:31,f:1450,zOrigin:11.52}};
+  const motion = {lift:.16};
+  for (let seat=0; seat<4; seat++) for (const sideways of [true,false]) {
+    const tile = Object.freeze({x:0,y:0,z:model.camera.zOrigin,angle:-90*(seat+Number(sideways)),seat,sideways});
+    const {rest,flight,slide} = planCallPause(model,[tile],tile,motion,false,()=>true);
+    assert.equal(flight(1),rest);
+    assert.equal(slide(0),rest);
+    assert.equal(slide(1),tile);
+    assert(Math.hypot(rest.x,rest.y)>.3*model.U);
+    for (let i=0;i<=40;i++) {
+      const p=slide(i/40);
+      assert.equal(p.z,tile.z);
+      assert.equal(p.angle,tile.angle);
+      assert(Math.hypot(p.x,p.y)<=Math.hypot(rest.x,rest.y));
+    }
+    const gap = (sideways ? 1 : model.A) + .05;
+    const previous={...tile,x:rest.x*gap/.32,y:rest.y*gap/.32};
+    assert(separate(model,previous,tile));
+    assert.equal(planCallPause(model,[tile,previous],tile,motion,false,()=>true),null);
+    assert.equal(planCallPause(model,[tile],tile,motion,false,()=>false),null);
+  }
+});
+
 test('Shorten crowded throws without disturbing any of the 27 settled poses', () => {
   const opts = resolveRendering({mode:'physical',camera:{pitch:31,focal:1.3}});
   const layout = desktopLayout(1024,625,{layout:'side-lanes',tile:30,axis:135,reach:40,
@@ -78,4 +102,48 @@ test('Shorten crowded throws without disturbing any of the 27 settled poses', ()
     assert( animated>=18, 'seat '+seat+' animated '+animated );
     assert.equal(planFlight(model,placed,placed.at(-1),opts.motion,false,()=>false),null);
   }
+});
+
+test('standing release crosses both tiers before descent and keeps the contact clock', () => {
+  const model = {U:32,T:.72,A:1.34,camera:{cx:512,cy:330,pitch:31,f:1450,zOrigin:11.52}};
+  const wall = 2*38*model.T;
+  for (let seat=0;seat<4;seat++) for (const sideways of [false,true]) {
+    const angle = 0-90*seat, a = angle*Math.PI/180;
+    const xy = (along,across) => ({ x:along*Math.cos(a)-across*Math.sin(a), y:along*Math.sin(a)+across*Math.cos(a) });
+    const source = { ...xy(174,355),seat,U:26,z:26*model.A/2,angle,tip:-90 };
+    const tile = { ...xy(-80,125),seat,z:model.camera.zOrigin,angle:angle-(sideways?90:0),sideways };
+    const final = planFlight(model,[tile],tile,{lift:.3},false,()=>true);
+    const release = planRelease(model,source,final,wall);
+    assert.equal(release(0),source);
+    assert.equal(release(1),tile);
+    assert.deepEqual(release(contact),final(contact));
+    const bottom = t => Math.min(...corners(model,release(t)).map(p=>p[2]));
+    assert.ok(Math.abs(bottom(0))<1e-7);
+    for (let j=1;j<160;j++) {
+      const t=j/200;
+      assert.ok(bottom(t)>0, 'early contact '+seat+' / '+t);
+      if (t>=.18 && t<=.45) assert.ok(bottom(t)>wall);
+      if (t<.18) assert.equal(release(t).angle,source.angle);
+    }
+    assert.ok(Math.abs(bottom(contact))<1e-7);
+    for (const t of [.18,.45,.6,.8,1]) {
+      const left=corners(model,release(t-1e-6)),right=corners(model,release(t));
+      left.forEach((p,i)=>p.forEach((value,j)=>assert.ok(Math.abs(value-right[i][j])<.005)));
+    }
+  }
+});
+
+test('close-up release projects to the selected button and the high far rack stays in frame', () => {
+  const model = {U:32,T:.72,A:1.34,camera:{cx:512,cy:330,pitch:31,f:1450,zOrigin:11.52,stretchY:.86}};
+  for (const [x,y] of [[52,718],[932,718],[530,718]]) {
+    const uv = unproject(model,x,y,19);
+    const image = project(model,...uv,19);
+    assert.ok(Math.hypot(x-image[0],y-image[1])<1e-6);
+  }
+  const z = model.A*16;
+  const [x,y] = unproject(model,600,32,z);
+  const tile = {x:60,y:-60,z:model.camera.zOrigin,seat:2,angle:-180};
+  const final = planFlight(model,[tile],tile,{lift:.3},false,()=>true);
+  const release = planRelease(model,{x,y,z,tip:-90,seat:2,angle:-180},final,32*model.T,false);
+  for (let i=0;i<100;i++) assert.ok(bounds(model,release(i/100)).y0>0);
 });

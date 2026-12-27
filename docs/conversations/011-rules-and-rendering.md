@@ -4,7 +4,7 @@
 
 鳴かれた牌を河に残す設定をきっかけに、他作品をどう調べ、何を記録するかを決めた。既に動いている立直の点数条件についても根拠を調べ直した。
 
-関連資料　[鳴かれた牌](../research/called-discards.md)・[立直の持ち点](../research/riichi-points.md)・[和了牌の厚み](../research/winning-tile-depth.md)
+関連資料　[鳴かれた牌](../research/called-discards.md)・[立直の持ち点](../research/riichi-points.md)・[和了牌の厚み](../research/winning-tile-depth.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-090"></a>
 
@@ -17,7 +17,7 @@
 **Codex の回答要旨**　鳴かれた牌を河から取り除く方式、色を変えて残す方式、履歴で確認する方式を比較した。ツモ切りした牌を鳴かれた場合に両方の情報を示す例も紹介した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Yes. **Several mahjong games retain called discards in the river**, usually with a different color or reduced opacity. Some even make this configurable.
 
@@ -25,16 +25,16 @@ Yes. **Several mahjong games retain called discards in the river**, usually with
 
 | Game | Treatment of called discards |
 |---|---|
-| [AI 麻雀 Version 14](https://game.e-frontier.co.jp/ai/mahjong14/manual.pdf#page=24) | Retains the tile in its original position with a different color, preserving the turn on which it was called. |
-| [みんなの麻雀](https://play.google.com/store/apps/details?id=jp.co.unbalance.android.mjminna&hl=ja) | Offers an explicit setting, 「鳴かれ牌表示」, to enable or disable this behavior. |
-| [FFXIV ドマ式麻雀](https://jp.finalfantasyxiv.com/lodestone/topics/detail/064c7ea5033f95701d333f0d1bcf189ba13d9c0e/) | Distinguishes tsumogiri, called discards, and discards that are both. The official patch notes include visual examples. |
-| [東方幻想麻雀, 2014 version](https://sahratann.jugem.jp/?month=201408) | Retained called tiles with blue shading. Tsumogiri was independently darkened. A player report documents this with screenshots. |
-| [天鳳](https://tenhou.net/man/index.html) | Removes called tiles from the visible river while retaining their effect on furiten. |
-| [紫煙の卓](https://amix-design.com/tl/tool-g-mahjong/about.html) | Includes called discards in a separate, accessible discard-history view. |
+| [Game P Version 14](../research/sources.md#s012) | Retains the tile in its original position with a different color, preserving the turn on which it was called. |
+| [Game AQ](../research/sources.md#s086) | Offers an explicit setting, 「鳴かれ牌表示」, to enable or disable this behavior. |
+| [Game L](../research/sources.md#s087) | Distinguishes tsumogiri, called discards, and discards that are both. The official patch notes include visual examples. |
+| [Game I, 2014 version](../research/sources.md#s088) | Retained called tiles with blue shading. Tsumogiri was independently darkened. A player report documents this with screenshots. |
+| [Game A](../research/sources.md#s089) | Removes called tiles from the visible river while retaining their effect on furiten. |
+| [Game T](../research/sources.md#s090) | Includes called discards in a separate, accessible discard-history view. |
 
-I couldn't establish comparable permanent display settings for 雀魂, MJ, 麻雀格闘倶楽部 or 雷神 from their official documentation.
+I couldn't establish comparable permanent display settings for Game B, Game C, Game E or Game D from their official documentation.
 
-Interestingly, KONAMI itself uses gray for called discards and red for called tsumogiri in its [麻雀格闘倶楽部 analytical diagrams](https://p.eagate.573.jp/game/mfc/20th/campaign/index.html). These are published hand records, so they don't establish the behavior of the live game.
+Interestingly, the publisher itself uses gray for called discards and red for called tsumogiri in its [Game E analytical diagrams](../research/sources.md#s091). These are published hand records, so they don't establish the behavior of the live game.
 
 **The practical difference**
 
@@ -63,7 +63,7 @@ The latter has several advantages.
 
 The main disadvantage is that the same physical tile appears twice, once in the river and once in the exposed meld. This can create the impression that five copies of a tile exist.
 
-The [developer of 電脳麻将](https://blog.kobalab.net/entry/2026/03/30/070404) describes a particularly relevant rendering approach with three display modes, including one that renders called tiles at **40% opacity**. This is a documented renderer design, although I couldn't confirm that the released application exposes all three modes.
+The [developer of Game M](../research/sources.md#s092) describes a particularly relevant rendering approach with three display modes, including one that renders called tiles at **40% opacity**. This is a documented renderer design, although I couldn't confirm that the released application exposes all three modes.
 
 **月影麻雀**
 
@@ -260,7 +260,7 @@ I also recorded **「ゲーム中に牌の大きさが変わることがない�
 **Codex の回答要旨**　比較の根拠が記録されていなかったため他作品の規定を調べた。飛びありは1,000点以上、飛びなしは0点以下でも立直可という設定を維持し、テストを追加した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The behavior was intentional and already tested, but I found no record of comparative research supporting it.
 
@@ -268,11 +268,11 @@ I’ve now checked the official rules.
 
 | Game | Riichi at 900 | Riichi at 1,000 |
 |---|---|---|
-| [Tenhou](https://tenhou.net/man/) | No | Yes |
-| [Mahjong Soul](https://mahjongsoul.com/news/46/) | No | Yes |
-| [SEGA MJ](https://sega-mj.com/players/gameguide/manual/rule/rule_a/) | No | Yes |
-| [Maru-Jan](https://www.maru-jan.com/game/rule.html) | No | No |
-| [SEGA MJ, M-League mode](https://sega-mj.com/players/gameguide/manual/rule/rule_mleague/) | Yes | Yes |
+| [Game A](../research/sources.md#s002) | No | Yes |
+| [Game B](../research/sources.md#s008) | No | Yes |
+| [Game C](../research/sources.md#s093) | No | Yes |
+| [Game H](../research/sources.md#s094) | No | No |
+| [Game C, M-League mode](../research/sources.md#s095) | Yes | Yes |
 
 **Decision: retain the current behavior.**
 
@@ -293,28 +293,28 @@ I published the [research and decision](https://github.com/hiroshi-manabe/tsukik
 
 > そういえば、和了時にエフェクトとして出る麻雀牌、現状は薄いけど、他のソフトではどうかな。実物の麻雀牌ってけっこう分厚いけど、ゲーム内では便宜的に薄く表示しているようなところがあって、エフェクトの中では実物に近いものが使われることもあるんじゃないかと疑っている。調べてみて。
 
-**Codex の回答要旨**　麻雀ファイトガールなどの例を調べた。牌のモデル自体を替えているかは映像から判断できず、月影麻雀では和了直後に側面を見せ、役を読む間は正面に近づける案を示した。
+**Codex の回答要旨**　ゲームGなどの例を調べた。牌のモデル自体を替えているかは映像から判断できず、月影麻雀では和了直後に側面を見せ、役を読む間は正面に近づける案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
-Your suspicion is supported, particularly by **Mahjong Fight Girl**. Some games give tiles considerably more visual depth during the winning animation.
+Your suspicion is supported, particularly by **Game G**. Some games give tiles considerably more visual depth during the winning animation.
 
 **Comparison**
 
 | Game | Winning effect |
 |---|---|
-| [Mahjong Fight Girl](https://eacache.s.konaminet.jp/game/mfg/1/images/howto/guide/play_guide3.png) | Strong perspective, substantial thickness and shading. Returns to nearly face-on tiles for scoring. |
-| [Mahjong Soul](https://www.youtube.com/watch?v=un0WNEExzas&t=77s) | Emphasizes the winning discard with effects, then reveals the hand on the table. |
-| [MJ](https://www.youtube.com/watch?v=Upf56Pwpf4s&t=3s) | Uses hand movements and lighting to emphasize the winning tile. |
-| [Mahjong Fight Club Sp](https://www.youtube.com/watch?v=evIM2FZb2FU&t=205s) | Uses lightning, character artwork and a dragon effect while retaining the ordinary tile size. |
-| [Raijin HD](https://www.youtube.com/watch?v=3nem7Jxgk1A&t=98s) | Darkens the table and strikes the winning discard with lightning. |
-| [Janryumon 2](https://game.watch.impress.co.jp/img/gmw/docs/413/327/html/10.jpg.html) | Shows an enlarged winning tile held between fingers. |
+| [Game G](../research/sources.md#s096) | Strong perspective, substantial thickness and shading. Returns to nearly face-on tiles for scoring. |
+| [Game B 77s](../research/sources.md#s097) | Emphasizes the winning discard with effects, then reveals the hand on the table. |
+| [Game C 3s](../research/sources.md#s098) | Uses hand movements and lighting to emphasize the winning tile. |
+| [Game E mobile 205s](../research/sources.md#s099) | Uses lightning, character artwork and a dragon effect while retaining the ordinary tile size. |
+| [Game D HD 98s](../research/sources.md#s100) | Darkens the table and strikes the winning discard with lightning. |
+| [Game K 2](../research/sources.md#s101) | Shows an enlarged winning tile held between fingers. |
 
-Fight Girl is particularly instructive. I measured the visible side of a tile relative to its width.
+Game G is particularly instructive. I measured the visible side of a tile relative to its width.
 
 - [Tsukikage’s current animation](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/995a755e1ebc36ebe0a732f458dfdd88680154ad/docs/win.webp) — approximately **17%**
-- [Fight Girl’s winning animation](https://eacache.s.konaminet.jp/game/mfg/1/images/howto/guide/play_guide3.png) — approximately **50%**
+- [Game G’s winning animation](../research/sources.md#s096) — approximately **50%**
 
 That's roughly three times the apparent thickness.
 
@@ -363,7 +363,7 @@ The changes are local and haven't been published yet.
 
 [和了時の手牌](../design/win-opening-28.webp)・[役の読み上げ](../design/win-reading-14.webp)・[精算](../score.webp)
 
-*編集注　28度から14度に戻す動きは月影麻雀での提案だった。[第17章](017-winning-hand.md#turn-123)で麻雀ファイトガールの役満の映像を確認すると、斜めの牌列が背景に残り、その手前に別の牌列が現れていた。*
+*編集注　28度から14度に戻す動きは月影麻雀での提案だった。[第17章](017-winning-hand.md#turn-123)でゲームGの役満の映像を確認すると、斜めの牌列が背景に残り、その手前に別の牌列が現れていた。*
 
 <a name="turn-098"></a>
 

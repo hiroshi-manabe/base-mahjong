@@ -15,18 +15,22 @@ import './kogyoku.css';
 import './sanma.css';
 import { winKind, meetsThreshold } from './games/win-effect-options.js';
 import { limitName, mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
-import { clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, revealDora, showWinSource, installInspection } from './table-effects.js';
+import { announceBeforeDiscard, clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, revealDora, showWinSource, installInspection } from './table-effects.js';
 import { markWinChoice } from './games/win-effects.js';
-import { arrive, depart, openHand } from './games/transitions.js';
+import { arrive, depart, lockDeparture, openHand } from './games/transitions.js';
 import { revealPhase, resultPhase } from './games/phases.js';
 import { layDownHand } from './reveal.js';
 import { challengeNotice, scenarioHTML, specialShortcut } from './games/scenario-panel.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices, handAction } from './call-controls.js';
 import { discardMode, discardModes } from './games/assist-options.js';
+import { placeTableMenu } from './games/menu-frame.js';
+import { HandOrder, canSort, handMenu, renderSort, syncHandControls } from './games/hand-controls.js';
+import { autoplayAction, canDelegate, canStartTenpaiAuto, TenpaiAuto } from './games/autoplay.js';
+import { layoutControls } from './games/control-layout.js';
 import { checkpointLabel } from './games/room.js';
 import { tableIdentity } from './games/mode-session.js';
-import { installProfileChart, prepareTableStage, showTableNotices, presentTableExtensions, stopStatsExtension } from './games/extensions.js';
+import { replaceWaitPreview, installProfileChart, prepareTableStage, showTableNotices, presentTableExtensions, settlePhysicalDiscard, stopStatsExtension } from './games/extensions.js';
 import { cpuFor, supportsFormat } from './games/formats.js';
 import { LEVELS } from './engine/scoring.js';
 import { supportsSanma, supportsYonma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
@@ -37,7 +41,8 @@ import { playingMusicScene, prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
 import { bonusTile, bonusTiles } from './dora.js';
 import { tileName } from './tiles.js';
-import { waitPreviewHTML } from './wait-preview.js';
+import { waitData, waitPolicy } from './games/wait-panel.js';
+import { renderWaitData } from './wait-preview.js';
 import { icon } from './icons.js';
 import { tableSeat, renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { modeLinks } from './games/mode-links.js';
@@ -79,12 +84,13 @@ const prefs = {
   dialogue: true,
   dialogueVoice: true,
   autoWin: false,
+  tenpaiAutoRiichi: false,
   noCalls: false,
   valueCallsOnly: false,
   showHints: true,
-  showWaitScores: true,
+  showWaitScores: game.table?.waitPanel?.defaultScores ?? true,
   shadeDiscards: false,
-  showCalledDiscards: false,
+  showCalledDiscards: game.table?.assists?.showCalledDiscards ?? false,
   speed: 1,
   muted: false,
   voice: true,
@@ -171,11 +177,33 @@ let drawSettled = false;
 let drawSpeaker = null;
 let riichi = false;
 let inspectingWaits = false;
+let stopWaitPreview;
 let callPicker = null;
 let lastDiscard = null;
 let riverSeat = 0;
 const intro = $('#round-intro');
 let autoTimer;
+const assists = game.table?.assists;
+const order = new HandOrder();
+let autoTsumogiri = false;
+let autoplay = false;
+const tenpaiAuto = new TenpaiAuto();
+const sortKey = () => 'handOrder.' + (modeTable ? 'mode.' + modeTable.id : 'free');
+function choices(s) {
+  const automatic = tenpaiAuto.action(s);
+  // Keep tiles available to the player during the brief discard countdown.
+  if (automatic) return { manual: automatic.type === 'discard' ? s.actions : [], automatic };
+  return callChoices(s, prefs, autoTsumogiri);
+}
+const sortable = () => canSort(state, riichi, callPicker, prefs);
+const canAutomate = () => state?.phase === 'playing' && !order.arranging && !riichi && selected === null && !callPicker;
+const canTenpaiAuto = () => !!assists?.tenpaiAuto && canAutomate() && canStartTenpaiAuto(state);
+const handStatus = () => ({
+  autoWin: prefs.autoWin, noCalls: prefs.noCalls, autoTsumogiri, autoplay,
+  tenpaiAuto: tenpaiAuto.active, tenpaiAutoPaused: tenpaiAuto.paused, canTenpaiAuto: canTenpaiAuto(),
+  manualSort: order.arranging, canSort: !!assists?.manualSort && sortable(),
+  canAutomate: !!(assists?.autoplay || assists?.autoTsumogiri) && canAutomate(),
+});
 let dialogName = '';
 let dialogOpener = null;
 let group;
@@ -214,7 +242,7 @@ function showTitle(focus = true) {
   const checkpoint = savedTable();
   $('#foyer').setAttribute('aria-label', 'タイトル');
   $('#foyer').innerHTML = titleHTML(checkpoint ? checkpointLabel(checkpoint) : null, prefs);
-  installTitle($('#foyer'));
+  installTitle($('#foyer'), prefs.concise);
   updateMute();
   syncDisplay();
   arrive(focus ? 'back' : 'title', prefs.concise);
@@ -245,27 +273,57 @@ function chooseTable(route = 'setup') {
   seats = roomSeats(selectedCount());
   tableDefaults();
   setScreen('select');
-  $('#foyer').setAttribute('aria-label', '卓を選ぶ');
-  $('#foyer').innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName);
+  renderSetup();
+  arrive(route, prefs.concise);
+}
+
+// Moving between rules and seats keeps both draft formats and the lineup.
+function renderSetup(step, focus = 'input:checked') {
+  const foyer = $('#foyer');
+  foyer.innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName, step);
+  foyer.setAttribute('aria-label', foyer.querySelector('[data-step=conditions]') ? '対局条件' : '卓を選ぶ');
   updateMute();
   syncDisplay();
-  $('#foyer input:checked')?.focus({ preventScroll: true });
+  foyer.querySelector(focus)?.focus({ preventScroll: true });
   sound.menu('select');
-  arrive(route, prefs.concise);
 }
 
 async function leaveTable(destination = 'title') {
   if (leaving) return;
   leaving = true;
+  syncScene();
+  clearTimeout(autoTimer);
+  // Flush a just-clicked discard with the work's table and menu still mounted.
+  // Tearing down the renderer first exposes the default table for a frame.
+  if (state) {
+    const lock = new AbortController();
+    lockDeparture(lock.signal);
+    try { await match?.suspend(); }
+    finally { lock.abort(); }
+  }
+  let interruption;
+  if (modeTable) {
+    const { final, checkpoint } = modeTable.active;
+    interruption = final ? null : modeLoadFailed ? 'failed' : checkpoint ? 'suspended' : 'cancelled';
+    try {
+      if (final) modeTable.confirm();
+      else if (!checkpoint) modeTable.cancel();
+      else modeTable.checkpoint(checkpoint,journal);
+    } catch {
+      leaving = false;
+      return modes.retrySave(() => leaveTable(destination));
+    }
+  }
   resetDialogue();
   tableSession?.abort();
-  syncScene();
   closeDialog();
-  clearTimeout(autoTimer);
   clearEffects();
   setDisplay('auto');
-  // Flush a just-clicked discard before stopping the worker and reading its save.
-  if (state) await match?.suspend();
+  if (state && assists?.manualSort)
+    store.write(sortKey(), state.phase === 'playing' ? order.tiles : null);
+  order.reset();
+  tenpaiAuto.reset();
+  autoplay = autoTsumogiri = false;
   match?.dispose();
   hideTableLoading();
   match = null;
@@ -274,13 +332,6 @@ async function leaveTable(destination = 'title') {
   sound.setLineup(null);
   leaving = false;
   if (modeTable) {
-    const { final, checkpoint } = modeTable.active;
-    const interruption = final ? null : modeLoadFailed ? 'failed' : checkpoint ? 'suspended' : 'cancelled';
-    try {
-      if (final) modeTable.confirm();
-      else if (!checkpoint) modeTable.cancel();
-      else modeTable.checkpoint(checkpoint,journal);
-    } catch { return modes.retrySave(() => leaveTable()); }
     modeTable = null;
     themeReady = applyPreset();
     journal = store.read('log') || [];
@@ -346,6 +397,7 @@ function header() {
   $('#game-rail').innerHTML = railHTML();
   updateRail(prefs, rules.sanma);
   updateMute();
+  layoutControls($('#game-rail'), game.table || {});
 }
 
 function updateMute() {
@@ -367,10 +419,17 @@ function syncDoraLight(root) {
 
 function renderRack() {
   if (state) {
-    const { manual, automatic } = callChoices(state, prefs);
+    clearWaitExtension();
+    if (order.arranging && !sortable()) order.finish();
+    const { manual, automatic } = choices(state);
     const restoreFocus = document.activeElement?.dataset.cmd === 'waits';
     syncDoraLight($('#rack'));
-    $('#rack').innerHTML = rackHTML({ ...state, actions: manual }, {
+    const view = { ...order.view(state), actions: manual };
+    if (order.arranging) {
+      view.actions = [];
+      view.presenting = order.source === null ? '動かす牌を選択' : '移動先を選択';
+    } else if (automatic?.type === 'discard') view.presenting = '自動ツモ切り';
+    $('#rack').innerHTML = rackHTML(view, {
       automatic,
       picker: callPicker,
       riichi,
@@ -378,6 +437,11 @@ function renderRack() {
       discard: discardInput(),
       showHints: prefs.showHints, announced: announcedSeats, drawSettled, drawSpeaker,
     });
+    if (order.arranging) renderSort($('#rack'), order.source);
+    if (autoplay && canDelegate(state))
+      $('#rack .turn-message').innerHTML = '<i></i>代走中';
+    if (assists?.manualSort || assists?.autoTsumogiri || assists?.autoplay || assists?.tenpaiAuto)
+      syncHandControls($('#game-rail'), handStatus());
     if (game.table?.effects?.available) markWinChoice(state, game.table.effects.available, brief(0), tableSession?.signal);
     if (selected !== null || (inspectingWaits && state.waitPreview)) previewDiscard();
     if (restoreFocus) $('#rack [data-cmd="waits"]')?.focus({ preventScroll: true });
@@ -392,9 +456,6 @@ function renderTable() {
   renderFelt($('#felt'), state, lastDiscard, {
     announced: announcedSeats, drawSettled, drawSpeaker, showCalledDiscards: prefs.showCalledDiscards,
   });
-  if (['draw', 'tsumo'].includes(state.event.type) && state.event.player !== 0) {
-    $(`.rack-anchor.seat-${tableSeat(state.players, state.event.player)} .concealed`)?.classList.add('draw-pending');
-  }
   renderRack();
   if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
     const focused = document.activeElement?.dataset;
@@ -407,7 +468,7 @@ function renderTable() {
   }
 }
 
-function showDialog(name, selectedGroup, opener, autoplay = !opener) {
+function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
   if (name === 'scenario' && (!state || !modeTable)) return;
   if (!state && ['journal', 'rivers', 'dora'].includes(name)) return;
   const dialogState = name === 'final' ? completedMatch() || state : state;
@@ -457,20 +518,26 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
     !selectedGroup && !!completedMatch(), selectedGroup,
     opener?.dataset.profileFormat ? opener.dataset.profileFormat === 'sanma' :
       document.body.dataset.screen === 'select' ? seats.length === 3 : undefined);
-  if (name === 'table-menu') showTableNotices(tableSession?.signal, dialog.querySelector('.salon-menu'));
+  if (name === 'table-menu') {
+    const menu = dialog.querySelector('.salon-menu');
+    handMenu(menu, assists);
+    syncHandControls(menu, handStatus());
+    showTableNotices(tableSession?.signal, menu);
+    placeTableMenu(menu, game.screens?.menu);
+  }
   if (name === 'settings' || name === 'table-menu') syncDisplay();
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   if (entering && !['result','final','error'].includes(name)) arrive('menu', prefs.concise);
   const shortResult = brief(dialogState?.result?.winner);
   let entrance;
-  if (autoplay && (name === 'result' || name === 'final')) {
+  if (playEntrance && (name === 'result' || name === 'final')) {
     entrance = arrive(name === 'final' ? 'final' : dialogState.result.kind === 'draw' ? 'draw' : 'win', shortResult);
     resultPhase(dialogState, tableSession?.signal, shortResult);
   }
   syncScene();
   const quote = name === 'result' && showWinDialogue(dialog, dialogState, prefs);
-  mountScoreShow(dialog, name, dialogState, { autoplay, entrance, prefs: { ...prefs, concise: shortResult }, onCue: (kind, s) => {
+  mountScoreShow(dialog, name, dialogState, { autoplay: playEntrance, entrance, prefs: { ...prefs, concise: shortResult }, onCue: (kind, s) => {
     scoreCue(kind, s);
     if (kind === 'win') void sound.speakLine(quote, s.result.winner);
   }, onSeats: (count, settled = false, speaker = null) => {
@@ -505,21 +572,32 @@ function closeDialog() {
 function autoAction() {
   clearTimeout(autoTimer);
   if (
-    leaving || document.hidden ||
+    leaving || document.hidden || order.arranging ||
     document.body.dataset.screen !== 'table' ||
-    !state ||
+    !state || !match ||
     state.phase !== 'playing' ||
     $('#dialog').open
   )
     return;
-  const { automatic: choice } = callChoices(state, prefs);
-  if (choice)
+  const { automatic: choice } = choices(state);
+  const delegated = autoplay && canAutomate() && canDelegate(state);
+  if (choice || delegated) {
+    const owner = match, pending = state;
     autoTimer = setTimeout(() => {
-      if (!document.hidden && !$('#dialog').open && !leaving) match?.act(choice.id);
-    }, 70);
+      if (document.hidden || $('#dialog').open || leaving || owner !== match ||
+          pending !== state || order.arranging) return;
+      const current = choices(state);
+      if (choice && current.automatic === choice) owner.act(choice.id);
+      else if (delegated && autoplay && canAutomate()) {
+        const action = autoplayAction(state, current.manual);
+        if (action && owner.act(action.id) && !action.drawn && ['discard','riichi'].includes(action.type))
+          order.discarded = order.view(state).hand.indexOf(action.tile);
+      }
+    }, !choice ? 650 : choice.type === 'discard' ? 350 : 70);
+  }
 }
 
-function reportEvent(s, resume, note, previous) {
+function reportEvent(s, resume, note, previous, announced) {
   const e = s.event;
   const player = s.players[e.player]?.name;
   let text = '';
@@ -542,7 +620,7 @@ function reportEvent(s, resume, note, previous) {
   if (e.type === 'nuki') lastDiscard = null;
   if (declarations[e.type]) {
     if (e.type !== 'riichi') text = player + '　' + declarations[e.type];
-    if (!resume) sound.declare(e.type, e.player);
+    if (!resume && !announced) sound.declare(e.type, e.player);
   }
   if (e.type === 'drawGame') text = s.result.title;
   if (e.type === 'dora') text = `槓ドラ　${tileName(bonusTile(e.tile, s.rules))}（表示牌 ${tileName(e.tile)}）`;
@@ -560,7 +638,7 @@ function reportEvent(s, resume, note, previous) {
       sound.effect(winKind(s.result, previous), s.result.loser ?? e.player, grade);
     } else if (e.type === 'dora') sound.effect('indicator', e.player);
     else if (e.type === 'nuki') sound.effect('pon', e.player);
-    else if (['deal','draw','riichi','chi','pon','kan'].includes(e.type)) sound.effect(e.type, e.player);
+    else if (!announced && ['deal','draw','riichi','chi','pon','kan'].includes(e.type)) sound.effect(e.type, e.player);
   }
 }
 
@@ -606,7 +684,7 @@ function waitForTable(signal) {
 }
 
 function announceChoices(next, live) {
-  const { manual } = callChoices(next, prefs);
+  const { manual } = choices(next);
   if (!manual.length) return;
   const win = manual.find(a => a.type === 'ron' || a.type === 'tsumo');
   if (live && win) {
@@ -639,6 +717,7 @@ async function receive(next, signal) {
     // state, including any still-unconfirmed riichi, until the engine responds.
     state = { ...state, actions: [] };
     renderRack();
+    await settlePhysicalDiscard(signal, seq);
     return;
   }
   await waitForTable(signal);
@@ -652,10 +731,12 @@ async function receive(next, signal) {
   const concise = brief(next.result?.winner ?? next.event.player) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   clearTimeout(autoTimer);
 
+  let startTenpaiAuto = false;
   if (previous?.type === 'riichi') {
     const id = previous.player;
     if (next.riichiSticks === state.riichiSticks + 1 &&
         next.players[id].score === state.players[id].score - 1000) {
+      startTenpaiAuto = id === 0 && assists?.tenpaiAuto && prefs.tenpaiAutoRiichi && !autoplay;
       // Only show the confirmed debit. Do not leak the next draw, river or
       // meld into the pause for the stick, even if a call takes the tile.
       state = { ...state, riichiSticks: next.riichiSticks, presenting: '立直成立',
@@ -670,6 +751,9 @@ async function receive(next, signal) {
     }
   }
   rules = next.rules || rules;
+  if (startTenpaiAuto) autoTsumogiri = false;
+  tenpaiAuto.update(next, startTenpaiAuto);
+  if (next.phase !== 'playing') autoplay = false;
   if (next.phase !== 'playing' || next.actions.length || (!next.waitPreview && !next.players[0].riichi))
     inspectingWaits = false;
   selected = null;
@@ -682,11 +766,30 @@ async function receive(next, signal) {
   const note = type === 'deal' ? openingNote(next, state) : '';
   const wait = next.awaitingPresentation || (!resume && win);
   const presenting = declarations[type] || (type === 'deal' ? '配牌' : next.turn === 0 ? '自分の手番' : '他家の手番');
-  const origin = resume ? null : discardOrigin(next);
+  const announced = type === 'riichi' && !concise && !continued && !first &&
+    game.table?.announcements?.riichi?.order === 'beforeDiscard';
+  if (announced) {
+    clearDialogue();
+    sound.stopLine();
+    sound.declare(type, player);
+    sound.effect(type, player);
+    await announceBeforeDiscard(next);
+    await waitForTable(signal);
+    if (signal.aborted) return;
+  }
+  const origin = resume ? null : discardOrigin(next, order.discarded);
+  // A deferred kan indicator can intervene between the confirmed button
+  // and the discard. It republishes the same hand and consumes no slot.
+  if (type !== 'dora') {
+    if (assists?.manualSort) {
+      if (continued) order.restore(store.read(sortKey()), next.hand);
+      order.update(next);
+    } else order.discarded = null;
+  }
   state = wait ? { ...next, actions: [], presenting } : next;
   syncScene();
   if (!resume && win) sound.prepareYaku(yakuCues(next.result.yaku));
-  reportEvent(next, resume, note, previous);
+  reportEvent(next, resume, note, previous, announced);
   renderTable();
   const onWinSource = presentTableExtensions(next, signal, resume, concise);
   const entrance = continued ? arrive('resume', concise)
@@ -713,7 +816,10 @@ async function receive(next, signal) {
       if (signal.aborted) return;
       await showWinSource(next, previous, concise, onWinSource);
     } else if (next.phase === 'playing') {
-      await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => sound.effect(kind, player), signal);
+      const offer = game.table?.rendering?.motion?.callPause && !autoplay &&
+        choices(next).manual.some(action => action.type === 'pass');
+      await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => sound.effect(kind, player), signal,
+        { announced, offer });
     }
     await waitForTable(signal);
     if (signal.aborted) return;
@@ -728,6 +834,7 @@ async function receive(next, signal) {
   if (wait) {
     state = next;
     if (next.actions.length || state.turn === 0 || declarations[type]) renderRack();
+    else if (assists?.tenpaiAuto) syncHandControls($('#game-rail'), handStatus());
   }
   if (next.phase === 'playing') {
     announceChoices(next, !resume);
@@ -745,6 +852,7 @@ async function receive(next, signal) {
 }
 
 async function start(resume) {
+  releaseTitle();
   resetDialogue();
   tableSession?.abort();
   const request = tableSession = new AbortController();
@@ -769,6 +877,10 @@ async function start(resume) {
   match?.dispose();
   clearEffects();
   clearTimeout(autoTimer);
+  order.reset();
+  tenpaiAuto.reset();
+  autoplay = autoTsumogiri = false;
+  if (assists?.manualSort && !resume) store.write(sortKey(), null);
   sound.clear();
   sound.setLineup(cast);
   state = null;
@@ -785,7 +897,7 @@ async function start(resume) {
   $('#felt').replaceChildren();
   const display = challengeNotice(challenge, game.players, rules.sanma, session?.active.display);
   const stageReady = prepareTableStage(request.signal, tableIdentity(game.id,cast,rules.sanma,session),
-    display, closeDialog);
+    display, closeDialog, tableCommands());
   const retry = () => start(session?.active.checkpoint || resume);
   $('#table-loading [data-cmd=title]').textContent = session ? modeLabel + 'に戻る' : 'タイトルに戻る';
   showTableLoading(!!resume, retry, () => {
@@ -794,7 +906,7 @@ async function start(resume) {
   });
   $('#rack').innerHTML = '';
   match = createMatch(
-    { gameId, rules, names: rules.sanma ? [names[0], names[1], names[3]] : names, playerName: prefs.playerName, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume,
+    { gameId, rules, opponentTedashi: game.table?.opponentTedashi, names: rules.sanma ? [names[0], names[1], names[3]] : names, playerName: prefs.playerName, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume,
       ...(session && {firstDealer:session.active.firstDealer, requireResume:true,
         modeId:session.id, cpu:session.active.cpu, scenario:session.active.scenario}) },
     tableReceiver(request.signal, session),
@@ -870,6 +982,80 @@ function changePref(key) {
   autoAction();
 }
 
+// Both the built-in buttons and a work's toolbar reach the same host.
+// A work can request a command, never a private worker action or a tile.
+function tableReady() {
+  return !leaving && !document.hidden && !!match && state?.phase === 'playing' &&
+    document.body.dataset.screen === 'table' && !tableSession?.signal.aborted;
+}
+
+function handCommand(cmd, fromMenu = false) {
+  if (!tableReady() || ($('#dialog').open && !fromMenu)) return false;
+  if (cmd === 'suspend') {
+    clearTimeout(autoTimer);
+    tenpaiAuto.reset();
+    autoplay = autoTsumogiri = false;
+    depart('back', prefs.concise, () => leaveTable());
+    return true;
+  }
+  if (cmd === 'manualSort' && assists?.manualSort && (order.arranging || sortable())) {
+    if (order.arranging) order.finish();
+    else {
+      tenpaiAuto.reset();
+      autoplay = autoTsumogiri = false;
+      order.arranging = true;
+    }
+  } else if (cmd === 'resetOrder' && order.arranging) order.reset();
+  else if (cmd === 'autoTsumogiri' && assists?.autoTsumogiri && (autoTsumogiri || canAutomate())) {
+    tenpaiAuto.reset();
+    autoplay = false;
+    autoTsumogiri = !autoTsumogiri;
+  } else if (cmd === 'autoplay' && assists?.autoplay && (autoplay || canAutomate())) {
+    tenpaiAuto.reset();
+    autoTsumogiri = false;
+    autoplay = !autoplay;
+  } else if (cmd === 'tenpaiAuto' && (tenpaiAuto.active || canTenpaiAuto())) {
+    autoplay = autoTsumogiri = false;
+    if (tenpaiAuto.active) tenpaiAuto.reset();
+    else tenpaiAuto.update(state, true);
+  } else return false;
+  if (fromMenu) closeDialog();
+  selected = null;
+  inspectingWaits = false;
+  renderRack();
+  if (order.arranging) $('#rack [data-arrange]')?.focus({ preventScroll: true });
+  else if (cmd === 'manualSort' || cmd === 'resetOrder') $('#rack [data-hand]')?.focus({ preventScroll: true });
+  autoAction();
+  return true;
+}
+
+function tableCommands() {
+  const ready = () => tableReady() && !$('#dialog').open;
+  const actions = {
+    status: () => ready() && Object.freeze(handStatus()),
+  };
+  for (const cmd of ['suspend', 'manualSort', 'autoTsumogiri', 'autoplay', 'tenpaiAuto'])
+    actions[cmd] = () => handCommand(cmd);
+  for (const key of ['autoWin', 'noCalls']) actions[key] = () => {
+    if (!ready()) return false;
+    changePref(key);
+    return true;
+  };
+  for (const name of ['rivers', 'dora', 'rules', 'yaku', 'settings', 'journal', 'table-menu']) {
+    actions[name === 'table-menu' ? 'menu' : name] = seat => {
+      if (!ready()) return false;
+      if (name === 'rivers') {
+        const id = seat ?? lastDiscard?.player ?? state.turn ?? 0;
+        if (!Number.isInteger(id) || !state.players[id]) return false;
+        riverSeat = id;
+      }
+      showDialog(name);
+      return true;
+    };
+  }
+  return actions;
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) clearEffects();
   autoAction();
@@ -903,7 +1089,7 @@ document.addEventListener('keydown', (e) => {
       return;
     }
     if (screen === 'title' && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
-      const items = [...document.querySelectorAll('#foyer button:enabled')].filter(b => b.getClientRects().length);
+      const items = [...document.querySelectorAll('#foyer button:enabled')].filter(b => b.getClientRects().length && !b.closest('[inert]'));
       if (!items.length) return;
       const index = items.indexOf(document.activeElement);
       const step = e.key === 'ArrowDown' ? 1 : -1;
@@ -913,13 +1099,20 @@ document.addEventListener('keydown', (e) => {
     }
     if (screen === 'select' && e.key === 'Enter' && e.target.matches('input[name="length"]')) {
       e.preventDefault();
-      $('#foyer [data-cmd="sit"]').click();
+      $('#foyer [data-cmd="seating"], #foyer [data-cmd="sit"]').click();
       return;
     }
   }
   if (e.key === 'Escape' && !$('#dialog').open && document.body.dataset.screen === 'select') {
     e.preventDefault();
-    depart('back', prefs.concise, () => leaveTable());
+    const back = $('#foyer [data-cmd=conditions]');
+    if (back) back.click();
+    else depart('back', prefs.concise, () => leaveTable());
+    return;
+  }
+  if (e.key === 'Escape' && !$('#dialog').open && order.arranging) {
+    e.preventDefault();
+    handCommand('manualSort');
     return;
   }
   if (e.key === 'Escape' && !$('#dialog').open && $('#rack [data-call-picker=""]')) {
@@ -949,23 +1142,40 @@ document.addEventListener('keydown', (e) => {
         : (current + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length;
   items[index]?.focus();
 });
+function clearWaitExtension() {
+  stopWaitPreview?.();
+  stopWaitPreview = undefined;
+}
+
 function previewDiscard(button) {
   const output = $('#wait-preview');
   if (!output) return;
   // Hover and keyboard focus can preview another discard temporarily. A pending
   // confirmation survives focus moving to the felt, menus or rotation controls.
-  let code = button?.dataset.preview;
-  if (!code && selected !== null) code = $('#rack .hand-tile.selected')?.dataset.preview;
+  const target = button?.dataset.preview ? button : selected !== null ? $('#rack .hand-tile.selected') : null;
+  const code = target?.dataset.preview;
+  // Identical tiles share wait text but can have different screen positions.
+  output.dataset.waitTarget = target?.dataset.hand ?? '';
   // Avoid re-announcing the same live region on focus changes within this rack.
   if (code && output.dataset.discard === code) return;
   output.dataset.discard = code ?? '';
-  const hint = code ? state?.previews?.[code] : inspectingWaits && state?.waitPreview;
+  clearWaitExtension();
+  output.removeAttribute('aria-label');
+  const policy = waitPolicy(game.table?.waitPanel, prefs, riichi || state?.players[0].riichi);
+  const hint = code ? policy.preview && state?.previews?.[code]
+    : policy.current && inspectingWaits && state?.waitPreview;
   const toggle = $('#rack [data-cmd="waits"]');
-  toggle?.setAttribute('aria-expanded', String(inspectingWaits));
+  toggle?.setAttribute('aria-expanded', String(!code && !!hint));
   output.hidden = !hint;
-  output.innerHTML = hint ? waitPreviewHTML(hint, {
-    code, riichi, self: state.players[0], bonuses: bonusTiles(state), showScores: prefs.showWaitScores,
-  }) : '';
+  if (!hint) {
+    output.replaceChildren();
+    return;
+  }
+  const data = waitData(hint, {
+    code, riichi, self: state.players[0], showScores: policy.scores, showRemaining: policy.remaining,
+  });
+  output.innerHTML = renderWaitData(data, bonusTiles(state));
+  stopWaitPreview = replaceWaitPreview(output, data, tableSession?.signal);
 }
 for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
   document.addEventListener(type, event => {
@@ -1042,6 +1252,17 @@ document.addEventListener('click', (e) => {
     showDialog('picker', undefined, b);
     return;
   }
+  if ('rosterId' in b.dataset) {
+    const id = b.dataset.rosterId;
+    const existing = seats.indexOf(id, 1);
+    const empty = seats.indexOf(null, 1);
+    const seat = existing > 0 ? existing : empty > 0 ? empty : 1;
+    if (!canPick(id, seat, seats)) return;
+    picking = seat;
+    candidate = id;
+    showDialog('picker', undefined, b);
+    return;
+  }
   if ('pick' in b.dataset) {
     picking = +b.dataset.pick;
     candidate = seats[picking];
@@ -1054,8 +1275,10 @@ document.addEventListener('click', (e) => {
     candidate = next;
     const body = $('.dialog-body');
     const scroll = body.scrollTop;
+    const rosterScroll = body.querySelector('.setup-grid')?.scrollTop;
     body.innerHTML = pickerHTML(picking, seats, candidate);
     body.scrollTop = scroll;
+    if (rosterScroll) body.querySelector('.setup-grid').scrollTop = rosterScroll;
     body.querySelector('[data-candidate][aria-pressed=true]').focus({ preventScroll: true });
     return;
   }
@@ -1081,6 +1304,20 @@ document.addEventListener('click', (e) => {
     previewDiscard(b);
     return;
   }
+  if ((autoplay || tenpaiAuto.active && !tenpaiAuto.paused) &&
+      (b.dataset.action || 'callPicker' in b.dataset || b.dataset.cmd === 'riichi')) {
+    clearTimeout(autoTimer);
+    autoplay = false;
+    tenpaiAuto.reset();
+  }
+  if ('arrange' in b.dataset) {
+    if (!order.arranging || !sortable() || !$('#rack').contains(b)) return;
+    const index = Number(b.dataset.arrange);
+    order.choose(state.hand, index);
+    renderRack();
+    $('#rack').querySelector(`[data-arrange="${index}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if ('callPicker' in b.dataset) {
     const previous = callPicker;
     callPicker = b.dataset.callPicker || null;
@@ -1090,14 +1327,16 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (b.dataset.action) {
-    if (document.hidden || state?.presenting) return;
+    if (document.hidden || state?.presenting || order.arranging) return;
+    let discarded = null;
     if ('hand' in b.dataset || 'confirmDiscard' in b.dataset) {
       const mode = discardInput();
       const confirm = 'confirmDiscard' in b.dataset;
       const index = confirm ? selected : +b.dataset.hand;
       if (!state || !$('#rack').contains(b) || index == null || (confirm && mode !== 'button')) return;
-      const legal = handAction(state, callChoices(state, prefs).manual, riichi, index);
+      const legal = handAction(order.view(state), choices(state).manual, riichi, index);
       if (legal?.id !== b.dataset.action) return;
+      if (!legal.drawn) discarded = index;
       if (!confirm && (mode === 'button' || (mode === 'repeat' && selected !== index))) {
         selected = index;
         callPicker = null;
@@ -1109,6 +1348,7 @@ document.addEventListener('click', (e) => {
     const owner = match;
     const act = () => {
       if (match !== owner || !owner?.act(b.dataset.action)) return;
+      order.discarded = discarded;
       selected = null;
       riichi = false;
       if (dialogName === 'result') {
@@ -1129,6 +1369,8 @@ document.addEventListener('click', (e) => {
   }
   if (b.dataset.cmd) {
     const cmd = b.dataset.cmd;
+    if (['suspend','manualSort','resetOrder','autoTsumogiri','autoplay','tenpaiAuto'].includes(cmd))
+      return handCommand(cmd, dialogName === 'table-menu' && $('#dialog').contains(b));
     if (cmd === 'match-info') return showDialog('table-menu', undefined, b);
     if (cmd === 'mode') {
       if (!modes || modeTable || state && state.phase !== 'finished') return;
@@ -1147,6 +1389,13 @@ document.addEventListener('click', (e) => {
     } else if (cmd === 'choose') {
       if (document.body.dataset.screen === 'table') depart('reselect', prefs.concise, () => leaveTable('select'));
       else depart('setup', prefs.concise, () => chooseTable());
+    } else if ((cmd === 'seating' || cmd === 'conditions') && b.closest('#foyer .seat-scene')) {
+      const forward = cmd === 'seating';
+      const route = forward ? 'setup' : 'back';
+      depart(route, prefs.concise, () => {
+        renderSetup(forward ? 'seats' : 'conditions',forward ? '[data-pick]' : '[data-cmd=seating]');
+        arrive(route, prefs.concise);
+      });
     } else if (cmd === 'title') depart('back', prefs.concise, () => leaveTable());
     else if (cmd === 'resume') {
       const checkpoint = savedTable();
@@ -1163,7 +1412,10 @@ document.addEventListener('click', (e) => {
     else if (cmd === 'mute') changePref('muted');
     else if (cmd === 'expand') setDisplay('expand');
     else if (cmd === 'orient') toggleOrientation();
-    else if (cmd === 'labels') b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    else if (cmd === 'labels') {
+      const pressed = b.getAttribute('aria-pressed') !== 'true';
+      for (const target of document.querySelectorAll('[data-cmd=labels]')) target.setAttribute('aria-pressed', String(pressed));
+    }
     else if (cmd === 'reload') reloadGame();
     else if (cmd === 'waits') {
       inspectingWaits = !inspectingWaits;
@@ -1269,11 +1521,7 @@ document.addEventListener('change', (e) => {
   if (authorEvent(e)) return;
   if (supportsSanma && supportsYonma && e.target.matches('#foyer input[name="players"]')) {
     seats = roomSeats(e.target.value === '3' ? 3 : 4);
-    $('#foyer').innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName);
-    updateMute();
-    syncDisplay();
-    $('#foyer input[name="players"]:checked').focus({ preventScroll: true });
-    sound.menu('select');
+    renderSetup(e.target.closest('[data-step]')?.dataset.step, 'input[name="players"]:checked');
     return;
   }
   if (e.target.matches('#foyer select[name="level"]')) {

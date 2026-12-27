@@ -221,8 +221,8 @@
   </div>
   <div id="gallery">
     <figure>
-      <figcaption>Tenhou <small id="size"></small></figcaption>
-      <div class="well"><div class="crop"><img id="ref" alt="Tenhou reference crop"></div></div>
+      <figcaption>Game A · outline <small id="size"></small></figcaption>
+      <div class="well"><div class="crop"><img id="ref" alt="Projected tile boundaries"></div></div>
     </figure>
     <figure>
       <figcaption>Uniform <small id="baselineError"></small></figcaption>
@@ -234,19 +234,19 @@
     </figure>
   </div>
   <figure id="split" hidden>
-    <figcaption>Tenhou <small>Drag to compare</small> Candidate</figcaption>
+    <figcaption>Game A · outline <small>Drag to compare</small> Candidate</figcaption>
     <div class="well">
       <div class="crop" style="--cut:50%">
-        <img id="left" alt="Tenhou reference on the left">
+        <img id="left" alt="reference geometry on the left">
         <img id="right" alt="Selected edge render on the right">
         <span id="divider"></span>
-        <input type="range" id="wipe" aria-label="Visible percentage of Tenhou reference">
+        <input type="range" id="wipe" aria-label="Visible percentage of reference geometry">
       </div>
     </div>
   </figure>
   <div class="note">
     <span id="description"></span>
-    <a id="source" target="_blank" rel="noopener noreferrer">Tenhou source ↗</a>
+    <span id="source"></span>
   </div>
   <div class="legend">
     <label><input type="checkbox" id="mask">Show measured pixels</label>
@@ -266,7 +266,7 @@
     </div>
   </section>
 </main>
-<footer>Tenhou crops are for local comparison only.</footer>
+<footer>Game A is represented by projected outlines. Brightness metrics use the private input pixels.</footer>
 <script>
 const study=/*EDGE_DATA*/{};
 const {profiles, samples, best, control} = study;
@@ -278,7 +278,7 @@ const percent = value => Number((value * 100).toFixed(3)) + '%';
 const score = value => value.toFixed(2);
 const average = values => score(values.reduce((a,b)=>a+b,0)/values.length);
 
-for (const [id, title] of [['reference','Tenhou'],[control,'Uniform'],[best,'Rounder ends'],[study.closest,'Width fit']]) {
+for (const [id, title] of [['reference','Game A · outline'],[control,'Uniform'],[best,'Rounder ends'],[study.closest,'Width fit']]) {
   const profile = profiles.find(p => p.id === id);
   const row = document.createElement('div');
   row.className = 'example';
@@ -357,7 +357,7 @@ function render() {
   $('baselineError').textContent = 'Error ' + score(sample.errors[control]);
   $('candidateError').textContent = 'Error ' + score(sample.errors[profile.id]);
   $('description').textContent = sample.note;
-  $('source').href = sample.source;
+  $('source').textContent = sample.source;
 }
 $('profile').onchange = $('sample').onchange = render;
 function step(offset) {

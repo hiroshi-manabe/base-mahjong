@@ -4,7 +4,7 @@
 
 [第11章](011-rules-and-rendering.md#turn-097)では、卓上と同じ厚みの牌を使い、ロン・ツモのときに28度傾けた牌列を最初の役に合わせて14度に戻した。開発者が記録を読み返したのを機に、和了手にだけ厚い牌を使う方法と、役が出るときに牌列を動かす必要があるかを順に検討した。
 
-関連資料　[和了演出での牌の厚み](../research/winning-tile-depth.md)・[和了演出の視点](../mahjong-game-design.md#和了演出の視点)・[和了画面のテスト](../../tests/win-show.mjs)
+関連資料　[和了演出での牌の厚み](../research/winning-tile-depth.md)・[和了演出の視点](../mahjong-game-design.md#和了演出の視点)・[和了画面のテスト](../../tests/win-show.mjs)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-122"></a>
 
@@ -17,11 +17,11 @@
 **Codex の回答要旨**　牌本体を厚くする場合と、視点を変えて側面を同じ程度見せる場合を比べた。牌面の縦方向の縮みが少なかったのは本体を厚くする方だった。この時点では、和了手全体の厚みを牌幅の約0.85倍にして、角度を変える動きは残す案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
 Yes. I think **using physically thicker tiles specifically for the winning animation** is a better approach.
 
-I revisited our [previous research](../research/winning-tile-depth.md). [Mahjong Fight Girl](https://eacache.s.konaminet.jp/game/mfg/1/images/howto/guide/play_guide3.png) clearly shows substantial tile depth during wins, although the available evidence cannot establish whether it changes the underlying geometry.
+I revisited our [previous research](../research/winning-tile-depth.md). [Game G](../research/sources.md#s096) clearly shows substantial tile depth during wins, although the available evidence cannot establish whether it changes the underlying geometry.
 
 Our current tiles have a thickness of 72% of their width. Real [AMOS PRIME GEAR tiles](https://shop.taiyo-chemicals.co.jp/view/item/000000000035) reach 84.6%.
 
@@ -55,18 +55,18 @@ I've updated the Japanese research notes and design guide. The game itself remai
 
 > 回転はいるかな。他のところがやってなかったらいらないと思う。
 
-**Codex の回答要旨**　麻雀ファイトガールの役満の映像では、斜めの牌列を背景に残して正面向きの和了手を別に表示していた。雷神HDと麻雀格闘倶楽部Spでも、役の表示中は牌列の向きが変わらなかった。月影麻雀では、厚い牌を使い、ロン・ツモから役の読み上げまで20度で固定する案に変更した。
+**Codex の回答要旨**　ゲームGの役満の映像では、斜めの牌列を背景に残して正面向きの和了手を別に表示していた。ゲームD・HD版とゲームE・スマホ版でも、役の表示中は牌列の向きが変わらなかった。月影麻雀では、厚い牌を使い、ロン・ツモから役の読み上げまで20度で固定する案に変更した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I’d remove the rotation. I checked the actual footage again.
 
 | Game | Observed behavior |
 |---|---|
-| [Mahjong Fight Girl](https://www.youtube.com/watch?v=Xi6IrqgANjk&t=125s) | The angled hand remains in the background while a separate front-facing hand appears. |
-| [Raijin HD](https://www.youtube.com/watch?v=3nem7Jxgk1A&t=103s) | Switches directly to a static results screen. |
-| [Mahjong Fight Club Sp](https://www.youtube.com/watch?v=evIM2FZb2FU&t=220s) | Tiles remain stationary while yaku and points appear. |
+| [Game G 125s](../research/sources.md#s121) | The angled hand remains in the background while a separate front-facing hand appears. |
+| [Game D HD 103s](../research/sources.md#s100) | Switches directly to a static results screen. |
+| [Game E mobile 220s](../research/sources.md#s099) | Tiles remain stationary while yaku and points appear. |
 
 I found no confirmed example of our current 28° → 14° rotation.
 

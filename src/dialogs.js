@@ -1,3 +1,4 @@
+import { waitOptions } from './games/wait-panel.js';
 import { displaySettings } from './display.js';
 import { nameButton } from './games/player-name-editor.js';
 import { discardModes } from './games/assist-options.js';
@@ -63,7 +64,7 @@ function seatCPUs(cpu, sanma) {
   const seats = sanma ? ['下家','上家'] : ['下家','対面','上家'];
   return cpu.map(({engine,strength,fallback}, i) => {
     const level = capabilities(game,engine).strengthSelection && LEVELS[strength];
-    const label = fallback === 'tsumogiri' ? 'ツモ切り' : engine === 'stock' ? '電脳麻将'
+    const label = fallback === 'tsumogiri' ? 'ツモ切り' : engine === 'stock' ? 'majiang-ai'
       : engine === 'sanma-default' ? '三人打ち標準' : engine === 'default' ? level || '標準'
       : '作品専用' + (level ? '・' + level : '');
     return [seats[i] + 'のCPU', label + (fallback ? '（代替）' : '')];
@@ -187,6 +188,21 @@ function ruleEditor(rules) {
     </fieldset></div><button type="submit" data-cmd="apply-rules" class="btn gold-btn">このルールを使う</button></form>`;
 }
 
+function waitSettings(p) {
+  const { markers, preview, current, details, scores, condition } = waitOptions(game.table?.waitPanel);
+  const label = details ? '向聴数・待ち牌を表示' : markers ? '向聴数・聴牌候補を表示' : '向聴数を表示';
+  const help = [
+    (markers || details) && condition,
+    markers && '聴牌できる打牌候補に印を表示。',
+    preview && '打牌候補にカーソルを合わせるか選択すると待ちを表示。タッチで即打牌する設定では長押し。',
+    current && '聴牌後は「待ち」から確認できます。',
+  ].filter(Boolean).join('');
+  const hints = switchRow('showHints', label, p.showHints, help);
+  if (!scores) return hints;
+  return hints + switchRow('showWaitScores', '待ち牌ごとの点数を表示', p.showWaitScores,
+    '待ち牌の表示にロンとツモの点数を追加。リーチを選ぶと立直込み。本場・供託・一発・裏ドラなどは除きます。');
+}
+
 function settings(p) {
   return `<div class="settings-list">
     ${nameButton(p.playerName)}
@@ -204,8 +220,7 @@ function settings(p) {
     <label class="music-choice">打牌方法<select data-discard-mode>
       ${Object.entries(discardModes).map(([key, label]) => `<option value="${key}"${p.discard === key ? ' selected' : ''}>${label}</option>`).join('')}
     </select></label>
-    ${switchRow('showHints', '向聴数・待ち牌を表示', p.showHints, '印のある牌にカーソルを合わせるか選択すると、打牌後の待ちと見えていない枚数を表示。タッチで即打牌する設定では長押し')}
-    ${switchRow('showWaitScores', '待ち牌ごとの点数を表示', p.showWaitScores, '待ち牌の表示にロンとツモの点数を追加。リーチを選ぶと立直込み。本場・供託・一発・裏ドラなどは除きます。')}
+    ${waitSettings(p)}
     ${switchRow('shadeDiscards', 'ツモ切りを暗く表示', p.shadeDiscards, '手出しとツモ切りを河で見分ける')}
     ${switchRow('showCalledDiscards', '鳴かれた牌を河に残す', p.showCalledDiscards, '元の位置に水色で残し、角に青い三角を付けます。「ツモ切りを暗く表示」と併用できます。')}
     </div><p class="form-note">設定と進行中の対局は、このブラウザに自動保存されます。</p>`;
@@ -244,7 +259,7 @@ export function dialogBody(name, { state, rules, prefs, group, quick, guideSanma
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">ベース麻雀 <span lang="en">Base Mahjong</span></p>
-    <p>作品　${game.creditsTitle || game.title}<br>対局エンジン・思考ルーチンの基盤　電脳麻将 / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p>
+    <p>作品　${game.creditsTitle || game.title}<br>対局エンジン・思考ルーチンの基盤　@kobalab/majiang-core・@kobalab/majiang-ai / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p>
     ${hasSpeech ? '<p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>' : ''}
     ${musicCredits()}
     <div class="credit-links"><a href="https://github.com/hiroshi-manabe/base-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;

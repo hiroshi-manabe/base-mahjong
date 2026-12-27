@@ -153,7 +153,7 @@ async function exercise(browser,url,stage,touch) {
       await click('#dialog [data-cmd=close]');
       await click('#game-rail [data-cmd=table-menu]');
       await click('#dialog [data-cmd=rules]');
-      for (const label of ['入門','強い','電脳麻将']) assert((await frame.locator('.dialog-body').innerText()).includes(label));
+      for (const label of ['入門','強い','majiang-ai']) assert((await frame.locator('.dialog-body').innerText()).includes(label));
       await click('#dialog [data-cmd=close]');
       assert.equal(await frame.locator('.hand-tile.drawn [data-face]').getAttribute('data-face'),'m8');
       await click('.hand-tile.drawn[data-action]');

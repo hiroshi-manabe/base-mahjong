@@ -4,7 +4,11 @@
 
 [実装計画と受け入れ条件](game-customization-plan.md)　·　[五案を試した結果](research/game-customization.md)　·　[現行の作品とテーマ](mahjong-game-design.md#作品とテーマ)
 
-[試験用の作品で卓上演出を比較する手順](game-extension-api.md#卓上演出の比較実験)では、同じ配牌で卓の設定と演出を切り替えられる。作品ごとに[表示方向・論理寸法・投影](game-viewport.md)、[タイトルから配牌、次局までの画面遷移](game-transitions.md)、[宣言と演出](game-phases.md)、[精算画面](game-results.md)を個別に指定できる。
+[試験用の作品で卓上演出を比較する手順](game-extension-api.md#卓上演出の比較実験)では、同じ配牌で卓の設定と演出を切り替えられる。作品ごとに[タイトルとメニュー](game-screens.md#複数のメニューを経由する)、[配席と雀士選択](game-setup-layout.md)、[表示方向・論理寸法・投影](game-viewport.md)、[タイトルから配牌、次局までの画面遷移](game-transitions.md)、[宣言と演出](game-phases.md)、[精算画面](game-results.md)を個別に指定できる。
+
+卓上は[領域と間隔の計算](game-geometry.md)、[計器と席表示](game-table-display.md)、[ボタンと選択肢の配置](game-control-layout.md)、[手動理牌・自動ツモ切り・聴牌オート・代走](game-hand-controls.md)を組み合わせる。基準画面の寸法を先に決め、通常の一局と、河や副露が長い局面の両方で確認する。
+
+[部品名による卓の装飾](game-table-parts.md)、[手牌欄の行構成](game-rack.md)、[選択肢の個別配置と局名・持ち点表示](game-action-layout.md)、[打牌候補・待ちの情報と配置](game-wait-panel.md)はレベル 1 で指定できる。卓の内部要素を探す処理は不要。作品固有の進行や応答だけを拡張に分けられる。
 
 [対局人数と CPU](game-formats.md)は作品の定義で決める。作者は作品ごとに `"switcher": false` でタイトルの作品選択欄を隠せる。公開物に含める作品を絞る場合は、別途[単独配信・作品集の設定](game-deployment.md)を使う。
 
@@ -168,6 +172,8 @@ export default async function halo({ layer, signal, durationMs }) {
 
 ### 卓の投影、山牌、開示
 
+卓の構図を決めるときは[基準画面での測定](game-viewport.md#基準画面を先に決める)を先に行い、固定・方向別・可変のいずれが適するかを検討する。端末別に調整する前に、手牌、河、点数欄、宣言の表示位置を同じ局面で記録する。
+
 [作品の表示方向・論理寸法・投影](game-viewport.md)は独立に選ぶ。次は[碧岸麻雀](../tests/games/slate/game.json)の設定の一部。作品の表示方向と論理寸法はタイトルから最終順位まで適用する。
 
 ```json
@@ -206,6 +212,7 @@ export default async function halo({ layer, signal, durationMs }) {
 | `layout.callFocus` | `true` でチー・ポン・大明槓に使える牌以外を暗くする。既定は `false`。ロンも可能なときは鳴きの種類を選ぶまで暗くしない。打牌や鳴きの可否は変更しない |
 | `layout.actions` | `rack` は手牌欄、`floating` は卓の手前の左右に操作を重ねる |
 | `rendering` | [遠近表示の卓の設定](game-extension-api.md#遠近表示の卓の設定)。`mode: "physical"` で投影、牌の形、光、配置と打牌の動きを変更できる。既定は `classic` |
+| `opponentTedashi` | [他家の手出しの始点](#他家の手出しの始点)。`random`（既定）、`actual`、`center` |
 | `actionOrder` | 指定した種類を先に並べる。省略した種類は標準の順で残る。選択の可否や判定の優先順位は変わらない |
 | `assists.discard` | [打牌方法の初期値](game-assists.md#打牌方法の初期値)。`immediate`、`repeat`、`button`。プレイヤーの設定を優先する |
 | `skin` | 卓上の配色と枠、部品ごとの背景画像 |
@@ -259,6 +266,14 @@ export default async function halo({ layer, signal, durationMs }) {
 }
 ```
 
+自家の手牌だけを正面から見せる場合は `table.rendering.handView` を `"face"` にする。省略時は `"solid"`。例えば次の設定では遠近表示の卓に、上面や側面を見せない手牌を組み合わせる。
+
+```json
+{ "table": { "rendering": { "mode": "physical", "handView": "face" } } }
+```
+
+`face` の間は `handTilt` を使わない。通常の画像描画でも操作牌の外枠を維持して中央に牌面を置く。ツモ牌の分離、牌同士の間隔、打牌選択の持ち上げは従来どおり。副露、流局で倒した状態、精算や和了時の牌にも影響しない。
+
 [雷閃](../tests/games/voltage/game.json)は `placement: "aligned"` で整列させ、[打牌の拡張](../tests/games/voltage/arc.js)で速度曲線と、牌に追随する円弧を加える。円弧を外す場合は `extensions` から当該登録だけを削除する。他の部品の拡張はそのまま使える。寸法を変えると山や河の配置計算もやり直すため、[卓の測定例](research/level2-layout.md#遠近表示の河を切り替えた場合)のように、手牌・点数表示・山を含めて確認する。
 
 #### 牌の表と裏の画像
@@ -288,6 +303,22 @@ export default async function halo({ layer, signal, durationMs }) {
 - `faceGloss` と `backGloss` は各面の光沢の強さを 0〜2 で指定し、省略すると `gloss`（既定値 1）を使う。遠近卓の `physical` は牌の姿勢に合わせて模様の座標を求め、照明を計算する。標準描画と結果欄では既存の牌の陰影に画像と明暗を重ねるため、光沢の変化は近似となる。
 
 試遊時の手順は[牌の材質の比較](../scripts/level2-study/README.md#牌の材質の比較)を参照。ビルド時にパスとファイルの存在を検査する。実行時に取得やデコードに失敗した場合や全面が透明な場合はその画像だけ標準表示を使う。テーマを選び直すと再試行する。
+
+#### 他家の手出しの始点
+
+`game.json` の `table.opponentTedashi` で、他家が手出ししたとき、どの位置の牌を河へ移動させるかを指定する。四人打ち・三人打ち、標準描画・物理描画で共通のレベル1設定。例えば、手出しの位置を中央に固定する作品では次のように書く。
+
+```json
+{ "table": { "opponentTedashi": "center" } }
+```
+
+| 値 | ツモ牌と副露を除いた手牌から選ぶ位置 |
+| --- | --- |
+| `random`（既定） | 公開情報を使って打牌ごとに疑似乱数で1枚を選ぶ。同じ打牌を再描画しても位置は変わらない。理牌順は使わない |
+| `actual` | 打牌直前の理牌順で、捨てる牌があった位置。同じ牌が複数ある場合は先頭の1枚とし、赤五と通常の五は区別する。残った手牌の構成を推測する手掛かりになるので、位置を伝える意図がある作品で使う |
+| `center` | 手牌の中央にある1枚。偶数枚なら本人から見て中央の2枚のうち右側。理牌順は使わない |
+
+自分の手出しは選択した牌の位置から、ツモ切りは全席でツモ牌の位置から始まる。立直の宣言牌にも同じ区別を適用する。河の「ツモ切りを暗く表示」とは独立しており、打牌の判定や CPU の選択には影響しない。[手出しとツモ切りの確認方法](mahjong-game-design.md#手出しとツモ切り)も参照。
 
 #### 山牌と情報の開示
 

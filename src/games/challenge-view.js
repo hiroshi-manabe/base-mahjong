@@ -51,7 +51,7 @@ export function challengeMode(stages) {
       function label(person,override) {
         const profile = profileFor(game,person,three)?.cpu;
         const engine = override?.engine ?? profile?.engine ?? cpu.engine;
-        if (engine === 'stock') return '電脳麻将';
+        if (engine === 'stock') return 'majiang-ai';
         if (engine === 'sanma-default') return '共通';
         if (engine !== 'default') return '作品専用';
         return LEVELS[override?.strength ?? profile?.strength ?? spec.strength ?? cpu.strength];

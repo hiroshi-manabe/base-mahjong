@@ -4,7 +4,7 @@
 
 [前章の試作](029-tile-rendering.md#turn-199)を公開した後、他家の手牌が河から離れすぎて見えるという指摘があった。山牌を描かない月影麻雀で、手牌と河の間にどれだけ卓布を残すか。東三局の同じ局面で、手牌を内側に寄せた場合と、さらに卓を見る角度を変えた場合を比べた。
 
-関連資料　[比較時点の公開版](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/3235a250138997315e87d155da979952f8a09b6a)・[以前の視点の比較](026-desktop-perspective.md#turn-167)・[他作品の手牌と河の向き・寸法](../research/desktop-perspective.md#手牌と河の向き・寸法)・[デスクトップの遠近感と河の間隔](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)
+関連資料　[比較時点の公開版](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/3235a250138997315e87d155da979952f8a09b6a)・[以前の視点の比較](026-desktop-perspective.md#turn-167)・[他作品の手牌と河の向き・寸法](../research/desktop-perspective.md#手牌と河の向き寸法)・[デスクトップの遠近感と河の間隔](../mahjong-game-design.md#デスクトップの遠近感と河の間隔)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-200"></a>
 
@@ -36,14 +36,14 @@ So if they still look similar to the previous version, that may explain why.
 
 **開発者**
 
-> そこはまた調整したほうがいいかもしれない。あと、天鳳を参考にしたからかどうかわからないけど、他家の手牌が不自然に後ろにある気がする。というのは、天鳳は山牌があるけど、うちでは山牌は置かない選択をしているからね。角度についても、もう少しゆるくしたバージョンも、まずはモックで作ってみてくれるかな。3Dを一度経由したうえで。あと、今後こういう調整は増えるかもしれないから、3Dから疑似3Dへの忠実な移行をサポートするプログラム等があってもいいかもしれない。まあ、実装は君に任せるんだけど。今回は作業しないでいい。
+> そこはまた調整したほうがいいかもしれない。あと、ゲームAを参考にしたからかどうかわからないけど、他家の手牌が不自然に後ろにある気がする。というのは、ゲームAは山牌があるけど、うちでは山牌は置かない選択をしているからね。角度についても、もう少しゆるくしたバージョンも、まずはモックで作ってみてくれるかな。3Dを一度経由したうえで。あと、今後こういう調整は増えるかもしれないから、3Dから疑似3Dへの忠実な移行をサポートするプログラム等があってもいいかもしれない。まあ、実装は君に任せるんだけど。今回は作業しないでいい。
 
 **Codex の回答要旨**　山牌を描かない卓では他家と河の間に余白が残る。手牌の位置と視点を変えた4案を同じ局面で比較し、共通の設定から3Dと疑似3Dの画像を作って差を測れるようにする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-I think the missing wall is an important observation. Tenhou’s opponent positions make sense because the wall occupies the space between their hands and the rivers. In our game, that space can feel unnecessarily empty.
+I think the missing wall is an important observation. Game A’s opponent positions make sense because the wall occupies the space between their hands and the rivers. In our game, that space can feel unnecessarily empty.
 
 For the next mockup, I’d compare four configurations:
 

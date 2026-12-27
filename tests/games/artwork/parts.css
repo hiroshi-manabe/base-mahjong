@@ -1,0 +1,7 @@
+/* 卓の部品名だけを使い、他の画面には適用しない。 */
+hub { background: url("./indigo.svg") center / contain no-repeat #1b2447; }
+score:active { color: #efcf78; }
+badge:self, badge:far { border-radius: 6px; }
+@media (orientation: portrait) {
+  points:long { font-size: 12px; }
+}

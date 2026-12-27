@@ -2,6 +2,7 @@ import './extensions.css';
 import './wall.css';
 import './table-layout.css';
 import './table-skin.css';
+import { mountReadouts } from './table-readouts.js';
 import { tableNotice } from './table-notice.js';
 import { mountStage } from './table-stage.js';
 import { mountWall } from './wall.js';
@@ -80,8 +81,17 @@ function replace(entry, owner, original, props, durationMs) {
   }, { durationMs });
 }
 
-export function replaceResult(target, original, owner, data) {
+// A direct handoff has no transfer interval to hide an import. Fetch the
+// module during narration, but give it no data or layer until settlement.
+export function resultEntry(target, preload) {
   const [entry] = registrations(target);
+  if (!entry || !preload || document.hidden) return entry;
+  const ready = Promise.resolve().then(() => entry.load());
+  ready.catch(() => {}); // The host handles failure on mount, even after a replay.
+  return { ...entry, load: () => ready };
+}
+
+export function replaceResult(entry, original, owner, data) {
   if (!entry) return;
   const mount = () => replace(entry, owner, original, () => ({ data }));
   if (!document.hidden) return mount();
@@ -99,6 +109,18 @@ export function replaceResult(target, original, owner, data) {
     document.removeEventListener('visibilitychange', resume);
     stop?.();
   };
+}
+
+// The rack owns input and the live region. Only replace its visual content.
+export function replaceWaitPreview(output, data, owner) {
+  const [entry] = registrations('table.waitPreview');
+  if (!entry || !owner || owner.aborted) return;
+  const original = document.createElement('div');
+  original.append(...output.childNodes);
+  output.append(original);
+  const names = (data.scores ?? data.waits).map(w => tileName(w.tile)).join('、');
+  output.setAttribute('aria-label', '待ち牌 ' + names + '　' + original.textContent);
+  return replace(entry, owner, original, () => ({ data, tileName }));
 }
 
 export function replaceRiichi(band, { id, wind, name }, compact, durationMs, owner) {
@@ -162,9 +184,9 @@ export function showTableNotices(signal,menu) {
   tables.get(signal)?.notice.menu(menu);
 }
 
-export function prepareTableStage(signal, match, display, closeMenu) {
+export function prepareTableStage(signal, match, display, closeMenu, commands = {}) {
   const table = document.querySelector('#table');
-  configureTable(table, game.table);
+  configureTable(table, game.table, signal);
   prepareStageArt(table, signal);
   // Styling is available before any optional extension is imported.
   const skin = game.table?.skin;
@@ -194,44 +216,53 @@ export function prepareTableStage(signal, match, display, closeMenu) {
   const entries = registrations('table.stage');
   const drawWall = game.table?.wall === 'tiles'
     ? mountWall(table.querySelector('.table-surface'), game.table.wallOptions, signal) : null;
-  if (extensions.length || drawWall || display?.label) {
-    const session = startTable(signal, match, display, closeMenu);
+  if (extensions.length || drawWall || display?.label || game.table?.readouts) {
+    const session = startTable(signal, match, display, closeMenu, commands);
     if (entries.length || drawWall)
       session.stage = mountStage(entries, signal, region, settings, drawWall, session);
   }
   if (game.table?.rendering?.mode === 'physical') {
-    const session = tables.get(signal) ?? startTable(signal, match, display, closeMenu);
+    const session = tables.get(signal) ?? startTable(signal, match, display, closeMenu, commands);
     // The optional drawing path can time out without delaying play further.
     // A late download cannot replace the renderer in the middle of a discard.
     let deadline;
     const timeout = new Promise((_, reject) => { deadline = setTimeout(reject, 2500); });
-    const modules = Promise.all([import('../physical/river-view.js'), import('./render-hooks.js')]);
+    const planner = registrations('table.geometry')[0];
+    const modules = Promise.all([import('../physical/river-view.js'), import('./render-hooks.js'),
+      planner && Promise.resolve().then(()=>planner.load()).catch(()=>null)]);
     return Promise.race([modules, timeout])
-      .then(([{mountPhysicalTable}, {createRenderHooks}]) => {
+      .then(([{mountPhysicalTable}, {createRenderHooks}, geometry]) => {
         if (signal.aborted) return;
         const hooks = createRenderHooks(registrations('table.renderer'), signal, settings);
-        session.discard = mountPhysicalTable(table.querySelector('#felt'), game.table.rendering, hooks, signal);
+        session.discard = mountPhysicalTable(table.querySelector('#felt'), game.table.rendering, hooks, signal, geometry?.default);
       }).catch(() => {
         if (!signal.aborted) console.warn('Physical table unavailable. Using the standard tiles.');
       }).finally(() => clearTimeout(deadline));
   }
 }
 
-export function physicalDiscard(signal, event, dwell, bonus, onContact) {
-  return tables.get(signal)?.discard?.(event, dwell, bonus, onContact);
+export function physicalDiscard(signal, event, dwell, bonus, onContact, seat, offer, origin) {
+  return tables.get(signal)?.discard?.(event, dwell, bonus, onContact, seat, offer, origin);
 }
 
-function startTable(signal, match, display, closeMenu) {
+export function settlePhysicalDiscard(signal, seq) {
+  return tables.get(signal)?.discard?.settle(seq);
+}
+
+function startTable(signal, match, display, closeMenu, commands) {
   const notice = tableNotice(signal, display, closeMenu);
   const scores = snapshots();
   for (const entry of registrations('table.tools')) {
     runExtension(entry, signal, (local, fail) => {
       const layer = region(entry, local, true);
       document.querySelector('#game-rail .rail-prefs').before(layer);
-      return { context: { layer, match, hud: notice.connect(local, fail), settings: settings(), subscribe: scores.connect(local, fail) } };
+      const actions = Object.freeze(Object.fromEntries(Object.entries(commands).map(([key, action]) =>
+        [key, (...args) => !local.aborted && action(...args)])));
+      return { context: { layer, match, actions, hud: notice.connect(local, fail), settings: settings(), subscribe: scores.connect(local, fail) } };
     });
   }
-  const table = { scores, match, notice, stopComments: [] };
+  const readouts = game.table?.readouts && mountReadouts(document.querySelector('#table'),game.table.readouts,match,signal);
+  const table = { scores, match, notice, readouts, stopComments: [] };
   tables.set(signal, table);
   const dismiss = () => {
     for (const stop of table.stopComments) stop?.();
@@ -258,6 +289,7 @@ export function presentTableExtensions(state, signal, resume, concise) {
   if (signal.aborted || !table) return;
   const scores = publicScores(state.players);
   table.scores.update(scores);
+  table.readouts?.(state);
   const onWinSource = table.stage?.(state, scores, resume, concise);
   const { event } = state;
   if (event.seq === table.seq) return; // includes the confirmed riichi deposit

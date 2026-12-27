@@ -4,7 +4,7 @@
 
 [対局成績](047-statistics.md#turn-339)に続いて、雀士一覧の操作をベースと月影で共通にした。さらに、ほかの作品を作る人がどこまで共通の実装を使えるかを五つの試作で調べた。最後に、画像と設定で作った作品の一部だけにJavaScriptを加える場合を検討した。ここでいうレベル1と2は、前章の成績機能の区分とは別のものである。
 
-関連資料　[ベースの雀士一覧の追加](https://github.com/hiroshi-manabe/base-mahjong/commit/7ee6916)・[共通化の変更](https://github.com/hiroshi-manabe/base-mahjong/commit/16e9947)・[作品とテーマ](../mahjong-game-design.md#作品とテーマ)・[カスタマイズの設計案](../game-customization.md)・[実装計画](../game-customization-plan.md)
+関連資料　[ベースの雀士一覧の追加](https://github.com/hiroshi-manabe/base-mahjong/commit/7ee6916)・[共通化の変更](https://github.com/hiroshi-manabe/base-mahjong/commit/16e9947)・[作品とテーマ](../mahjong-game-design.md#作品とテーマ)・[カスタマイズの設計案](../game-customization.md)・[実装計画](../game-customization-plan.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-340"></a>
 
@@ -72,12 +72,12 @@ All 259 unit tests passed. GitHub Actions passed on retry, and both deployed gam
 
 **開発者**
 
-> あと、例えばメジャーな麻雀ゲームを想定して、どこまでのカスタマイズをベース麻雀の枠組みでサポートするか、どこから先は独自開発に任せるかのラインを考えたいと思う。例えば、最近ネットで話題になった「治安の悪すぎる麻雀ゲーム『深夜雀荘』」とかは明らかにスコープ外だと思う。でも、普通に見えるゲームでも、ベース麻雀の枠組みで実装するにも相当なカスタマイズが必要になりそうだ。それにあたって、例えば、メジャーな麻雀ゲームを数個選んで、著作権とかが問題にならないレベルにモザイクをかけて、ベース麻雀の中の作品にできるかを試して、できないことがあれば合理的な範囲でフレームワークのカスタマイズ性の拡張を考える、というアイデアがある。けっこうな作業になるかもしれないけど、どうかな。今回は作業しないでいい。
+> あと、例えばメジャーな麻雀ゲームを想定して、どこまでのカスタマイズをベース麻雀の枠組みでサポートするか、どこから先は独自開発に任せるかのラインを考えたいと思う。例えば、最近ネットで話題になった「治安の悪すぎる麻雀ゲーム『ゲームBB』」とかは明らかにスコープ外だと思う。でも、普通に見えるゲームでも、ベース麻雀の枠組みで実装するにも相当なカスタマイズが必要になりそうだ。それにあたって、例えば、メジャーな麻雀ゲームを数個選んで、著作権とかが問題にならないレベルにモザイクをかけて、ベース麻雀の中の作品にできるかを試して、できないことがあれば合理的な範囲でフレームワークのカスタマイズ性の拡張を考える、というアイデアがある。けっこうな作業になるかもしれないけど、どうかな。今回は作業しないでいい。
 
 **Codex の回答要旨**　5製品を選び、異なる画面構成や演出を共通の対局処理につないで試すことを提案した。複数の作品に必要な機能と、作品に固有の処理を分けて評価する。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think this is an excellent next project, especially given Base Mahjong’s positioning as a **reference implementation for developing mahjong games**.
 
@@ -89,13 +89,13 @@ I would initially select five games with substantially different design philosop
 
 | Game | What it would test |
 |---|---|
-| 天鳳 | Minimal presentation, information density, competitive play |
-| 雀魂 | Character-driven presentation, reactions, cosmetics |
-| 麻雀一番街 | Modern character UI, elaborate effects and customization |
-| セガNET麻雀 MJ | Arcade-style effects, commentary, dramatic presentation |
-| 麻雀雷神 | Compact, traditional, mobile-oriented interface |
+| Game A | Minimal presentation, information density, competitive play |
+| Game B | Character-driven presentation, reactions, cosmetics |
+| Game F | Modern character UI, elaborate effects and customization |
+| Game C | Arcade-style effects, commentary, dramatic presentation |
+| Game D | Compact, traditional, mobile-oriented interface |
 
-麻雀格闘倶楽部 and 麻雀ファイトガール would also be useful as more demanding secondary benchmarks.
+Game E and Game G would also be useful as more demanding secondary benchmarks.
 
 I would create original experimental games inspired by their design characteristics, using original artwork, fictional characters and independent graphic designs. We could use mosaics or masking in private comparison materials where appropriate.
 
@@ -112,7 +112,7 @@ I would distinguish four levels of customization.
 
 Individual games should be able to replace entire presentation components when necessary.
 
-For example, a Tenhou-inspired game should be able to dispense with character portraits entirely. An arcade-inspired game should be able to introduce continuous commentary without modifying the mahjong engine.
+For example, a Game A-inspired game should be able to dispense with character portraits entirely. An arcade-inspired game should be able to introduce continuous commentary without modifying the mahjong engine.
 
 #### 3. Where I would draw the line
 
@@ -131,7 +131,7 @@ For example, a Tenhou-inspired game should be able to dispense with character po
 | Walking around a mahjong parlor | Independent development |
 | Physical cheating, fighting and environmental interaction | Independent development |
 
-I agree that 深夜雀荘 would be outside our intended scope. Its surrounding simulation would require a substantially different game architecture.
+I agree that Game BB would be outside our intended scope. Its surrounding simulation would require a substantially different game architecture.
 
 #### 4. How I would conduct the experiment
 
@@ -212,7 +212,7 @@ No work performed this time.
 **Codex の回答要旨**　五つの試作で一局戦を行い、対局後に成績が残ることを確認した。既存の2作品のIDを借りたため、独立した作品の登録とバックアップの扱いが課題として残った。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I built and tested **five playable prototypes** using the actual Base Mahjong engine.
 
@@ -222,11 +222,11 @@ Five prototype title screens
 
 | Reference | Prototype | Main experiment |
 |---|---|---|
-| 天鳳 | 線譜 | Minimal presentation, parallel table, score differences |
-| 雀魂 | 花灯り | Character-focused presentation and stickers |
-| 麻雀一番街 | 夜行零時 | Coordinated visual and music presets |
-| セガNET麻雀 MJ | 極点 | Arcade effects and live text commentary |
-| 麻雀雷神 | すみれ卓 | Compact table and repositionable controls |
+| Game A | 線譜 | Minimal presentation, parallel table, score differences |
+| Game B | 花灯り | Character-focused presentation and stickers |
+| Game F | 夜行零時 | Coordinated visual and music presets |
+| Game C | 極点 | Arcade effects and live text commentary |
+| Game D | すみれ卓 | Compact table and repositionable controls |
 
 The comparison includes **195 screenshots**, covering desktop, portrait and selected landscape scenarios.
 
@@ -268,7 +268,7 @@ The prototypes reuse Base and Tsukikage assets and underlying game IDs. They are
 **Codex の回答要旨**　ベースと月影を、個別のプログラムを必要としないレベル1の作例にする方針を提案した。レベル2では、独自の処理を加えたり、画面を丸ごと差し替えたりできるようにする。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think this is a very good architectural direction. It also gives Base Mahjong a clearer purpose as a reference implementation.
 
@@ -332,11 +332,11 @@ I would explicitly recognize this as a supported use of the project, without pro
 
 | Reference | Level 1 target | Level 2 additions |
 |---|---|---|
-| 天鳳 | Minimal interface, parallel projection, optional portraits, visible walls | Specialized competitive UI and replay analysis |
-| 雀魂 | Character presentation, cosmetics, illustrated menus | Interactive reactions and elaborate custom effects |
-| 麻雀一番街 | Coordinated visual sets, character artwork, animated menus | Advanced character animation and presentation |
-| セガNET麻雀 MJ | Arcade styling, dramatic effects, sound assignments | Context-sensitive commentary and specialized effects |
-| 麻雀雷神 | Compact layouts, image-based buttons, traditional table | Distinctive interaction and presentation behavior |
+| Game A | Minimal interface, parallel projection, optional portraits, visible walls | Specialized competitive UI and replay analysis |
+| Game B | Character presentation, cosmetics, illustrated menus | Interactive reactions and elaborate custom effects |
+| Game F | Coordinated visual sets, character artwork, animated menus | Advanced character animation and presentation |
+| Game C | Arcade styling, dramatic effects, sound assignments | Context-sensitive commentary and specialized effects |
+| Game D | Compact layouts, image-based buttons, traditional table | Distinctive interaction and presentation behavior |
 
 These would be architectural targets for comparable original games.
 

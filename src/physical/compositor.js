@@ -85,13 +85,11 @@ function shadowLayer({ W, H, U, light }) {
   };
 }
 
-// Intersect this strip of the canvas with each projected sprite. The
-// highest intersection along a sample ray is nearest to the camera.
-// Resolve coverage after that test, including samples at a shared seam.
-function composite(S, pixels, x, y, w, h, tiles, depth, color, rgb) {
-  const sw = w * S, sh = h * S;
-  depth.fill(0, 0, sw * sh);
-  color.fill(0, 0, sw * sh);
+// Intersect this strip with each projected sprite. On a table with an
+// active exception, first mark the actual occupied samples. Bounding
+// rectangles would leave square holes around rounded tile corners.
+function rasterize(strip, mark) {
+  const { S, x, y, sw, sh, tiles, depth, color, rgb, coverage, hidden } = strip;
   let translucent = false;
   for (const tile of tiles) {
     const ox = tile.left - x * S, oy = tile.start - y * S;
@@ -102,9 +100,15 @@ function composite(S, pixels, x, y, w, h, tiles, depth, color, rgb) {
     if (tile.opacity < 1) translucent = true;
     for (let j = j0; j < j1; j++) {
       let p = j * tile.w + i0, q = (oy + j) * sw + ox + i0;
+      if (mark) {
+        for (let i = i0; i < i1; i++, p++, q++) {
+          if (tile.depth[p] > 0) coverage[q] |= tile.layer;
+        }
+        continue;
+      }
       for (let i = i0; i < i1; i++, p++, q++) {
         const z = tile.depth[p];
-        if (z > depth[q]) {
+        if (z > depth[q] && !(coverage && (hidden[coverage[q]] & tile.layer))) {
           depth[q] = z;
           color[q] = tile.colors[p];
           if (tile.opacity < 1) rgb[4*q+3] = Math.round(tile.opacity*255);
@@ -112,6 +116,22 @@ function composite(S, pixels, x, y, w, h, tiles, depth, color, rgb) {
       }
     }
   }
+  return translucent;
+}
+
+// Use ordinary physical depth at every sample except for the specific
+// pairs authorized by the author. Resolve shared seams after that test.
+function composite(pixels, x, y, w, h, tiles, scratch, coverage) {
+  const { S, depth, color, rgb } = scratch;
+  const sw = w * S, sh = h * S;
+  const strip = { ...scratch, x, y, sw, sh, tiles, coverage };
+  depth.fill(0, 0, sw * sh);
+  color.fill(0, 0, sw * sh);
+  if (coverage) {
+    coverage.fill(0, 0, sw * sh);
+    rasterize(strip, true);
+  }
+  const translucent = rasterize(strip, false);
   const samples = S * S;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let r = 0, g = 0, b = 0, hits = 0;
@@ -163,12 +183,12 @@ function expand(image,S) {
 }
 
 export const spriteKey = t => [t.x, t.y, t.z, t.angle, t.tip, t.U, t.code,
-  !!t.concealed, !!t.muted, !!t.called, !!t.turning].join(',');
+  !!t.concealed, !!t.muted, !!t.called, !!t.turning, t.layer].join(',');
 
 // One instance per camera, resolution, material and ink sheet. A rectangle
 // is [x, y, width, height] in backing pixels and replaces that area in the
 // transparent target. Include both the old and new shadow when animating.
-export function createCompositor(model, marks, codes) {
+export function createCompositor(model, marks, codes, order) {
   const { W, H, U, T, S = 3 } = model;
   // The wall, all three opponents and the rivers each have a fixed unit
   // for this projection. Depth stays in the same world units across sets.
@@ -181,6 +201,9 @@ export function createCompositor(model, marks, codes) {
   const capacity = Math.min(rows, H) * W * S * S;
   const depth = new Float32Array(capacity), color = new Uint32Array(capacity);
   const rgb = new Uint8ClampedArray(color.buffer);
+  const scratch = { S, depth, color, rgb, hidden:order?.hidden };
+  // At most one more byte per sample, only after an exception occurs.
+  let coverage;
   let cache = new Map();
   function sprite(t) {
     const unit = t.U ?? U;
@@ -189,10 +212,13 @@ export function createCompositor(model, marks, codes) {
     // camera, illumination, and full sample grid of stationary neighbours.
     const samples = t.turning ? 1 : S;
     const key = unit + '/' + samples;
-    if (!painters.has(key)) painters.set(key, createPainter({ ...model, U:unit, S:samples }, marks, codes));
-    const image = painters.get(key)(t);
+    // Flight units interpolate between rack and river sizes. Keep only
+    // stationary units in the camera cache, never one per sampled frame.
+    const painter = painters.get(key) ?? createPainter({ ...model, U:unit, S:samples }, marks, codes);
+    if (!t.turning) painters.set(key, painter);
+    const image = painter(t);
     if (samples !== S) expand(image,S);
-    return { ...image, paths: cast && paths(t), lift: t.z / unit - T / 2 };
+    return { ...image, layer: t.layer, paths: cast && paths(t), lift: t.z / unit - T / 2 };
   }
 
   return function render(target, tiles, box = [0, 0, W, H], active = -1, change = null) {
@@ -212,11 +238,13 @@ export function createCompositor(model, marks, codes) {
       return tile;
     });
     cache = next;
+    const overrides = order && sprites.some(tile => tile.layer & order.exceptions);
+    if (overrides) coverage ??= new Uint8Array(capacity);
     const buffer = cast ? cast(sprites, sprites[active], [x, y, w, h]) : target.createImageData(w, h);
     const height = Math.floor(capacity / (w * S * S));
     for (let j = 0; j < h; j += height) {
       const pixels = buffer.data.subarray(j * w * 4);
-      composite(S, pixels, x, y + j, w, Math.min(height, h - j), sprites, depth, color, rgb);
+      composite(pixels, x, y + j, w, Math.min(height, h - j), sprites, scratch, overrides && coverage);
     }
     target.putImageData(buffer, x, y);
   };

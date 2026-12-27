@@ -120,3 +120,20 @@ button.waits:is(:hover,[aria-expanded="true"]) { background: #28524b; }
   }
   .wait-title > span { margin-left: 0; }
 }
+
+/* Works with a narrow strip between the score board and the player's hand. */
+.wait-preview[data-compact] {
+  font-size: 12px;
+  --tile-w: 18px;
+  & .wait-sheet { width: min(100cqw, 22.5em); display: block; }
+  & .wait-title {
+    gap: .24em;
+    padding: 3px 5px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  & .wait-values :is(th,td) { padding-block: 2px; }
+  & .wait-face { font-size: 11px; gap: 2px; }
+  & .wait-counts { max-width: 22.5em; }
+}

@@ -32,7 +32,7 @@
 }
 @media (min-width: 860px) and (min-height: 600px) and (orientation: landscape) {
   body:has(#dialog[open] .score-win[data-score-layout="panel"]) #rack [data-cmd="result"] { visibility: hidden; }
-  #dialog[data-score-view="win"]:has(.score-win[data-score-layout="panel"]) {
+  #dialog[data-score-view="win"]:not([data-result-frame]):has(.score-win[data-score-layout="panel"]) {
     width: min(66vw, 99dvh);
     height: min(44vw, 68dvh);
     border-radius: 9px;
@@ -133,4 +133,14 @@
     & .score-reading-track { bottom: 7%; left: 10%; translate: 0 0; }
     & .score-review { top: 46%; left: auto; right: 9%; transform: none; border-color: var(--line); }
   }
+}
+
+.score-scene .payment-rank {
+  display:inline-block;
+  font-size:.82em;
+  border-radius:.3em;
+  padding:0 .25em;
+  color:var(--score-gold,#ffdfa8);
+  background:#14202bcc;
+  font-variant-numeric:tabular-nums;
 }

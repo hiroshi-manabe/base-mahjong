@@ -4,7 +4,7 @@
 
 流局時の開示を各席に移し、待ちは打牌の前に確認できるようにした。スマートフォンでは手牌を一段にしても、河と副露に別の問題が残った。
 
-関連資料　[流局の開示順](../research/settlement.md)・[卓の表示領域](../research/table-layout.md)・[待ちの表示](../research/wait-previews.md)
+関連資料　[流局の開示順](../research/settlement.md)・[卓の表示領域](../research/table-layout.md)・[待ちの表示](../research/wait-previews.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-015"></a>
 
@@ -38,13 +38,13 @@ I haven’t measured whether the delay you noticed comes from downloading, image
 **Codex の回答要旨**　河と和了画面で筒子に縮小用の別の図柄を使っていたことを確認した。各席での手牌開示、図柄の統一、立直の有無にかかわらず打牌前に待ちを表示する機能を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-**1. At an exhaustive draw, revealing each hand at its own seat is a familiar convention.** Nintendo’s Wii mahjong manual shows the table still in view, with テンパイ and ノーテン labels beside the corresponding players. The Japanese Professional Mahjong Association also defines the tenpai declaration through revealing the hand. 月影麻雀 gets the declaration order right, but moves all four hands into a results panel. I’d keep the table visible, turn each tenpai hand face-up at its own seat as the player speaks, leave noten hands closed, and then show the point transfers. [Nintendo’s illustrated example, p. 40](https://www.nintendo.co.jp/wii/wiiware/waqj/pdf/man_waqj.pdf#page=40) · [Competition rules](https://npm2001.com/about/regulations/) · [Current draw screen](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp)
+**1. At an exhaustive draw, revealing each hand at its own seat is a familiar convention.** Game N’s Wii manual shows the table still in view, with テンパイ and ノーテン labels beside the corresponding players. The Japanese Professional Mahjong Association also defines the tenpai declaration through revealing the hand. 月影麻雀 gets the declaration order right, but moves all four hands into a results panel. I’d keep the table visible, turn each tenpai hand face-up at its own seat as the player speaks, leave noten hands closed, and then show the point transfers. [Game N’s illustrated example, p. 40](../research/sources.md#s020) · [Competition rules](https://npm2001.com/about/regulations/) · [Current draw screen](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp)
 
-**2. The 筒子 really do change design.** In 月影麻雀, the hand uses engraved flower patterns. The river switches to a simplified drawing that reduces most pips to a single ring. The winning-hand panel also requests that miniature version, even when there’s room to show the engraving. That explains why the same tile can look like a different set after you discard it or win. In 雷神’s published table screenshot, the dark outlines and colored centers give the circles a consistent appearance across the hand and river. I’d use the full artwork on the win screen and preserve the same outer ring, center, color, and spacing in the river, simplifying only details too fine to resolve. [月影麻雀 hand and discard comparison](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/pinzu.webp) · [雷神 screenshots](https://apps.apple.com/jp/app/id388624969)
+**2. The 筒子 really do change design.** In 月影麻雀, the hand uses engraved flower patterns. The river switches to a simplified drawing that reduces most pips to a single ring. The winning-hand panel also requests that miniature version, even when there’s room to show the engraving. That explains why the same tile can look like a different set after you discard it or win. In Game D’s published table screenshot, the dark outlines and colored centers give the circles a consistent appearance across the hand and river. I’d use the full artwork on the win screen and preserve the same outer ring, center, color, and spacing in the river, simplifying only details too fine to resolve. [月影麻雀 hand and discard comparison](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/pinzu.webp) · [Game D screenshots](../research/sources.md#s019)
 
-**3. Yes, other games preview waits before you discard, independently of riichi.** Sega MJ marks tiles that would leave you in tenpai. Selecting one shows its waits and remaining counts before you commit. It also distinguishes furiten, a hand without yaku, and waits with no copies left. 麻雀格闘倶楽部Sp likewise lists separate assists for identifying a tenpai-producing discard and showing the waiting tiles. 月影麻雀 currently calculates waits for the settled hand after a discard. Selecting a candidate beforehand gives you no way to compare it with another. [Sega MJ assist guide](https://sega-mj.com/players/gameguide/manual/operation/assist/) · [Konami assist guide](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html)
+**3. Yes, other games preview waits before you discard, independently of riichi.** Game C marks tiles that would leave you in tenpai. Selecting one shows its waits and remaining counts before you commit. It also distinguishes furiten, a hand without yaku, and waits with no copies left. Game E mobile likewise lists separate assists for identifying a tenpai-producing discard and showing the waiting tiles. 月影麻雀 currently calculates waits for the settled hand after a discard. Selecting a candidate beforehand gives you no way to compare it with another. [Game C assist guide](../research/sources.md#s004) · [The publisher assist guide](../research/sources.md#s021)
 
 For 月影麻雀, I’d put this under the existing **「向聴数・待ち牌を表示」** setting. Mark every legal discard that leaves tenpai, including after a call, and let the player preview something like **「打 五筒 → 二筒・八筒待ち」** by hovering, focusing, or selecting the tile on a phone. Counts should use only tiles visible to the player. That also preserves the distinction from your earlier seven-pairs example: **「五筒待ち・残り0枚」 is still tenpai.**
 
@@ -86,14 +86,14 @@ I also fixed a music playback issue found during release testing. All 28 rule te
 **Codex の回答要旨**　BGMを有効にした場合は曲の読み込みを待って配牌し、和了や流局で再生を止めるようにした。アリアを「Airport Lounge」に替え、スマートフォンの手牌を一列にした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 - **Music is ready before the deal.** Starting or resuming a match now waits for the entire selected track and shows the download percentage. Once loaded, it can loop offline. With BGM off, the game skips the download.
 - **Round endings are quiet.** BGM pauses for ron, tsumo, exhaustive and abortive draws, and final standings. It also pauses while a table menu is open. Ordinary play resumes the track from where it stopped.
-- **Oboro stays the default.** I replaced Bach’s Aria with Kevin MacLeod’s *Airport Lounge*. Its electric piano, vibraphone, bass and steady drums give the table a different atmosphere while leaving room for tile sounds and calls. That choice follows the understated approach used in board games such as *Wingspan* and *Clubhouse Games*. [Track and license](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806) · [Wingspan soundtrack](https://www.monstercouch.com/wingspan-digital-the-making-of-the-soundtrack/) · [Clubhouse Games review](https://kevinreviews.home.blog/2020/06/10/clubhouse-games-51-worldwide-classics-review/)
-- **The phone hand now stays in one row**, with a small gap before the drawn tile. I used Mahjong Soul’s continuous hand as the reference and kept tap-to-select, tap-again-to-discard as the touch default. I verified on the published game that all 14 tiles fit across a 390-pixel portrait screen. [Mobile screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/table-mobile.webp) · [Mahjong Soul guide](https://mahjongsoul.com/startguide/)
+- **Oboro stays the default.** I replaced Bach’s Aria with Kevin MacLeod’s *Airport Lounge*. Its electric piano, vibraphone, bass and steady drums give the table a different atmosphere while leaving room for tile sounds and calls. That choice follows the understated approach used in board games such as *Game BH* and *Game AC*. [Track and license](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806) · [Game BH soundtrack](../research/sources.md#s022) · [Game AC review](../research/sources.md#s023)
+- **The phone hand now stays in one row**, with a small gap before the drawn tile. I used Game B’s continuous hand as the reference and kept tap-to-select, tap-again-to-discard as the touch default. I verified on the published game that all 14 tiles fit across a 390-pixel portrait screen. [Mobile screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/table-mobile.webp) · [Game B guide](../research/sources.md#s024)
 
 </details>
 
@@ -124,13 +124,13 @@ The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/ba
 **Codex の回答要旨**　390 × 844 の画面で捨て牌を約19 × 23から28 × 41ピクセルに拡大し、副露も見やすくした。ロンを見送った後、次のツモでも同巡フリテンの表示が残る問題を修正した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Both fixes are live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 **The phone table is easier to read.** On a 390 × 844 screen, ordinary discards grew from about **19 × 23 to 28 × 41 pixels**. Opponents’ melds are larger and viewed more directly from above. Tap a river or meld to inspect that seat’s tiles face-on. After an exhaustive draw, you can also tap a revealed tenpai hand to enlarge it. [Phone screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/table-mobile.webp) · [Draw screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp)
 
-I used Maru-Jan’s enlarged mobile discards and Mahjong Fight Club Sp’s tile-size comparison as references. The larger view is the default here. [Maru-Jan](https://www.maru-jan.com/mobile/) · [Mahjong Fight Club Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2023/0907/index.html)
+I used Game H’s enlarged mobile discards and Game E mobile’s tile-size comparison as references. The larger view is the default here. [Game H](../research/sources.md#s025) · [Game E mobile](../research/sources.md#s026)
 
 **I reproduced a misleading pre-riichi furiten warning.** After passing on a 5-pin ron, I drew the winning 2-pin. The old warning could remain beside the tsumo button. Now 「同巡フリテン」 clears on that draw. Previewing a 2-pin discard shows 「打牌後フリテン」, and actually discarding it changes the label to 「捨て牌フリテン」.
 
@@ -172,12 +172,12 @@ All 34 rule tests passed, including changed waits, called-away red fives, open h
 **Codex の回答要旨**　上家の牌の欠けは再現できず、左右の傾きを抑えて牌の厚みの比率をそろえた。流局時は宣言に合わせてテンパイ者は表向き、ノーテン者は裏向きに手牌を倒すようにした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
 - **Angled tiles.** I couldn’t reproduce the exact clipping you saw. I reduced the steepest angles on both side racks and checked tile clearance at eight viewport sizes in Chromium, Firefox, and WebKit.
-- **Tile thickness and perspective.** Standing opponent tiles, exposed melds, and hands laid on the table now use the same thickness ratio. I compared the standing backs and exposed faces with the official table views from [Mahjong Fight Club Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2023/0907/index.html) and [Sega NET Mahjong MJ](https://www.sega.jp/topics/detail/210528_3/).
+- **Tile thickness and perspective.** Standing opponent tiles, exposed melds, and hands laid on the table now use the same thickness ratio. I compared the standing backs and exposed faces with the official table views from [Game E mobile](../research/sources.md#s026) and [Game C](../research/sources.md#s027).
 - **Exhaustive draws.** As each seat declares, tenpai hands lie face up and noten hands lie face down. Melds and concealed kans stay in place. I verified this by replaying a saved exhaustive draw on the published game. [Draw screenshot](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp) · [Japan Professional Mahjong Association rules](https://npm2001.com/about/regulations/)
 
 </details>
@@ -220,9 +220,9 @@ The fix is live. Layout and meld checks passed in Chromium, Firefox, and WebKit,
 **Codex の回答要旨**　立直棒の幅を1.5倍にし、地色を明るくして赤い点を大きくした。宣言者の持ち点の横に「立直」を残し、複数人が立直した場合も河に重ならないことを確認した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-Riichi sticks are now **50% wider**, with a larger red dot and brighter ivory. I also added a persistent 「立直」 badge by each declaring player’s score, taking cues from the framed declaration labels in [MJ卓](https://mjtaku.app/iphone-app/manual.html).
+Riichi sticks are now **50% wider**, with a larger red dot and brighter ivory. I also added a persistent 「立直」 badge by each declaring player’s score, taking cues from the framed declaration labels in [Game AY](../research/sources.md#s028).
 
 The update is live. I verified at nine screen sizes that the larger sticks stay clear of the discard rows, including when several players declare riichi. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?rev=4c03523)
 

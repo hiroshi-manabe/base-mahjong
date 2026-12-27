@@ -1,9 +1,15 @@
+import { tableGeometry } from './geometry-options.js';
+import { geometryContacts } from './geometry-contacts.js';
 import { publicAbilities, publicDiscard, runExtension, snapshots } from './extension-host.js';
 import { tileName } from '../tiles.js';
 
 function locationIn(layer, node) {
   if (!node?.isConnected) return null;
-  const r = node.getBoundingClientRect(), b = layer.getBoundingClientRect();
+  return inLayer(layer, node.getBoundingClientRect());
+}
+
+function inLayer(layer, r) {
+  const b = layer.getBoundingClientRect();
   const x = r.left + r.width / 2 - b.left, y = r.top + r.height / 2 - b.top;
   if (!r.width || !r.height || x < 0 || y < 0 || x > b.width || y > b.height) return null;
   return Object.freeze({ x, y, width: r.width, height: r.height });
@@ -19,11 +25,40 @@ export function mountStage(entries, owner, region, settings, drawWall, session) 
       layer.style.cssText = 'position:absolute;inset:0;z-index:7;overflow:hidden;pointer-events:none';
       const surface = document.querySelector('.table-surface');
       surface.append(layer);
+      const felt = surface.querySelector('#felt');
+      function geometry() {
+        return signal.aborted ? null : tableGeometry(felt);
+      }
+      function contacts() {
+        return signal.aborted ? null : geometryContacts(felt);
+      }
       function locate(part, seat) {
-        if (signal.aborted || !Number.isInteger(seat) || seat < 0 || seat > 3) return null;
+        if (signal.aborted) return null;
+        if (part === 'counters') {
+          return locationIn(layer, felt.querySelector('.hub-counters')) ??
+            locationIn(layer, felt.querySelector('.table-counters'));
+        }
+        const component = { hub: '.compass', dora: '.dora-line' };
+        if (Object.hasOwn(component,part)) return locationIn(layer, felt.querySelector(component[part]));
+        if (part === 'control' && typeof seat === 'string' && /^[a-zA-Z]+$/.test(seat)) {
+          return locationIn(layer, surface.closest('#table').querySelector('[data-control="' + seat + '"]'));
+        }
+        if (!Number.isInteger(seat) || seat < 0 || seat > 3) return null;
         if (part === 'win') return source ?? null;
+        if (part === 'rack') {
+          // Projection moves individual hit boxes. An untransformed flex row
+          // can be far from the tiles it contains. Exclude the separate melds.
+          const tiles = felt.querySelectorAll('.rack-anchor[data-player="'+seat+'"] .concealed .tile-solid');
+          const boxes = Array.from(tiles, tile => tile.getBoundingClientRect()).filter(b => b.width && b.height);
+          if (!boxes.length) return null;
+          const left = Math.min(...boxes.map(b => b.left)), top = Math.min(...boxes.map(b => b.top));
+          const width = Math.max(...boxes.map(b => b.right)) - left;
+          const height = Math.max(...boxes.map(b => b.bottom)) - top;
+          return inLayer(layer,{ left, top, width, height });
+        }
         // The public ID of the left opponent is 2 in sanma and 3 in yonma.
         const selector = part === 'discard' ? '.river-anchor[data-player="'+seat+'"] .latest-tile .mj-tile__face'
+          : part === 'score' ? '.center-seat[data-river-owner="'+seat+'"]'
           : part === 'seat' ? '.nameplate[data-river-owner="'+seat+'"]' : null;
         return selector && locationIn(layer, surface.querySelector(selector));
       }
@@ -66,7 +101,7 @@ export function mountStage(entries, owner, region, settings, drawWall, session) 
         return Object.freeze({ layer: overlay, target });
       }
       return { context: { layer, match:session.match, hud:session.notice.connect(signal,fail), settings: settings(), subscribe: feed.connect(signal, fail),
-        tileName, locate, claimWinLight, winOverlay } };
+        tileName, locate, geometry, contacts, claimWinLight, winOverlay } };
     });
   }
 
@@ -86,6 +121,7 @@ export function mountStage(entries, owner, region, settings, drawWall, session) 
     const resumed = Boolean(resume || document.hidden);
     const snapshot = {
       ...(state.scenario && {abilities:publicAbilities(state, resumed)}),
+      turn: state.turn ?? null, riichiSticks: state.riichiSticks ?? 0,
       remaining, replacements, dora: Object.freeze([...dora]), phase, roundWind, handNumber, honba, players,
       event: Object.freeze({ seq, type, player, ...(discard && { tile: discard.tile }) }),
       resume: resumed,

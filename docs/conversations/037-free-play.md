@@ -4,7 +4,7 @@
 
 [改名時](035-base-mahjong.md#turn-245)に「テーマ」と呼んでいたものを、登場人物や音楽をまとめる「作品」と、作品内で卓や牌の外観を選ぶ「テーマ」に分けた。新しい作品「ベース」の対局者は番号の付いた灰色の人物にした。01の絵を場面ごとに試し、16人の打ち方やセリフを含めてフリー対局を実装した。
 
-関連資料　[フリー対局の比較](../research/free-play.md)・[場面ごとの音楽](../base-music.md)・[対局者の画像の描画](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/art.js)・[16人の設定](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/roster.js)・[CPUの打ち筋の比較](../research/cpu-styles.md)・[セリフを入れる場面の比較](../research/character-dialogue.md)・[対局者のセリフ](../mahjong-game-design.md#対局者のセリフ)
+関連資料　[フリー対局の比較](../research/free-play.md)・[場面ごとの音楽](../base-music.md)・[対局者の画像の描画](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/art.js)・[16人の設定](https://github.com/hiroshi-manabe/base-mahjong/blob/16e9947/src/games/base/roster.js)・[CPUの打ち筋の比較](../research/cpu-styles.md)・[セリフを入れる場面の比較](../research/character-dialogue.md)・[対局者のセリフ](../mahjong-game-design.md#対局者のセリフ)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-250"></a>
 
@@ -12,16 +12,16 @@
 
 **開発者**
 
-> ところで、テーマを変えるとしたら、何を変える対象にするかというのを考えるために調査して。まあ、テーマ変更をサポートしているゲームはあまりないかもしれないけど、どういうところが変わるべきかという感じで。パッと思いつくのはタイトル画面とか音楽とか対戦相手のセットとかだけど。あと、どういうところでキャラクターがどういうアクションをするべきかとか。例えば、98の麻雀大会ではキャラがいろいろ雑談っぽいセリフをしゃべっていたけど、最近のゲームではどうなのかとか。
+> ところで、テーマを変えるとしたら、何を変える対象にするかというのを考えるために調査して。まあ、テーマ変更をサポートしているゲームはあまりないかもしれないけど、どういうところが変わるべきかという感じで。パッと思いつくのはタイトル画面とか音楽とか対戦相手のセットとかだけど。あと、どういうところでキャラクターがどういうアクションをするべきかとか。例えば、98のゲームQではキャラがいろいろ雑談っぽいセリフをしゃべっていたけど、最近のゲームではどうなのかとか。
 
-**Codex の回答要旨**　卓や音楽の着せ替えのほか、「麻雀大会」「偉人雀荘」「麻雀ファイトガール」などで対局者が会話する場面を調べた。雑談は公開情報に基づき、進行を止めず、リーチなどの発声とは別に切れるようにする案を示した。
+**Codex の回答要旨**　卓や音楽の着せ替えのほか、「ゲームQ」「ゲームR」「ゲームG」などで対局者が会話する場面を調べた。雑談は公開情報に基づき、進行を止めず、リーチなどの発声とは別に切れるようにする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　別紙は未収録</summary>
+<summary>Codex の返信原文（英語）　·　別紙は未収録　·　参照情報を匿名化</summary>
 
 I think a theme in Base Mahjong should represent **the place where you play mahjong, the people you meet there, and the atmosphere of the game.**
 
-The research also turned up some surprisingly close modern equivalents of the PC-98 麻雀大会.
+The research also turned up some surprisingly close modern equivalents of the PC-98 Game Q.
 
 Full research report — 34 references and a proposed character behavior design
 
@@ -29,13 +29,13 @@ Full research report — 34 references and a proposed character behavior design
 
 | Game | Customizable elements |
 |---|---|
-| [雀魂](https://mahjongsoul.com/news/265) | Characters, costumes, backgrounds and named decoration presets |
-| [麻雀一番街](https://www.mahjong-jp.com/act/news/r9BK3o5U1w526k7os9mn3yik9bSKSdQE) | Coordinated sets of animated tabletops, rails, sticks, tiles, lobby scenes and music |
-| [麻雀格闘倶楽部Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/arrange/index.html) | Table, tiles, action buttons, riichi sticks, player panels and situational BGM |
-| [麻雀ファイトガール](https://www.famitsu.com/news/202303/30297105.html) | Characters, costumes, tiles, rivers, cut-ins and riichi songs |
-| [セガNET麻雀MJ](https://sega-mj.com/players/gameguide/manual/item/character/) | Coordinated character appearances, voices, costumes and animations |
-| [天鳳](https://tenhou.net/man/) | Background, tile-back color and platform-dependent sound customization |
-| [東方幻想麻雀](https://thmj.dna-softwares.com/manpage/ja/mypage.html) | Music playlists for individual tables and situations |
+| [Game B](../research/sources.md#s234) | Characters, costumes, backgrounds and named decoration presets |
+| [Game F](../research/sources.md#s235) | Coordinated sets of animated tabletops, rails, sticks, tiles, lobby scenes and music |
+| [Game E mobile](../research/sources.md#s056) | Table, tiles, action buttons, riichi sticks, player panels and situational BGM |
+| [Game G](../research/sources.md#s236) | Characters, costumes, tiles, rivers, cut-ins and riichi songs |
+| [Game C](../research/sources.md#s237) | Coordinated character appearances, voices, costumes and animations |
+| [Game A](../research/sources.md#s002) | Background, tile-back color and platform-dependent sound customization |
+| [Game I](../research/sources.md#s238) | Music playlists for individual tables and situations |
 
 I found plenty of support for coordinated customization. A single theme selector that also changes the entire opponent roster appears less common.
 
@@ -43,15 +43,15 @@ I found plenty of support for coordinated customization. A single theme selector
 
 **Yes. Some games take it considerably further than I expected.**
 
-##### 麻雀大会 — the original inspiration
+##### Game Q — the original inspiration
 
-The 1987 PC-9801 version featured 15 selectable opponents, speech balloons next to portraits and changing facial expressions. [This illustrated retrospective](https://akiba-pc.watch.impress.co.jp/docs/column/retrosoft/2060873.html) is particularly interesting.
+The 1987 PC-9801 version featured 15 selectable opponents, speech balloons next to portraits and changing facial expressions. [This illustrated retrospective](../research/sources.md#s239) is particularly interesting.
 
-The [Nintendo DS version](https://www.nintendo.co.jp/ds/software/amaj/index.html) explicitly advertised casual conversation alongside individual playing styles.
+The [Nintendo DS version](../research/sources.md#s240) explicitly advertised casual conversation alongside individual playing styles.
 
-##### 偉人雀荘 — the closest modern equivalent
+##### Game R — the closest modern equivalent
 
-[Official website, including screenshots and video](https://sheepsoft.mntside.net/ijin-janso/)
+[Official website, including screenshots and video](../research/sources.md#s241)
 
 Released in July 2026, this game features:
 
@@ -62,9 +62,9 @@ Released in July 2026, this game features:
 
 For example, historical rivals recognize each other when seated together. This makes selecting opponents interesting in itself.
 
-##### 麻雀ファイトガール — conversation during play
+##### Game G — conversation during play
 
-[KONAMI officially confirms character-to-character conversations](https://www.konami.com/videonews/movie_view.html?movie_url=6323564048112). Its [voice catalog](https://p.eagate.573.jp/game/mfg/1/campaign/voicegacha/index.html) includes reactions to:
+[The publisher officially confirms character-to-character conversations](../research/sources.md#s242). Its [voice catalog](../research/sources.md#s243) includes reactions to:
 
 - Drawing and discarding tiles
 - Tsumogiri
@@ -73,15 +73,15 @@ For example, historical rivals recognize each other when seated together. This m
 - Riichi
 - Final placement
 
-[Player accounts](https://note.com/reioe/n/n280059d32573) also describe unrelated small talk and discussions of mahjong strategy. A [community voice catalog](https://w.atwiki.jp/mfgkonami/pages/45.html) even records characters humming.
+[Player accounts](../research/sources.md#s244) also describe unrelated small talk and discussions of mahjong strategy. A [community voice catalog](../research/sources.md#s245) even records characters humming.
 
-Importantly, [Famitsu's review](https://www.famitsu.com/news/202303/30297105.html) reports that conversation continues without stopping gameplay.
+Importantly, [Famitsu's review](../research/sources.md#s236) reports that conversation continues without stopping gameplay.
 
 ##### Other interesting approaches
 
-- [ぎゅわんぶらあ自己中心派](https://gyuwanjiko.success-corp.co.jp/drump-wakarase/) deliberately communicates aspects of each CPU's strategy through dialogue.
-- [FFXIV's Doman Mahjong](https://jp.finalfantasyxiv.com/lodestone/playguide/contentsguide/goldsaucer/doman-mahjong/playing_with_character_voices/) lets you choose a separate character who supports you during matches.
-- [麻雀格闘倶楽部Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/news/info/2025/0626/update/index.html) offers **シンプル** and **ワイワイ** voice settings.
+- [Game BA](../research/sources.md#s246) deliberately communicates aspects of each CPU's strategy through dialogue.
+- [Game L](../research/sources.md#s247) lets you choose a separate character who supports you during matches.
+- [Game E mobile](../research/sources.md#s248) offers **シンプル** and **ワイワイ** voice settings.
 
 #### 3. What I would make theme-dependent in Base Mahjong
 
@@ -485,18 +485,18 @@ Interestingly, the current implementation shares the same illustration across se
 
 > いい感じだね。ところで、鳴きと和了は分けるのと分けないのとどちらがいいかな。調査結果あったっけ。
 
-**Codex の回答要旨**　「麻雀ファイトガール」や「MJ ARCADE」の例を挙げ、表情を描かない人物の動作を区別するため、鳴きと和了を描き分けることを勧めた。チー・ポン・カンは1枚を共用し、ロンとツモも1枚を共用する。
+**Codex の回答要旨**　「ゲームG」や「ゲームC・AC版」の例を挙げ、表情を描かない人物の動作を区別するため、鳴きと和了を描き分けることを勧めた。チー・ポン・カンは1枚を共用し、ロンとツモも1枚を共用する。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 **I’d recommend separate illustrations for calls and wins.** We actually documented relevant findings in our [previous research](../research/presentation-effects.md).
 
 | Game | Treatment |
 |---|---|
-| 麻雀ファイトガール | Four distinct illustrations for calls, riichi, low-scoring wins and high-scoring wins. [4Gamer](https://www.4gamer.net/games/660/G066032/20230320020/) |
-| MJ ARCADE | Separate cut-in settings for calls, riichi and wins. [Official guide](https://www.sega-mj.com/arcade/howto/custom/effect.html) |
-| 雀龍門M | Special manga-style effects for major wins. [AppMedia](https://appmedia.jp/preceding-play/5243185) |
+| Game G | Four distinct illustrations for calls, riichi, low-scoring wins and high-scoring wins. [4Gamer](../research/sources.md#s249) |
+| Game C arcade | Separate cut-in settings for calls, riichi and wins. [Official guide](../research/sources.md#s057) |
+| Game K mobile | Special manga-style effects for major wins. [AppMedia](../research/sources.md#s250) |
 | 月影麻雀 | Currently shares the same illustration for calls and wins. Only 紅狐 has dedicated riichi artwork. |
 
 For **Base Mahjong**, I'd adopt four illustrations per character.

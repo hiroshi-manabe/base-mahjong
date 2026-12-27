@@ -15,7 +15,7 @@ import { normalizePlayerName } from '../player-name.js'
 import { coreRuleOptions, rulesForMatch } from './rules.js'
 import { scoringOptions, SCORE_PAIRS, settlement, endsMatch } from './scoring.js'
 import { legalActions } from './actions.js'
-import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
+import { discardPreviews, handTiles, meldInfo, roundResult, visibleTable } from './presentation.js'
 import { createSanmaMatch } from './sanma/bridge.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
@@ -115,6 +115,13 @@ export class TableGame extends Majiang.Game {
     // Calls may have changed the next seat. Never manipulate a replacement draw.
     this.refilled = this.scenario?.beforeDraw(this)
     super.zimo()
+  }
+
+  dapai(code) {
+    // Once the core publishes dapai it has already merged the draw and
+    // deleted the discarded tile. Inspect the slot before that happens.
+    this.beforeDiscard?.(code)
+    super.dapai(code)
   }
 
   call_players(type, messages, timeout) {
@@ -260,6 +267,29 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   game.presentation = !!options.presentation
   game.scenario = scenario
   game.model.player = names
+  let handIndex
+  const implicitDraws = []
+  game.beforeDiscard = code => {
+    handIndex = undefined
+    if (code.includes('_')) return
+    const { lunban, player_id, shoupai, he } = game.model
+    const id = player_id[lunban]
+    const hand = shoupai[lunban]
+    const tile = code.slice(0, 2)
+    const actual = id !== 0 && options.opponentTedashi === 'actual'
+    if (!actual && hand._zimo !== tile) return
+    // Keep identical copies in the standing hand distinct from the draw.
+    // CPU decisions name a face, so use the first exact match among equals.
+    const index = handTiles(hand).tiles.indexOf(tile)
+    if (index >= 0) {
+      if (actual) handIndex = index
+    } else if (hand._zimo === tile) {
+      // The core can offer both 'p5' and 'p5_' for a drawn five when the
+      // only other five is red. Correct the display without changing the
+      // command, CPU observations or decision indexes in existing saves.
+      implicitDraws.push([id, he[lunban]._pai.length])
+    }
+  }
   if (spec?.abilities) game.onAbility = msg => {
     const id = game.model.player_id[msg.zimo.l]
     if (!id || !spec.abilities[id]) return
@@ -283,6 +313,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     round = snapshotRound(game, wall)
     if (favorPlan) round.favorPlan = favorPlan
     history.length = 0
+    implicitDraws.length = 0
     wins.length = 0
     unpaidRiichi = null
     result = null
@@ -388,6 +419,8 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     if (hold) presentation = { seq: event.seq, automatic }
     if (!restoring) {
       const table = visibleTable(game, round)
+      for (const [id, index] of implicitDraws) table.players[id].discards[index].tsumogiri = true
+      if (msg.dapai && handIndex !== undefined) event.handIndex = handIndex
       if (lineup) for (const player of table.players) player.characterId = lineup[player.id]
       if (unpaidRiichi) table.players[unpaidRiichi.player].riichi = false
       current = {

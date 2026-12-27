@@ -14,9 +14,12 @@ test('assists are independent opt-ins with a finite cycle of score views', () =>
   const check = assists => validateGame({ ...game, table: { assists } });
   check({});
   check({ scoreGaps: 'both', touchMatch: true, safeTiles: false });
+  check({ autoTsumogiri: true, manualSort: false, autoplay: true, tenpaiAuto: true, showCalledDiscards: false });
   for (const option of ['self', 'leader', 'off']) check({ scoreGaps: option });
   for (const invalid of [null, [], {scoreGaps: true}, {scoreGaps: 'ranks'}, {safeTiles: 1},
-    {touchMatch: 'always'}, {safeTile: true}]) assert.throws(() => check(invalid), /table\.assists/);
+    {touchMatch: 'always'}, {safeTile: true}, {autoTsumogiri: 1}, {manualSort: 'yes'}, {autoplay:{}},
+    {tenpaiAuto:'on'}, {showCalledDiscards: 1}])
+    assert.throws(() => check(invalid), /table\.assists/);
   assert.deepEqual(scoreViews(), ['score']);
   assert.deepEqual(scoreViews('off'), ['score']);
   assert.deepEqual(scoreViews('both'), ['score','self','leader']);

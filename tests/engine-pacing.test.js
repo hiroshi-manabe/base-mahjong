@@ -90,6 +90,37 @@ test('checkpoint replay skips holds, live riichi and forced tsumogiri wait for t
   assert(discard.players[0].discards.at(-1).tsumogiri)
 })
 
+// Replay legal CPU commands to distinguish which of two identical fives
+// left the hand, independent of the stock player's choice of discard.
+for (const [label, hand, draws, commands, expected, opponentTedashi = 'actual'] of [
+  ['first ordinary copy, draw matches', 'm123p3055s34579z2', ['z1','p5'], ['p5'], 5],
+  ['red five', 'm123p3055s34579z2', ['z1','p5'], ['p0'], 4],
+  ['draw matching a pair', 'm123p3055s34579z2', ['z1','p5'], ['p5_'], 'draw'],
+  ['only ordinary five is the draw', 'm123p3067s34579z2', ['z1','p5'], ['p5'], 'draw'],
+  ['chi leaves eleven standing tiles', 'm123p4567s118z222', ['p3'], ['p3-45','z2'], 8],
+  ['riichi declaration', 'm123456789p34s2z6', ['z1','s2'], ['z6*'], 12],
+  ['random keeps the slot private', 'm123p3055s34579z2', ['z1','p5'], ['p5'], null, 'random'],
+  ['center keeps the slot private', 'm123p3055s34579z2', ['z1','p5'], ['p5'], null, 'center'],
+]) test('opponent discard origin: ' + label, t => {
+  const resume = {
+    ...checkpoint(['m123456789p34s22', hand, 'm24568p2679s468z3', 'm13479p467s1358z4'], draws),
+    gameId: 'base', version: 3, cpu: [null, null, null], cpuLog: [commands, [], []],
+  }
+  const { match, states, tick, release, checkpoint: saved } = table(t, { resume, opponentTedashi })
+  const draw = states.at(-1).actions.find(a => a.type === 'discard' && a.drawn)
+  assert(match.act(draw.id))
+  assert(!('handIndex' in tick().event))
+  assert(!('handIndex' in release().event))
+  const { event, players } = release()
+  assert.equal(event.player, 1)
+  assert.equal(event.tile, commands.at(-1).slice(0, 2))
+  assert.equal(event.type, commands.at(-1).endsWith('*') ? 'riichi' : 'discard')
+  assert.equal(players[1].discards.at(-1).tsumogiri, expected === 'draw')
+  if (typeof expected === 'number') assert.equal(event.handIndex, expected)
+  else assert(!('handIndex' in event))
+  assert(!JSON.stringify([players, saved()]).includes('"handIndex"'))
+})
+
 test('kan dora reveals only the indicator, leaving the hold to the replacement draw', t => {
   const resume = checkpoint(['m111p134s289z4567', 'm234567p123s123z1', 'm678p234567s789z1',
     'm248p4678s34679z4'], ['m1'])

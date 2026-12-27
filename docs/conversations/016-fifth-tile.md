@@ -4,7 +4,7 @@
 
 [第10章](010-timing-and-guide.md#turn-089)では、待ち牌が残り0枚でもテンパイになるという説明を設計ガイドに残した。開発者が気づいたのは、自分の手だけで同じ牌を4枚使っている場合だった。例に挙がった萬子8枚を、すべて手の内にある場合と、二萬をポンしている場合に分けて調べた。
 
-関連資料　[競技規定と天鳳の比較、修正前の判定](../research/fifth-tile.md)・[テンパイ判定と残り枚数](../mahjong-game-design.md#テンパイ判定と残り枚数)・[5枚目待ちのテスト](../../tests/fifth-tile.test.js)
+関連資料　[競技規定とゲームAの比較、修正前の判定](../research/fifth-tile.md)・[テンパイ判定と残り枚数](../mahjong-game-design.md#テンパイ判定と残り枚数)・[5枚目待ちのテスト](../../tests/fifth-tile.test.js)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-120"></a>
 
@@ -17,7 +17,7 @@
 **Codex の回答要旨**　「123 222 13」は「123 123 22」に組み替えられるが、二萬をポンしていれば組み替えられない。月影麻雀では、副露や暗槓に含まれる分を合わせて4枚使った牌を待ちに含めていた。手の内だけで4枚使った例では、手牌欄に「聴牌」と出ても流局時はノーテンになった。調査した競技規定に合わせ、待ち牌の判定に自分の確定した面子も含める案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Yes. **Under standard Japanese competitive rules, a hand requiring a fifth copy of a tile already used in your own hand is not tenpai.** This includes tiles in your melds.
 
@@ -29,7 +29,7 @@ Yes. **Under standard Japanese competitive rules, a hand requiring a fifth copy 
 | [Japan Professional Mahjong Association, Article 17](https://npm2001.com/about/regulations/) | Noten |
 | [Saikouisen, Article 52](https://saikouisen.com/pdf/saikouisen_regulation.pdf#page=18) | Noten |
 | [World Riichi Championship 2025](https://www.worldriichi.org/s/WRC-Rules-2025-42fx.pdf#page=10) | Noten |
-| [Tenhou, four-player ranked games](https://tenhou.net/man/) | Tenpai if fewer than four copies are in the concealed portion |
+| [Game A, four-player ranked games](../research/sources.md#s002) | Tenpai if fewer than four copies are in the concealed portion |
 
 Incidentally, your `123 222 13` example has an interesting exception. If all eight tiles are concealed, they can be rearranged as `123 123 22`, potentially leaving another valid wait. Calling pon on `222` prevents that rearrangement.
 

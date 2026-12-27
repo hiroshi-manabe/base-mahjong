@@ -4,7 +4,7 @@
 
 リーチの絵が消える前に他家が打牌していた。進行を止める時間を測り、演出と音楽を合わせた。この頃から、個々の報告を設計ガイドにどこまで残すかも話し合った。
 
-関連資料　[立直時の進行](../research/riichi-presentation.md)・[場面ごとの音](../research/music-and-sound.md)・[設計ガイド](../mahjong-game-design.md)
+関連資料　[立直時の進行](../research/riichi-presentation.md)・[場面ごとの音](../research/music-and-sound.md)・[設計ガイド](../mahjong-game-design.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-084"></a>
 
@@ -17,9 +17,9 @@
 **Codex の回答要旨**　通常速度でも立直の絵が出ている間に他家3人が打牌できる場面を再現した。宣言への応答、供託、曲の切り替えの順と、進行を止める区間を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
 
-I completed the research across seven reference games, including 雀魂, 雷神, MJ, 麻雀格闘倶楽部 and 麻雀ファイトガール.
+I completed the research across seven reference games, including Game B, Game D, Game C, Game E and Game G.
 
 **Open the illustrated research report and implementation plan**
 
@@ -43,11 +43,11 @@ Riichi animation covering an already playable hand
 | Draw | Sequential テンパイ／ノーテン announcements, followed by a dedicated four-seat settlement |
 | Match end | Placement-specific music and persistent final standings |
 
-The [MJ riichi sequence](https://www.youtube.com/watch?v=hyRwNnr6AGM&t=63s), [Mahjong Soul draw sequence](https://www.youtube.com/watch?v=nVDGhLzWCNs&t=2188s) and [KONAMI soundtrack catalogue](https://p.eagate.573.jp/game/mfc/ac/event/soundtrack/2025/0605/index.html) were particularly useful.
+The [Game C riichi sequence 1:03](../research/sources.md#s083), [Game B draw sequence 36:28](../research/sources.md#s084) and [Game E’s soundtrack catalogue](../research/sources.md#s085) were particularly useful.
 
 I recommend implementing the timing controls first, followed by settlement presentation and music.
 
-The report was tested in Chromium and WebKit, including small-phone layouts. Proposed timings remain tuning targets. The reference recordings for MJ and 雷神 provided usable visual evidence but insufficient audio for precise mixing comparisons.
+The report was tested in Chromium and WebKit, including small-phone layouts. Proposed timings remain tuning targets. The reference recordings for Game C and Game D provided usable visual evidence but insufficient audio for precise mixing comparisons.
 
 **No game code or published version has been changed.** Research took approximately 23 minutes.
 

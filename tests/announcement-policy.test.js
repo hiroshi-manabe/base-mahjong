@@ -11,6 +11,13 @@ const manifest = announcements => ({
   extensions:[{id:'mark',apiVersion:1,target:'table.phase',mode:'augment',module:'./mark.js'}],
 })
 
+test('only riichi can move its announcement ahead of the public discard', () => {
+  for (const order of ['beforeDiscard','afterDiscard'])
+    validateGame(manifest({riichi:{...sample,order}}))
+  for (const [key,order] of [['call','beforeDiscard'],['win','afterDiscard'],['riichi',true],['riichi','now']])
+    assert.throws(()=>validateGame(manifest({[key]:{...sample,order}})),/announcements/)
+})
+
 test('authors can independently configure an announcement, preserving defaults elsewhere', () => {
   for (const key of ['riichi','call','win']) {
     assert.doesNotThrow(()=>validateGame(manifest({[key]:sample})))

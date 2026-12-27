@@ -1,4 +1,4 @@
-// The fixed-camera study starts at release, with the tile already face up.
+// The short final approach in the fixed-camera study starts face up.
 // Its coordinates are table units (backing pixels), z measured from the felt.
 export const contact = .8;
 
@@ -46,6 +46,15 @@ export function project(model, x, y, z) {
   return [cx+x*k, cy+stretchY*(s*y-c*(z-zOrigin))*k];
 }
 
+// Intersect the screen ray with a horizontal plane in the current camera.
+export function unproject(model, x, y, z) {
+  const { f, pitch, cx, cy, stretchY = 1, zOrigin = 0 } = model.camera;
+  const c = Math.sin(pitch*Math.PI/180), s = Math.cos(pitch*Math.PI/180);
+  const run = (y-cy)/stretchY;
+  const v = (run*f+(f*c-s*run)*(z-zOrigin))/(s*f+c*run);
+  return [(x-cx)*(1-(c*v+s*(z-zOrigin))/f), v];
+}
+
 function axes(t) {
   const a = t.angle*Math.PI/180, x = Math.cos(a), y = Math.sin(a);
   return [[x,y],[-y,x]];
@@ -91,7 +100,7 @@ export function separate({U,A}, a, b) {
 export function planFlight(model, tiles, tile, {lift}, bonus, inside) {
   const {U} = model;
   // Start on the caller's side of this row. Reduce the reach before
-  // reducing the lift. Never use a concealed tile's position as input.
+  // reducing the lift. The preceding carry joins this collision-free leg.
   const nearby = tiles.filter(p=>p!==tile && Math.hypot(p.x-tile.x,p.y-tile.y)<6*U);
   for (const [travel, turn, rise] of [[3,1,1],[2,1,1],[1,1,1],[.5,0,.65],[.2,0,.25]]) {
     const [dx,dy] = rotate(tile.seat,0,travel*U);
@@ -106,4 +115,69 @@ export function planFlight(model, tiles, tile, {lift}, bonus, inside) {
   }
   // Leave a crowded corner in place. The contact cue is still delivered.
   return null;
+}
+
+// Stop on the felt, a little short of the slot, only when both the
+// approach and the final straight slide fit. The slot itself never moves.
+export function planCallPause(model, tiles, tile, motion, bonus, inside) {
+  const others = tiles.filter(t => t !== tile);
+  for (const gap of [.32, .16]) {
+    const [dx,dy] = rotate(tile.seat,0,gap*model.U);
+    const rest = { ...tile, x:tile.x+dx, y:tile.y+dy };
+    const slide = t => t <= 0 ? rest : t >= 1 ? tile
+      : { ...tile, x:tile.x+dx*(1-t)**2, y:tile.y+dy*(1-t)**2 };
+    let clear = true;
+    for (let i=0; i<=16 && clear; i++) {
+      const p = slide(i/16);
+      clear = inside(bounds(model,p)) && others.every(q=>separate(model,p,q));
+    }
+    if (!clear) continue;
+    const flight = planFlight(model,others,rest,motion,bonus,inside);
+    if (flight) return { rest, flight, slide };
+  }
+  return null;
+}
+
+// The first part of a throw lifts the standing tile out of the row before
+// tipping it or moving it sideways. Carry it over both tiers of the wall.
+// Reuse the checked final approach, its 80% contact and its last slide.
+export const approach = .6;
+export function planRelease(model, source, landing, clearance = 2 * model.T * model.U, wall = true) {
+  const end = landing(0);
+  const U = source.U ?? model.U;
+  const high = Math.max(clearance,U*model.A) + Math.max(U,model.U) * (Math.hypot(model.A,model.T) / 2 + .08);
+  // On a short table the rising far rack can cross the top of the
+  // viewport. Pull straight inward while still upright, before turning.
+  const inset = source.seat===2 && !wall
+    ? Math.max(0,unproject(model,0,2,high+U*model.A/2)[1]+U*model.T/2-source.y) : 0;
+  // Without a wall the near rack can keep moving inward during descent.
+  // Holding world y fixed here would make the tile appear to reverse.
+  const near = source.seat===0 && !wall
+    ? unproject(model,...project(model,end.x,end.y,end.z),high) : [end.x,end.y];
+  const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3-2*x);
+  const mix = (a,b,t) => a+(b-a)*t;
+  const turn = (end.angle-source.angle+540)%360-180;
+  return t => {
+    if (t <= 0) return source;
+    if (t >= contact) return landing(t);
+    if (t >= approach) {
+      const u = (t-approach)/(contact-approach);
+      // The tile has already been lifted. Avoid a second bounce on the
+      // short final approach, including a vertical drop in a packed corner.
+      return { ...landing(u*contact), z:mix(end.z,model.camera.zOrigin,smooth(u)) };
+    }
+    const lift = smooth(t/.18);
+    const travel = smooth((t-.18)/.27);
+    const drop = smooth((t-.45)/(approach-.45));
+    // Finish lateral movement before the lower rim reaches the height
+    // of adjacent river faces, even for the 27th discard.
+    const align = Math.min(1, drop*(high-end.z)/(high-1.5*model.T*model.U));
+    return { ...end,
+      x:mix(source.x,mix(near[0],end.x,align),travel),
+      y:mix(source.y+inset*lift,mix(near[1],end.y,align),travel),
+      z:mix(mix(source.z,high,lift),end.z,drop),
+      U:mix(U,model.U,travel), tip:source.tip*(1-travel),
+      angle:source.angle+turn*travel, turning:true,
+    };
+  };
 }

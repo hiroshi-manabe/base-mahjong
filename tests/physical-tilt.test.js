@@ -116,3 +116,18 @@ test('Reusing the player shell preserves ink, pose, visibility, and exact sample
   for (const tip of [0, -45, -90, 180])
     assert.equal(direct({ ...origin, x: 400, tip, z: 20 }).colors.length, 0);
 });
+
+test('The front-only player rack projects the thickness along the camera axis', () => {
+  const pitch = 34, lean = 90 - pitch;
+  for (const down of [false, true]) {
+    const pose = turnPose(model, down, 0, lean);
+    const view = { ...model, camera: { ...model.camera, pitch, f: model.U * 10000, zOrigin: pose.z } };
+    const tip = pose.tip * Math.PI / 180;
+    for (const sign of [-1, 1]) {
+      const d = sign * model.U * model.T / 2;
+      const center = project(view, 0, -d * Math.sin(tip), pose.z + d * Math.cos(tip));
+      assert.deepEqual(center, [view.camera.cx, view.camera.cy]);
+    }
+    assert.deepEqual(turnPose(model, down, steps, lean), turnPose(model, down, steps, 38));
+  }
+});

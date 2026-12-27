@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { withGames } from './framework-server.mjs'
+import { readGames } from '../scripts/game-files.mjs'
 
 function observePhases() {
   const $ = selector => document.querySelector(selector)
@@ -123,10 +124,56 @@ async function checkPhases(browser, url) {
   } finally { await page.close() }
 }
 
+// Start one action before the riichi-ron fixture. Both decisions, the
+// sideways discard and the unsettled stick come from the real worker.
+async function checkOrder(browser,url) {
+  const page=await browser.newPage({viewport:{width:1024,height:768}})
+  page.setDefaultTimeout(16000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(()=>{
+    const send=Worker.prototype.postMessage
+    Worker.prototype.postMessage=function(message,...args){
+      if(message?.method==='start' && message.options?.resume) message.options.resume.decisions=[]
+      return send.call(this,message,...args)
+    }
+  })
+  try {
+    for (const reduce of [false,true]) {
+      await page.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'})
+      await page.goto(url+'tests/level2.html?game=slate&scene=declaration&manual=1')
+      const f=await (await page.waitForSelector('#game:not([inert])')).contentFrame()
+      await f.locator('#rack .drawn[data-action]').click()
+      const side='.river-anchor.seat-1'
+      if(!reduce) {
+        await f.locator('.riichi-sweep').waitFor()
+        assert.equal(await f.locator(side+' .latest-tile,#rack [data-action],.bet-anchor .stick').count(),0)
+      }
+      const ron=f.locator('#rack .call-btn.win')
+      await ron.waitFor()
+      assert.equal(await f.locator('.riichi-sweep,.bet-anchor .stick').count(),0)
+      assert.equal(await f.locator(side+' .mj-tile--sideways').count(),1)
+      const tile=f.locator(side+' .latest-tile')
+      const before=await tile.boundingBox()
+      assert.equal(await f.locator('[data-call-pause]').count(),reduce?0:1)
+      await ron.click()
+      await f.locator('#dialog[data-score-view=win]').waitFor()
+      assert.equal(await f.locator('[data-call-pause],[data-flight],.bet-anchor .stick').count(),0)
+      const after=await tile.boundingBox()
+      assert(reduce ? Math.abs(before.x-after.x)<.5 : before.x-after.x>2)
+    }
+    assert.deepEqual(errors,[])
+    console.log(browser.browserType().name(),'pre-discard riichi, pending ron, rejected stick and reduced motion passed')
+  } finally { await page.close() }
+}
+
+const registry = readGames(true)
+registry.games.slate.table.announcements.riichi.order='beforeDiscard'
+registry.games.slate.table.rendering.motion={callPause:true}
 await withGames(async url=>{
   for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser = await ({chromium,webkit})[name].launch()
-    try { await checkPhases(browser,url) }
+    try { await checkOrder(browser,url); await checkPhases(browser,url) }
     finally { await browser.close() }
   }
-})
+},()=>registry)

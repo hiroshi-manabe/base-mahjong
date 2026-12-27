@@ -1,10 +1,10 @@
-# 第6章　起家、持ち点の位置と雷神を参考にした卓
+# 第6章　起家、持ち点の位置とゲームDを参考にした卓
 
 2026年12月12日（日本時間）　·　[← 前章](005-listening.md)　·　[会話の目次](README.md)　·　[次章 →](007-visual-comparisons.md)
 
 左右の点数欄を上げて一度公開した後、4人分を中央にまとめる案を試した。タブレットと小型のスマートフォンで、同じ卓でも別の問題が表れた。
 
-関連資料　[卓の配置の比較](../research/table-layout.md)・[座席と自風](../research/seat-identity.md)・[彫りありの牌画](../../third_party/tiles.md)
+関連資料　[卓の配置の比較](../research/table-layout.md)・[座席と自風](../research/seat-identity.md)・[彫りありの牌画](../../third_party/tiles.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-045"></a>
 
@@ -17,19 +17,19 @@
 **Codex の回答要旨**　東一局の親を示す起家マークと、親の移動につれて変わる自風の「東」を区別した。他作品の例を踏まえ、起家の席に小さな「起」を常時表示する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-Yes. The marker you remember is the **起家マーク**（チーチャマーク）. It stays beside the player who dealt 東一局 for the whole match. On a physical table, the usual marker shows 「東」 during 東場 and flips to 「南」 for 南場. The current dealer is indicated by the seat wind 「東」, which moves as the dealership passes. [キンマweb](https://kinmaweb.jp/mahjong-rule/tacha) · [麻雀ウォッチ](https://mj-news.net/column/tsuchida-mjall/tsuchida_dictionary/2016091940828)
+Yes. The marker you remember is the **起家マーク**（チーチャマーク）. It stays beside the player who dealt 東一局 for the whole match. On a physical table, the usual marker shows 「東」 during 東場 and flips to 「南」 for 南場. The current dealer is indicated by the seat wind 「東」, which moves as the dealership passes. [キンマweb](../research/sources.md#s046) · [麻雀ウォッチ](../research/sources.md#s047)
 
 | Game | How it handles the starting dealer |
 |---|---|
-| 役満Wii 井出洋介の健康麻将 | Shows a fixed 起家マーク that changes from 「東」 to 「南」 with the prevailing wind. [Nintendo manual](https://www.nintendo.co.jp/wii/wiiware/waqj/pdf/man_waqj.pdf#page=20) |
-| 役満 鳳凰 | Places a small 「起」 beside the starting dealer’s seat wind. [Nintendo manual](https://www.nintendo.co.jp/wiiu/wauj/manual_wauj.pdf#page=17) |
-| ぎゅわんぶらあ自己中心派2 | Shows separate markers for the starting dealer and the current dealer. [Famicom manual](https://www.gamingalexandria.com/highquality/fc/Gambler%20Jiko%20Chuushinha%202/Gambler%20Jiko%20Chuushinha%202%20-%20Manual%20%28Searchable%29.pdf#page=18) |
-| 雀魂 | Its official guide shows the seat winds and current hand in the center. I didn’t find a dedicated 起家 marker in the annotated table screen. [Official guide](https://mahjongsoul.com/startguide/assets/jantama_startguide.pdf#page=14) |
-| Maru-Jan | Shows the opening 仮東 selection and dice roll to determine the starting dealer. The guide confirms the opening sequence. [Official guide](https://www.maru-jan.com/android/content/marujan_guide/topic_02.html) |
+| Game N Wii version | Shows a fixed 起家マーク that changes from 「東」 to 「南」 with the prevailing wind. [Game N manual p.20](../research/sources.md#s020) |
+| Game N later release | Places a small 「起」 beside the starting dealer’s seat wind. [Game N manual p.17](../research/sources.md#s048) |
+| Game BA sequel | Shows separate markers for the starting dealer and the current dealer. [Famicom manual p.18](../research/sources.md#s049) |
+| Game B | Its official guide shows the seat winds and current hand in the center. I didn’t find a dedicated 起家 marker in the annotated table screen. [Official guide p.14](../research/sources.md#s007) |
+| Game H | Shows the opening 仮東 selection and dice roll to determine the starting dealer. The guide confirms the opening sequence. [Official guide](../research/sources.md#s050) |
 
-For 月影麻雀, I’d use the **small, persistent 「起」 badge** from the 鳳凰 example, with the label 「起家（最初の親）」. The center already shows 「東四局」 or 「南一局」, so the badge can answer one question at a glance: who started as dealer?
+For 月影麻雀, I’d use the **small, persistent 「起」 badge** from the Game N example, with the label 「起家（最初の親）」. The center already shows 「東四局」 or 「南一局」, so the badge can answer one question at a glance: who started as dealer?
 
 </details>
 
@@ -61,11 +61,11 @@ Agreed. I’d leave the 起家 marker out. The center display shows the current 
 **Codex の回答要旨**　自分の持ち点と見分けやすいよう、左右の点数欄を上に移した。縦長の画面ほど移動量を大きくし、9通りの表示領域で手牌や河との重なりを調べた。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I raised the 上家 and 下家 score cards so they’re easier to distinguish from your score above your hand. The shift is larger on tall layouts like the one in your screenshot. Compact layouts use a smaller shift to keep the side hands clear.
 
-雀魂 places the four scores around the center, while 麻雀格闘倶楽部Sp puts your score directly above your hand. I kept 月影麻雀’s score cards beside their respective seats and used the extra vertical space where available. [雀魂 official guide](https://mahjongsoul.com/startguide/assets/jantama_startguide.pdf#page=14) · [麻雀格闘倶楽部Sp official guide](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html)
+Game B places the four scores around the center, while Game E mobile puts your score directly above your hand. I kept 月影麻雀’s score cards beside their respective seats and used the extra vertical space where available. [Game B official guide p.14](../research/sources.md#s007) · [Game E mobile official guide](../research/sources.md#s021)
 
 The table layout passed at nine viewport sizes in Chromium, Firefox, and WebKit, including checks for overlap with hands, melds, and discards.
 
@@ -92,24 +92,24 @@ The raised 上家 and 下家 score cards are now live. The deployment passed all
 
 <a name="turn-049"></a>
 
-## 049　雷神の画面を参考にした卓の再設計案
+## 049　ゲームDの画面を参考にした卓の再設計案
 
 **開発者**
 
-> いろいろやってもらったけど、やっぱり雷神風がいいな。雷神にはいろいろと優れたところがある。コンセプトをベンチマーキングしてくれるかな。まず、捨て牌の大きさ。もちろん、ブラウザでやるとレイアウトが可変だから難しいと思うけど、それぞれのレイアウトの中で最大限大きくするようにしてほしい。あと、点数を真ん中に集めるというのはいいアイデアだと思う。あと、牌はやっぱり3D風がいいんじゃないかな。あと、鳴きとかあがりとかの選択肢があるときは、キャッチーに出すのがいいと思う。雷神では「アガリ」だけど、そこは必ずしもコピーしないで、「ロン」「ツモ」でもいいかな。あと、ドラはやっぱり、1枚前（実際に出てる牌）を表示するのが主流じゃないかな？ あと、スクショだとわからないけど、捨て牌時には、手出しとツモ切りが区別できるようになってるんだよね。といっても、リーパイした後の実際の位置を出すと、情報が出すぎかもしれないけど。このあたりは一般的にどうしてるかはわからない。あと、あがった後の点数移動も、プラスマイナスでわかりやすい。あと、捨て牌とかも、多少アニメーションがあるんだよね。あと、ついでだけど、iPhoneとかでダブルタップになっても拡大にならないようにできるならしてほしい。このあたりを踏まえて、調査したりして計画を考えてくれるかな。
+> いろいろやってもらったけど、やっぱりゲームD風がいいな。ゲームDにはいろいろと優れたところがある。コンセプトをベンチマーキングしてくれるかな。まず、捨て牌の大きさ。もちろん、ブラウザでやるとレイアウトが可変だから難しいと思うけど、それぞれのレイアウトの中で最大限大きくするようにしてほしい。あと、点数を真ん中に集めるというのはいいアイデアだと思う。あと、牌はやっぱり3D風がいいんじゃないかな。あと、鳴きとかあがりとかの選択肢があるときは、キャッチーに出すのがいいと思う。ゲームDでは「アガリ」だけど、そこは必ずしもコピーしないで、「ロン」「ツモ」でもいいかな。あと、ドラはやっぱり、1枚前（実際に出てる牌）を表示するのが主流じゃないかな？ あと、スクショだとわからないけど、捨て牌時には、手出しとツモ切りが区別できるようになってるんだよね。といっても、リーパイした後の実際の位置を出すと、情報が出すぎかもしれないけど。このあたりは一般的にどうしてるかはわからない。あと、あがった後の点数移動も、プラスマイナスでわかりやすい。あと、捨て牌とかも、多少アニメーションがあるんだよね。あと、ついでだけど、iPhoneとかでダブルタップになっても拡大にならないようにできるならしてほしい。このあたりを踏まえて、調査したりして計画を考えてくれるかな。
 
-*編集注　添付5枚。麻雀 雷神の対局、鳴き、和了選択、点棒移動の画面。他作品の画像は収録していない。*
+*編集注　添付5枚。ゲームDの画面を、添付順に[チーの選択](../research/sources.md#s680)、[序盤の卓](../research/sources.md#s611)、[別局のチー](../research/sources.md#s609)、[和了の選択](../research/sources.md#s610)、[点棒移動](../research/sources.md#s681)として記録した。[配置図](../research/diagrams.md#game-d)では黒帯を除いた。1枚目と5枚目は縮小表示からの概算。原画像は掲載していない。*
 
 **Codex の回答要旨**　終盤の捨て牌が極端に小さくなる例を計測し、中央の点数欄と四家の河を一緒に設計する案を示した。手出しでは理牌後の正確な位置を見せない方針を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-I’d redesign 月影麻雀 around **four large rivers and one central scoreboard**. In your 雷神 screenshots, you can read the latest discard, see whose turn it is, and compare all four scores with very little eye movement. That’s the part I’d carry over first.
+I’d redesign 月影麻雀 around **four large rivers and one central scoreboard**. In your Game D screenshots, you can read the latest discard, see whose turn it is, and compare all four scores with very little eye movement. That’s the part I’d carry over first.
 
 **The table and tile size**
 
-I measured the current game in Chromium. In your third 雷神 screenshot, a near-side discard is roughly **70% as wide as a tile in your hand**. 月影麻雀 varies considerably by screen.
+I measured the current game in Chromium. In your third Game D screenshot, a near-side discard is roughly **70% as wide as a tile in your hand**. 月影麻雀 varies considerably by screen.
 
 | Viewport | Near-side discard width | Hand tile width | Discard / hand |
 |---|---:|---:|---:|
@@ -120,19 +120,19 @@ I measured the current game in Chromium. In your third 雷神 screenshot, a near
 
 The biggest problem appeared **late in the hand**. At 320 × 568, a fourth-row discard can shrink to **4.9 × 6.5 CSS pixels**. On a landscape phone, the short edge of a side player’s discard can be only 16 px even in the first row. Those are the tiles I’d optimize for.
 
-I’d put the four scores in a compact cross, with **your score below, 上家 left, 下家 right, and 対面 above**, all upright. Each score gets its seat wind, and the active seat gets a visible marker. The remaining tile count goes in the middle. 雀魂 also groups seat winds and scores around the center. [雀魂 official guide, p. 14](https://mahjongsoul.com/startguide/assets/jantama_startguide.pdf#page=14)
+I’d put the four scores in a compact cross, with **your score below, 上家 left, 下家 right, and 対面 above**, all upright. Each score gets its seat wind, and the active seat gets a visible marker. The remaining tile count goes in the middle. Game B also groups seat winds and scores around the center. [Game B official guide, p. 14](../research/sources.md#s007)
 
 I’d size the scoreboard and rivers together. For each screen shape, give the first 18 discards six fixed slots per row and reserve a continuation area for the 19th onward. Use the long dimension of a portrait screen for that extra space. Once a tile lands, its position and size should stay fixed as the hand progresses. On desktop and tablet, 70% is a useful first benchmark. On phones, the deciding test is whether you can distinguish **六筒 from 八筒 in the side rivers and late rows** at normal zoom.
 
 **Tiles, discards, and dora**
 
 - **3D tiles.** Keep FluffyStuff Regular and the plain Japanese 白. The game already models tile thickness. I’d make standing hands show more side and back, give laid tiles a shallow edge and contact shadow, and keep river faces close to a top-down view. The left and right seats need separate visual checks, especially for a sideways called tile and a stacked 加槓.
-- **手出し and ツモ切り.** Use two short discard motions. A ツモ切り starts at the separated draw position. A 手出し starts at a consistent point along that player’s rack, concealing the exact index in their auto-sorted hand. Only the new tile moves. Keep the latest-discard outline and the existing optional ツモ切り shading, so the distinction also works with reduced motion. Both SEGA MJ and 麻雀格闘倶楽部Sp document darker tsumogiri tiles. [SEGA MJ](https://sega-mj.com/players/gameguide/manual/operation/assist/) · [KONAMI](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/taikyoku_kinou/index.html)
-- **Dora.** Yes, showing the **actual ドラ表示牌** is well established. Both 雀魂 and Maru-Jan explicitly label it that way. 月影麻雀 currently converts the indicator into the bonus tile before drawing it. I’d show **四筒** on the table when 四筒 is turned up, with a tap revealing **「表示牌 四筒 → ドラ 五筒」**. Reserve room for all five indicators so a kan reveals the next one without moving the rivers. [雀魂 guide](https://mahjongsoul.com/startguide/assets/jantama_startguide.pdf#page=14) · [Maru-Jan controls](https://www.maru-jan.com/mas/guide/howtoplay/game_sousa.html)
+- **手出し and ツモ切り.** Use two short discard motions. A ツモ切り starts at the separated draw position. A 手出し starts at a consistent point along that player’s rack, concealing the exact index in their auto-sorted hand. Only the new tile moves. Keep the latest-discard outline and the existing optional ツモ切り shading, so the distinction also works with reduced motion. Both Game C and Game E mobile document darker tsumogiri tiles. [Game C](../research/sources.md#s004) · [The publisher](../research/sources.md#s021)
+- **Dora.** Yes, showing the **actual ドラ表示牌** is well established. Both Game B and Game H explicitly label it that way. 月影麻雀 currently converts the indicator into the bonus tile before drawing it. I’d show **四筒** on the table when 四筒 is turned up, with a tap revealing **「表示牌 四筒 → ドラ 五筒」**. Reserve room for all five indicators so a kan reveals the next one without moving the rivers. [Game B guide p.14](../research/sources.md#s007) · [Game H controls](../research/sources.md#s051)
 
 **Decisions, settlement, and touch**
 
-- **Calls and wins.** Give **ロン** or **ツモ** the most prominent button in a reserved area just above the hand. Put チー・ポン・カン and 見送り in consistent, thumb-reachable positions. If several chi shapes are legal, tapping チー opens the tile choices. The triggering discard and the player’s hand should both stay visible throughout. Maru-Jan documents this two-step choice and uses separate ロン and ツモ buttons. [Maru-Jan controls](https://www.maru-jan.com/mas/guide/howtoplay/game_sousa.html)
+- **Calls and wins.** Give **ロン** or **ツモ** the most prominent button in a reserved area just above the hand. Put チー・ポン・カン and 見送り in consistent, thumb-reachable positions. If several chi shapes are legal, tapping チー opens the tile choices. The triggering discard and the player’s hand should both stay visible throughout. Game H documents this two-step choice and uses separate ロン and ツモ buttons. [Game H controls](../research/sources.md#s051)
 - **Point transfers.** After the yaku readout, reuse the four central score positions. Your fifth screenshot is a good example: the left seat shows **−5,800**, the right seat **+5,800**, and you can immediately see who paid whom. Show each signed change beside its resulting total, including zero for unaffected seats. The game already calculates these values. I’d use the same settlement data for ron, tsumo, multiple winners, honba, and riichi deposits.
 - **iPhone double taps.** Apply `touch-action: manipulation` to the play surface and its controls. WebKit documents that this suppresses double-tap zoom while preserving pinch zoom. The game already supports tapping a tile once to select and again to discard. I’d verify on a physical iPhone that this commits exactly one discard, leaves the zoom level steady, and still allows a deliberate pinch. [WebKit](https://webkit.org/blog/5610/more-responsive-tapping-on-ios/)
 

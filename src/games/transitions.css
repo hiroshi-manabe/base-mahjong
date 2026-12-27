@@ -12,7 +12,7 @@
   z-index: 200;
   background: var(--scene-image,none) center / cover, var(--scene-color,#031018);
 }
-#dialog > .game-transition { position: absolute; border-radius: inherit; }
+#dialog > :is(.game-transition,.transition-bridge) { position: absolute; border-radius: inherit; }
 .game-transition[data-part=out] { pointer-events: auto; }
 #table [data-deal-hidden] { visibility: hidden !important; }
 #table[data-dealt] :is(.hand-state,.rack-foot) { visibility:hidden; }

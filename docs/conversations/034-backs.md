@@ -4,7 +4,7 @@
 
 立てた牌の上面が回転開始時に消え、ノーテンで着地後に手牌が戻る現象を調べた。牌背の質感を比較する過程で、暗槓時に赤五が見える条件も確認した。
 
-関連資料　[前回の実装](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/8464805d3aa5a2a7473471014495ba91b6e586a7)・[3Dモデルの使い方](../mahjong-game-design.md#疑似3dの基準となる3dモデル)・[牌背の調査](../research/desktop-perspective.md#牌背の質感)・[暗槓の赤五](../mahjong-game-design.md#暗槓の赤五の位置)
+関連資料　[前回の実装](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/8464805d3aa5a2a7473471014495ba91b6e586a7)・[3Dモデルの使い方](../mahjong-game-design.md#疑似3dの基準となる3dモデル)・[牌背の調査](../research/desktop-perspective.md#牌背の質感)・[暗槓の赤五](../mahjong-game-design.md#暗槓の赤五の位置)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-227"></a>
 
@@ -265,12 +265,12 @@ Local preview only. Nothing has been published yet.
 
 **開発者**
 
-> いい感じだね。でも、公開はコストがかかるから、その前にやっておきたい別のことがある。牌の裏側の質感。表と同様に天鳳等をパクリにならない程度に参考にして、でも色は無難なやつにするという方針でやってみてくれるかな。
+> いい感じだね。でも、公開はコストがかかるから、その前にやっておきたい別のことがある。牌の裏側の質感。表と同様にゲームA等をパクリにならない程度に参考にして、でも色は無難なやつにするという方針でやってみてくれるかな。
 
 **Codex の回答要旨**　無地の竹色に緩い明暗差を付けた。次の比較画像の前案に相当する。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I've implemented a new **satin bamboo finish** for the tile backs.
 
@@ -280,7 +280,7 @@ Left is the previous version. Right is the new version.
 
 Tile back comparison
 
-I used [Tenhou](https://cdn.tenhou.net/img/shot2f.jpg), [Mahjong Soul](https://www.4gamer.net/games/517/G051738/SS/005.jpg), and [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) as visual references.
+I used [Game A](../research/sources.md#s151), [Game B](../research/sources.md#s150), and [Game F](../research/sources.md#s113) as visual references.
 
 - Muted, natural bamboo color.
 - Soft reflections across the surface.
@@ -306,16 +306,16 @@ I've also updated the 3D reference renderer, documentation and regression tests.
 
 **開発者**
 
-> ちょっと光沢を入れたい気がするな。多少天鳳に寄せて。案を出してみて。
+> ちょっと光沢を入れたい気がするな。多少ゲームAに寄せて。案を出してみて。
 
 **Codex の回答要旨**　反射をぼかす案、縁に細く入れる案、広く入れる案を比較し、細い反射のB案を勧めた。
 
 ![対面の立ち牌と暗槓の光沢](../design/back-gloss.png)
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-I've prepared three options, keeping the same bamboo base color. I particularly referenced the narrow highlights visible in [this Tenhou gameplay example](https://hagurin-tenhou.seesaa.net/article/483139011.html).
+I've prepared three options, keeping the same bamboo base color. I particularly referenced the narrow highlights visible in [this Game A gameplay example](../research/sources.md#s171).
 
 ### Desktop
 
@@ -329,7 +329,7 @@ Mobile gloss comparison
 |---|---|
 | Previous | Satin, restrained reflection |
 | A | Soft, subtle gloss |
-| **B** | **Narrow, distinct reflection inspired by Tenhou** |
+| **B** | **Narrow, distinct reflection inspired by Game A** |
 | C | Stronger gloss with a broader reflection |
 
 **I'd recommend B.** It gives the tiles a polished resin appearance while retaining the understated bamboo color. C looks attractive in isolation, but might become distracting across an entire rack.

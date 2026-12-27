@@ -1,0 +1,33 @@
+#dialog:has(.salon-menu[data-placed]) {
+  inset: var(--menu-top) auto auto var(--menu-left);
+  width: var(--menu-width);
+  height: var(--menu-height);
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  border: 1px solid color-mix(in srgb,var(--menu-accent) 55%,transparent);
+  border-radius: 4px;
+  background: linear-gradient(155deg,var(--menu-tint),#06131af7);
+  --gold:var(--menu-accent);
+  &::backdrop { background:#02071480; backdrop-filter:none; }
+  & .dialog-shell { height:100%; max-height:none; }
+  & .dialog-title {
+    background:var(--menu-tint);
+    color:var(--gold);
+    min-height: min(12dvh,78px);
+  }
+  & .dialog-body { flex:1; min-height:0; overflow:hidden; padding:0; }
+  & .salon-menu {
+    display:grid; height:100%; grid-template-rows:minmax(0,1fr) auto;
+    gap:10px; padding:14px;
+  }
+  & .menu-scroll { overflow-y:auto; overscroll-behavior:contain; padding:2px 4px; }
+  & .menu-grid { grid-template-columns:repeat(var(--menu-columns),minmax(0,1fr)); gap:8px; }
+  & .rail-tool, & .table-exit {
+    min-height:clamp(44px,9dvh,98px);
+    color:var(--gold); background:#060d194f; border-color:#ffffff40;
+    font-size:clamp(14px,2dvh,22px);
+  }
+  & .table-exit { min-height:clamp(40px,7dvh,72px); background:var(--menu-tint); }
+  & :is(.rail-tool,.table-exit):hover { background:#fff2; }
+}

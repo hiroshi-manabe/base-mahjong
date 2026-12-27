@@ -13,7 +13,7 @@
 
 ## エンジンの使い方
 
-[SanmaMatch](../src/engine/sanma/index.js) は一局戦・東風戦・半荘戦を扱う。対局中のプレイヤー番号は 0〜2 で固定する。[SanmaRound](../src/engine/sanma/round.js) は一局を扱い、席番号は東0・南1・西2とする。四人打ち用の進行処理を通さず、電脳麻将の手牌・向聴数・和了役の判定を共用する。
+[SanmaMatch](../src/engine/sanma/index.js) は一局戦・東風戦・半荘戦を扱う。対局中のプレイヤー番号は 0〜2 で固定する。[SanmaRound](../src/engine/sanma/round.js) は一局を扱い、席番号は東0・南1・西2とする。四人打ち用の進行処理を通さず、上流の `@kobalab/majiang-core` と手牌・向聴数・和了役の判定を共用する。
 
 リポジトリ直下で次の例を実行すると、三席ともCPUで東風戦を進め、最終持ち点・順位・成績をプレイヤー番号順で表示する。
 

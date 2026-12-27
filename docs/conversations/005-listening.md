@@ -4,7 +4,7 @@
 
 「テンパイ」が平板に聞こえた理由を、試聴に使った原稿まで戻って確かめた。次に、ダブ東で点数の根拠を2行に残しながら、どう聞かせるかを決めた。
 
-関連資料　[役牌の表示と読み上げ](../research/yaku-voices.md)・[ゲームで使う発声辞典](../../README.md#発声辞典)
+関連資料　[役牌の表示と読み上げ](../research/yaku-voices.md)・[ゲームで使う発声辞典](../../README.md#発声辞典)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-036"></a>
 
@@ -159,7 +159,7 @@ The lexicon and Tsukikage Mahjong now link to each other from their READMEs. [Le
 **Codex の回答要旨**　ダブ東で「場風 東」「自風 東」が各1翻になることを実際の手で確認した。2翻の根拠が分かるよう、2行に分けた現行表示を維持する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 For Tsukikage Mahjong, I’d keep **one row per scoring contribution** and show the actual tile in every row. That means **「役牌 白」「役牌 發」「役牌 中」** for dragons and **「場風 東」「自風 南」** for winds. For ダブ東, I’d show **「場風 東　1翻」 and 「自風 東　1翻」**. The two rows explain why one set of East tiles earns two han.
 
@@ -167,10 +167,10 @@ For Tsukikage Mahjong, I’d keep **one row per scoring contribution** and show 
 
 | Game | What I could verify |
 |---|---|
-| **Tenhou** | Its official yaku statistics use tile-specific labels such as 「場風 東」「自風 東」「役牌 發」. Its replay format also uses separate IDs for seat winds, round winds, and each dragon. The rules guide groups them by category. [Official statistics](https://tenhou.net/sc/2026/06/prof.html) · [Replay format analysis](https://blog.kobalab.net/entry/20170720/1500479235) · [Official rules](https://tenhou.net/man/) |
-| **Mahjong Soul** | The official FAQ and in-game yaku guide use the umbrella labels 「役牌：自風牌」「役牌：場風牌」「役牌：三元牌」. Replay evidence shows that wind labels omit the specific tile. The documented game data distinguish 「役牌白」「役牌發」「役牌中」 individually. The guide’s umbrella label and the individual scoring entries serve different purposes. [Official FAQ](https://mahjongsoul.com/faq/) · [In-game guide captures](https://nekomimi.ws/~nikukyu/jantama/jt_yakumain.html) · [Replay comparison](https://lions.blue/07761#toc5) · [Game data reference](https://wikiwiki.jp/majsoul-api/%E5%AE%9A%E6%95%B0%E4%B8%80%E8%A6%A7%E3%81%AB%E3%82%83) |
-| **MJ卓** | Its official yaku list gives each dragon its own heading, 「役牌 白」「役牌 發」「役牌 中」, and uses the category headings 「自風牌」「場風牌」 for winds. Its published scoring example also uses 「役牌 中」. [Official yaku list](https://mjtaku.app/iphone-app/yaku-list.html) · [Published scoring example](https://www.nitter.gq/mjtakuapp/status/2128517262286184668) |
-| **Sega NET Mahjong MJ** | Sega’s JanQ mode documents the short labels 「白」「發」「中」「東」. That mode fixes the round to East and has no seat wind, so its labels don’t tell us how normal MJ displays double winds. I couldn’t verify the standard four-player result labels from Sega’s public material. [Sega’s JanQ manual](https://pl.sega-mj.com/help/v8/Casino/JanQ) |
+| **Game A** | Its official yaku statistics use tile-specific labels such as 「場風 東」「自風 東」「役牌 發」. Its replay format also uses separate IDs for seat winds, round winds, and each dragon. The rules guide groups them by category. [Official statistics](../research/sources.md#s031) · [Replay format analysis](../research/sources.md#s032) · [Official rules](../research/sources.md#s002) |
+| **Game B** | The official FAQ and in-game yaku guide use the umbrella labels 「役牌：自風牌」「役牌：場風牌」「役牌：三元牌」. Replay evidence shows that wind labels omit the specific tile. The documented game data distinguish 「役牌白」「役牌發」「役牌中」 individually. The guide’s umbrella label and the individual scoring entries serve different purposes. [Official FAQ](../research/sources.md#s010) · [In-game guide captures](../research/sources.md#s033) · [Replay comparison](../research/sources.md#s034) · [Game data reference](../research/sources.md#s035) |
+| **Game AY** | Its official yaku list gives each dragon its own heading, 「役牌 白」「役牌 發」「役牌 中」, and uses the category headings 「自風牌」「場風牌」 for winds. Its published scoring example also uses 「役牌 中」. [Official yaku list](../research/sources.md#s036) · [Published scoring example](../research/sources.md#s037) |
+| **Game C** | The publisher’s quiz mode documents the short labels 「白」「發」「中」「東」. That mode fixes the round to East and has no seat wind, so its labels don’t tell us how normal Game C displays double winds. I couldn’t verify the standard four-player result labels from the publisher’s public material. [The publisher’s quiz manual](../research/sources.md#s038) |
 
 **What I’d use in Tsukikage**
 
@@ -190,17 +190,17 @@ I checked the current engine with a double-East hand. It already returns 「場�
 
 > じゃあ表示は今のままでいいね。次は読み上げだけど、白・發・中や場風・自風、ダブ東のときに他のゲームが実際にどう発声してるか調べてみて。
 
-**Codex の回答要旨**　雀魂に「ダブトン」の専用音声があることを確認したが、再生順は確認できなかった。月影麻雀では1回だけ読み、場風と自風の2行を同時に光らせる案を示した。
+**Codex の回答要旨**　ゲームBに「ダブトン」の専用音声があることを確認したが、再生順は確認できなかった。月影麻雀では1回だけ読み、場風と自風の2行を同時に光らせる案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
-**Mahjong Soul is the clearest precedent for tile-name narration.** Its recorded yaku clips use **ハク・ハツ・チュン** for dragons and **トン・ナン・シャー・ペー** for winds. The same wind-name clip serves for seat wind and round wind. There’s a dedicated **ダブトン** clip. A player reference reports that the double-wind clip is assigned to the round-wind entry, but I couldn’t verify the exact playback order or whether the ordinary トン clip also plays in a double-East result. I checked the shipped clips against the Japanese voice archive. One character-specific variation is that 一姫 says **ニャン** for South, while 二階堂美樹 and the other characters I checked use **ナン**. [二階堂美樹’s playable clips](https://vg-mjg.github.io/MajsoulData/jp/characters/200002/) · [一姫’s playable clips](https://vg-mjg.github.io/MajsoulData/jp/characters/200001/) · [Double-wind behavior](https://wikiwiki.jp/nya/用語集#ダブ東ダブ南ダブ西ダブ北)
+**Game B is the clearest precedent for tile-name narration.** Its recorded yaku clips use **ハク・ハツ・チュン** for dragons and **トン・ナン・シャー・ペー** for winds. The same wind-name clip serves for seat wind and round wind. There’s a dedicated **ダブトン** clip. A player reference reports that the double-wind clip is assigned to the round-wind entry, but I couldn’t verify the exact playback order or whether the ordinary トン clip also plays in a double-East result. I checked the shipped clips against the Japanese voice archive. One character-specific variation is that character 1 says **ニャン** for South, while character 2 and the other characters I checked use **ナン**. [character 2’s playable clips](../research/sources.md#s039) · [character 1’s playable clips](../research/sources.md#s040) · [Double-wind behavior](../research/sources.md#s041)
 
 | Game | What the narration evidence shows |
 |---|---|
-| **Mahjong Fight Girl** | Player reports describe **ハク・ハツ・チュン** individually, but **バカゼハイ・ジカゼハイ** for winds. For double East, the two wind roles are reportedly read separately. I couldn’t independently verify those clips. [Dragon and wind narration](https://note.com/gun_thousand/n/nc63d7990158f) · [Double-wind example](https://note.com/shinzoabe1919/n/n9994cd8db1ff) |
-| **Sega NET Mahjong MJ** | A community reference reports that the narrator uses **ヤクハイ** even when the result displays a tile name or 「ダブ東」. Sega confirms that 役姫 can take over the reading, so I’d treat the generic reading as a report about the standard narration. I couldn’t verify the number of repeats when several yakuhai score. [Reported wording](https://w.atwiki.jp/mfgkonami/pages/39.html) · [Sega’s narration guide](https://pl.sega-mj.com/help/v8/free/yakuhime_01) |
+| **Game G** | Player reports describe **ハク・ハツ・チュン** individually, but **バカゼハイ・ジカゼハイ** for winds. For double East, the two wind roles are reportedly read separately. I couldn’t independently verify those clips. [Dragon and wind narration](../research/sources.md#s042) · [Double-wind example](../research/sources.md#s043) |
+| **Game C** | A community reference reports that the narrator uses **ヤクハイ** even when the result displays a tile name or 「ダブ東」. The publisher confirms that the yaku narrator can take over the reading, so I’d treat the generic reading as a report about the standard narration. I couldn’t verify the number of repeats when several yakuhai score. [Reported wording](../research/sources.md#s044) · [The publisher’s narration guide](../research/sources.md#s045) |
 
 For **Tsukikage**, I’d use **ハク・ハツ・チュン** and the individual wind names for ordinary yakuhai. For double East, I’d say **ダブトン once** and highlight both existing 1翻 rows together. The voice can stay short because the screen already explains which wind roles scored. I left the game and lexicon unchanged.
 

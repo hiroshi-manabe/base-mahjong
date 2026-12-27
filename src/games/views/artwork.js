@@ -4,86 +4,160 @@ import { game } from '../catalog.js';
 import { modeAction, modeLinks, statusHTML, titleStatus } from '../mode-links.js';
 import { title, image, toolbar } from './common.js';
 
-// Buttons remain native, even when their labels are painted into the background.
-// They use the same command dispatch, focus and resume checks as other templates.
+// The toolbar stays accessible even on pages whose illustration fills the screen.
 const nav = { book: game.rosterTitle, stats: '成績', help: '遊び方', yaku: '役一覧', credits: 'クレジット' };
+const placement = (rect, canvas) => ['left','top','width','height'].map((prop,i) =>
+  `${prop}:${rect[i] * 100 / canvas[i%2]}%`).join(';');
 
 export function titleHTML(resume) {
-  return `<div class="art-home">${toolbar('moon-bar')}
-    <div class="art-stage"${resume !== null ? ` data-resume="${escape(resume)}"` : ''}></div>
-    <footer></footer>${homeHelp()}</div>`;
+  const stage = `<div class="art-stage"${resume !== null ? ` data-resume="${escape(resume)}"` : ''}></div>`;
+  const bar = toolbar('moon-bar');
+  const links = `<footer></footer>${homeHelp()}`;
+  if (![title.landscape,title.portrait].some(spec=>spec?.tools || spec?.pages?.some(page=>page.tools)))
+    return `<div class="art-home">${bar}${stage}${links}</div>`;
+  return `<div class="art-home">${stage}<div class="art-drawer" id="art-drawer">
+    <button data-fold>閉じる</button>${bar}${links}</div></div>`;
 }
 
 function controlHTML(control, primary, canResume, canvas) {
-  const { command, label, theme, images = {} } = control;
+  const { command, label, theme, images = {}, rect, paint } = control;
   const status = command === 'mode' && titleStatus(control.modeId,control.entry);
   const action = command === 'mode' ? modeAction(control.modeId, control.entry, undefined, status) :
+    command === 'page' ? `data-page="${control.target}"` :
     command === 'book' ? 'data-guest-book' : command === 'theme' ?
     `data-theme="${escape(theme)}" aria-pressed="${theme === document.body.dataset.cloth}"` :
     `data-cmd="${command}"`;
   const attrs = command === 'quick' ? ` data-format="${control.format}"` : command === 'resume' && !canResume ? ' disabled' : '';
+  const offset = paint ? ` style="${placement([paint[0]-rect[0], paint[1]-rect[1], ...paint.slice(2)],rect.slice(2))}"` : '';
   const graphics = Object.entries(images).map(([state, path]) =>
-    `<img alt="" data-state="${state}" draggable="false" src="${image(path)}">`).join('');
-  const cls = primary === command ? ' class="salon-gold"' : '';
-  const style = canvas ? ' style="' + ['left', 'top', 'width', 'height'].map((key, i) =>
-    `${key}:${control.rect[i] * 100 / canvas[i % 2]}%`).join(';') + '"' : '';
+    `<img alt="" data-state="${state}" draggable="false" src="${image(path)}"${offset}>`).join('');
+  const cls = primary === control ? ' class="salon-gold"' : '';
+  const style = canvas ? ` style="${placement(rect,canvas)}"` : '';
   return `<button ${action}${cls}${style}${attrs} aria-label="${escape(status ? label+'　'+status.label : label)}">
     ${graphics}<span>${escape(label)}</span>${statusHTML(status)}</button>`;
 }
 
-function render(stage, footer, spec) {
+function render(stage, footer, spec, view) {
   const canResume = stage.hasAttribute('data-resume');
-  const primary = canResume ? 'resume' : 'choose';
-  // The Level 1 viewer removes all executable modes. In this case leave
-  // the text fallback active so no painted link appears to be actionable.
-  const controls = spec.controls.filter(c => c.command !== 'mode' || game.modes?.some(m=>m.id===c.modeId));
+  // Removed executable modes must leave no phantom targets in a Level 1 study.
+  const controls = view.controls.filter(c => c.command !== 'mode' || game.modes?.some(m=>m.id===c.modeId));
   const commands = new Set(controls.map(c => c.command));
-  const [w,h] = spec.canvas;
+  const primary = (canResume && controls.find(c=>c.command==='resume')) ||
+    controls.find(c=>c.command==='choose') || controls.find(c=>c.command!=='resume');
+  const { canvas } = spec;
+  const tools = view.tools ?? spec.tools;
+  const layers = view.layers ?? [];
   stage.innerHTML = `<h1>${escape(game.title)}</h1>
-    <div class="art-canvas" style="--ratio:${w/h}">
-      <img src="${image(spec.background)}" alt="" class="art-background" draggable="false">
-      ${controls.map(control => controlHTML(control, primary, canResume, spec.canvas)).join('')}
+    <div class="art-canvas" data-view="${view.id ?? 'home'}"${layers.some(l=>l.bleed) ? ' data-bleed' : ''} style="--ratio:${canvas[0]/canvas[1]}">
+      <img src="${image(view.background)}" alt="" class="art-background" draggable="false">
+      ${layers.map(l=>`<img class="art-layer" style="${placement(l.rect,canvas)};rotate:${l.angle ?? 0}deg" alt="" draggable="false" src="${image(l.image)}">`).join('')}
+      ${controls.map(control => controlHTML(control, primary, canResume, canvas)).join('')}
+      ${tools ? `<button data-fold aria-expanded="false" aria-controls="art-drawer" aria-label="メニュー" style="${placement(tools,canvas)}">☰</button>` : ''}
     </div>`;
   const links = canResume ? { resume: 'つづきから', ...nav } : nav;
   footer.innerHTML = (canResume ? `<small>${escape(stage.dataset.resume)}</small>` : '') +
     modeLinks('title', undefined, controls) +
     Object.entries(links).filter(([command]) => !commands.has(command)).map(([command, label]) =>
       controlHTML({ command, label }, primary, canResume)).join('');
-  return controls.length === spec.controls.length;
+  // A removed mode baked into a background must not look actionable.
+  const complete = view.controls.every(c=>controls.includes(c) || c.images?.normal);
+  return { complete, items:[...layers,...controls] };
 }
 
-// Rebuild only for a change of artwork, not every resize. On a very narrow
-// screen keep the commands and let the browser lay them out as text buttons.
-export function installTitle(foyer) {
-  const stage = foyer.querySelector('.art-stage');
-  const footer = foyer.querySelector('.art-home footer');
-  let current;
-  const fit = () => {
-    const { clientWidth: width, clientHeight: height } = stage;
-    const spec = title.portrait && innerHeight > innerWidth ? title.portrait : title.landscape;
-    if (current !== spec) {
+// Animate the native button and its painting together so the hit box always
+// follows a moving label. No script or state model is supplied by the work.
+function enter(canvas, items) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const elements = canvas.querySelectorAll(':scope > .art-layer,:scope > button:not([data-fold])');
+  items.forEach(({enter,rect},i) => {
+    if (!enter) return;
+    const [dx,dy] = enter.from;
+    elements[i].animate([{opacity:0,translate:`${dx*100/rect[2]}% ${dy*100/rect[3]}%`},
+      {opacity:1,translate:'0% 0%'}], {duration:enter.ms,delay:enter.delay ?? 0,fill:'backwards',easing:'ease-out'});
+  });
+}
+
+export function installTitle(foyer, concise) {
+  const home = foyer.querySelector('.art-home');
+  const stage = home.querySelector('.art-stage');
+  const footer = home.querySelector('footer');
+  const drawer = home.querySelector('.art-drawer');
+  const owner = new AbortController();
+  const {signal} = owner;
+  let current, active, request = 0;
+  const trail = [];
+  function fold(open) {
+    home.toggleAttribute('data-open',open);
+    stage.inert = open;
+    const toggle = stage.querySelector('[data-fold]');
+    toggle?.setAttribute('aria-expanded',String(open));
+    (open ? drawer.querySelector('[data-fold]') : toggle)?.focus({preventScroll:true});
+  }
+  function size() {
+    const scale = Math.min(stage.clientWidth/current.canvas[0],stage.clientHeight/current.canvas[1]);
+    const tools = active.tools ?? current.tools;
+    stage.classList.toggle('art-small',[...active.controls.map(c=>c.rect),...(tools ? [tools] : [])]
+      .some(r=>Math.min(r[2],r[3])*scale < 32));
+  }
+  // Decode new pages offscreen. Keep the current page usable until its
+  // replacement is ready. A failure always leaves labelled text controls.
+  function show(view, change = false) {
+    const id = ++request;
+    const next = stage.cloneNode(false), links = footer.cloneNode(false);
+    const {complete,items} = render(next,links,current,view);
+    const canvas = next.querySelector('.art-canvas');
+    const commit = () => {
       const focused = document.activeElement;
-      const restore = stage.contains(focused) || footer.contains(focused);
-      current = spec;
+      const restore = home.contains(focused) || change;
+      active = view;
+      home.toggleAttribute('data-full',!!(view.tools ?? current.tools));
+      home.removeAttribute('data-open');
+      stage.inert = false;
       stage.classList.remove('art-ready');
-      const complete = render(stage, footer, spec);
+      stage.replaceChildren(...next.childNodes);
+      footer.replaceChildren(...links.childNodes);
+      size();
       if (restore) {
-        const same = [...foyer.querySelectorAll('button')].find(b => focused.dataset.modeId
-          ? b.dataset.modeId === focused.dataset.modeId && b.dataset.entry === focused.dataset.entry
-          : b.getAttribute('aria-label') === focused.getAttribute('aria-label'));
-        (same || foyer.querySelector('.salon-gold')).focus({ preventScroll: true });
+        const same = [...home.querySelectorAll('button:enabled')].find(b =>
+          b.getClientRects().length && b.getAttribute('aria-label') && b.getAttribute('aria-label')===focused.getAttribute('aria-label'));
+        (same || stage.querySelector('.salon-gold')).focus({preventScroll:true});
       }
-      // A missing, undecoded or invalid label must never leave an invisible target.
-      const canvas = stage.querySelector('.art-canvas');
-      Promise.all([...canvas.querySelectorAll('img')].map(img => img.decode())).then(() => {
-        if (complete && stage.contains(canvas)) stage.classList.add('art-ready');
-      }).catch(() => {}); // The accessible text layout is visible by default.
-    }
-    const scale = Math.min(width / spec.canvas[0], height / spec.canvas[1]);
-    stage.classList.toggle('art-small', spec.controls.some(({ rect }) => Math.min(...rect.slice(2)) * scale < 32));
-  };
+    };
+    if (!change) commit();
+    Promise.all([...canvas.querySelectorAll('img')].map(img=>img.decode())).then(()=>complete,()=>false).then(ok=>{
+      if (signal.aborted || request !== id) return;
+      if (change) commit();
+      if (!ok) return;
+      stage.classList.add('art-ready');
+      if (!concise && !stage.classList.contains('art-small')) enter(canvas,items);
+    });
+  }
+  function fit() {
+    const spec = title.portrait && innerHeight > innerWidth ? title.portrait : title.landscape;
+    if (current === spec) return size();
+    current = spec;
+    trail.length = 0;
+    show(current.pages?.find(p=>p.id===active?.id) ?? current);
+  }
+  function go(key) {
+    const view = key==='home' ? current : current.pages.find(p=>p.id===key);
+    if (view===current) trail.length=0;
+    else if (trail.includes(view)) trail.length=trail.indexOf(view);
+    else trail.push(active);
+    show(view,true);
+  }
+  home.addEventListener('click',e=>{
+    const button = e.target.closest('button');
+    if (button?.hasAttribute('data-fold')) fold(!stage.inert);
+    if (button?.dataset.page) go(button.dataset.page);
+  },{signal});
+  document.addEventListener('keydown',e=>{
+    if (e.key!=='Escape' || document.querySelector('dialog[open]') || !home.isConnected) return;
+    if (stage.inert) fold(false);
+    else if (active!==current) show(trail.pop() ?? current,true);
+  },{signal});
   fit();
   const observer = new ResizeObserver(fit);
   observer.observe(stage);
-  return () => observer.disconnect();
+  return () => { owner.abort(); observer.disconnect(); };
 }

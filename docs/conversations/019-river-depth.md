@@ -4,7 +4,7 @@
 
 [前章](018-table-pitch.md)で他家の副露牌の傾きをそろえた後、卓に寝かせる捨て牌も同じ角度から見た形にした。試作の画面を見ながら、捨て牌と他家の牌の大きさを比較した。画像は月影麻雀の配置テスト用の局面である。
 
-関連資料　[河と副露牌の比較](../research/tile-rendering.md#河と副露牌)・[河と副露牌の投影](../mahjong-game-design.md#河と副露牌の投影)・[他家の牌幅と捨て牌の比率](../mahjong-game-design.md#他家の牌幅と捨て牌の比率)・[河の牌の間隔](../mahjong-game-design.md#河の牌の間隔)
+関連資料　[河と副露牌の比較](../research/tile-rendering.md#河と副露牌)・[河と副露牌の投影](../mahjong-game-design.md#河と副露牌の投影)・[他家の牌幅と捨て牌の比率](../mahjong-game-design.md#他家の牌幅と捨て牌の比率)・[河の牌の間隔](../mahjong-game-design.md#河の牌の間隔)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-130"></a>
 
@@ -48,19 +48,19 @@ Given our recent discussion about consistency, I think the discrepancy between d
 
 > そうだね。また調査をお願い。河でも他と同じ形にしているソフトが多いんじゃないかな。
 
-**Codex の回答要旨**　雀魂、麻雀一番街、天鳳、麻雀雷神の画面では、捨て牌と副露牌の側面が似ていた。月影麻雀でも副露牌と同じ24度の傾きを使い、奥の牌の側面を手前の牌で隠す案を出した。
+**Codex の回答要旨**　ゲームB、ゲームF、ゲームA、ゲームDの画面では、捨て牌と副露牌の側面が似ていた。月影麻雀でも副露牌と同じ24度の傾きを使い、奥の牌の側面を手前の牌で隠す案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 Your intuition is supported by the examples I checked. **Several major mahjong games give discards and exposed melds very similar three-dimensional appearances.**
 
 | Game | Observations |
 |---|---|
-| [Mahjong Soul](https://assets.st-note.com/production/uploads/images/141408817/picture_pc_7b5316407aa45d3da511547c2ba46e1a.png?width=1200) | Both show ivory sides and red backs. The melds appear slightly larger. |
-| [Riichi City](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | Both have substantial ivory sides and yellow backs, with consistent perspective. |
-| [Tenhou](https://s3-ap-northeast-1.amazonaws.com/img.mj-news.net/wp-content/uploads/2017/01/25203902/IMG_1093.png) | Discards and melds have very similar gray sidewalls. |
-| Mahjong Raijin HD | Your earlier screenshots show similar shading and depth on both. |
+| [Game B](../research/sources.md#s122) | Both show ivory sides and red backs. The melds appear slightly larger. |
+| [Game F](../research/sources.md#s113) | Both have substantial ivory sides and yellow backs, with consistent perspective. |
+| [Game A](../research/sources.md#s123) | Discards and melds have very similar gray sidewalls. |
+| Game D HD | Your earlier screenshots show similar shading and depth on both. |
 
 I couldn't establish whether they use identical underlying models or projection angles.
 
@@ -84,7 +84,7 @@ I've recorded the findings in the [research notes](../research/tile-rendering.md
 
 </details>
 
-*編集注　[雀魂、麻雀一番街、天鳳、雷神の比較](../research/tile-rendering.md#河と副露牌)では、手前に別の牌がない位置で側面の向きと色を確認した。他作品の投影角や寸法までは特定していない。*
+*編集注　[ゲームB、ゲームF、ゲームA、ゲームDの比較](../research/tile-rendering.md#河と副露牌)では、手前に別の牌がない位置で側面の向きと色を確認した。他作品の投影角や寸法までは特定していない。*
 
 <a name="turn-132"></a>
 

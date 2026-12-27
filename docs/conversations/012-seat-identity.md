@@ -4,7 +4,7 @@
 
 隣の面子が牌面を隠す問題を直す一方で、牌に重ならない名札でも、別の人の表示に見えることが分かった。名札を左右の中央と手牌列の上端に置いた場合を比べた。
 
-関連資料　[座席の照合](../research/seat-identity.md)・[肖像の比較](../research/player-portraits.md)・[配置のテスト](../../tests/seat-positions.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)
+関連資料　[座席の照合](../research/seat-identity.md)・[肖像の比較](../research/player-portraits.md)・[配置のテスト](../../tests/seat-positions.mjs)・[副露の描画テスト](../../tests/meld-layout.mjs)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-099"></a>
 
@@ -50,7 +50,7 @@ The fix is ready locally and hasn’t been published yet.
 **Codex の回答要旨**　7作品を比較し、中央の持ち点に名前と自風を添える案を示した。外周の名札と中央の点数が離れていても対応を追えるようにするためである。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I compared seven mahjong games. **I think the biggest improvement would be to display each player's name alongside their wind and score in the center.**
 
@@ -58,13 +58,13 @@ I compared seven mahjong games. **I think the biggest improvement would be to di
 
 | Game | Player identification |
 |---|---|
-| [雀魂](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) | Portraits and names near each hand. Winds and scores in the center. |
-| [麻雀格闘倶楽部Sp](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg) | Portraits beside each hand, with a prominent red dealer indicator in the center. |
-| [MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/78/04.jpg) | Four distinct corners for player identities, oriented toward each seat. |
-| [天鳳](https://mj-news.net/game-app/tenhou/2017012558251) | Names around the rivers, with winds and scores centrally displayed. The example is from 2017. |
-| [ドマ式麻雀](https://lds-img.finalfantasyxiv.com/h/j/D-QvXLQ_XmBcIGsiD5JCK12DVg.png) | Name, portrait, wind and score grouped together. A star identifies the dealer. |
-| [Maru-Jan](https://www.maru-jan.com/image/marujan_guide/ss_playing_01.jpg?1811=) | Names and scores along the respective table edges. |
-| 麻雀雷神 | Central winds and scores, with detailed player cards during settlement, as shown in your screenshots. |
+| [Game B](../research/sources.md#s076) | Portraits and names near each hand. Winds and scores in the center. |
+| [Game E mobile](../research/sources.md#s102) | Portraits beside each hand, with a prominent red dealer indicator in the center. |
+| [Game C](../research/sources.md#s103) | Four distinct corners for player identities, oriented toward each seat. |
+| [Game A](../research/sources.md#s104) | Names around the rivers, with winds and scores centrally displayed. The example is from 2017. |
+| [Game L](../research/sources.md#s105) | Name, portrait, wind and score grouped together. A star identifies the dealer. |
+| [Game H](../research/sources.md#s106) | Names and scores along the respective table edges. |
+| Game D | Central winds and scores, with detailed player cards during settlement, as shown in your screenshots. |
 
 **Where 月影麻雀 falls short**
 
@@ -128,7 +128,7 @@ The mockup reconstructs your screenshot’s seating and scores, with approximate
 **Codex の回答要旨**　8作品の対局中、宣言、和了、精算の画面を比較した。対局中の顔は名前と組み合わせて外周に置き、宣言などでは大きな絵を使う案を検討した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I compared character presentation across **eight mahjong games**, including the artwork used during ordinary play, declarations, wins and settlement.
 
@@ -136,14 +136,14 @@ I compared character presentation across **eight mahjong games**, including the 
 
 | Game | Character presentation | Reference |
 |---|---|---|
-| 雀魂 | Square, tightly cropped faces with names underneath. All portraits face the viewer. | [Screenshot](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) |
-| 麻雀格闘倶楽部Sp | Compact vertical nameplates with expressive portraits. Separate miniature characters accompany notifications. | [Table](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg) · [Notification](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/pp_taikyoku_01.jpg) |
-| MJ | Illustrated nameplates occupying the spaces between rivers. Larger character illustrations accompany significant actions. | [Table](https://sega-mj.com/players/gameguide/manual/image/screenshot/78/04.jpg) · [Ron](https://sega-mj.com/players/gameguide/manual/image/screenshot/171/01.jpg) |
-| 麻雀ファイトガール | Characters physically surround the table. Riichi introduces a separate illustration with a more dramatic pose. | [Table](https://www.4gamer.net/games/660/G066032/20230320020/SS/033.jpg) · [Riichi](https://img.konami.com/amusement/corporate/ja/topics/20230809/img/05.jpg) |
-| ドマ式麻雀 | Large faces integrated into rectangular panels, with names and scores over the darker side. | [Screenshot](https://lds-img.finalfantasyxiv.com/h/j/D-QvXLQ_XmBcIGsiD5JCK12DVg.png) |
-| 麻雀雷神 | The supplied screenshots show portraits prominently during settlement, while ordinary play concentrates on the table. | Your screenshots |
-| Maru-Jan | Large bust portraits alongside player statistics, with an option to replace them with symbols. | [Screenshot](https://www.maru-jan.com/image/game/avatar/ss_01.png) |
-| 麻雀一番街 | Certain animated portrait frames change appearance according to the player's score. | [Official announcement](https://www.mahjong-jp.com/news/detail/wR22iZVoXskXLVpm2UHxijsGkjWDngG4) |
+| Game B | Square, tightly cropped faces with names underneath. All portraits face the viewer. | [Screenshot](../research/sources.md#s076) |
+| Game E mobile | Compact vertical nameplates with expressive portraits. Separate miniature characters accompany notifications. | [Table](../research/sources.md#s102) · [Notification](../research/sources.md#s107) |
+| Game C | Illustrated nameplates occupying the spaces between rivers. Larger character illustrations accompany significant actions. | [Table](../research/sources.md#s103) · [Ron](../research/sources.md#s108) |
+| Game G | Characters physically surround the table. Riichi introduces a separate illustration with a more dramatic pose. | [Table](../research/sources.md#s109) · [Riichi](../research/sources.md#s110) |
+| Game L | Large faces integrated into rectangular panels, with names and scores over the darker side. | [Screenshot](../research/sources.md#s105) |
+| Game D | The supplied screenshots show portraits prominently during settlement, while ordinary play concentrates on the table. | Your screenshots |
+| Game H | Large bust portraits alongside player statistics, with an option to replace them with symbols. | [Screenshot](../research/sources.md#s111) |
+| Game F | Certain animated portrait frames change appearance according to the player's score. | [Official announcement](../research/sources.md#s112) |
 
 **What this means for 月影麻雀**
 
@@ -159,9 +159,9 @@ The central portraits become extremely small on phones. The mock also drops the 
 **My recommendation is to develop the previous 自風と名前 mock further**, with these additional changes.
 
 - **Center** — Keep names, seat winds and scores together.
-- **Outer nameplates** — Give the characters more presence. I'd particularly like to explore the integrated portrait treatment used by ドマ式麻雀.
-- **Riichi and wins** — Use distinct poses and compositions for each occasion, drawing inspiration from 麻雀ファイトガール.
-- **Settlement** — Reuse the familiar nameplate portraits alongside prominent score changes, as seen in 雷神.
+- **Outer nameplates** — Give the characters more presence. I'd particularly like to explore the integrated portrait treatment used by Game L.
+- **Riichi and wins** — Use distinct poses and compositions for each occasion, drawing inspiration from Game G.
+- **Settlement** — Reuse the familiar nameplate portraits alongside prominent score changes, as seen in Game D.
 - **Small screens** — Prioritize identifying the player even when portraits must disappear.
 
 I've recorded the screenshots, measurements, comparisons and proposed design direction in the [Japanese research notes](../research/player-portraits.md) and updated the [design guide](../mahjong-game-design.md).
@@ -200,20 +200,20 @@ I prefer the first design for readability. Both passed the tile-overlap checks i
 **Codex の回答要旨**　タブレット用の試作で、左右の名札の上端と自分の河の3段目がともに画面上端から703ピクセルの位置にあった。左右の中央と手牌列の上端を代案とした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I checked several more games. **I couldn't find a matching example where both side opponents have upright nameplates in the lower corners.**
 
 | Game | Left opponent | Right opponent |
 |---|---|---|
-| [雀魂](https://mahjongsoul.com/startguide/assets/img_tutorial_01.png) | Upper left | Upper right |
-| [麻雀格闘倶楽部Sp](https://eacache.s.konaminet.jp/game/mfc/mfcsp/p/howto/screenshot/v3_taikyoku_01.jpg) | Middle left | Middle right |
-| [麻雀一番街](https://www.4gamer.net/games/640/G064036/SS/002.jpg) | Upper left | Upper right |
-| [MJ](https://sega-mj.com/players/gameguide/manual/image/screenshot/78/04.jpg) | Upper left | Lower right |
-| [天鳳](https://s3-ap-northeast-1.amazonaws.com/img.mj-news.net/wp-content/uploads/2017/01/25204109/IMG_1090.png) | Lower left | Upper right |
-| [どこパ](https://dokopa.com/images/games-screenshots/mahjong/02.webp) | Upper left | Lower right |
+| [Game B](../research/sources.md#s076) | Upper left | Upper right |
+| [Game E mobile](../research/sources.md#s102) | Middle left | Middle right |
+| [Game F](../research/sources.md#s113) | Upper left | Upper right |
+| [Game C](../research/sources.md#s103) | Upper left | Lower right |
+| [Game A](../research/sources.md#s114) | Lower left | Upper right |
+| [Game X](../research/sources.md#s115) | Upper left | Lower right |
 
-Interestingly, MJ, Tenhou and どこパ assign one lower corner to you and rotate the opponent's nameplate toward their seat.
+Interestingly, Game C, Game A and Game X assign one lower corner to you and rotate the opponent's nameplate toward their seat.
 
 I also measured our iPad mock. The upper edges of both side nameplates are at exactly the same height as the third row of your discards, **703 pixels from the top**. That alignment could explain why they feel like part of your area.
 

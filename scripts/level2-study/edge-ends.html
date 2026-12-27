@@ -85,15 +85,15 @@ h2 { font-size:20px; margin:0 }
   </div>
   <div class="legend">
     <span>Widths in original pixels. Each percentage is relative to the tile’s short dimension.</span>
-    <span><a href="https://cdn.tenhou.net/img/shot2f.jpg">Tenhou still</a> · <a href="https://cdn.tenhou.net/img/demo1024x768.mp4#t=45">Demo at 0:45</a></span>
+    <span>Game A · S151 and S172 · 0:45</span>
   </div>
   <div class="options" id="pick"><h2>Inspect a crop</h2><select id="sample" aria-label="Comparison scene"></select></div>
-  <div id="detail"><div>Tenhou · <a id="source">source</a><img id="ref" alt="Reference crop"></div>
+  <div id="detail"><div>Game A · outline · <span id="source"></span><img id="ref" alt="Registered outlines"></div>
     <div><span id="name"></span><img id="model" alt="3D model"></div></div>
   <h2>Measurements for the selected sides</h2>
   <p class="fine">Select an end value to compare it above. The first two widths describe the transition from face to wall at the far seat and the dip in the near river’s highlight. The remaining columns give mean absolute brightness errors on the measured edges (0–255, lower is better).</p>
   <div class="scroll"><table><thead><tr><th>Ends</th><th>End width</th><th>Join width</th><th>Far calls</th><th>Near river</th><th>Fit · 3 crops</th><th>Check · 6 crops</th></tr></thead><tbody id="data"></tbody></table></div>
-  <p class="fine">The camera, lighting and tile placement stay fixed. Rounding follows each tile when it turns. The depth of the end curve is 1.2 times its inset. All 27 steps use the same new corner construction, including the old 10.5% limit. The outer corner radius stays at 11.2%. Reference crops are for local comparison only.</p>
+  <p class="fine">The camera, lighting and tile placement stay fixed. Rounding follows each tile when it turns. The depth of the end curve is 1.2 times its inset. All 27 steps use the same new corner construction, including the old 10.5% limit. The outer corner radius stays at 11.2%. Game A shows the registered outlines. Luminance measurements use the private inputs.</p>
 </main>
 <script>
 const study=/*EDGE_DATA*/{};
@@ -105,7 +105,7 @@ function metrics(id) {
   const [a,,b]=study.widths[id]
   return [fixed((a+b)/2)+' px',fixed(mean(study.seams[id]))+' px']
 }
-const cards=['Tenhou','Previous limit','Selected','Upper limit'].map(title=>{
+const cards=['Game A · outline','Previous limit','Selected','Upper limit'].map(title=>{
   const row=document.createElement('div')
   row.className='line'+(title==='Selected'?' active':'')
   row.innerHTML='<div><small>'+title+'</small><strong></strong></div><div class="crop"><img alt="Far calls"></div><div class="crop"><img alt="Near river"></div><div></div>'
@@ -119,7 +119,7 @@ function inspect(){
   const s=byId[$('sample').value],id=selected()
   $('model').src=s.images[id]
   $('ref').src=s.ref
-  $('source').href=s.source
+  $('source').textContent=s.source
   $('name').textContent='3D · '+Number($('sides').value)/10+'% / '+$('ends').value+'%'
   $('detail').style.setProperty('--width',s.width*3+'px')
 }

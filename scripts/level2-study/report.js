@@ -1,6 +1,6 @@
 const $ = q => document.querySelector(q)
 const {items,titles} = JSON.parse($('#data').textContent)
-const names = {tenhou:'天鳳',mj:'セガNET麻雀 MJ',slate:'碧岸麻雀',voltage:'雷閃麻雀'}
+const names = {refA:'ゲームA',refC:'ゲームC',slate:'碧岸麻雀',voltage:'雷閃麻雀'}
 const labels = {hub:'中央表示',tile:'手牌 1 枚',discard:'捨て牌 1 枚',own:'手前の手牌',far:'対面の手牌',left:'上家の手牌',right:'下家の手牌',rail:'操作帯',dora:'ドラ表示欄',indicator:'山の表示牌',result:'結果全体',points:'点棒移動',rank:'順位・四席',actions:'選択肢',effect:'主表示',target:'対象',meld:'副露',waits:'待ち表示',yaku:'役表示',controls:'再生操作',marker:'強調',portrait:'人物',band:'演出帯',winningHand:'和了形',banner:'役満の文字',effectFar:'対面の表示',targetFar:'対面の対象'}
 for (const [k,v] of Object.entries({river:'河',wall:'山',meld:'副露',rank:'精算',name:'席札'})) {
   ;['手前','下家','対面','上家'].forEach((s,i)=>labels[k+i]=s+'の'+v)
@@ -19,7 +19,7 @@ const decisions = {
   final:['順位と席順','碧岸は順位順、雷閃は座席を維持して順位を付ける。対局を終える操作は共通側が扱う。','一覧または座席配置。','確定順位と成績から最終画面を構成。','順位ごとの登場順。','外部ランキングや長期の育成。'],
 }
 let linkTimer
-const state = {ref:'tenhou',scene:'table',n:0,mode:'shots',variant:'framework',focus:null,t:null}
+const state = {ref:'refA',scene:'table',n:0,mode:'shots',variant:'framework',focus:null,t:null}
 let entry, trial, series, timer, loaded, generation = 0
 const text = (q,s)=>$(q).textContent=s
 const press = (q,v)=>$(q).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===v))
@@ -57,7 +57,7 @@ function select() {
       : '雷閃は整列を指定し、打牌の軌道に沿って二つの円弧を描く。')
     $('#motionLink').href='http://127.0.0.1:5184/tests/level2.html?game='+game+'&scene=discard'
   }
-  $('#link').href=source.url
+  text('#link','資料 '+source.source)
   text('#counter',titles[scene]+'　/　資料 '+(state.n+1)+'・全'+choices.length+'件')
   text('#heading',source.label)
   text('#reference',names[ref])
@@ -93,7 +93,7 @@ function select() {
   if(active.offsetLeft+active.offsetWidth-nav.scrollLeft > nav.offsetLeft+nav.clientWidth ||
     active.offsetLeft-nav.scrollLeft < nav.offsetLeft) nav.scrollLeft=active.offsetLeft-nav.offsetLeft-14
   show()
-  const preload = (series||[]).flatMap(f=>[f.image?.path,nearest(f.at).file]).filter(Boolean)
+  const preload = (series||[]).map(f=>nearest(f.at).file)
   loaded=Promise.all(preload.map(file=>{const img=new Image();img.src=file;return img.decode().catch(()=>{})}))
 }
 function nearest(at) {
@@ -123,21 +123,15 @@ function diagram(data, tone, outline, active) {
 }
 function picture(q,data,ref,tone) {
   const pane=$(q)
-  const pic=data.image?.path || data.file
+  const pic=!ref && data.file
   const renderPic=state.mode==='shots' && pic
   if(renderPic){
     const img=pane.querySelector('img') || new Image()
     img.style.width='100%'
     img.style.left=img.style.top='0'
-    img.alt=ref?'参照した資料':'ブラウザで撮影した試作'
-    img.onload=()=>{
-      img.style.width=img.naturalWidth/data.width*100+'%'
-      img.style.left=-(data.image?.x||0)/data.width*100+'%'
-      img.style.top=-(data.image?.y||0)/data.height*100+'%'
-    }
+    img.alt='ブラウザで撮影した試作'
     img.onerror=()=>pane.replaceChildren(diagram(data,tone,false,state.focus))
     if(img.getAttribute('src')!==pic)img.src=pic
-    else if(img.complete)img.onload()
     pane.replaceChildren(img)
     if(state.focus)pane.append(diagram(data,tone,true,state.focus))
   }else pane.replaceChildren(diagram(data,tone,false,state.focus))
@@ -176,7 +170,7 @@ function show() {
   const a=frame ? {...entry.source,...frame} : entry.source
 
   const b={...trial,...shot}
-  text('#timeA',!frame ? (a.image?'資料':'計測図') : '+'+frame.at+' ms')
+  text('#timeA',!frame ? '計測図' : '+'+frame.at+' ms')
   text('#timeB',still ? (b.at!=null && entry.scene!=='draw'?'+'+b.at+' ms':'試作') : signed(shot.at)+' ms')
   if(frame){ $('#time').value=t; text('output',frame.at+' ms') }
   else {$('#time').value=0; text('output',contact?'和了牌':'静止画')}

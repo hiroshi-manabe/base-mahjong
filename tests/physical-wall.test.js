@@ -65,6 +65,29 @@ test('the 136 wall bodies and SVG fallback share one pinhole camera with the dis
   }
 });
 
+test('parallel construction advances all four runs together and never reveals the break early', () => {
+  const {layout,model} = table(27,1.34,.76,.8);
+  for (const direction of ['clockwise','counterclockwise']) for (const count of [3,4]) {
+    const {felt,layer} = surface();
+    const draw = wallPainter(layer,{start:5,direction});
+    const players = Array(count).fill({});
+    let previous = new Set();
+    for (let i=0; i<=17; i++) {
+      draw({players,dora:['s3'],remaining:count===4?122:94,parallel:true,built:4*i});
+      const tiles = wallTiles(felt,layout,model);
+      const slots = new Set(tiles.map(t=>t.seat+'/'+t.slot));
+      assert(previous.isSubsetOf(slots));
+      assert.equal(tiles.filter(t=>!t.tip).length,Number(i===17));
+      if (i===17) assert.equal(slots.size,count===4?136:108);
+      for (const seat of [0,1,2,3]) {
+        const n = tiles.filter(t=>t.seat===seat).length;
+        assert(count===4 ? n===2*i : n<=2*i);
+      }
+      previous = slots;
+    }
+  }
+});
+
 test('sanma builds only the 54 occupied stacks, then deals from the live end', () => {
   const {layout,model} = table(27,1.34,.76,.8);
   for (const direction of ['clockwise','counterclockwise']) {

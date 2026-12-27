@@ -1,4 +1,4 @@
-// Check the offline study. No Tenhou files are required or fetched.
+// Check the offline study. No third-party files are required or fetched.
 import assert from 'node:assert/strict'
 import { join,resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

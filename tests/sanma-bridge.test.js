@@ -109,6 +109,34 @@ test('both games present a hidden first draw, preserve names and reject stale ac
   }
 })
 
+test('only an opted-in opponent tedashi exposes its pre-discard standing slot in sanma', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const [hand, draws, turn, type, tile, expected, opponentTedashi] of [
+    ['m19p123478s35689', 'z356', 'draw', 'discard', 'm1', 0, 'actual'],
+    ['p123456s123z1255', 'z56', 'pon', 'discard', 'z1', 9, 'actual'],
+    ['p123456789s23z56', 'z356', 'draw', 'riichi', 'z6', 12, 'actual'],
+    ['p123456789s23z55', 'z56', 'draw', 'riichi', 'z6', 'draw', 'actual'],
+    ['m19p123478s35689', 'z356', 'draw', 'discard', 'm1', null],
+    ['m19p123478s35689', 'z356', 'draw', 'discard', 'm1', null, 'center'],
+    ['m19p123478s35689', 'z356', 'draw', 'discard', 'm1', null, 'random'],
+  ]) {
+    const hands = ['m19p123457s135z12', hand, 'm19p012478s33678']
+    const g = table(t, checkpoint({ hands, draws }), { opponentTedashi })
+    const self = g.play('discard', draws.slice(0, 2))
+    assert(!('handIndex' in self.event))
+    assert.equal(g.release().event.type, turn)
+    const { event, players, pending } = g.release()
+    assert.equal(event.player, 1)
+    assert.equal(event.type, type)
+    assert.equal(event.tile, tile)
+    assert.equal(players[1].discards.at(-1).tsumogiri, expected === 'draw')
+    if (typeof expected === 'number') assert.equal(event.handIndex, expected)
+    else assert(!('handIndex' in event))
+    assert(!JSON.stringify([pending, players, g.save()]).includes('"handIndex"'))
+    g.game.dispose()
+  }
+})
+
 test('separate North declarations and replacements survive replay and leave a dead North wait', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const g = table(t, checkpoint({ hands: [pairs], draws: 'z4', back: 'z44s9' }))

@@ -4,7 +4,7 @@
 
 [第33章](033-reveal.md#turn-226)で牌の下端を支点にすることにしたが、画面によっては手牌が回転の前や着地の後に前後に滑っていた。他作品の流局映像を確認し、支点を変えた試作と、着地の直前だけを遅くした試作を順に比較した。牌の中心を基準に回し、最後の55 ms を100 ms に延ばす案を採用した。
 
-関連資料　[変更前の実装](https://github.com/hiroshi-manabe/base-mahjong/blob/20ddfd78b00918c9d62538b38285cff8c4ec59c1/src/reveal.js)・[5製品の流局映像の比較](../research/draw-reveal-motion.md)・[流局時に牌を倒す支点](../mahjong-game-design.md#流局時に牌を倒す支点)・[姿勢と時間配分の検査](../../tests/reveal.test.js)
+関連資料　[変更前の実装](https://github.com/hiroshi-manabe/base-mahjong/blob/20ddfd78b00918c9d62538b38285cff8c4ec59c1/src/reveal.js)・[5製品の流局映像の比較](../research/draw-reveal-motion.md)・[流局時に牌を倒す支点](../mahjong-game-design.md#流局時に牌を倒す支点)・[姿勢と時間配分の検査](../../tests/reveal.test.js)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-246"></a>
 
@@ -17,7 +17,7 @@
 **Codex の回答要旨**　5製品の録画では、倒牌の前後に手牌が独立して滑る動きは目立たなかった。録画から実装上の支点は特定できない。ベース麻雀で上家のノーテンを再現すると、iPhone SE 相当では回転前に約19 px、iPad 相当では着地後に約42 px 動いた。牌の中心の前後位置をほぼ固定し、卓面に接するよう高さを変える案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think the bottom-edge pivot is worth reconsidering. **The most consistent feature across the games I examined was the absence of a distinct sliding motion before or after the tiles fall.**
 
@@ -27,15 +27,15 @@ I examined the following recordings frame by frame.
 
 | Game | Observed behavior |
 |---|---|
-| [Mahjong Soul — 11:56](https://www.youtube.com/watch?v=nVDGhLzWCNs&t=716s) | The opposite hand tips inward for tenpai, while the player's hand tips outward for noten. Each takes roughly 0.1–0.2 seconds. Existing melds remain stationary. |
-| [Riichi City — 11:14](https://www.youtube.com/watch?v=wEBZQRUP55c&t=674s) | Animated hands accompany the reveal. Intermediate tilted poses are visible. The tiles settle without an obvious subsequent adjustment. |
-| [Tenhou — 12:14](https://www.youtube.com/watch?v=F0SAfKF22bY&t=734s) | The three opponents' hands progressively turn over from each player's left to right. Individual tiles appear to switch directly between standing and laid positions. |
-| [Mahjong Fight Club Sp — 5:55](https://www.youtube.com/watch?v=rTgrIebr6b0&t=355s) | On mobile, each seat reveals separately. Most transitions complete within one or two recorded frames, including the [noten hand](https://www.youtube.com/watch?v=rTgrIebr6b0&t=358s). |
-| [SEGA NET Mahjong MJ — 26:42](https://www.youtube.com/watch?v=txl_WYHe6Gc&t=1602s) | All four hands change almost simultaneously. The player's enlarged hand switches to smaller tiles on the table. |
+| [Game B — 11:56](../research/sources.md#s084) | The opposite hand tips inward for tenpai, while the player's hand tips outward for noten. Each takes roughly 0.1–0.2 seconds. Existing melds remain stationary. |
+| [Game F — 11:14](../research/sources.md#s230) | Animated hands accompany the reveal. Intermediate tilted poses are visible. The tiles settle without an obvious subsequent adjustment. |
+| [Game A — 12:14](../research/sources.md#s231) | The three opponents' hands progressively turn over from each player's left to right. Individual tiles appear to switch directly between standing and laid positions. |
+| [Game E mobile — 5:55](../research/sources.md#s232) | On mobile, each seat reveals separately. Most transitions complete within one or two recorded frames, including the [noten hand 358s](../research/sources.md#s232). |
+| [Game C — 26:42](../research/sources.md#s233) | All four hands change almost simultaneously. The player's enlarged hand switches to smaller tiles on the table. |
 
-One interesting detail is that [Mahjong Soul also reduces the player's hand size before revealing it](https://www.youtube.com/watch?v=nVDGhLzWCNs&t=2189s). I would retain our existing decision to keep the player's tile size consistent.
+One interesting detail is that [Game B also reduces the player's hand size before revealing it 2189s](../research/sources.md#s084). I would retain our existing decision to keep the player's tile size consistent.
 
-The recordings establish the visible movement, although they cannot establish the precise mathematical pivot used internally. Mahjong Fight Club Sp is a confirmed mobile title. The exact client platform of some cross-platform recordings remains uncertain.
+The recordings establish the visible movement, although they cannot establish the precise mathematical pivot used internally. Game E mobile is a confirmed mobile title. The exact client platform of some cross-platform recordings remains uncertain.
 
 ### 2. What is happening in Base Mahjong
 

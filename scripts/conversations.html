@@ -36,19 +36,24 @@ nav span{flex:0 0 17px;white-space:nowrap;font-variant-numeric:lining-nums tabul
 .bar{background:#fbfaf5}
 .links{display:flex;flex-wrap:wrap;gap:6px 1.3em;font-size:15px}
 .links a{white-space:nowrap}
+.subjects{font-size:13px;color:#57635d;display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:.3em 0 .8em}
+.subjects a{padding:.2em .65em;border-radius:4px;background:#e8f0e9;white-space:nowrap;text-decoration:none;font-weight:600}
+.subjects a:hover,.subjects a:focus-visible{text-decoration:underline}
+a[data-source]::after{content:" " attr(data-source);font:600 12px system-ui;white-space:nowrap}
 </style>
 <div class="layout">
 <aside><a href="#index">ベース麻雀</a><nav>%%toc%%</nav></aside>
 <main>
 <div class="bar">
 <select aria-label="章へ移動" id="go"><option value="index">ベース麻雀　開発記録</option>%%opts%%</select>
-<input type="search" placeholder="発言・要旨・原文を検索" id="q" aria-label="会話を検索">
+<input type="search" placeholder="発言・作品記号・資料番号を検索" id="q" aria-label="会話を検索">
 <span id="count" aria-live="polite">%%count%%件</span><label><input type="checkbox" id="expand"> 原文をすべて開く</label>
 </div>
 <div id="index">
 <small>ベース麻雀　開発記録　·　全%%chapters%%章</small>
 <h1>開発者と Codex の対話</h1>
 %%lead%%
+<p class="note">比較対象の名称とリンクは、過去の発言・返信を含めて後から編集した。<a href="../references/index.html#games">ゲームA などの作品記号</a>と<a href="../references/index.html#sources">資料番号</a>は調査記録と共通。<a href="../references/index.html">注釈付きの計測図</a>で画面の配置や動きを確認できる。</p>
 <p class="links"><a href="#turn-001">最初の依頼から読む →</a><a href="https://github.com/hiroshi-manabe/base-mahjong/tree/main/docs/conversations">GitHub で読む</a><a href="../">対局する</a></p>
 <details><summary>話題を追って読む・収録と編集の方針</summary>%%intro%%%%edit%%</details>
 </div>
@@ -59,13 +64,15 @@ nav span{flex:0 0 17px;white-space:nowrap;font-variant-numeric:lining-nums tabul
 <script>
 const $=sel=>document.querySelector(sel), list=sel=>Array.from(document.querySelectorAll(sel))
 const q=$('#q'), go=$('#go'), expand=$('#expand'), cards=list('article'), chs=list('section'), viewer=$('#viewer')
-const norm=s=>s.normalize('NFKC').toLowerCase()
-const corpus=cards.map(c=>norm(c.textContent))
-const replies=cards.map(c=>norm(c.querySelector('details')?.textContent||''))
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/(?:ゲーム|\bgame)\s*([a-z]{1,2})(?![a-z])/g,'ゲーム$1 ')
+const searchable=c=>c?norm(c.textContent+' '+Array.from(c.querySelectorAll('[data-source]'),a=>a.dataset.source).join(' ')):''
+const corpus=cards.map(searchable)
+const replies=cards.map(c=>searchable(c.querySelector('details')))
 function filter(){
  const s=norm(q.value.trim());let n=0
+ const code=s.match(/^ゲーム([a-z]+) $/)?.[1].toUpperCase()
  cards.forEach((c,i)=>{
-  c.hidden=!corpus[i].includes(s)
+  c.hidden=code?!c.dataset.games.split(' ').includes(code):!corpus[i].includes(s)
   if(c.hidden)return
   n++
   const d=c.querySelector('details')
@@ -79,6 +86,8 @@ function filter(){
 q.oninput=()=>{filter();scrollTo(0,0)}
 expand.onchange=()=>{const keep=cards.find(c=>!c.hidden&&c.getBoundingClientRect().bottom>135);const before=keep?.getBoundingClientRect().top;filter();if(keep)scrollBy(0,keep.getBoundingClientRect().top-before)}
 function jump(dest){
+ const code=dest.match(/^game-([a-z]+)$/)?.[1]
+ if(code){q.value='ゲーム'+code.toUpperCase();filter();scrollTo(0,0);return}
  if(q.value){q.value='';filter()}
  const node=document.getElementById(dest)
  if(node){if(location.hash!=='#'+dest)history.pushState(null,'','#'+dest);node.scrollIntoView()}

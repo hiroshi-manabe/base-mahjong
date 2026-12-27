@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { escape, meldHTML, scoresHTML, switchRow } from './table.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTiles } from './dora.js';
+import { controlsFor, markerControls } from './games/control-layout.js';
 
 export const menuTitles = { scenario: '課題・対局条件', 'table-menu': '卓上メニュー', rivers: '捨て牌', dora: 'ドラと表示牌', journal: '対局記録' };
 function riverProfile(player, state) {
@@ -18,18 +19,53 @@ function riverProfile(player, state) {
 function tool(cmd, glyph, label, cls = '') {
   return `<button class="rail-tool ${cls}" ${cls === 'symbol-tool' ? 'data-icon-button ' : ''}data-cmd="${cmd}" aria-label="${label}" title="${label}">${icon(glyph)}<span>${label}</span></button>`;
 }
+
+const extraTools = [
+  ['settings','settings','環境設定'], ['journal','history','対局記録'], ['help','circle-help','遊び方'],
+  ['mute','volume-2','消音'], ['suspend','door-open','中断'],
+];
+const handTools = [['autoTsumogiri','自動ツモ切り'], ['manualSort','手動理牌'], ['autoplay','代走'], ['tenpaiAuto','オート']];
+function hasSlots() {
+  const layout = game.table?.controlLayout;
+  return layout?.slots || layout?.portrait?.slots;
+}
+
+// Keep each command in the host's normal event path, including on the
+// menu when the user has rotated a crowded table or folded a shortcut.
+function shortcutMenu() {
+  const tools = [
+    ['rivers','layers','捨て牌'], ['journal','history','対局記録'], ['rules','scroll-text','卓のルール'],
+    ['yaku','book-open','役一覧'], ['help','circle-help','遊び方'], ['settings','settings','環境設定'],
+  ];
+  if (hasSlots()) {
+    tools.push(['dora','layers','ドラと表示牌'], ['expand','maximize','卓を拡大']);
+    if (document.querySelector('#game-rail [data-cmd="scenario"]')) tools.push(['scenario','check','課題を確認']);
+    const order = controlsFor(game.table.controlLayout, innerHeight >= innerWidth).slots?.menu ?? [];
+    const rank = ([key]) => order.includes(key) ? order.indexOf(key) : order.length;
+    tools.sort((a,b) => rank(a) - rank(b));
+  }
+  const labels = hasSlots() && document.querySelector('#game-rail [data-cmd="labels"]');
+  return tools.map(args=>tool(...args)).join('') + (labels
+    ? `<button class="rail-tool" data-cmd="labels" aria-pressed="${labels.getAttribute('aria-pressed')}">名札</button>` : '');
+}
 export function railHTML() {
   const labels = game.table?.layout?.labels === 'hub';
+  const custom = hasSlots();
+  const additions = custom ? extraTools.map(args=>tool(...args)).join('') : '';
+  const captions = custom && !game.ui?.icons ? ' data-captions' : '';
+  const assists = custom ? handTools.filter(([key]) => game.table?.assists?.[key]).map(([key,label]) =>
+    `<button role="switch" data-cmd="${key}" aria-label="${label}" title="${label}" aria-checked="false"><span>${label}</span><small aria-hidden="true">切</small></button>`).join('') : '';
   return `<div class="rail-name"><img draggable="false" src="${import.meta.env.BASE_URL}${game.mark}.svg" alt=""><h1>${game.title}</h1></div>
     <div class="table-type"></div>
-    ${labels ? `<div class="rail-inspect">
-      <button type="button" data-cmd="labels" aria-pressed="false" title="各席の名札とドラ欄を表示">名札</button>
-      ${game.table.wall === 'tiles' ? '<button type="button" data-cmd="dora" aria-haspopup="dialog" aria-label="ドラと表示牌">ドラ</button>' : ''}
+    ${labels || custom ? `<div class="rail-inspect">
+      ${labels ? '<button type="button" data-cmd="labels" aria-pressed="false" title="各席の名札とドラ欄を表示">名札</button>' : ''}
+      ${custom || game.table.wall === 'tiles' ? '<button type="button" data-cmd="dora" aria-haspopup="dialog" aria-label="ドラと表示牌">ドラ</button>' : ''}
     </div>` : ''}
     <div class="rail-prefs" role="group" aria-label="対局アシスト">
+      ${assists}${markerControls(game.table)}
       <button role="switch" data-pref="noCalls" aria-checked="false"><i></i><span>鳴有</span></button>
       <button role="switch" data-pref="autoWin" aria-checked="false" aria-label="自動和了" title="ロン・ツモを自動で宣言"><span>自動和了</span><small aria-hidden="true">切</small></button></div>
-    <div class="rail-tools">${tool('rivers', 'layers', '捨て牌')}${tool('rules', 'scroll-text', '卓のルール', 'wide-tool')}${tool('yaku', 'book-open', '役一覧', 'wide-tool')}${orientationButton()}${tool('expand', 'maximize', '卓を拡大', 'symbol-tool')}${tool('table-menu', 'sliders-horizontal', '卓上メニュー', 'symbol-tool')}</div>`;
+    <div class="rail-tools"${captions}>${additions}${tool('rivers', 'layers', '捨て牌')}${tool('rules', 'scroll-text', '卓のルール', 'wide-tool')}${tool('yaku', 'book-open', '役一覧', 'wide-tool')}${orientationButton()}${tool('expand', 'maximize', '卓を拡大', 'symbol-tool')}${tool('table-menu', 'sliders-horizontal', '卓上メニュー', 'symbol-tool')}</div>`;
 }
 export function updateRail(prefs, sanma = false) {
   const calls = document.querySelector('.rail-prefs [data-pref="noCalls"]');
@@ -83,9 +119,12 @@ export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
       <div class="river-view-head"><h3>${escape(player.name)}の捨て牌</h3><span>${player.discards.length} 打</span></div>
       <div class="record-river">${discards || '<p>まだ捨て牌はありません。</p>'}</div></div>`;
   }
-  return `<div class="salon-menu"><div class="menu-grid">${tool('rivers', 'layers', '捨て牌')}${tool('journal', 'history', '対局記録')}${tool('rules', 'scroll-text', '卓のルール')}${tool('yaku', 'book-open', '役一覧')}${tool('help', 'circle-help', '遊び方')}${tool('settings', 'settings', '環境設定')}</div>
+  return `<div class="salon-menu"><div class="menu-grid">${shortcutMenu()}</div>
   ${displaySettings()}
   <div class="speed-label"><span>${icon('fast-forward')}対局速度</span><div class="segments">${['ゆっくり', '標準', '速い'].map((v, i) => `<button data-speed="${i}" aria-pressed="${prefs.speed === i}">${v}</button>`).join('')}</div></div>
+  ${hasSlots() ? switchRow('noCalls', '鳴きなし', prefs.noCalls) + switchRow('autoWin', '自動和了', prefs.autoWin) : ''}
+  ${game.table?.assists?.tenpaiAuto ? switchRow('tenpaiAutoRiichi', '立直成立時に聴牌オートを開始', prefs.tenpaiAutoRiichi, '自分の立直が成立すると、その局のツモ切りと和了を自動化します。') : ''}
+  ${markerControls(game.table,true)}
   ${switchRow('valueCallsOnly', '鳴有を役牌だけにする', prefs.valueCallsOnly, '役鳴では、白・發・中と場風・自風のポン、大明槓を確認します。鳴無の間は相手の捨て牌への鳴きを見送ります。ロンは可能です。')}
   ${switchRow('muted', '消音', prefs.muted)}
   <button class="table-exit" data-cmd="title">${icon('door-open')}保存してタイトルへ</button></div>`;

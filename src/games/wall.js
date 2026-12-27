@@ -23,6 +23,8 @@ function stack() {
   const pair = document.createElement('div')
   const lower = document.createElement('i')
   const upper = document.createElement('i')
+  // A newly mounted table has no public wall until the first engine snapshot.
+  lower.hidden = upper.hidden = true
   pair.append(lower, upper)
   return pair
 }
@@ -77,18 +79,21 @@ export function wallPainter(layer, options) {
   const layout = [...near, ...right.reverse(), ...far.reverse(), ...left]
   const pairs = wallOrder(options).map(i => layout[i])
   let last
-  return ({ remaining, dora, replacements, players, built }) => {
+  return ({ remaining, dora, replacements, players, built, parallel = false }) => {
     const seats = players?.length ?? 4
     const { stacks } = wallSpec(seats)
-    const signature = [seats, remaining, replacements, built, ...dora].join('/')
+    const signature = [seats, remaining, replacements, built, parallel, ...dora].join('/')
     if (signature === last) return
     last = signature
     // Build in physical order, skipping the 14 empty slots in sanma.
-    if (built != null && built < stacks) {
+    if (built != null && built < (parallel ? 68 : stacks)) {
       const occupied = new Set(pairs.slice(0, stacks))
       let index = 0
-      layout.forEach(pair => {
-        pair.firstChild.hidden = pair.lastChild.hidden = !occupied.has(pair) || index++ >= built
+      layout.forEach((pair, i) => {
+        // In parallel mode the four runs advance together, including
+        // the empty positions in sanma. Only occupied stacks appear.
+        pair.firstChild.hidden = pair.lastChild.hidden = !occupied.has(pair) ||
+          (parallel ? (i % 17) * 4 : index++) >= built
         pair.removeAttribute('data-next')
         pair.removeAttribute('data-dead')
         if (pair.lastChild.dataset.indicator) indicator(pair.lastChild)

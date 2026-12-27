@@ -4,7 +4,7 @@
 
 前章で扱った責任払いは、失点額だけでは放銃を判定できない例でもある。成績を保存するにあたり、対局・局・和了のどれを集計単位とするかを検討した。
 
-関連資料　[成績機能の比較](../research/statistics.md)・[集計方法](../mahjong-game-design.md#対局成績の集計単位)・[集計のテスト](../../tests/statistics.test.js)
+関連資料　[成績機能の比較](../research/statistics.md)・[集計方法](../mahjong-game-design.md#対局成績の集計単位)・[集計のテスト](../../tests/statistics.test.js)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-338"></a>
 
@@ -17,7 +17,7 @@
 **Codex の回答要旨**　主要製品の集計項目を比較した。順位や和了率などの基本成績、立直や副露時の内訳、役や対戦相手ごとの記録までを提案した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 I think **成績 (player statistics)** deserves a fairly substantial implementation in Base Mahjong. Even games primarily designed for casual CPU play often provide surprisingly detailed statistics.
 
@@ -27,16 +27,16 @@ I investigated the following games, including their official manuals and publish
 
 | Game | Characteristics |
 |---|---|
-| **雀魂** | Overall statistics, recent performance graphs, playing-style chart, placement distribution, high-scoring hands and match records. [Screen examples](https://doramahjong.org/osusume/05/0036.html) |
-| **天鳳** | Compact, numerical statistics with explicitly defined calculation methods. Separate records for different game modes and private rooms. [Official manual](https://tenhou.net/man/) |
-| **麻雀格闘倶楽部Sp** | Overall and table-specific statistics, recent 15/30/50-match performance, playing-style analysis, yaku collection and opponent records. [Official guide](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/record/index.html) |
-| **セガNET麻雀 MJ ARCADE** | Daily and monthly performance, five-level evaluations of four playing characteristics, detailed statistics and national comparisons through MJ.NET. [Official guide](https://www.sega-mj.com/arcade/howto/system/record/) |
-| **雀龍門M** | Playing-style radar charts by match format, six player archetypes and performance history. [Official guide](https://ncmobile.ncjapan.co.jp/guide/guidej_tab01.aspx) |
-| **麻雀闘龍** | Basic and detailed statistics, yaku frequencies, average winning score, dora counts and graphs covering the last ten matches. [Official guide](https://www.mahjong-toryu.com/howtoplay.html) |
-| **麻雀雷神** | Match history is supported. I could not establish the complete set of individual statistics from the available material. [Product review](https://majandofu.com/online-mahjong-majanrising) |
-| **Maru-Jan** | Extremely detailed statistical analysis. Its 2026 update alone added 428 statistics through combinations of 63 metrics, periods and table types. [Official announcement](https://www.maru-jan.com/mas/game/new_data2026.html) |
+| **Game B** | Overall statistics, recent performance graphs, playing-style chart, placement distribution, high-scoring hands and match records. [Screen examples](../research/sources.md#s347) |
+| **Game A** | Compact, numerical statistics with explicitly defined calculation methods. Separate records for different game modes and private rooms. [Official manual](../research/sources.md#s002) |
+| **Game E mobile** | Overall and table-specific statistics, recent 15/30/50-match performance, playing-style analysis, yaku collection and opponent records. [Official guide](../research/sources.md#s348) |
+| **Game C arcade** | Daily and monthly performance, five-level evaluations of four playing characteristics, detailed statistics and national comparisons through Game C companion service. [Official guide](../research/sources.md#s349) |
+| **Game K mobile** | Playing-style radar charts by match format, six player archetypes and performance history. [Official guide](../research/sources.md#s350) |
+| **Game S** | Basic and detailed statistics, yaku frequencies, average winning score, dora counts and graphs covering the last ten matches. [Official guide](../research/sources.md#s351) |
+| **Game D** | Match history is supported. I could not establish the complete set of individual statistics from the available material. [Product review](../research/sources.md#s067) |
+| **Game H** | Extremely detailed statistical analysis. Its 2026 update alone added 428 statistics through combinations of 63 metrics, periods and table types. [Official announcement](../research/sources.md#s352) |
 
-For our purposes, I find **天鳳, 麻雀格闘倶楽部Sp and 麻雀闘龍** particularly useful as references.
+For our purposes, I find **Game A, Game E mobile and Game S** particularly useful as references.
 
 #### 2. What is generally supported?
 
@@ -62,7 +62,7 @@ These are what I would expect from a reasonably complete mahjong game.
 | 副露率 | Open-hand rate |
 | 立直率 | Riichi declaration rate |
 
-Tenhou is a particularly good reference for these definitions. Its manual even specifies how double ron, concealed kans and responsibility payments affect the statistics. [Tenhou manual](https://tenhou.net/man/)
+Game A is a particularly good reference for these definitions. Its manual even specifies how double ron, concealed kans and responsibility payments affect the statistics. [Game A manual](../research/sources.md#s002)
 
 ##### Level 2 — Common detailed statistics
 
@@ -95,7 +95,7 @@ These are particularly valuable in a casual, single-player game.
 | 成績推移 | Recent placements and cumulative score graphs |
 | 対戦相手別成績 | Results against individual opponents |
 
-麻雀闘龍 and 麻雀格闘倶楽部Sp both provide useful precedents for yaku records. The latter also records encounters with professional players. [麻雀闘龍](https://www.mahjong-toryu.com/howtoplay.html) · [麻雀格闘倶楽部Sp](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/record/index.html)
+Game S and Game E mobile both provide useful precedents for yaku records. The latter also records encounters with professional players. [Game S](../research/sources.md#s351) · [Game E mobile](../research/sources.md#s348)
 
 ##### Level 4 — Advanced analysis
 
@@ -113,27 +113,27 @@ These appear in more elaborate statistical systems and external analysis service
 - Estimated stable rank
 - Complete replay and AI-assisted review
 
-Maru-Jan illustrates how extensive this category can become. I would treat it as a separate future project.
+Game H illustrates how extensive this category can become. I would treat it as a separate future project.
 
 #### 3. How statistics are presented
 
 There are several established approaches.
 
-##### A. Numerical tables — 天鳳
+##### A. Numerical tables — Game A
 
 Compact and precise. This is particularly suitable for Base Mahjong's role as a reference implementation.
 
-##### B. Playing-style charts — 雀魂、MJ、雀龍門M
+##### B. Playing-style charts — Game B、Game C、Game K mobile
 
 These make statistics more immediately understandable.
 
 | Game | Chart dimensions |
 |---|---|
-| 雀魂 | 攻・防・速・運 |
-| MJ ARCADE | アガリ率・打点・スピード・フリコミ |
-| 雀龍門M | 和門・和翻・防御・流聴・和巡 |
+| Game B | 攻・防・速・運 |
+| Game C arcade | アガリ率・打点・スピード・フリコミ |
+| Game K mobile | 和門・和翻・防御・流聴・和巡 |
 
-Sources include the [雀魂 screen analysis](https://doramahjong.org/osusume/05/0036.html), [MJ official manual](https://www.sega-mj.com/arcade/howto/system/record/) and [雀龍門M official manual](https://ncmobile.ncjapan.co.jp/guide/guidej_tab01.aspx).
+Sources include the [Game B screen analysis](../research/sources.md#s347), [Game C official manual](../research/sources.md#s349) and [Game K mobile official manual](../research/sources.md#s350).
 
 For Base Mahjong, I would consider these five dimensions.
 
@@ -164,11 +164,11 @@ For yakuman, selecting an entry could display the actual winning hand. This woul
 
 Existing games take different approaches.
 
-- **麻雀格闘倶楽部Sp** includes ordinary CPU matches in some aggregate statistics and allows separate viewing by table type.
-- **雀龍門M** excludes AI practice matches from its competitive records.
-- **麻雀闘龍** provides extensive statistics alongside its single-player functionality.
+- **Game E mobile** includes ordinary CPU matches in some aggregate statistics and allows separate viewing by table type.
+- **Game K mobile** excludes AI practice matches from its competitive records.
+- **Game S** provides extensive statistics alongside its single-player functionality.
 
-[Konami](https://p.eagate.573.jp/game/mfc/mfc_sp/howto/record/index.html) · [NC Japan](https://ncmobile.ncjapan.co.jp/guide/guidej_tab01.aspx) · [麻雀闘龍](https://www.mahjong-toryu.com/howtoplay.html)
+[提供元](../research/sources.md#s348) · [Game Kの提供元](../research/sources.md#s350) · [Game S](../research/sources.md#s351)
 
 Since CPU matches are the principal activity in Base Mahjong, I would absolutely record them.
 
@@ -190,14 +190,14 @@ I would also record the applicable rules with each match, since starting points,
 
 **The definitions of statistics should be explicit.**
 
-For example, Tenhou documents the following conventions.
+For example, Game A documents the following conventions.
 
 - A double ron counts as two wins and one deal-in.
 - A responsibility payment alone does not count as a deal-in.
 - A concealed kan does not count as opening the hand.
 - Win rate and deal-in rate use the number of hands dealt as their denominator.
 
-[Tenhou's statistical definitions](https://tenhou.net/man/)
+[Game A's statistical definitions](../research/sources.md#s002)
 
 The responsibility-payment case we just implemented demonstrates why this matters.
 

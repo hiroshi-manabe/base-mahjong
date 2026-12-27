@@ -168,7 +168,7 @@ function show(index=0){
     for(const [k,label] of Object.entries({hub:'中央表示',tile:'手牌幅',discard:'河の牌幅'})){
       dims.push('<span>'+label+'　<b>'+size(row.files[1].boxes[k],k)+'</b> ／ 資料 '+size(row.targets[k],k)+' px</span>')
     }
-    dims.push('<span>資料　'+(game==='slate'?'天鳳 0:45':'MJ 2倍換算')+'</span>')
+    dims.push('<span>資料　'+(game==='slate'?'ゲームA 0:45':'ゲームC 2倍換算')+'</span>')
   }
   $('#metrics').innerHTML=dims.join('')
 }

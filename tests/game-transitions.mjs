@@ -14,6 +14,8 @@ function observe() {
     for (const change of changes) for (const node of change.addedNodes) {
       if (node.classList?.contains('game-transition'))
         log.routes.push(node.dataset.transition+'.'+node.dataset.part);
+      if (node.classList?.contains('transition-bridge'))
+        (log.joins ??= []).push(log.routes.at(-1));
       if (node.dataset?.target==='screen.transition') {
         log.art.push(node.dataset.extension);
         if (!node.inert) log.errors.push('interactive art');
@@ -102,6 +104,7 @@ async function check(browser,url) {
     assert.deepEqual(full.wall,[18,34,52,68,86,102,120,136]);
     assert.deepEqual(full.groups,dealSteps(full.dealer,'turns'));
     assert.deepEqual(full.routes,['title.in','setup.out','setup.in','start.out','start.in']);
+    assert.deepEqual(full.joins,['start.out']);
     assert(full.art.includes('slate-transition'));
     const voltage = await visit('voltage','title','&level=1');
     await voltage.evaluate(()=>{window.skipAt=2;});

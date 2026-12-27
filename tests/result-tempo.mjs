@@ -85,6 +85,32 @@ async function check(browser, url, game) {
     await lasts('transfer', t.transferMs);
     assert.equal(await phase(), 'settled');
 
+    // The zero-duration option goes straight to the same balances. In
+    // particular a win with a positive delta must never count over zero ms.
+    await f.evaluate(async () => {
+      const { game } = await import('/src/games/catalog.js');
+      game.transitions.timing.transferMs = 0;
+      game.table.effects = { transfer: 'count' };
+      window.startResult('draw');
+    });
+    await lasts('draw', t.drawIntroMs);
+    for (const id of [2,3,0,1]) await lasts('seat-' + id, t.drawSeatMs);
+    await lasts('hold', t.drawHoldMs);
+    assert.equal(await phase(), 'settled');
+    assert(await f.locator('.draw-ledger').isVisible());
+    assert(await f.locator('.draw-details-button').isEnabled());
+    await f.evaluate(() => window.startResult('win'));
+    await lasts('平和', t.yakuMs);
+    await lasts('total', t.winTotalMs);
+    assert.equal(await phase(), 'settled');
+    assert.equal(await f.locator('[data-counting]').count(), 0);
+    assert.match(await f.locator('.delta[data-seat="0"] small').textContent(), /26,000/);
+    await f.evaluate(async ms => {
+      const { game } = await import('/src/games/catalog.js');
+      game.transitions.timing.transferMs = ms;
+      delete game.table.effects;
+    }, t.transferMs);
+
     await f.evaluate(() => window.startResult('yakuman'));
     await lasts('opening', t.yakumanIntroMs);
     await lasts('国士無双', t.yakuMs);

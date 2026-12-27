@@ -1,9 +1,9 @@
-// Private viewer with locally supplied 1024×768 reference frames. A separate
+// Numerical fit on locally supplied 1024×768 reference frames. A separate
 // command generates the solids without accessing any of these frames.
 import { execFileSync } from 'node:child_process'
 import { readFileSync,writeFileSync } from 'node:fs'
 import { join,resolve } from 'node:path'
-import { samples,edgeGrid,edgeScene,pilot } from './edge-scene.mjs'
+import { samples,edgeGrid,edgeScene,edgeDiagram,pilot } from './edge-scene.mjs'
 import { highlights,errors,luma,measureStrips,mean,rank,shoulders,widthError } from './edge-measure.mjs'
 
 const [dir,media]=process.argv.slice(2)
@@ -12,10 +12,9 @@ const ends=process.argv.includes('--ends')
 const trace=(sample,id)=>join(dir,ends?'end-traces':'traces',sample.id+'-'+id+'.png')
 const image=(args,input)=>execFileSync('magick',args,{input,maxBuffer:16e6})
 const png=data=>'data:image/png;base64,'+data.toString('base64')
-const url='https://cdn.tenhou.net/img/'
-const sources={'shot2f.jpg':['Windows still',url+'shot2f.jpg'],
-  'demo-45.png':['Demo 0:45',url+'demo1024x768.mp4#t=45'],
-  'demo-125.74.png':['Demo 2:05.74',url+'demo1024x768.mp4#t=125.74']}
+const sources={'S151.jpg':['Windows still','S151'],
+  'S172-45.png':['Demo 0:45','S172'],
+  'S172-125.74.png':['Demo 2:05.74','S172']}
 const profiles=edgeGrid(ends)
 const stem=ends?'edge-ends':'edge-fit'
 const shifts=[[0,0],[-.25,0],[.25,0],[0,-.25],[0,.25]]
@@ -61,7 +60,7 @@ const comparisons=samples.map(sample=>{
   }
   const [stamp,source]=sources[file]
   const note=stamp+' · '+sample.note
-  return {id,label,group,values,source,note,width,height,tint,ref:png(ref),count:probe.strips.length}
+  return {id,label,group,values,source,note,width,height,tint,ref:edgeDiagram(sample),count:probe.strips.length}
 })
 
 function results(i=0) {

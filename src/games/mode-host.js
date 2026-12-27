@@ -56,13 +56,21 @@ export function createModeHost(game, { screen, restore, table, stats, preference
     root.innerHTML = '<div class="mode-shell"><header><button type="button" data-mode-back>‹ 戻る</button>' +
       '<strong></strong><button type="button" data-mode-stats>成績</button>' +
       '<button type="button" data-mode-home>タイトルへ</button></header>' +
-      '<div data-mode-content tabindex="-1"></div></div>';
+      '<div data-mode-content tabindex="-1" aria-busy="true"></div>' +
+      '<div class="mode-loading" role="status">読み込み中…</div></div>';
     root.querySelector('strong').textContent = mode.label;
     const layer = root.querySelector('[data-mode-content]');
+    // Keep the author's layer empty and measurable while its module loads.
+    const loading = root.querySelector('.mode-loading');
+    function ready() {
+      layer.removeAttribute('aria-busy');
+      loading.remove();
+    }
     root.querySelector('[data-mode-home]').addEventListener('click',()=>end(),{signal});
     root.querySelector('[data-mode-back]').addEventListener('click',pop,{signal});
     root.querySelector('[data-mode-stats]').addEventListener('click',()=>stats(mode.id),{signal});
     function failed(message) {
+      ready();
       // Discard the extension's element too. A stale render or timer can
       // still hold a reference to it after the extension has been aborted.
       const fallback = layer.cloneNode(false);
@@ -160,6 +168,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
           fail();
         })};
       return {context,commit() {
+        ready();
         if (Number.isInteger(route.focus) && route.focus >= 0) {
           layer.querySelectorAll('button,a,input,select,textarea')[route.focus]?.focus({preventScroll:true});
           delete route.focus;

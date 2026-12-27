@@ -94,6 +94,17 @@ test('rearranging opponents’ concealed hands leaves the visible opening and no
   assert.deepEqual(play(hands),play([hands[0],hands[2],hands[3],hands[1]]));
 });
 
+test('the opponent hand-discard origin is a table option for both renderers', () => {
+  const { prefix, ...game } = examples['plain-table'];
+  for (const mode of ['classic','physical']) {
+    const check = fields => validateGame({ ...game, table: { rendering: { mode }, ...fields } });
+    check({});
+    for (const opponentTedashi of ['random','actual','center']) check({ opponentTedashi });
+    for (const opponentTedashi of ['drawn','',true,null,['random']])
+      assert.throws(() => check({ opponentTedashi }), /invalid table\.opponentTedashi/);
+  }
+});
+
 test('work policies combine independently and presentation cannot suppress legal actions', () => {
   const {prefix, ...g} = examples['plain-table'];
   const valid = table => validateGame({...g, table});

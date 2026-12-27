@@ -45,8 +45,10 @@ export function modeLinks(screen, characterId, placed = []) {
   // entrances even when a picture lacks room for one of the buttons.
   const title = game.screens?.title;
   if (screen === 'title' && title?.template === 'artwork' && game.modes?.length) {
-    for (const spec of [title.landscape, title.portrait])
-      for (const c of spec?.controls ?? []) if (c.command === 'mode' && game.modes.some(m=>m.id===c.modeId)) add(c.modeId, c.entry, c.label);
+    for (const spec of [title.landscape, title.portrait]) {
+      for (const view of [spec, ...(spec?.pages ?? [])])
+        for (const c of view?.controls ?? []) if (c.command === 'mode' && game.modes.some(m=>m.id===c.modeId)) add(c.modeId, c.entry, c.label);
+    }
   }
   return buttons.join('');
 }

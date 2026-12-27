@@ -9,10 +9,18 @@ export function handAction(state, actions, riichi, index) {
 
 // Only an opponent's call window includes a pass. Own-turn kan, riichi and
 // nine-terminals decisions stay available under every call setting.
-export function callChoices(state, prefs) {
+export function callChoices(state, prefs, autoTsumogiri = false) {
   const { actions } = state;
   const win = prefs.autoWin && actions.find(a => a.type === 'ron' || a.type === 'tsumo');
   if (win) return { manual: [], automatic: win };
+
+  // A drawn tile may share its face with another tile in the hand. Never
+  // infer its identity from the tile code alone, or skip a special decision.
+  if (autoTsumogiri && state.phase === 'playing' && state.turn === 0 && !state.presenting &&
+      state.drawn && actions.every(a => a.type === 'discard')) {
+    const drawn = handAction(state, actions, false, state.hand.length);
+    if (drawn) return { manual: [], automatic: drawn };
+  }
 
   const pass = actions.find(a => a.type === 'pass');
   if (!pass || (!prefs.noCalls && !prefs.valueCallsOnly)) return { manual: actions };

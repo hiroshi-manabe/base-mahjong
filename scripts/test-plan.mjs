@@ -15,6 +15,7 @@ export const coverage = {
   'sanma-layout': all,
   'sanma-wall-layout': all,
   gallery: ['chromium','webkit'],
+  references: ['chromium','webkit'],
   'challenge-play': ['chromium','webkit'],
   'cpu-policy': ['chromium','webkit'],
   'base-story': ['chromium','webkit'],
@@ -24,7 +25,15 @@ export const coverage = {
   'game-effects': ['chromium','webkit'],
   'game-table': ['chromium','webkit'],
   'game-screens': ['chromium','webkit'],
+  'setup-layout': ['chromium','webkit'],
   'game-viewport': ['chromium','webkit'],
+  'game-controls': ['chromium','webkit'],
+  'game-readouts': ['chromium','webkit'],
+  'game-rack': ['chromium','webkit'],
+  'game-display': ['chromium','webkit'],
+  'game-geometry': ['chromium','webkit'],
+  'hand-controls': ['chromium','webkit'],
+  'discard-origin': ['chromium','webkit'],
   'score-art': ['chromium','webkit'],
   'game-transitions': ['chromium','webkit'],
   'result-tempo': ['chromium','webkit'],
@@ -67,16 +76,22 @@ const guest = ['tsukikage', 'tsukikage-media'];
 // Opt in to narrower coverage only for known inputs. Shared table code, styles,
 // dependencies, build infrastructure and new files default to all four jobs.
 function affected(file) {
+  if (/^scripts\/(?:reference-atlas\/|build-conversations\.mjs$|conversations\.html$)/.test(file))
+    return ['references'];
   if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
-  if (file === 'tests/table-layout.mjs') return ['table','game-table','sanma-layout','sanma-wall-layout'];
+  if (file === 'tests/table-layout.mjs') return ['table','game-table','game-geometry','sanma-layout','sanma-wall-layout'];
+  if (file === 'tests/fixtures/setup-layout.js' || file === 'tests/setup-layout.test.js') return ['setup-layout'];
   if (file === 'tests/journey-scenes.mjs') return ['game-modes'];
   if (/^tests\/transitions[.-]/.test(file)) return ['game-transitions'];
   if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];
   if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
     return ['game-formats','game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
-      ...(/^tests\/games\/(plain-table|plain-plus)\//.test(file) || file === 'tests/framework-server.mjs' ? ['sanma-wall-layout'] : []),
-      ...(/^tests\/games\/atelier\//.test(file) || file === 'tests/framework-server.mjs' ? ['level1-assists','level1-effects','stage-effects'] : []),
+      ...(/^tests\/games\/(plain-table|plain-plus)\//.test(file) || file === 'tests/framework-server.mjs' ? ['sanma-wall-layout','game-controls','game-readouts','discard-origin','setup-layout'] : []),
+      ...(file.startsWith('tests/games/senpu/') || file === 'tests/framework-server.mjs' ? ['hand-controls','game-rack'] : []),
+      ...(/^tests\/games\/(senpu|plain-table|plain-plus|atelier)\//.test(file) || file === 'tests/framework-server.mjs' ? ['game-display'] : []),
+      ...(/^tests\/games\/(atelier|slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['game-geometry'] : []),
+      ...(/^tests\/games\/atelier\//.test(file) || file === 'tests/framework-server.mjs' ? ['level1-assists','level1-effects','stage-effects','game-rack'] : []),
       ...(file.startsWith('tests/games/triad/') ? ['level1-assists'] : []),
       ...(/^tests\/games\/(slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'] : []),
       ...(/^tests\/games\/(plain-table|yako)\//.test(file) ? ['music'] : [])];

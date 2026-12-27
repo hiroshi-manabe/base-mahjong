@@ -58,9 +58,9 @@ node tests/physical-rivers.mjs
 
 ## 資料の単位と扱い
 
-[天鳳](tenhou.json) と [MJ](mj.json) の `width`、`height` は注記に記載した画面範囲。`boxes` の各配列は左上を原点とした x, y, 幅, 高さ。`frames` の時刻は最初の標本からのミリ秒で、その時点で観察できた範囲だけを記録する。`durationMs` または `rangeMs` は注記に示す区間の長さ。試作では Chrome の画面キャプチャとフレームごとの DOM 計測を時刻で対応付けた。`skew` は両時刻の差。外接枠は輪郭や斜面の形、重なりで隠れた部分を区別しない。試作の文字はテキスト範囲の矩形、捨て牌は牌の配置要素で、画像の不透明画素の範囲とは異なる。
+[ゲームA](refA.json) と [ゲームC](refC.json) の `width`、`height` は注記に記載した画面範囲。`boxes` の各配列は左上を原点とした x, y, 幅, 高さ。`frames` の時刻は最初の標本からのミリ秒で、その時点で観察できた範囲だけを記録する。`durationMs` または `rangeMs` は注記に示す区間の長さ。試作では Chrome の画面キャプチャとフレームごとの DOM 計測を時刻で対応付けた。`skew` は両時刻の差。外接枠は輪郭や斜面の形、重なりで隠れた部分を区別しない。試作の文字はテキスト範囲の矩形、捨て牌は牌の配置要素で、画像の不透明画素の範囲とは異なる。
 
-`node scripts/level2-study/report.mjs --serve` でループバック上のポート5185からも閲覧できる。`--serve` の後に手元の資料の親ディレクトリを指定した場合のみ、`bm-tenhou-study/media.json` と `bm-mj-study/media.json` の記録を照合し、該当する画像か映像の1コマを左に表示する。資料のファイルはリポジトリ外に置く。対応表は各資料の `label` をキーとし、値にファイル名 `file` と基準位置 `x`、`y`、動画の観測開始秒 `start`、静止時の秒 `time` を持つ。静止画列なら `frames` の各項目に `at` と `file` を指定できる。動画には FFmpeg と ffprobe が必要。サーバーは外部資料をレポート本体に書き込まない。`node scripts/level2-study/verify.mjs http://127.0.0.1:5185/` で手元の資料を含む読み込みも確認できる。
+`node scripts/level2-study/report.mjs --serve` でループバック上のポート5185からも閲覧できる。配信範囲は計測図とベース麻雀の試作に限る。`source` は[資料番号](../../docs/research/sources.md)、`mediaSource` は記事と別に計測した画像の番号。資料の URL や画像ファイルを渡さない。計測領域の意味と時系列のラベルは[画面の計測図](../../docs/research/diagrams.md)で確認できる。
 
 ## 手牌・河・山の枚数を合わせた比較
 
@@ -111,7 +111,7 @@ node scripts/level2-study/shape-check.mjs "$out"
 node --test tests/solid-scene.test.js
 ```
 
-出力した `shapes.html` は単独で開ける。外部資料を必要としない。`shape-study.mjs` の追加引数 `--still=画像.jpg`、`--reference=フレーム.png` は手元で資料を対照する場合のみ使う。対象は調査記録の静止画とデモ映像の45秒、各1024 × 768。資料を含む `private-comparison.html` は公開しない。
+出力した `shapes.html` は単独で開ける。ベース麻雀で描画した画像のみを使用する。資料の静止画とデモ映像の45秒の寸法は [ゲームAの記録](refA.json) を参照。
 
 - Corners では上家の二筒の大明槓を含む局面で、外周の角半径と縁の丸みを3通り比較する。4倍表示は同じカメラの範囲を高密度に再描画する。
 - Seams の Discards では、Touching で牌の間隔と河のずれを取り除き、Tight face で表側の縁だけを変更する。Far seat と Left seat では牌面の左右を同じ丸みに保ち、上下の縁を3通り変える。Flip test は表裏同形のまま同じ位置のドラ表示牌を裏返した対照。Filtering は同一の描画結果にぼかし、鮮鋭化、明度補正を適用する比較。
@@ -139,7 +139,7 @@ node --test tests/edge-fit.test.js
 
 外部資料は描画に不要。9区画と49種類の組み合わせに加えて、絵柄を除外する基準用に無地の牌も描く。2回目以降は変更分だけを描き直す。指定例 `node scripts/level2-study/edge-trace.mjs "$out" s60e60 s60e75 s75e105` では3種類に限定する。名前は短辺を1000としたときの左右の縁の幅（s）と上下の縁の幅（e）。幅と深さの組は [edge-scene.mjs](edge-scene.mjs) の `sections` を参照。
 
-全組み合わせの計測には手元の資料を使う。1024 × 768 の [shot2f.jpg](https://cdn.tenhou.net/img/shot2f.jpg) と[デモ](https://cdn.tenhou.net/img/demo1024x768.mp4)から同じ解像度で取り出した `demo-45.png`（45秒）、`demo-125.74.png`（125.74秒）を同じディレクトリに置き、環境変数 `reference` にその場所を指定する。使用したフレームやデコード時の色変換により数値が変わることがある。
+全組み合わせの計測には手元の資料を使う。1024 × 768 の [`S151.jpg`](../../docs/research/sources.md#s151) と[デモ](../../docs/research/sources.md#s172)から同じ解像度で取り出した `S172-45.png`（45秒）、`S172-125.74.png`（125.74秒）をリポジトリ外の同じ非公開ディレクトリに置き、環境変数 `reference` にその場所を指定する。使用したフレームやデコード時の色変換により数値が変わることがある。
 
 ```sh
 node scripts/level2-study/edge-fit.mjs "$out" "$reference"
@@ -159,4 +159,4 @@ c++ -std=c++17 -O2 -pthread scripts/level2-study/edge-check.cpp -o "$out/edge-ch
 "$out/edge-check"
 ```
 
-`metrics.json` に区画ごとの明度誤差、幅、上下左右に0.25 pxずらした場合の比較を出力する。`edge-fit.html` は資料の切り出しを含むため手元の比較専用。Show measured pixels で隣接部を青、露出した縁を橙で示す。Overlay で同じ位置の画像を切り替えられる。選定用の3区画と確認用の6区画は形状の評価に対する区分で、カメラの推定と位置合わせには両方を使っている。
+`metrics.json` に区画ごとの明度誤差、幅、上下左右に0.25 pxずらした場合の比較を出力する。`edge-fit.html` と `edge-ends.html` の資料欄は、位置合わせに使った牌面の輪郭図。誤差の計算には手元の元資料を使い、出力に元の画素は埋め込まない。Show measured pixels で隣接部を青、露出した縁を橙で示す。Overlay で同じ位置の画像を切り替えられる。選定用の3区画と確認用の6区画は形状の評価に対する区分で、カメラの推定と位置合わせには両方を使っている。

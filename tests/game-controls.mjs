@@ -1,0 +1,298 @@
+import assert from 'node:assert/strict';
+import { chromium, webkit } from 'playwright';
+import { readGames } from '../scripts/game-files.mjs';
+import { withGames } from './framework-server.mjs';
+import { touchViewport } from './touch-viewport.mjs';
+import { presentationCheckpoint } from './fixtures/presentation.mjs';
+
+const registry = readGames(true);
+const work = registry.games['plain-table'];
+work.table = {
+  layout: {surface:'continuous'}, skin: {panel:'#072838'},
+  assists: {autoTsumogiri:true,manualSort:true,safeTiles:true},
+  waitPanel: {compact:true,gap:6,anchors:['discard','center'],portrait:{anchors:['left']}},
+  controlLayout: {
+    slots: { topRight:['settings','menu'], left:['rules','yaku','autoWin','safeTiles','readyTiles'], right:['noCalls','autoTsumogiri','manualSort'],
+      bottomLeft:['suspend'],menu:['dora'] },
+    size:44, inset:10, single:{align:'stagger',x:-73,y:-22}, multiple:'center',
+    portrait:{slots:{topRight:['menu'],bottomLeft:['noCalls']},single:'rack'},
+  },
+};
+// Use the same original hand for each author's wait-display policy.
+const variants = {
+  disabled: {when:'off'},
+  marks: {preview:false,current:false},
+  counts: {defaultScores:false},
+  custom: {when:'riichi',markers:false,remaining:false,scores:false},
+  points: {remaining:false,markers:false},
+};
+for (const [id,waitPanel] of Object.entries(variants)) {
+  registry.files[id] = registry.files[work.id];
+  registry.games[id] = {...work,id,prefix:'wait.'+id+'.',table:{...work.table,waitPanel},
+    extensions:id === 'counts' ? [] : [{id:'detail',target:'table.waitPreview',mode:'replace',apiVersion:1,module:'./wait.js'}]};
+}
+
+const save = {...presentationCheckpoint(),gameId:work.id,version:2,decisions:[],
+  names:['あなた','二','三','四'],lineup:['a','b','c','d']};
+
+async function check(browser,url) {
+  const page = await browser.newPage({hasTouch:true,reducedMotion:'reduce',viewport:{width:1200,height:720}});
+  page.setDefaultTimeout(8000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(([prefix, save])=>{
+    localStorage.setItem(prefix+'checkpoint',JSON.stringify(save));
+    localStorage.setItem(prefix+'prefs',JSON.stringify({muted:true,music:false,confirm:true}));
+  },[work.prefix,save]);
+  await page.goto(url+'?game='+work.id);
+  const game = await touchViewport(page);
+  const key = cmd => game.locator('#game-rail [data-control="'+cmd+'"] button');
+  const close = () => game.locator('dialog [data-cmd=close]').tap();
+  const riichi = game.locator('#rack [data-cmd=riichi]');
+  const rect = async selector=>game.locator(selector).evaluate(el=>el.getBoundingClientRect().toJSON());
+  await game.locator('#foyer [data-cmd=resume]').tap();
+  await riichi.waitFor();
+  assert.equal(await game.locator('#game-rail [data-control]:visible').count(),11);
+  assert.equal((await rect('[data-control="menu"] button')).right,1190);
+  assert.equal((await rect('[data-control="suspend"] button')).left,10);
+  assert.equal((await rect('[data-control="noCalls"] button')).height,44);
+  assert.equal(await game.locator('#game-rail').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  assert.equal(await key('autoWin').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(7, 40, 56)');
+  await key('noCalls').tap();
+  assert.equal(await key('noCalls').getAttribute('aria-checked'),'true');
+  const mark = () => game.locator('.hand-tile[data-preview]').first().evaluate(el=>getComputedStyle(el,'::before').display);
+  assert.notEqual(await mark(),'none');
+  await key('readyTiles').tap();
+  assert.equal(await mark(),'none');
+  await key('safeTiles').tap();
+  assert.equal(await key('safeTiles').getAttribute('aria-checked'),'false');
+  const opening = await rect('.hand-tile:first-child');
+  const first = await rect('#rack .call-btn');
+  const rack = await rect('#rack');
+  assert(Math.abs(first.bottom-rack.top+30)<3,JSON.stringify({first,rack}));
+  // Select a destination once, while the panel is open. Re-querying the
+  // action to click it would silently follow a button that moved on exit.
+  const draw = game.locator('.drawn[data-preview]');
+  await draw.hover();
+  await game.locator('#wait-preview:not([hidden])').waitFor();
+  assert.deepEqual(await rect('#rack .call-btn'),first);
+  const box = await riichi.boundingBox();
+  const x = box.x+box.width/2, y = box.y+box.height/2;
+  await page.mouse.move(x,y,{steps:15});
+  assert.deepEqual(await rect('#rack .call-btn'),first);
+  await page.mouse.click(x,y);
+  await game.locator('[data-cmd=cancel-riichi]').waitFor();
+  assert.deepEqual(await rect('.hand-tile:first-child'),opening);
+  const candidate = game.locator('#rack .hand-tile[data-preview]').last();
+  await candidate.focus();
+  await game.locator('#wait-preview[data-compact]').waitFor();
+  const preview = await rect('#wait-preview');
+  assert.equal(await game.locator('#wait-preview').getAttribute('data-wait-target'),await candidate.getAttribute('data-hand'));
+  assert(preview.top>0 && Math.abs(rack.top-preview.bottom-6)<1,JSON.stringify({preview,rack}));
+  const collisions = await game.locator('.nameplate:visible, .call-btn:visible, #game-rail button:visible, .hand-tile:visible')
+    .evaluateAll((items,box)=>items.filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left<box.right && r.right>box.left && r.top<box.bottom && r.bottom>box.top;
+    }).map(el=>el.className),preview);
+  assert.deepEqual(collisions,[]);
+  await game.locator('[data-cmd=cancel-riichi]').tap();
+  await page.setViewportSize({width:375,height:574});
+  await game.waitForFunction(()=>innerWidth===375 && document.querySelectorAll('[data-control]:not([hidden])').length===2);
+  assert.equal(await key('noCalls').getAttribute('aria-checked'),'true');
+  await key('menu').tap();
+  await game.locator('dialog[open] .salon-menu').waitFor();
+  const inside = game.locator('dialog [data-pref=noCalls]');
+  assert.equal(await inside.getAttribute('aria-checked'),'true');
+  await game.locator('dialog [data-marker=readyTiles]').tap();
+  assert.notEqual(await mark(),'none');
+  await inside.tap();
+  assert.equal(await key('noCalls').getAttribute('aria-checked'),'false');
+  for (const cmd of ['manualSort','autoTsumogiri','rules','journal','dora','expand'])
+    assert(await game.locator('dialog [data-cmd="'+cmd+'"]').isVisible(),cmd);
+  const expand = game.locator('dialog [data-cmd=expand]');
+  await expand.tap();
+  assert.equal(await expand.getAttribute('aria-pressed'),'true');
+  assert.equal((await expand.textContent()).trim(),'拡大表示を終了');
+  await expand.tap();
+  assert.equal(await expand.getAttribute('aria-pressed'),'false');
+  assert.equal((await expand.textContent()).trim(),'卓を拡大');
+  await close();
+  await riichi.tap();
+  await page.setViewportSize({width:667,height:375});
+  await game.waitForFunction(()=>innerWidth===667 && document.querySelector('[data-control="settings"]:not([hidden])'));
+  assert.equal((await rect('#rack')).width,667);
+  assert.equal((await rect('#game-rail')).width,667);
+  assert.equal((await rect('[data-control="menu"] button')).right,657);
+  await page.setViewportSize({width:1200,height:720});
+  await key('suspend').waitFor();
+  await game.locator('#rack [data-cmd=cancel-riichi]').tap();
+  await riichi.waitFor();
+  assert.equal(await game.locator('#rack .call-actions').getAttribute('data-placement'),'stagger');
+  const choices = await game.evaluate(async () => {
+    const {rackHTML} = await import('/src/table.js');
+    const players = [...'東南西北'].map((wind,id)=>({
+      id,name:wind,wind,characterId:'abcd'[id],melds:[],score:25000,discards:[],
+    }));
+    const state={phase:'playing',players,turn:1,hand:['p3','p4','p5'],dora:[]};
+    const view = async (names,picker) => {
+      const actions=names.map((type,i)=>({type,id:'act'+i,label:type,tiles:['p3','p4']}));
+      document.querySelector('#rack').innerHTML = rackHTML({...state,actions},{showHints:true,picker});
+      await new Promise(r=>requestAnimationFrame(r));
+      const group=document.querySelector('.call-actions');
+      return {placement:group.dataset.placement??null,buttons:[...group.children].map(el=>{
+        const r=el.getBoundingClientRect();
+        return {x:r.left,y:r.top,hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+      })};
+    };
+    return [await view(['chi','pass']),await view(['pon','chi','pass']),await view(['chi','chi','pass'],'chi')];
+  });
+  assert.deepEqual(choices.map(item=>item.placement),['stagger','center',null]);
+  assert(choices[0].buttons[1].y>choices[0].buttons[0].y+40);
+  assert(choices.every(item=>item.buttons.every(button=>button.hit)),JSON.stringify(choices));
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
+async function checkWaitPolicy(browser, url, id) {
+  const page = await browser.newPage({hasTouch:true,reducedMotion:'reduce',viewport:{width:1200,height:720}});
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  try {
+    await page.addInitScript(([prefix,save])=>{
+      localStorage.setItem(prefix+'checkpoint', JSON.stringify(save));
+      localStorage.setItem(prefix+'prefs', JSON.stringify({muted:true,music:false}));
+    },[registry.games[id].prefix,{...save,gameId:id}]);
+    await page.goto(url+'?game='+id);
+    const frame = await touchViewport(page);
+    await frame.locator('#foyer [data-cmd=resume]').click();
+    const draw = frame.locator('#rack .drawn[data-hand]');
+    const panel = frame.locator('#wait-preview');
+    const layer = panel.locator('[data-target="table.waitPreview"]');
+    const ready = frame.locator('[data-control=readyTiles]');
+    await draw.waitFor();
+    const body = frame.locator('body');
+    const action = value => body.evaluate((el,v)=>{el.dataset.previewAction=v;},value);
+    const preview = async () => {
+      await draw.focus();
+      await panel.waitFor();
+    };
+    const hide = async () => {
+      await draw.blur();
+      await panel.waitFor({state:'hidden'});
+      assert.equal(await layer.count(),0);
+    };
+    assert.equal(await ready.isVisible(),id==='marks'||id==='counts');
+    assert.equal(await draw.evaluate(el=>el.hasAttribute('data-ready')),id==='marks'||id==='counts');
+    if (id==='points') {
+      await action('decorate');
+      await preview();
+      await layer.locator('.wait-values').waitFor();
+      assert(!/残り|枚|undefined/.test(await panel.innerText()));
+      assert.equal(await panel.locator('.exhausted').count(),0);
+      const data = JSON.parse(await layer.getAttribute('data-wait'));
+      assert.deepEqual(data.scores.map(s=>s.tile),['p2','p5','p0']);
+      assert(data.scores.every(s=>!('remaining' in s)));
+      assert.equal(data.riichi,0);
+      await hide();
+      await frame.locator('[data-control=settings] button').click();
+      await frame.locator('dialog [data-pref=showHints]').click();
+      await frame.locator('dialog [data-cmd=close]').click();
+      await draw.focus();
+      assert.equal(await draw.getAttribute('data-preview'),null);
+      assert.equal(await layer.count(),0);
+      assert.deepEqual(errors,[]);
+      return;
+    }
+    if (id==='counts') {
+      await preview();
+      assert.match(await panel.innerText(),/残り/);
+      assert.equal(await panel.locator('table').count(),0);
+      await hide();
+    } else {
+      await draw.focus();
+      assert.equal(await draw.getAttribute('data-preview'),null);
+      assert.equal(await body.getAttribute('data-preview-calls'),null);
+      assert(!await panel.isVisible());
+    }
+    await frame.locator('[data-control=settings] button').click();
+    assert.equal(await frame.locator('dialog [data-pref=showWaitScores]').count(), id==='counts'?1:0);
+    if (id==='counts') await frame.locator('dialog [data-pref=showWaitScores]').click();
+    await frame.locator('dialog [data-cmd=close]').click();
+    await frame.locator('#rack [data-cmd=riichi]').click();
+    await frame.locator('[data-cmd=cancel-riichi]').waitFor();
+    if (id==='counts') {
+      await preview();
+      await panel.locator('.wait-values').waitFor();
+    } else if (id==='custom') {
+      assert.equal(await draw.getAttribute('data-ready'),null);
+      await action('late');
+      await preview();
+      await frame.waitForFunction(()=>!!window.finishWait);
+      assert(!/残り|枚|undefined/.test(await panel.innerText()));
+      await hide();
+      await action('decorate');
+      await preview();
+      await layer.locator('.wait-title').waitFor();
+      await frame.evaluate(()=>window.finishWait());
+      const data = JSON.parse(await layer.getAttribute('data-wait'));
+      assert.equal(data.discard,'s9');
+      assert.equal(data.riichi,2);
+      assert.equal(data.declaring,true);
+      assert.deepEqual(data.waits.map(w=>w.tile),['p2','p5']);
+      assert(!('scores' in data) && data.waits.every(w=>!('remaining' in w)));
+      assert.equal(await layer.count(),1);
+      assert(await layer.evaluate(el=>el.inert));
+      await hide();
+      for (const variant of ['empty','throw']) {
+        await action(variant);
+        await preview();
+        await frame.waitForFunction(()=>document.body.dataset.previewCalls===document.body.dataset.previewStops);
+        assert.equal(await layer.count(),0);
+        assert.match(await panel.innerText(),/ダブル立直/);
+        await hide();
+      }
+      await action('custom');
+      await preview();
+      await layer.waitFor();
+      assert.equal(await panel.locator('.wait-title').count(),0);
+      await frame.locator('[data-cmd=cancel-riichi]').click();
+      await panel.waitFor({state:'hidden'});
+      assert.equal(await body.getAttribute('data-preview-calls'),await body.getAttribute('data-preview-stops'));
+      // Follow the same hand past the declaration. The current wait has
+      // no candidate and must use the already declared scoring branch.
+      await frame.locator('#rack [data-cmd=riichi]').click();
+      await frame.locator('[data-cmd=cancel-riichi]').waitFor();
+      await draw.click();
+      if (await frame.locator('#rack .drawn.selected[data-action]').count()) await draw.click();
+      const current = frame.locator('#rack button[data-cmd=waits]');
+      await current.waitFor();
+      await current.click();
+      await layer.waitFor();
+      const after = JSON.parse(await layer.getAttribute('data-wait'));
+      assert.equal(after.discard,null);
+      assert.equal(after.declaring,false);
+      assert.equal(after.riichi,2);
+      assert.match(await panel.getAttribute('aria-label'),/二筒/);
+      await page.keyboard.press('Escape');
+      await panel.waitFor({state:'hidden'});
+    } else {
+      await draw.focus();
+      assert.equal(await frame.locator('[data-preview]').count(),0);
+      assert.equal(await body.getAttribute('data-preview-calls'),null);
+    }
+    assert.deepEqual(errors,[]);
+  } finally { await page.close(); }
+}
+
+await withGames(async url=>{
+  for (const name of (process.env.BROWSERS||'chromium,webkit').split(',')) {
+    const browser=await ({chromium,webkit})[name].launch();
+    try {
+      await check(browser,url);
+      for (const id of Object.keys(variants)) await checkWaitPolicy(browser,url,id);
+      console.log(name,'control layout and wait previews passed');
+    }
+    finally { await browser.close(); }
+  }
+},()=>registry);

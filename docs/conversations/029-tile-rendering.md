@@ -4,7 +4,7 @@
 
 [前章の186](028-river-contacts.md#turn-186)で出た案を試した。東三局の牌を立体として描いた画像を用意し、公開版と、牌の向きや位置に応じて事前に描いた画像を使い分ける疑似3Dの試作を並べた。最初は3Dのほうにも、牌の丸みや厚み、光の当たり方を見直す余地があった。
 
-関連資料　[比較時点の公開版](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/092e9c008bf51feaac86d0b76bf9732cbae3e579)・[河の中での牌の傾きの調査](../research/desktop-perspective.md#一人の河の中での傾き)・[デスクトップの河と副露牌の縁](../mahjong-game-design.md#デスクトップの河と副露牌の縁)・[和了演出の視点](../mahjong-game-design.md#和了演出の視点)
+関連資料　[比較時点の公開版](https://github.com/hiroshi-manabe/tsukikage-mahjong/commit/092e9c008bf51feaac86d0b76bf9732cbae3e579)・[河の中での牌の傾きの調査](../research/desktop-perspective.md#一人の河の中での傾き)・[デスクトップの河と副露牌の縁](../mahjong-game-design.md#デスクトップの河と副露牌の縁)・[和了演出の視点](../mahjong-game-design.md#和了演出の視点)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-189"></a>
 
@@ -97,11 +97,11 @@ The variation is fixed by seat and discard position. Riichi declarations remain 
 **Codex の回答要旨**　当初は固定の隙間に回転と位置のずれが加わり、隣り合う牌の間に卓布が帯状に見えた。固定の隙間をなくすと同時にずれを減らしたので、隙間だけをなくした場合は比較できていなかった。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 The reason was **visible gaps between adjacent tiles**.
 
-When we studied Tenhou’s discards, we found that the original layout combined three effects:
+When we studied Game A’s discards, we found that the original layout combined three effects:
 
 - A fixed gap of 2.7% of tile width.
 - Rotation of up to ±1.8°.
@@ -123,12 +123,12 @@ In retrospect, removing the fixed gaps may have been sufficient. We never indepe
 
 **開発者**
 
-> あと、現行と試作では、試作のほうがジオメトリは明らかによくなってるけど、牌の質感は現行のがいい気がする。3Dの段階で質感が落ちている気がする。まずは、河とかで3Dで質感を再現できるようにして。あと、河のずらす幅とかについては、まずは天鳳のベンチマーキングをするのがいい気がするな。そのあたりを考えてもう一度お願い。
+> あと、現行と試作では、試作のほうがジオメトリは明らかによくなってるけど、牌の質感は現行のがいい気がする。3Dの段階で質感が落ちている気がする。まずは、河とかで3Dで質感を再現できるようにして。あと、河のずらす幅とかについては、まずはゲームAのベンチマーキングをするのがいい気がするな。そのあたりを考えてもう一度お願い。
 
-**Codex の回答要旨**　3Dの形を保ったまま、四家の河で牌面の色の中央値を公開版に合わせた。天鳳の公式動画では幅38画素の牌のうち2枚が約1画素ずれていたが、個別の回転は判別できなかった。固定の隙間をなくして4案を比べ、位置だけをずらす案を勧めた。
+**Codex の回答要旨**　3Dの形を保ったまま、四家の河で牌面の色の中央値を公開版に合わせた。ゲームAの公式動画では幅38画素の牌のうち2枚が約1画素ずれていたが、個別の回転は判別できなかった。固定の隙間をなくして4案を比べ、位置だけをずらす案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は未収録</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照情報を匿名化</summary>
 
 #### 1. Revised 3D tile materials
 
@@ -136,19 +136,19 @@ I kept the previous 3D geometry and recalibrated the ivory, engraving contrast, 
 
 The median face color now matches the current game across all four rivers. The broader highlights are particularly noticeable on the white dragon.
 
-#### 2. Tenhou’s discard alignment
+#### 2. Game A’s discard alignment
 
 The benchmark produced an interesting result.
 
-- [Official Windows demo, 0:57](https://cdn.tenhou.net/img/demo1024x768.mp4#t=57) — Two tiles sit approximately 1 pixel higher than their neighbors, at a tile width of 38 pixels. No clear individual rotation was measurable.
-- [Official Windows replay](https://cdn.tenhou.net/img/shot2f.jpg) — All six tiles in the nearest first row appear level.
-- [A custom table designer’s observations](https://note.com/sasaki_non_0208/n/n19fe734457e9) — Reports positional variation during ranked play.
+- [Official Windows demo, 0:57](../research/sources.md#s172) — Two tiles sit approximately 1 pixel higher than their neighbors, at a tile width of 38 pixels. No clear individual rotation was measurable.
+- [Official Windows replay](../research/sources.md#s151) — All six tiles in the nearest first row appear level.
+- [A custom table designer’s observations](../research/sources.md#s158) — Reports positional variation during ranked play.
 
 These samples suggest that **small positional offsets alone can convey natural placement**. The exact behavior in live ranked games remains unconfirmed.
 
 I rendered four variations using the new 3D materials, removing fixed gaps in every case.
 
-My preference is **位置のみ・天鳳を参考**. It preserves the impression of physical contact while avoiding mechanically perfect alignment.
+My preference is **位置のみ・Game Aを参考**. It preserves the impression of physical contact while avoiding mechanically perfect alignment.
 
 Both comparisons are previews. The published game remains unchanged.
 
@@ -160,7 +160,7 @@ Both comparisons are previews. The published game remains unchanged.
 
 **開発者**
 
-> いい感じだけど、新3Dのほうが現行よりも端の丸みが大きい気がするな。どちらがいいのか、どちらが現実に近いのかとかはわからないけど。その観点で天鳳や現実の牌と比べてみて。
+> いい感じだけど、新3Dのほうが現行よりも端の丸みが大きい気がするな。どちらがいいのか、どちらが現実に近いのかとかはわからないけど。その観点でゲームAや現実の牌と比べてみて。
 
 *編集注　角の丸みについての回答は、厚みを比較した[195](#turn-195)に収録した。*
 
@@ -175,7 +175,7 @@ Both comparisons are previews. The published game remains unchanged.
 **Codex の回答要旨**　[194](#turn-194)の丸みと厚みを分けて調べた。外周の角の半径はどちらも牌幅の約8%で、3Dのほうが隣り合う牌の境目の陰影が広かった。厚みの見え方には視点の影響が大きく、実物の寸法比を使い、見える側面の高さを牌幅の約半分に保つ案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は未収録</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照情報を匿名化</summary>
 
 The current version is substantially thicker on screen, particularly in your own river. The difference in roundness is also real, although its cause is a little surprising.
 
@@ -183,9 +183,9 @@ I rendered the same position again, separating the effects of physical thickness
 
 #### Roundness
 
-The outer corner radius is approximately 8% of tile width in both versions. My estimates from [Tenhou](https://cdn.tenhou.net/img/shot2f.jpg) are 9–10%, and from [the AMOS catalog](https://makeshop-multi-images.akamaized.net/amos/shopimages/30/00/3_000000000030.png) and [VIERAL product image](https://shopping.c.yimg.jp/lib/telj/ta3vi_03.jpg) are 7–8.5%.
+The outer corner radius is approximately 8% of tile width in both versions. My estimates from [Game A](../research/sources.md#s151) are 9–10%, and from [the AMOS catalog](https://makeshop-multi-images.akamaized.net/amos/shopimages/30/00/3_000000000030.png) and [VIERAL product image](https://shopping.c.yimg.jp/lib/telj/ta3vi_03.jpg) are 7–8.5%.
 
-The main difference is the shaded transition between adjacent tiles. The new 3D version makes this almost twice as wide as the current game. [Photographs of real AMOS tiles](https://note.com/aigami12623/n/n976a68a25eee) show much narrower dark seams.
+The main difference is the shaded transition between adjacent tiles. The new 3D version makes this almost twice as wide as the current game. [Photographs of real AMOS tiles](../research/sources.md#s173) show much narrower dark seams.
 
 #### Thickness
 
@@ -200,7 +200,7 @@ Try **Adjusted view · same touching tiles** in the comparison above. I think th
 - Preserve the approximately 8% outer corner radius.
 - Reduce the face-to-wall bevel to 6.6%.
 - Use realistic physical thickness.
-- Adjust the projection to maintain a visible wall around 50% of tile width, close to Tenhou.
+- Adjust the projection to maintain a visible wall around 50% of tile width, close to Game A.
 
 The last adjustment deliberately favors visual consistency over strict physical perspective. I think that tradeoff works particularly well for mahjong.
 

@@ -36,7 +36,9 @@ export function validateTransitions(value, fields, fail) {
     fields(o,key,['seats','seatsMs','continueButton','round','roundMs','buildWall','dealMs','order','color','image']);
     if ('seats' in o && !['compass','lineup'].includes(o.seats)) fail(key+'.seats');
     if ('round' in o && !['badge','banner','table'].includes(o.round)) fail(key+'.round');
-    for (const flag of ['continueButton','buildWall']) if (flag in o && typeof o[flag] !== 'boolean') fail(key+'.'+flag);
+    if ('continueButton' in o && typeof o.continueButton !== 'boolean') fail(key+'.continueButton');
+    if ('buildWall' in o && ![true,false,'parallel'].includes(o.buildWall)) fail(key+'.buildWall');
+    if (o.buildWall === 'parallel' && o.roundMs === 0) fail(key+'.roundMs');
     if ('order' in o && !['together','turns'].includes(o.order)) fail(key+'.order');
     if (o.buildWall && !o.dealMs) fail(key+'.dealMs');
     for (const time of ['seatsMs','roundMs','dealMs']) if (time in o)
@@ -45,7 +47,10 @@ export function validateTransitions(value, fields, fail) {
   }
   if ('timing' in value) {
     fields(value.timing,'transitions.timing',Object.keys(bounds));
-    for (const [k,v] of Object.entries(value.timing)) duration(v,'transitions.timing.'+k,...bounds[k]);
+    for (const [k,v] of Object.entries(value.timing)) {
+      if (k === 'transferMs' && v === 0) continue; // Directly show the settled balances.
+      duration(v,'transitions.timing.'+k,...bounds[k]);
+    }
   }
 }
 

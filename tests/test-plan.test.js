@@ -34,6 +34,8 @@ test('framework builds exercise game folders, new hooks and screen checks outsid
       assert(checks([path]).includes(name),path+' -> '+name);
   }
   for (const id of ['plain-table','yako']) assert(checks(['tests/games/'+id+'/game.json']).includes('music'));
+  for (const id of ['senpu','plain-table','plain-plus','atelier'])
+    assert(checks(['tests/games/'+id+'/game.json']).includes('game-display'));
   assert(checks(['tests/table-layout.mjs']).includes('game-table'));
   for (const suite of ['level1-assists','level1-effects','stage-effects'])
     assert(checks(['tests/games/atelier/game.json']).includes(suite));
@@ -41,6 +43,14 @@ test('framework builds exercise game folders, new hooks and screen checks outsid
   for (const path of ['tests/level2.html','tests/level2-viewer.frame.js','tests/games/voltage/stage.js','tests/games/slate/porcelain.svg'])
     for (const name of ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'])
       assert(checks([path]).includes(name));
+});
+
+test('reader changes check the linked offline archive and research pages', () => {
+  for (const file of ['scripts/reference-atlas/reader.mjs', 'scripts/build-conversations.mjs', 'scripts/conversations.html']) {
+    const p = select([file]);
+    assert.deepEqual(p.checks, ['game-smoke', 'references']);
+    assert.deepEqual(p.browsers, ['chromium', 'webkit']);
+  }
 });
 
 test('documentation still builds and runs Node tests without installing Playwright', () => {

@@ -9,6 +9,7 @@ const defaults = {
   tile: { aspect: 1.34, thickness: .72 },
   material: { back: null, ivory: '#fffaf0', gloss: 1, sideRound: .06, endRound: .08 },
   light: { brightness: 1, shadow: 1 },
+  handView: 'solid',
   handTilt: 38,
   placement: 'natural',
   maxWidth: 1024,
@@ -59,11 +60,12 @@ const checks = {
     sideRound: range(.02, .1), endRound: range(.02, .14),
   },
   light: { brightness: range(.65, 1.4), shadow: range(0, 1.5) },
+  handView: value => value === 'solid' || value === 'face',
   handTilt: range(0, 55),
   placement: value => value === 'natural' || value === 'aligned',
   maxWidth: integer(320, 2048),
   samples: value => value === 2 || value === 3,
-  motion: { duration: integer(80, 280), lift: range(.05, .45) },
+  motion: { duration: integer(80, 280), lift: range(.05, .45), callPause: value => typeof value === 'boolean' },
 };
 
 function check(value, path, schema, fields, fail) {

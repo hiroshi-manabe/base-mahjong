@@ -25,13 +25,28 @@ test('classic remains the default and partial physical declarations inherit each
   custom.camera.pitch = 30;
   assert.deepEqual(options.camera, { pitch: 40.084, focal: 1, verticalScale: 1 });
   assert.deepEqual(options.motion, { duration: 165, lift: .3 });
+  check({ mode:'physical', motion:{callPause:true} });
+  assert.throws(()=>check({mode:'physical',motion:{callPause:'true'}}),/callPause/);
   assert.equal(options.material.back, '#AbC321');
   assert.equal(options.material.sideRound, .06);
   assert.equal(options.material.endRound, .08);
   assert.equal(defaults.material.back, null);
   assert.equal(defaults.handTilt, 38);
+  assert.equal(defaults.handView, 'solid');
   assert.throws(() => { options.light.shadow = 0; });
   assert.throws(() => { options.placement = 'aligned'; });
+});
+
+test('the front-only player rack is independent of the table camera and layout', () => {
+  for (const mode of ['classic', 'physical']) {
+    const config = { mode, handView: 'face', handTilt: 14 };
+    check(config);
+    const settings = resolveRendering(config);
+    assert.equal(settings.handView, 'face');
+    assert.equal(settings.handTilt, 14);
+    assert.deepEqual(settings.camera, resolveRendering().camera);
+  }
+  for (const handView of ['flat', true, null]) assert.throws(() => check({ handView }));
 });
 
 test('the physical renderer has bounded geometry, color, sampling and motion settings', () => {

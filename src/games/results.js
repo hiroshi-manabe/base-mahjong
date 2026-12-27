@@ -1,3 +1,5 @@
+import { orderOf } from '../engine/scoring.js';
+
 // Treat the result as a public view. In particular neither a saved match nor
 // the losing players' concealed hands belong in a presentation extension.
 function freeze(value) {
@@ -38,6 +40,14 @@ export function settlementData(s) {
       tenpai: exhaustive ? r.revealed.some(h => h.id === id) : null,
     };
   });
+  // Player IDs never rotate. Each advance of the hand number rotates
+  // East once. Honba and a change of prevailing wind do not alter ties.
+  const east = seats.find(seat => seat.wind === '東');
+  const first = ((east?.id ?? 0) - ((handNumber ?? 1) - 1) + seats.length) % seats.length;
+  for (const key of ['before','after']) {
+    const order = orderOf(seats.map(seat => seat[key]), first);
+    for (const seat of seats) seat[key + 'Rank'] = order.indexOf(seat.id) + 1;
+  }
   const deposits = wins.flatMap(w => w.deltas).reduce((sum, d) => sum + d, 0);
   const honbaPoints = wins.reduce((sum, w) => sum + w.deltas[w.winner] - w.points, 0) - deposits;
   return freeze({

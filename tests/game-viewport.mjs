@@ -14,7 +14,7 @@ const registry = readGames(true);
 // Exercise both portrait-only and responsive works without adding more
 // entries to the catalogue. Production games retain their own defaults.
 registry.games['plain-table'].table = { orientation:'portrait', projection:'perspective' };
-registry.games['plain-plus'].table = { resolution:{ portrait, landscape }, projection:'parallel' };
+registry.games['plain-plus'].table = { resolution:{ portrait, landscape }, projection:'parallel', rendering:{ handView:'face' } };
 
 async function check(browser, url, id, touch) {
   const { table, prefix } = registry.games[id];
@@ -116,6 +116,19 @@ async function check(browser, url, id, touch) {
     const snapshot = () => page.evaluate(key => localStorage.getItem(key),prefix+'checkpoint');
     const initial = await snapshot();
     const tiles = game.locator('.hand-tile[data-hand]');
+    assert.equal(await game.locator('#table[data-face-hand]').count(), id === 'plain-plus' ? 1 : 0);
+    if (id === 'plain-plus') {
+      const sizes = await tiles.first().evaluate(button => {
+        const shell = button.querySelector('.mj-tile');
+        const ink = shell.querySelector('.mj-tile__face');
+        const rect = e => e.getBoundingClientRect();
+        return [getComputedStyle(shell).backgroundImage, rect(ink).height / rect(ink).width,
+          rect(ink).top + rect(ink).bottom - rect(shell).top - rect(shell).bottom];
+      });
+      assert.equal(sizes[0], 'none');
+      assert(Math.abs(sizes[1] - 1.34) < .04);
+      assert(Math.abs(sizes[2]) < .1);
+    }
     const first = await tiles.first().getAttribute('data-hand');
     await press(tiles.first());
     const selected = game.locator('.hand-tile.selected');

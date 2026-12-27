@@ -4,7 +4,7 @@
 
 最初の依頼ではルール、発声、外観がまとめて挙がった。実際に遊んでからの注文は、読み込みを待つ間に何が見えるか、牌を切ったときにどんな音がするかに移る。
 
-関連資料　[対局を始めるまでの比較](../research-commercial.md)・[鳴き設定](../call-controls.md)・[場面別の音楽](../research/music-and-sound.md)
+関連資料　[対局を始めるまでの比較](../research-commercial.md)・[鳴き設定](../call-controls.md)・[場面別の音楽](../research/music-and-sound.md)　·　[参照作品の記号と編集方針](../research/games.md)
 
 <a name="turn-001"></a>
 
@@ -44,13 +44,13 @@ All 15 engine tests passed. Chromium, Firefox, and WebKit each completed a hand 
 **Codex の回答要旨**　15作品を比較し、紅狐が迎えるタイトル画面と3種類の卓の選択画面を追加した。初版の保存局を再開できることも確認した。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 **[Play 月影麻雀 v1.1.0](https://hiroshi-manabe.github.io/base-mahjong/)** · [GitHub release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.1.0)
 
 The game now opens in a moonlit mahjong salon, where 紅狐 welcomes you to the table. Choose **対局をはじめる** to browse three illustrated tables for 一局戦, 東風戦, and 半荘戦. If you have a saved hand, **つづきから** shows the round and takes you straight back to your tiles.
 
-I studied 15 mahjong game experiences, including 雀魂, SEGA MJ, 麻雀格闘倶楽部, and 天鳳. The comparison informed the title composition, table choices, and return flow. [Commercial games study](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.1.0/docs/research-commercial.md) · [Browser and console study](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.1.0/docs/research-other.md)
+I studied 15 mahjong game experiences, including Game B, Game C, Game E, and Game A. The comparison informed the title composition, table choices, and return flow. [Commercial games study](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.1.0/docs/research-commercial.md) · [Browser and console study](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.1.0/docs/research-other.md)
 
 The published version passed play-through tests in Chromium, Firefox, and WebKit, including exact recovery of a v1.0 hand. Development and verification took about 20 minutes.
 
@@ -96,14 +96,14 @@ Elapsed time was approximately 46 minutes.
 **Codex の回答要旨**　配牌や音声の読み込み状況を表示し、実際の牌を録音した打牌音と自作曲「水面の月」を追加した。「鳴無」でもロンとツモは選べるようにした。
 
 <details>
-<summary>Codex の返信原文（英語）</summary>
+<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
 
 **[Play 月影麻雀 v1.3.0](https://hiroshi-manabe.github.io/base-mahjong/?release=v1.3.0)** · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.3.0)
 
 - **Loading is visible from the first frame.** The game shows when it is dealing, restoring a saved hand, or waiting for a yaku recording. You can skip straight to the score while audio loads.
 - **Discards now land with a sharp crack and a short table thump.** Three variations come from a recording of real mahjong tiles striking cork. Drawing a tile uses a softer sound. [Original recording](https://freesound.org/people/Detective_Lemons/sounds/785585/)
 - **The table has original BGM.** 「水面の月」 is a 72-second piece for plucked strings and flute. It plays by default, lowers during speech, and has its own switch and volume slider in 「環境設定」.
-- **Tap 「鳴有」 to switch to 「鳴無」.** Ron and tsumo remain available. The table menu also offers 「役鳴」 for value-honor calls, and 「自動和了」 works independently. [Comparison of Sega MJ, Mahjong Soul, and 電脳麻将](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.3.0/docs/call-controls.md)
+- **Tap 「鳴有」 to switch to 「鳴無」.** Ron and tsumo remain available. The table menu also offers 「役鳴」 for value-honor calls, and 「自動和了」 works independently. [Comparison of Game C, Game B, and Game M](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.3.0/docs/call-controls.md)
 
 Verified in Chromium, Firefox, and WebKit. On the public site, a cold-cache winning hand played both declarations and all seven yaku in order. Audio checks used browser output rather than a physical-speaker listening test.
 

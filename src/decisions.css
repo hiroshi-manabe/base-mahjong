@@ -171,3 +171,22 @@
     to { filter: brightness(1); }
   }
 }
+
+/* Individual authored decisions stay in the rack for event delegation and
+   keyboard navigation. Geometry is in logical viewport pixels. */
+#match-screen #table #rack .call-actions .call-btn[data-action-shape] {
+  position: fixed;
+  inset: var(--choice-y) auto auto var(--choice-x);
+  margin: 0 !important; /* Override any group-level stagger offset. */
+  width: var(--choice-w);
+  min-width: 0;
+  height: var(--choice-h);
+  min-height: 0;
+  transform: none;
+  padding: 0;
+  border-radius: min(12px,calc(var(--choice-h) * .12));
+  font-size: min(40px,calc(var(--choice-h) * .44),calc(var(--choice-w) * .21));
+  &[data-action-shape="circle"] { border-radius: 50%; font-size: min(48px,calc(var(--choice-w) * .29)); }
+  &[data-action-shape="rect"] { border-radius: 0; }
+  &::after { display: none; }
+}
