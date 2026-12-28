@@ -40,6 +40,8 @@ function observe() {
     if (!step) return;
     const tiles = all('.tiles-wall i:not([hidden])').length;
     if (step === 'seats' && $('.deal-card')) {
+      // The Playwright clock controls timers, but CSS runs on the document timeline.
+      if ($('.deal-continue')) for (const animation of intro.getAnimations()) animation.pause();
       log.background = intro.style.getPropertyValue('--scene-image');
       const cards = all('.deal-card');
       log.dealer = +cards.find(n => n.querySelector('b').textContent==='東').dataset.player;
@@ -89,20 +91,22 @@ async function check(browser,url) {
   }
   try {
     const slate = await visit('slate','title');
-    await slate.evaluate(async ()=>{
-      // Give the real pointer click the longest supported seating interval
-      // in this frame only. The viewer still exercises the normal timeout.
-      const { game } = await import('/src/games/catalog.js');
-      game.transitions.opening.seatsMs = 4000;
+    await slate.evaluate(()=>{
       const choose = document.querySelector('[data-cmd=choose]');
       choose.click();
       choose.click();
     });
+    // Hold automatic advancement during the real pointer click. WebKit can
+    // otherwise lose the button while waiting for a stable layout.
+    await slate.waitForSelector('[data-cmd=sit]');
+    const epoch = Date.now();
+    await page.clock.install({time:new Date(epoch)});
+    await page.clock.pauseAt(new Date(epoch+3000));
     await slate.locator('[data-cmd=sit]').click();
-    // The art and button disappear together. A separate wait for the SVG
-    // can leave WebKit looking for a button that has already timed out.
-    await slate.locator('[data-step=seats]:has([data-target="screen.transition"] svg:visible) .deal-continue').click();
+    await slate.waitForSelector('[data-step=seats] [data-target="screen.transition"] svg');
+    await slate.locator('.deal-continue').click();
     assert.equal(await slate.locator('.deal-continue').count(),0,'Continue must advance the deal immediately');
+    await page.clock.resume();
     const full = await settled(slate);
     assert.match(full.background,/^url\("https?:\/\/[^"]+\/slate\/tide\.svg"\)$/);
     assert.deepEqual(full.phases,['seats','round','deal']);
