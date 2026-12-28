@@ -40,7 +40,10 @@ function observe({ prefix, save, speed }) {
           ? '.rack-anchor[data-player="'+player+'"] .concealed .tile-crown'
           : '#rack .hand-tile .mj-tile');
         const draw = state.players[player].discards.at(-1).tsumogiri;
-        window.discards.push({ ...state.event, draw, before:Array.from(slots,center) });
+        const sample = { ...state.event, draw, before:Array.from(slots,center) };
+        const canvas = document.querySelector('.physical-river');
+        if (canvas && player===2) sample.faded = !painted(canvas,...sample.before.at(-1));
+        window.discards.push(sample);
       });
     }
   };
@@ -79,6 +82,14 @@ function observe({ prefix, save, speed }) {
   const animate = Element.prototype.animate;
   Element.prototype.animate = function(frames, timing) {
     const animation = animate.call(this, frames, timing);
+    if (save.gameId==='origin-physical' && this.matches('.seat-2 .draw-pending > :last-child') &&
+        frames[0]?.opacity===.25) {
+      // Simulate a missed final paint of the draw. Keep the real animation's
+      // clock and completion promise, but hold its visual sample at frame zero.
+      const held = animate.call(this,frames,timing);
+      held.pause();
+      held.currentTime = 0;
+    }
     if (this.matches('.river .latest-tile') && frames[0]?.translate) {
       const sample = window.discards.at(-1);
       animation.currentTime = 0;
@@ -155,7 +166,10 @@ async function run(browser, url, policy, manual = false) {
       assert.equal(sample.index,13);
       sample.retained.forEach(([x],i)=>assert.ok(Math.abs(sample.before[i][0]-x)<=1, 'Tsumogiri moved the concealed hand'));
     }
-    if (policy==='physical') return;
+    if (policy==='physical') {
+      assert.equal(samples[2].faded,true,'Expected a partially faded draw before the discard');
+      return;
+    }
     const indices = samples.slice(1,4).map(s=>s.index);
     if (policy === 'actual') assert.deepEqual(indices,[12,12,12]);
     else if (policy === 'center') assert.deepEqual(indices,[6,6,6]);

@@ -106,9 +106,11 @@ export function opponentTiles(felt, view) {
         const [a,b] = across ? [-U*u,far-U*v] : seat===1 ? [x+U*v,y-U*u] : [-x-U*v,y+U*u];
         const pose = turnPose(shape, down, standing ? 0 : step);
         const tile = { kind:'rack',slot:++position,upper,x:a,y:b,U,seat,angle:-90*seat-(side ? 90 : 0),...pose,code,opacity,turning:!standing && step>0 && step<steps,concealed:code==='_' };
-        if (standing) standingPoses.set(slot,tile);
         if (view.order) tile.layer = view.order.rack(upper);
         if (layout.overflow) tile.overlay = face;
+        // A discard can arrive before the last draw repaint. Only the live
+        // draw fades. The next release starts from the fully opaque rack.
+        if (standing) standingPoses.set(slot,opacity < 1 ? { ...tile, opacity:1 } : tile);
         tiles.push(tile);
         targets.push({slot,face,tile});
       }, across && rack.farHandOffset ? rack.farHandOffset * scale / view.racks.rackPitch : 0);
