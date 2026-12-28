@@ -6,6 +6,17 @@ Respond in English unless the user explicitly requests another language.
 
 For requested implementation changes to this game, update the relevant documentation and tests, review the diff, and publish the verified change to GitHub and GitHub Pages by default. Confirm the deployment and check the live site. Respect requests to stop at investigation, a preview, or a local change. Keep unrelated work and unreviewed material out of the release.
 
+### Check test scope before publication
+
+Before pushing a release, preview the [Pages test plan](README.md#testing-a-change) for the exact commit against the last successful `pages.yml` push to `main`. Run this after committing and repeat if the release changes. Using `--head HEAD` excludes unrelated working files.
+
+```sh
+base=$(gh api 'repos/{owner}/{repo}/actions/workflows/pages.yml/runs?branch=main&event=push&status=success&per_page=1' --jq '.workflow_runs[0].head_sha // empty')
+npm run test:plan -- --base "$base" --head HEAD
+```
+
+Review the changed paths, selection reason, jobs, browsers and checks. Investigate unexpected omissions or a full run caused by an unclassified input. Add a narrow rule and [regression tests](tests/test-plan.test.js) only when the consumers are known. Retain full coverage for shared code, the selector itself, unknown inputs and missing or divergent history. If the repository variable `TEST_PLAN_AUDIT` is true, append `--audit`. Compare the resulting plan with the Actions summary after pushing.
+
 ## 3D reference for physical animation
 
 Use a [3D reference](docs/mahjong-game-design.md#疑似3dの基準となる3dモデル) when developing or revising pseudo-3D tile motion. Establish contact points, scale, camera, lighting and timing in 3D first. Inspect the motion from the playing angle and a diagnostic side view. Share pose and projection calculations with the browser where practical. Compare synchronized renders at normal and reduced speed, including adjacent frames at both endpoints, contact, changes of direction and occlusion. Document deliberate deviations for clearance, readability or performance and add regression checks. Keep offline rendering out of the game runtime.

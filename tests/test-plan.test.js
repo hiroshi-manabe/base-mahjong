@@ -46,15 +46,40 @@ test('framework builds exercise game folders, new hooks and screen checks outsid
 });
 
 test('reader changes check the linked offline archive and research pages', () => {
-  for (const file of ['scripts/reference-atlas/reader.mjs', 'scripts/build-conversations.mjs', 'scripts/conversations.html']) {
+  for (const file of [
+    'docs/conversations/040-cpu.md', 'docs/conversations/images/compact-end.png',
+    'docs/research/games.md', 'docs/research/cpu-decisions.md', 'docs/research-commercial.md',
+    'docs/research-other.md', 'docs/call-controls.md', 'docs/tiles-and-table.md',
+    'docs/table-presentation.md', 'docs/design/table.jpg', 'docs/base-play.webp',
+    'scripts/reference-atlas/reader.mjs', 'scripts/build-conversations.mjs', 'scripts/conversations.html',
+    'tests/references.mjs', 'tests/references.test.js', 'tests/conversations.test.js',
+  ]) {
     const p = select([file]);
-    assert.deepEqual(p.checks, ['game-smoke', 'references']);
-    assert.deepEqual(p.browsers, ['chromium', 'webkit']);
+    assert.deepEqual(p.matrix, ['game'], file);
+    assert.deepEqual(p.checks, ['game-smoke', 'references'], file);
+    assert.deepEqual(p.browsers, ['chromium', 'webkit'], file);
   }
 });
 
-test('documentation still builds and runs Node tests without installing Playwright', () => {
-  const p = select(['docs/conversations/040-cpu.md', 'README.md', 'docs/mahjong-game-design.md']);
+test('the reader credit update and its follow-up select the union since the last successful push', () => {
+  // Representative inputs from e07f7ba..4a8bc88. Pages build jobs have a shallow checkout.
+  const update = ['AGENTS.md', 'README.md', 'docs/base-cpu.md', 'docs/conversations/README.md',
+    'docs/research/sources.md', 'scripts/build-conversations.mjs', 'scripts/conversations.html',
+    'scripts/reference-atlas/catalog.mjs', 'tests/references.mjs', 'tests/references.test.js'];
+  assert.deepEqual(select(update), select(['tests/references.mjs']));
+  const followUp = select([...update, 'tests/game-controls.mjs', 'tests/game-transitions.mjs']);
+  assert.deepEqual(followUp.matrix, ['game']);
+  assert.deepEqual(followUp.checks, ['game-smoke', 'references', 'game-controls', 'game-transitions']);
+  for (const path of ['tests/new-reader.test.js', 'src/table.js', 'scripts/test-plan.mjs']) {
+    const p = select([...update, path]);
+    assert.deepEqual(p.matrix, full);
+    assert.deepEqual(p.checks, Object.keys(coverage));
+    assert.ok(p.reason.includes(path));
+  }
+});
+
+test('ordinary documentation still builds and runs Node tests without installing Playwright', () => {
+  const p = select(['AGENTS.md', 'README.md', 'docs/mahjong-game-design.md', 'docs/base-cpu.md']);
   assert.deepEqual(p.matrix, ['game']);
   assert.deepEqual(p.checks, []);
   assert.deepEqual(p.browsers, []);

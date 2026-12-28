@@ -226,9 +226,13 @@ npm run test:plan -- --base a798dd4 --head fcee854 --audit
 
 The [selector](scripts/test-plan.mjs) compares the working tree with the local `origin/main` ref by default. It includes staged, unstaged and untracked files. Fetch first if that ref is out of date, or pass `--base HEAD^` to include the last commit. The third example replays the cloth URL fix and shows which checks a full audit would ordinarily skip. Only the preview command accepts `--head`.
 
+Before pushing, [preview the committed release](AGENTS.md#check-test-scope-before-publication) with `--base` set to the last successful Pages push and `--head HEAD`. This includes any earlier failed pushes and excludes local drafts. Review the jobs, browsers and checks against the diff.
+
 `test:changed` runs all Node tests, builds the game and conversation reader and runs the selected suites with the Pages browser settings. Pass `--audit` after `--` to run every release check. Local `BROWSERS` and `SMOKE_URL` overrides do not change release coverage. For the complete local browser sweep use `npm run test:browser`.
 
-The [Pages workflow](.github/workflows/pages.yml) compares each push to the last successful push to main. The game job always builds the only Pages artifact. Documentation-only changes avoid installing browsers. Game changes include the two-game smoke check. CPU changes include [seeded Strong replays](tests/cpu-browser.mjs) comparing each move, score and placement in Node and three browser engines. The [CPU experiments](scripts/cpu-lab/README.md) separately compare calling and passing on identical walls.
+The [Pages workflow](.github/workflows/pages.yml) compares each push to the last successful push to main. The game job always runs the Node tests and builds the complete site. Ordinary documentation changes skip browser installation. Research and conversation reader content, scripts and tests select the [offline reader checks](tests/references.mjs) in Chromium and WebKit and a short Chromium smoke check for both games. This includes images under `docs/`, since the archive can embed them from any subdirectory. Mixed changes combine the relevant suites.
+
+Game changes include the two-game smoke check. CPU changes include [seeded Strong replays](tests/cpu-browser.mjs) comparing each move, score and placement in Node and three browser engines. The [CPU experiments](scripts/cpu-lab/README.md) separately compare calling and passing on identical walls.
 
 Shared rendering, dependencies, workflow changes, unknown paths, missing or divergent history and engraved tile candidates trigger all jobs. Each layout job runs up to two browser processes with separate Vite caches and keeps resize sequences intact. To reproduce one, run `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`. Each covers all three browsers. Every selected job must pass before publication.
 

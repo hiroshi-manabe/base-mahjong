@@ -1345,6 +1345,15 @@ npm run test:plan -- --base a798dd4 --head fcee854
 npm run test:plan -- --base a798dd4 --head fcee854 --audit
 ```
 
+開発記録や比較資料は Markdown から閲覧画面を生成する。記事、画像、生成処理、閲覧画面のテストのいずれを変更した場合も、Chromium と WebKit で[両画面の検索や相互リンク](../tests/references.mjs)を確認し、Chromium で両作品の対局と復元を確認する。通常の説明文だけの変更では Node.js のテストとサイト全体のビルドを実行する。
+
+[資料の更新](https://github.com/hiroshi-manabe/base-mahjong/commit/4a8bc88)では、生成処理のテストファイルが1件未分類で、対局と配置の全検査が選択された。公開前に前回成功時から公開予定のコミットまでの差分で検査範囲を確認する。次の例では1行目で `game-smoke` と `references` が選ばれ、対局テストの修正を含む2行目では `game-controls` と `game-transitions` が加わる。
+
+```sh
+npm run test:plan -- --base e07f7ba --head 4a8bc88
+npm run test:plan -- --base e07f7ba --head a7f64d2
+```
+
 ## 対局者のセリフ
 
 「ベース」「月影」とも、誰を自分の席に選んでも、打牌はプレイヤーが決める。例えば、不要なドラを切ったとき、自分の名札からその牌を惜しむ言葉が出ると、判断と発言が食い違う。自動で出すセリフは他家の3席に限る。人物の番号や自風にかかわらず、対局中は行動した席、和了時は和了者の席で判定する。鳴き・立直・和了の発声とカットインは自分の席にも残す。

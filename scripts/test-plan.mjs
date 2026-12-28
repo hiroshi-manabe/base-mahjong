@@ -76,7 +76,13 @@ const guest = ['tsukikage', 'tsukikage-media'];
 // Opt in to narrower coverage only for known inputs. Shared table code, styles,
 // dependencies, build infrastructure and new files default to all four jobs.
 function affected(file) {
-  if (/^scripts\/(?:reference-atlas\/|build-conversations\.mjs$|conversations\.html$)/.test(file))
+  // The readers publish selected Markdown and can embed images from anywhere in docs/.
+  // Check these inputs before the general documentation rule below.
+  if (/^docs\/(?:conversations|research)\//.test(file) ||
+      /^docs\/(?:research-commercial|research-other|call-controls|tiles-and-table|table-presentation)\.md$/.test(file) ||
+      /^docs\/.*\.(?:png|webp|jpe?g)$/i.test(file) ||
+      /^scripts\/(?:reference-atlas\/|build-conversations\.mjs$|conversations\.html$)/.test(file) ||
+      file === 'tests/references.test.js' || file === 'tests/conversations.test.js')
     return ['references'];
   if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
@@ -173,12 +179,13 @@ export function changedFiles(base, head, cwd = process.cwd()) {
 }
 
 export function report(plan, count) {
-  const { reason, force, matrix, checks, skipped } = plan;
+  const { reason, force, matrix, checks, browsers, skipped } = plan;
   const message = [
     '### Verification plan',
     'Changed paths: ' + count + '. ' + reason.replace(/[^\w ./:-]/g, '?'),
     'Always run Node tests and the production build including the archive.',
     'Jobs: ' + matrix.join(', '),
+    'Game job browsers: ' + (browsers.join(', ') || 'none'),
     'Game browser checks: ' + (checks.join(', ') || 'none'),
     (force ? 'Full run (' + force + '). Would skip: ' : 'Skipped: ') + (skipped.join(', ') || 'none'),
   ].join('\n\n') + '\n';
