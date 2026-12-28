@@ -131,6 +131,15 @@ test('ordinary documentation still builds and runs Node tests without installing
   assert.deepEqual(p.matrix[0].browsers, []);
 });
 
+test('only the three offline walkthrough files use the Node-only sample checks', () => {
+  const dir = 'examples/first-game/';
+  const p = select(['lantern.json','lantern/game.json','lantern/evening.story'].map(name => dir+name));
+  assert.deepEqual(jobs(p), ['site']);
+  assert.deepEqual(p.checks, []);
+  assert.deepEqual(jobs(select([dir+'lantern/new.js'])),full);
+  assert.deepEqual(jobs(select(['src/games/lantern/game.json'])),full);
+});
+
 test('CPU changes replay both casts across engines and keep the real worker smoke', () => {
   const p = select(['README.md','src/engine/cpu/search.js','tests/cpu-search.test.js']);
   assert.deepEqual(jobs(p), ['site']);

@@ -24,10 +24,11 @@ header nav { min-height: 74px; gap: 24px }
 header a { min-height: 44px; font-size: 14px; font-weight: 600; white-space: nowrap }
 .brand { font-weight: 800; font-size: 21px; gap: 10px; letter-spacing: .04em }
 h1 { font-size: 15px; border-left: 1px solid #bdccc6; padding-left: 24px; color: #526567; line-height: 1.45 }
-.nav-link { margin-left: auto }
+h1 + a { margin-left: auto }
 .home, .nav-link:hover, .meta a:hover, .guide a:not(.board):hover, footer a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .3em }
 .home { text-decoration: none }
-.home svg { transform: rotate(-45deg) }
+.create { color: var(--accent); text-decoration: underline; text-underline-offset: .3em }
+.home svg, .create svg { transform: rotate(-45deg) }
 .home:hover { text-decoration: underline }
 .feature {
   isolation: isolate;
@@ -115,11 +116,15 @@ pre { background:#102d32; color:#f6e6bd; padding:16px; overflow:auto; border-rad
   .guide nav a { padding:8px 10px; font-size:14px }
 }
 @media (max-width:730px) {
-  header nav { min-height:60px; gap:15px }
-  .brand { font-size:17px; gap:7px }
+  header nav { display:grid; grid-template-columns: 1fr auto auto; gap:0 14px; padding:9px 0 12px }
+  header nav:has(.create) { padding-block:4px }
+  .brand { font-size:16px; gap:7px }
   .brand img { width:23px; height:27px }
-  h1 { padding-left:14px; font-size:13px }
-  .home, .nav-link { font-size:13px; gap:4px }
+  h1 { grid-row:2; grid-column:1/-1; border:0; padding-left:0; font-size:16px; color:var(--ink); margin-top:5px }
+  h1:has(+ .create) { grid-column:1; margin-top:0 }
+  header .create { grid-area:2 / 2 / 3 / 4 }
+  header a { font-size:13px; gap:4px }
+  .nav-link svg { display:none }
   .grid { grid-template-columns: 1fr; gap:22px }
   .feature { margin-top:18px; border-radius:15px; background:#0b2038 }
   .sky { inset:0 0 auto; height:auto; aspect-ratio:1.75; background: url(rail.svg) center 55% / cover no-repeat,linear-gradient(#112953,#4272a6 36%,#f2b294 65%); mask-image:linear-gradient(black 80%,transparent) }
@@ -134,10 +139,7 @@ pre { background:#102d32; color:#f6e6bd; padding:16px; overflow:auto; border-rad
   .catalog h2 { font-size:20px; margin-bottom:13px }
   .caption h3 { font-size:24px }
   .meta span { font-size:12px }
-}
-@media (max-width:540px) {
-  header nav { display:grid; grid-template-columns: 1fr auto auto; gap:0 14px; padding:9px 0 12px }
-  h1 { grid-row:2; grid-column:1/-1; border:0; padding-left:0; font-size:16px; color:var(--ink); margin-top:5px }
-  .nav-link svg { display:none }
-  .brand { font-size:16px }
+  .note { scroll-margin:16px }
+  .note p:not(.path) { font-size:15px; line-height:1.7; margin:10px 0 }
+  .note details { margin-top:10px }
 }

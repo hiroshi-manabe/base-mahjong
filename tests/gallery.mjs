@@ -12,8 +12,10 @@ import { root, readGames, readGallery } from '../scripts/game-files.mjs';
 import { entries } from '../gallery/entries.mjs';
 import { touchViewport } from './touch-viewport.mjs';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
+import pkg from '../package.json' with { type:'json' };
 
 const ids = ['journey','slate','voltage','atelier','artwork'];
+const walkthrough = 'https://github.com/hiroshi-manabe/base-mahjong/blob/v'+pkg.version+'/docs/first-game.md';
 const {games} = readGallery(ids);
 const main = readGames().games;
 const draft = readGames(true).games;
@@ -41,6 +43,23 @@ async function check(browser,url,touch) {
     return f;
   };
   const fits = async () => assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  // Exercise real taps without making the build depend on GitHub or a tag
+  // which is published only after these checks pass.
+  await page.route(walkthrough,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+  const create = scope=>scope.getByRole('link',{name:'麻雀ゲームを作る',exact:true});
+  async function openWalkthrough(scope) {
+    const link = create(scope);
+    assert.equal(await link.getAttribute('href'),walkthrough);
+    assert((await link.boundingBox()).height>=44);
+    await press(link);
+    await page.waitForURL(walkthrough);
+  }
+  await page.goto(gallery+'guide.html#journey');
+  await fits();
+  await openWalkthrough(page.locator('.note:target'));
+  await page.goto(gallery);
+  await openWalkthrough(page.locator('header'));
+  await page.unroute(walkthrough);
   await page.goto(gallery);
   await page.evaluate(({publicSaves,prefix,ids})=>{
     Object.assign(localStorage,publicSaves);
@@ -55,6 +74,12 @@ async function check(browser,url,touch) {
   await press(page.locator('header .nav-link'));
   await page.locator('.guide').waitFor();
   assert.equal(await page.locator('details').count(),ids.length);
+  for (const id of ids) {
+    const note = page.locator('.note#'+id);
+    assert.equal(await create(note).getAttribute('href'),walkthrough);
+    assert.equal(await note.locator('a.board').getAttribute('href'),'./play/?game='+id);
+    assert.equal(await note.getByRole('link',{name:'デモ一覧へ'}).getAttribute('href'),'./#'+id);
+  }
   await page.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
   await fits();
   await press(page.locator('header .nav-link'));

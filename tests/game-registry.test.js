@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readdirSync } from 'node:fs';
-import { readGames, validateGame } from '../scripts/game-files.mjs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { readDefinitions, readGames, root, validateGame } from '../scripts/game-files.mjs';
 import { createLocalMatch } from '../src/engine/match.js';
 import { games } from '../src/games/registry.js';
 import { actionOrder, actionTypes } from '../src/games/table-options.js';
@@ -18,13 +20,30 @@ test('games select an input method separately from their keyboard layout and opt
   for (const bad of [null, {}, {mode:'ime'}, {mode:'grid',key:'a'}, {mode:'grid',layout:'constructor'},
     ...[12, '雀雀', 'a', '<', Array.from({length:51},(_,i)=>String.fromCodePoint(0x4e00+i)).join('')]
       .map(kanji=>({mode:'hybrid',kanji}))]) assert.throws(()=>check(bad), /nameInput/);
-  for (const g of Object.values(games)) assert.equal(g.nameInput.mode,'hybrid');
+});
+
+test('an author can register the port example with any input mode or omit nameInput', t => {
+  // Follow the author guide without changing the checkout used by other tests.
+  const dir = mkdtempSync(join(tmpdir(),'mahjong-registry-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  cpSync('tests/games/port',join(dir,'voyage'),{recursive:true});
+  const file = join(dir,'voyage','game.json');
+  const copy = JSON.parse(readFileSync(file,'utf8'));
+  copy.id = 'voyage';
+  assert(!Object.hasOwn(copy,'nameInput'));
+  for (const mode of [undefined,'native','grid','hybrid']) {
+    if (mode) copy.nameInput = {mode};
+    writeFileSync(file,JSON.stringify(copy));
+    const { games: { voyage } } = readDefinitions([relative(root,dir)]);
+    assert.deepEqual(voyage.nameInput,copy.nameInput);
+  }
 });
 
 test('both standard games use static definitions, with legacy storage keys and no dependencies on trial games', () => {
   assert.equal(games.base.prefix,'tsukikage.v1.');
   assert.equal(games.tsukikage.prefix,'base-mahjong.tsukikage.v1.');
   for (const id of ['base','tsukikage']) {
+    assert.equal(games[id].nameInput.mode,'hybrid');
     assert(!games[id].extensions?.length);
     const paths = readdirSync('src/games/'+id,{recursive:true});
     assert(!paths.some(path=>/\.(?:[cm]?js|css)$/.test(path)));

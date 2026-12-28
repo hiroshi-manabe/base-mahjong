@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "lantern",
+  "title": "宵待ち麻雀",
+  "players": [
+    { "id": "haru", "name": "春" },
+    { "id": "akane", "name": "茜" },
+    { "id": "kei", "name": "圭" },
+    { "id": "nagi", "name": "凪" }
+  ],
+  "modes": [{
+    "id": "story",
+    "label": "夏祭り",
+    "apiVersion": 1,
+    "module": "./evening.story",
+    "entries": ["start"],
+    "links": [{ "screen": "title", "entry": "start" }],
+    "matches": {
+      "festival": {
+        "format": "single",
+        "player": "haru",
+        "opponents": ["akane", "kei", "nagi"],
+        "firstDealer": 0
+      }
+    }
+  }]
+}

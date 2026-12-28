@@ -488,7 +488,7 @@ export function readPublishedGames(ids) {
   return readDefinitions(['src/games'], { ids, includePublic:true });
 }
 
-function readDefinitions(dirs, { ids, demo, includePublic } = {}) {
+export function readDefinitions(dirs, { ids, demo, includePublic } = {}) {
   const games = {}, files = {}, assets = new Map();
   for (const dir of dirs) {
     for (const folder of ids ?? readdirSync(join(root,dir))) {

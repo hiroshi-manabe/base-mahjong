@@ -6,6 +6,7 @@ const escape = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 const book = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>';
 const play = id => './play/?game='+id;
+const create = `<a class="create" href="https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md">麻雀ゲームを作る ${arrow}</a>`;
 
 function shell(body, guide=false) {
   const title = guide?'実装ノート':'デモギャラリー';
@@ -23,6 +24,7 @@ function shell(body, guide=false) {
   <header><nav aria-label="サイト">
     <a class="brand" href="./"><img src="./play/base.svg" width="29" height="33" alt="">ベース麻雀</a>
     <h1>${title}</h1>
+    ${guide?'':create}
     <a class="nav-link" href="${guide?'./':'./guide.html'}">${guide?'デモ一覧':book+'実装ノート'}</a>
     <a class="home" href="../">本編へ ${arrow}</a>
   </nav></header>
@@ -76,7 +78,8 @@ export function renderGallery({games,files}) {
         <pre tabindex="0"><code>${escape(snippet)}</code></pre>
       </details>
       <div class="links"><a class="board" href="${play(id)}">${title(id)}を遊ぶ ${arrow}</a>
-      <a href="./#${id}">デモ一覧へ</a></div>
+      <a href="./#${id}">デモ一覧へ</a>
+      ${create}</div>
     </section>`;
   }
   const guide = `<div class="guide"><nav aria-label="作品別の実装">${ids.map(id=>`<a href="#${id}">${title(id)}</a>`).join('')}</nav>

@@ -1,8 +1,12 @@
 # ベース麻雀 · Base Mahjong
 
-[ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/) · [開発者と Codex の対話](docs/conversations/README.md)
+**[ブラウザで遊ぶ / Play](https://hiroshi-manabe.github.io/base-mahjong/)**　·　**[5作品のデモを見る / Explore demos](https://hiroshi-manabe.github.io/base-mahjong/demo/)**　·　**[自分の麻雀ゲームを作る / Create a game](docs/first-game.md)**
 
-ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ち・三人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)でも使われている [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) と [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai)を基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。二人または三人のCPUと対局でき、アカウント登録は不要です。
+ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ち・三人打ちリーチ麻雀のリファレンス実装で、独自の作品を作るためのフレームワークでもあります。[電脳麻将](https://github.com/kobalab/Majiang)でも使われている [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) と [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai)を基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。二人または三人のCPUと対局でき、アカウント登録は不要です。
+
+**初めて作品を作る方へ**　[v1.7.0 のソース一式（ZIP）](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip)と[同じ版の手順](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md)で、一局戦の順位によって結末が変わる物語を作れます。[収録内容と更新時の注意](docs/framework-release.md)
+
+[リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/) · [開発者と Codex の対話](docs/conversations/README.md)
 
 タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
 
@@ -31,7 +35,7 @@
 
 ## 実装を参照するには
 
-[一局戦を呼び出す小さな作品例](docs/game-author-example.md)では、タイトルの入口、卓上表示、中断と再開、順位の保存を作品フォルダー内の 5 ファイルで試せます。
+[一局戦と二つの結末](docs/first-game.md)では、作品定義と台本を書き換えて、他の作品を含まない配信用サイトを作れます。JavaScript で卓上の表示や順位の保存を変える場合は[灯台の卓の拡張例](docs/game-author-example.md)を参照してください。
 
 [デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/)で星待麻雀、碧岸麻雀、雷閃麻雀、彩光麻雀、藍の卓を試せます。各作品の「実装を見る」から、対応する設定の抜粋を確認できます。プレイヤー名、中断局、成績は本編と分けて保存します。[収録作品とローカルでの起動方法](docs/demo-gallery.md)
 
@@ -175,6 +179,8 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 タイトルから対局までの手順、練習卓の選び方、中断した局への戻り方を、各作品の公式ガイドや掲載画面から比較しました。[商用・アーケード作品の調査](docs/research-commercial.md)・[ブラウザ・家庭用などの調査](docs/research-other.md)
 
 ## Development
+
+Start with the [v1.7.0 source ZIP](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip) and the [matching first-game walkthrough](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md) (Japanese). The [sample](examples/first-game/lantern/) uses a game definition and a story script to branch on the final rank. See [release and upgrade notes](docs/framework-release.md) before updating an existing game.
 
 Base Mahjong is an independent, playable reference implementation of three- and four-player riichi mahjong built on [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) and [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
 

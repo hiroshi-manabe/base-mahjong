@@ -12,7 +12,7 @@
 
 [対局人数と CPU](game-formats.md)は作品の定義で決める。作者は作品ごとに `"switcher": false` でタイトルの作品選択欄を隠せる。公開物に含める作品を絞る場合は、別途[単独配信・作品集の設定](game-deployment.md)を使う。
 
-最初に[作品フォルダー一つで一局戦を作る](game-author-example.md)を試すと、作品登録、卓上への情報の引き継ぎ、順位の受け取り、単独配信を順に確認できる。
+初めての作品には [v1.7.0 のソース一式](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip)と[同じ版の一局戦の手順](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md)を使う。展開後は[同梱の手順](first-game.md)を参照できる。JavaScript で卓上への情報の引き継ぎや順位の保存を追加する例は[灯台の卓](game-author-example.md)、版ごとの扱いは[配布版と更新手順](framework-release.md)を参照。
 
 ## 作品を作る人から見た動作
 

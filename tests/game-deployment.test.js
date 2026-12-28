@@ -1,8 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { marked } from 'marked';
 import { readDeployment, deploymentHTML } from '../scripts/game-deployment.mjs';
 import { validateGame } from '../scripts/game-files.mjs';
+
+test('the authoring guides point to source and instructions from the same release', () => {
+  const read = path => readFileSync(path,'utf8');
+  const {version} = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.version,version);
+  assert.equal(lock.packages[''].version,version);
+  const repo = 'https://github.com/hiroshi-manabe/base-mahjong';
+  for (const file of ['README.md','docs/game-customization.md','docs/framework-release.md','docs/first-game.md']) {
+    const text = read(file);
+    assert(text.includes(repo+'/archive/refs/tags/v'+version+'.zip'),file);
+    if (file !== 'docs/first-game.md') assert(text.includes(repo+'/blob/v'+version+'/docs/first-game.md'),file);
+  }
+});
+
+test('bundled notices link to files available in a standalone subdirectory', () => {
+  // The postbuild step copies these notices, but not the source tree.
+  const root = new URL('https://example.org/play/');
+  const files = ['LICENSE', ...readdirSync('third_party', {recursive:true}).map(name => 'third_party/'+name)];
+  const published = new Set(files.map(file => new URL(file, root).pathname));
+  for (const file of files.filter(name => name.endsWith('.md'))) {
+    marked.walkTokens(marked.lexer(readFileSync(file,'utf8')), token => {
+      if (token.type !== 'link' && token.type !== 'image') return;
+      const target = new URL(token.href, new URL(file, root));
+      if (target.origin === root.origin) assert(published.has(target.pathname), file+' → '+token.href);
+    });
+  }
+});
 
 test('a release includes only selected production games and their declared media', () => {
   const base = readDeployment({games:['base']});

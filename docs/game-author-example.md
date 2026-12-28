@@ -4,7 +4,7 @@
 
 ## 起動と確認
 
-リポジトリのルートで次のコマンドを実行する。
+[v1.7.0 の配布版](framework-release.md)を展開し、リポジトリのルートで次のコマンドを実行する。まず作品定義と台本だけで試したい場合は[一局戦と二つの結末](first-game.md)を参照。
 
 ```sh
 npm ci
@@ -40,13 +40,16 @@ npm run dev -- --mode framework
 
 開発サーバーを止める。サンプルを `src/games/voyage/` にコピーし、コピー先の `game.json` の先頭の作品 ID を `"voyage"` に変更する。試験用の作品を同時に読み込む場合も ID は一意にする。次の例では新しい設定ファイルをリポジトリのルートに置く。
 
+この作例では [`nameInput`](game-screens.md#アバターと名前入力) を省略し、端末の入力欄を使う。作品の登録を確認してからビルドする。
+
 ```sh
+node --test tests/game-registry.test.js
 printf '%s\n' '{"games":["voyage"]}' > voyage.json
 BM_DEPLOYMENT=voyage.json npm run build:game
 npm run preview
 ```
 
-この設定では一作品を収録する。[単独配信](game-deployment.md)と[対局条件・結果の形式](game-modes.md)、[卓上表示の API](game-extension-api.md#席と作品情報の表示)も参照。
+この設定では一作品を収録する。[公開前の確認](game-deployment.md#公開前の確認)に沿って、共通素材を含む配信ファイルとクレジットを照合する。[単独配信](game-deployment.md)と[対局条件・結果の形式](game-modes.md)、[卓上表示の API](game-extension-api.md#席と作品情報の表示)も参照。
 
 ## タッチ操作を調べる
 

@@ -16,7 +16,7 @@ The eight one-second slots of `draw-calls.mp3` alternate テンパイ and ノー
 
 ## Tsukikage
 
-The files in `public/audio/tsukikage/voice/` are original Japanese speech synthesized with **VOICEVOX Nemo**. The nine underlying [voice libraries and their providers](https://voicevox.hiroshiba.jp/nemo/) appear below. The [rendering script](../scripts/render-tsukikage-voice.mjs) sets pace, pitch, expression and resampling for the sixteen guests and the player’s dedicated avatar. These are synthetic performances. The providers recorded the voice libraries and did not play the game characters.
+The files in `public/audio/tsukikage/voice/` are original Japanese speech synthesized with **VOICEVOX Nemo**. The nine underlying [voice libraries and their providers](https://voicevox.hiroshiba.jp/nemo/) appear below. The [rendering script](https://github.com/hiroshi-manabe/base-mahjong/blob/bcadce022dcb55505a225c4eaacd5ab6c4c0a530/scripts/render-tsukikage-voice.mjs) sets pace, pitch, expression and resampling for the sixteen guests and the player’s dedicated avatar. These are synthetic performances. The providers recorded the voice libraries and did not play the game characters.
 
 | Library | Provider | Character files |
 | --- | --- | --- |
@@ -30,11 +30,11 @@ The files in `public/audio/tsukikage/voice/` are original Japanese speech synthe
 | 男声2 | かちょゴリラ | owl, wolf, wayfarer |
 | 男声3 | 待ち人 | tanuki, bear, raven |
 
-Each `<id>.mp3` starts with the eight calls in the order above. The player-only 旅の客 recording (`wayfarer.mp3`) ends there. Use `node scripts/render-tsukikage-voice.mjs --avatars-only` to regenerate it separately. For each of the sixteen guests, a greeting follows at 8 s and `<id>-dialogue.mp3` contains 30 phrases. The [cue sheet](../src/games/tsukikage/cues.json) indexes these by event, speaker and line. Both games use the same narrator for scoring.
+Each `<id>.mp3` starts with the eight calls in the order above. The player-only 旅の客 recording (`wayfarer.mp3`) ends there. Use `node scripts/render-tsukikage-voice.mjs --avatars-only` to regenerate it separately. For each of the sixteen guests, a greeting follows at 8 s and `<id>-dialogue.mp3` contains 30 phrases. The [cue sheet](https://github.com/hiroshi-manabe/base-mahjong/blob/bcadce022dcb55505a225c4eaacd5ab6c4c0a530/src/games/tsukikage/cues.json) indexes these by event, speaker and line. Both games use the same narrator for scoring.
 
 ## Spoken forms and license
 
-The recordings follow the preferred readings and Tokyo-style pitch patterns in [Riichi Voice Lexicon](https://github.com/hiroshi-manabe/riichi-voice-lexicon/tree/8614683), including テꜜンパイ in the draw declarations. Dragons and individual winds use their tile names. When a wind scores as both round and seat wind, the announcer reads the double-wind cue once. The cue boundaries and accented kana are in [yaku-voice.js](../src/yaku-voice.js).
+The recordings follow the preferred readings and Tokyo-style pitch patterns in [Riichi Voice Lexicon](https://github.com/hiroshi-manabe/riichi-voice-lexicon/tree/8614683), including テꜜンパイ in the draw declarations. Dragons and individual winds use their tile names. When a wind scores as both round and seat wind, the announcer reads the double-wind cue once. The cue boundaries and accented kana are in [yaku-voice.js](https://github.com/hiroshi-manabe/base-mahjong/blob/bcadce022dcb55505a225c4eaacd5ab6c4c0a530/src/yaku-voice.js).
 
 Use and redistribution of the voice clips are subject to the VOICEVOX Nemo terms. Credit **VOICEVOX Nemo** when using them, follow the voice library terms, and require anyone you authorize to use the clips to follow those terms and pass the same obligations on. [VOICEVOX Nemo terms](https://voicevox.hiroshiba.jp/nemo/term/)
 

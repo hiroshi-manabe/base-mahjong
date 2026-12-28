@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { validateGame } from '../scripts/game-files.mjs';
 import { compileStory } from '../scripts/story-compiler.mjs';
 import { storyMode } from '../src/games/story-runner.js';
 import { copyData } from '../src/games/mode-session.js';
 
 // Load the real compiled mix-ins without importing the browser's DOM renderer.
-async function program(source) {
-  const code = compileStory(source,'rail.story',['start'])
+async function program(source, {module='rail.story',entries=['start'],matches}={}, players) {
+  const code = compileStory(source,module,entries,players,matches && Object.keys(matches))
     .replace('"/src/games/story.js"', '"data:text/javascript,export function defineStory(p){return p}"');
   return (await import('data:text/javascript,' + encodeURIComponent(code))).default;
 }
@@ -35,6 +37,46 @@ function reader(script, options = {}) {
   };
   return state;
 }
+
+test('the first-game sample resumes one hand and returns the correct ending for every rank', async()=>{
+  const sample = new URL('../examples/first-game/',import.meta.url);
+  const read = path=>readFileSync(new URL(path,sample),'utf8');
+  const game = JSON.parse(read('lantern/game.json'));
+  validateGame(game,'lantern');
+  assert.deepEqual(JSON.parse(read('lantern.json')),{games:[game.id]});
+  const [mode] = game.modes;
+  assert.deepEqual(mode.links,[{screen:'title',entry:'start'}]);
+  const script = await program(read('lantern/'+mode.module),mode,game.players);
+  for (const rank of [1,2,3,4]) {
+    const book = reader(script);
+    const matches = {definitions:mode.matches};
+    const start = await book.mount({matches});
+    const play = start.choices.find(c=>c.text==='一局打つ');
+    assert(play);
+    await play.choose();
+    assert.equal(book.plays[0].format,'single');
+    assert.equal(book.plays[0].firstDealer,0);
+    let resumed = false;
+    const held = await book.mount({matches:{...matches,suspended:true,resume:()=>{ resumed = true; }}});
+    assert.equal(held.choices[0].text,'対局を再開');
+    await held.choices[0].choose();
+    assert(resumed);
+    const player = {id:0,rank};
+    const result = {matchId:'festival',player,standings:[player]};
+    const ending = await book.mount({matches:{...matches,result},applyResult(id,next) {
+      assert.equal(id,result.matchId);
+      book.saved = copyData(next);
+      return true;
+    }});
+    assert(ending.text.includes(rank+'位'));
+    assert.match(ending.text,rank===1 ? /ばち/ : /提灯/);
+    const restored = await book.mount({matches});
+    assert.equal(restored.text,ending.text);
+    await restored.choices[0].choose();
+    assert.equal(book.closed,true);
+    assert.equal(book.plays.length,1);
+  }
+});
 
 test('a restored choice reuses the scene without replaying its mix-in, effect or transition',async()=>{
   const script = await program(`*start

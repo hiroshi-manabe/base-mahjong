@@ -96,6 +96,9 @@ function affected(file) {
       file === 'tests/references.test.js' || file === 'tests/conversations.test.js')
     return ['references'];
   if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
+  // Copied by the author, never discovered by the published game or gallery.
+  // The Node story-runner test reads the definition, script and deployment together.
+  if (/^examples\/first-game\/lantern(?:\.json|\/(?:game\.json|evening\.story))$/.test(file)) return [];
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
   if (file === 'tests/table-layout.mjs') return ['table','game-table','game-geometry','sanma-layout','sanma-wall-layout'];
   if (file === 'tests/fixtures/setup-layout.js' || file === 'tests/setup-layout.test.js') return ['setup-layout'];
