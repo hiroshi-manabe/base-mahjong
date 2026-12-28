@@ -57,7 +57,7 @@ The changes are local and ready for publication.
 **Codex の回答要旨**　6作品を調べた。先のPC画面で牌幅を25pxに戻しても、チー・ポン・加槓が各1組の下家は1列に収まる。大明槓4組は収まらない。手牌と副露を両端に寄せ、面子間の余白を調整し、それでも足りなければ副露の一部を別の列に置く案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I compared six mahjong games. My recommendation is to **preserve the original hand size and give melds more flexibility in their placement.**
 

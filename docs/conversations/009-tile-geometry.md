@@ -84,7 +84,7 @@ Desktop preview · Portrait · Landscape
 **Codex の回答要旨**　ゲームD・ゲームC・ゲームBを比較し、左右の手牌が奥に向かって寄り、背が卓の中央を向くよう斜め表示を修正した。副露牌にも同じ遠近感を適用し、牌面の欠けを画像で検出するテストを追加した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 Implemented and [published the update](https://hiroshi-manabe.github.io/base-mahjong/).
 
@@ -120,7 +120,7 @@ View the full updated table
 **Codex の回答要旨**　角を丸めた立体の牌を事前に描画し、角をまたいで光が連続するようにした。隣の牌との境目と彫り入りの絵柄を残し、不自然な暗い線を検出するテストを追加した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 Updated and [published](https://hiroshi-manabe.github.io/base-mahjong/).
 
@@ -237,7 +237,7 @@ Desktop · Mobile · [GitHub commit](https://github.com/hiroshi-manabe/tsukikage
 **Codex の回答要旨**　ゲームDの高目表示とゲームPの待ち別表示を比較した。二索で三色同順が付き、五索では付かない例を挙げ、待ちごとにロン点とツモの支払額を示す案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. **Game D already has something very close to what you're describing.** I found several interesting approaches, including one that provides even more detailed information.
 

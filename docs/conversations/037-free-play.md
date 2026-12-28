@@ -17,7 +17,7 @@
 **Codex の回答要旨**　卓や音楽の着せ替えのほか、「ゲームQ」「ゲームR」「ゲームG」などで対局者が会話する場面を調べた。雑談は公開情報に基づき、進行を止めず、リーチなどの発声とは別に切れるようにする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　別紙は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　別紙は未収録　·　参照先は記号表記</summary>
 
 I think a theme in Base Mahjong should represent **the place where you play mahjong, the people you meet there, and the atmosphere of the game.**
 
@@ -488,7 +488,7 @@ Interestingly, the current implementation shares the same illustration across se
 **Codex の回答要旨**　「ゲームG」や「ゲームC・AC版」の例を挙げ、表情を描かない人物の動作を区別するため、鳴きと和了を描き分けることを勧めた。チー・ポン・カンは1枚を共用し、ロンとツモも1枚を共用する。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **I’d recommend separate illustrations for calls and wins.** We actually documented relevant findings in our [previous research](../research/presentation-effects.md).
 

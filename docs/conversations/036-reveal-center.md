@@ -17,7 +17,7 @@
 **Codex の回答要旨**　5製品の録画では、倒牌の前後に手牌が独立して滑る動きは目立たなかった。録画から実装上の支点は特定できない。ベース麻雀で上家のノーテンを再現すると、iPhone SE 相当では回転前に約19 px、iPad 相当では着地後に約42 px 動いた。牌の中心の前後位置をほぼ固定し、卓面に接するよう高さを変える案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think the bottom-edge pivot is worth reconsidering. **The most consistent feature across the games I examined was the absence of a distinct sliding motion before or after the tiles fall.**
 

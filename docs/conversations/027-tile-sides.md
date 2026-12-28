@@ -17,7 +17,7 @@
 **Codex の回答要旨**　正面から描いた牌の画像全体を傾けても、横から見えるはずの側面が現れない。位置に応じた画像を合成するゲームA Desktop4K を参考に、各牌の丸みや側面を卓上の位置に応じて個別に投影するB案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think the new perspective has exposed a limitation of our current rendering method. **The stronger the perspective becomes, the more noticeable the missing side faces become.**
 

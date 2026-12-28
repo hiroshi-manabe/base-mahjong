@@ -17,7 +17,7 @@
 **Codex の回答要旨**　通常速度でも立直の絵が出ている間に他家3人が打牌できる場面を再現した。宣言への応答、供託、曲の切り替えの順と、進行を止める区間を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 I completed the research across seven reference games, including Game B, Game D, Game C, Game E and Game G.
 

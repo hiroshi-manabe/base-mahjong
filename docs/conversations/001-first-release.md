@@ -44,7 +44,7 @@ All 15 engine tests passed. Chromium, Firefox, and WebKit each completed a hand 
 **Codex の回答要旨**　15作品を比較し、紅狐が迎えるタイトル画面と3種類の卓の選択画面を追加した。初版の保存局を再開できることも確認した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **[Play 月影麻雀 v1.1.0](https://hiroshi-manabe.github.io/base-mahjong/)** · [GitHub release](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.1.0)
 
@@ -96,7 +96,7 @@ Elapsed time was approximately 46 minutes.
 **Codex の回答要旨**　配牌や音声の読み込み状況を表示し、実際の牌を録音した打牌音と自作曲「水面の月」を追加した。「鳴無」でもロンとツモは選べるようにした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **[Play 月影麻雀 v1.3.0](https://hiroshi-manabe.github.io/base-mahjong/?release=v1.3.0)** · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.3.0)
 

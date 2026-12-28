@@ -17,7 +17,7 @@
 **Codex の回答要旨**　自分の外見と対戦相手を別々に選ぶ例を比較した。自分専用の00を初期値にし、01〜16も選べるようにする案を出した。同卓する番号の重複は避け、シャッフルの対象は他家だけとした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. **Choosing a character to represent yourself is quite common**, including in single-player mahjong games. What varies considerably is how that choice relates to the CPU opponents.
 
@@ -93,7 +93,7 @@ No implementation changes made yet.
 **Codex の回答要旨**　ゲームBで4人とも同じ姿の例や、ゲームFで3人が同じ姿の例を確認した。00の案を取り下げ、自分と同じ人物を対戦相手にも選べる案に改めた。CPU同士の重複は避ける。これが多数派かどうかは判断を保留した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes, I think your intuition is closer to the convention in modern character-based mahjong games. I was putting too much weight on keeping every portrait unique.
 
@@ -133,7 +133,7 @@ I would drop my earlier proposal for a dedicated 00 character.
 **Codex の回答要旨**　名前と外見を別々に設定する例を比較した。初期値は「あなた」とし、希望者は8文字までの名前を設定できる案を出した。同じ顔が並んでも席を区別できる。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I'd recommend **an optional player name, independent of the selected character**. This is a well-established convention.
 
@@ -181,7 +181,7 @@ I'd put the name editor inside the player's character selection screen. There's 
 **Codex の回答要旨**　話者の顔のそばに吹き出しを置く例を調べた。デスクトップでは名札の周囲に発言用の場所を確保し、スマートフォンでは卓を隠しそうな場合に短い字幕にする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The most relevant pattern I found is **placing dialogue near the speaking character's portrait**. Modern games also use larger character panels, voice acting and cut-ins.
 
@@ -257,7 +257,7 @@ I particularly like the idea of **characters responding to one another**. That w
 **Codex の回答要旨**　発声や和了などのイベント、手の進み具合への反応、雑談を分けて各作品を比較した。常に場所を空けておくと牌を小さくする必要がある。判断に必要な情報を確かめられ、操作もできる範囲で、一時的な半透明の重なりを許す案に改めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I'd revise my earlier recommendation. **Brief, translucent dialogue overlapping the table is a reasonable design choice**, particularly on smartphones. Reserving permanent space for occasional dialogue would come at a considerable cost to tile readability.
 
@@ -482,7 +482,7 @@ I reduced bubble opacity from **80% to 50%**, keeping the text fully opaque. The
 **Codex の回答要旨**　プレイヤーが自分として打つ場合、選んだ人物が自動で話すと自分の意図と食い違うことがある。他作品の発声と雑談の例を比べ、ポンなどの発声や演出は全席に残し、自動のセリフは他家だけにする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Your intuition seems right for **automatic speech bubbles**, although several games give the player's own character situational voice lines.
 
@@ -620,7 +620,7 @@ I also added a regression check and documented the cause and solution.
 **Codex の回答要旨**　捨て牌の傾きはデスクトップ版で最大約0.33度まで小さくなり、1,440 × 900の画面で中心のずれは0.27〜0.34 CSS pxだった。スマートフォンでも傾きを付けている作品がある。遠近感のある卓と平行な卓を分けて調整する案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照先は記号表記</summary>
 
 Your observation about Base Mahjong is accurate. The variation is still implemented, but it has become almost imperceptible.
 
@@ -732,7 +732,7 @@ No game files have been changed or published.
 **Codex の回答要旨**　縦持ちですぐ打てる配置を維持し、横持ちでは奥行きを強める案を出した。縦持ちでも個々の牌の厚み、丸み、反射や倒れる動きは残し、卓全体の遠近感や装飾を控えめにする。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think this is a fairly fundamental design decision for Base Mahjong.
 
@@ -801,7 +801,7 @@ That seems particularly appropriate for the kind of reference implementation Bas
 **Codex の回答要旨**　横持ちのスマートフォンとデスクトップで卓の見せ方を共通にする案に改めた。端末の向きを固定していてもゲーム内で横表示を選べるようにし、局の途中で切り替えても手牌や保留中の操作を維持する。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 After looking into this, I would revise my previous recommendation. **I think Base Mahjong should have two fundamental layouts, with landscape phones and desktops sharing the same visual design.**
 
@@ -956,7 +956,7 @@ No implementation changes have been made.
 **Codex の回答要旨**　iPhoneのSafariの通常タブ、ホーム画面から起動する場合、iPadのSafariを分けて整理した。通常タブからの全画面表示には制約があるため、ゲーム内の回転とホーム画面への追加を別々に用意する案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The situation is somewhat better than it sounds. **On iPhone, we can achieve an almost app-like fullscreen experience, but we cannot guarantee it with a single button inside an ordinary Safari tab.**
 

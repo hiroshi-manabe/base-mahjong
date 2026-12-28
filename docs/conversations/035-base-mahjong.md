@@ -101,7 +101,7 @@ Free play and differentiated computer opponents both satisfy that criterion. In 
 **Codex の回答要旨**　「ゲームD」の手役・鳴き・押し引きの3項目に立直傾向を加え、強さとは別に表示する案を示した。「ゲームP」の雀風による相手選びや、「ゲームU」のCPU同士の対局で打ち方を検証する方法を紹介した。配牌やツモを操作せず、打牌や鳴きの判断で個性を出す。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I investigated both modern online mahjong games and traditional single-player mahjong games. The latter turned out to be particularly relevant to what we're considering.
 
@@ -386,7 +386,7 @@ No files have been changed or published.
 **Codex の回答要旨**　ゲームMの部品ごとの実装と解説、ゲームBCの強さと雀風の分離、ゲームBFの開発過程を読める教材などを紹介した。月影麻雀では、設計の理由から、同じ局面を操作できる例、実装、回帰テストまでたどれるようにする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. I found several projects with similar ambitions, including one that is surprisingly close to what we've been discussing.
 
@@ -580,7 +580,7 @@ I think there's room for 月影麻雀 to coexist quite naturally with Game M. It
 **Codex の回答要旨**　ゲームMの作者は改変や再利用を認め、UIを簡潔に保つ意向を示していた。そこで、利用したエンジンとAIを明記し、異なる画面や演出を試す独立の実装例として紹介することを勧めた。本作に対する作者の意向は推測で、本人に確認したものではない。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. Based on what I've found, **I think the author of Game M would probably welcome that direction.** There are several encouraging indications beyond the MIT license itself.
 
@@ -647,7 +647,7 @@ Of course, I haven't found a statement specifically endorsing our project, so hi
 **Codex の回答要旨**　「電脳雀卓」などの名称を挙げた。プロジェクトに中立的な名前を付け、従来の絵や登場人物、音楽は「月影」というテーマにまとめる案も示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think that's a natural direction, especially if the intended audience increasingly includes developers.
 
@@ -707,7 +707,7 @@ In fact, as the project develops into a reference implementation, demonstrating 
 **Codex の回答要旨**　「雀卓」「仮想雀卓」「Riichi by Example」などを比較し、この時点では「雀卓 / Jantaku」を推した。「ゲームM」に近い名前を付けると、公式の関連パッケージと誤解されるおそれがあるとした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think retaining 月影 as a theme name gives us considerably more freedom in naming the project itself.
 
@@ -860,7 +860,7 @@ These are naming candidates at this stage. I haven't checked repository availabi
 **Codex の回答要旨**　他の人が麻雀ゲームを作る土台になるという意図が伝わり、ゲーム名としても自然な「ベース麻雀」を第一候補とした。英語名は Base Mahjong、リポジトリ名は `base-mahjong` とする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I actually quite like **ベース麻雀**.
 
@@ -914,7 +914,7 @@ My only slight reservation is that *Base* might suggest a bare-bones implementat
 **Codex の回答要旨**　調べた範囲で同名のゲームやプロジェクトは見つからなかった。英語の検索ではリーチ麻雀だと分かる説明を添える案を示した。商標の調査は含んでいない。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I found **no existing game or software project with the exact name ベース麻雀 (Base Mahjong)**. I think we can proceed with it.
 

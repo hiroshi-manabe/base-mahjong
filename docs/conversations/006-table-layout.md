@@ -17,7 +17,7 @@
 **Codex の回答要旨**　東一局の親を示す起家マークと、親の移動につれて変わる自風の「東」を区別した。他作品の例を踏まえ、起家の席に小さな「起」を常時表示する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. The marker you remember is the **起家マーク**（チーチャマーク）. It stays beside the player who dealt 東一局 for the whole match. On a physical table, the usual marker shows 「東」 during 東場 and flips to 「南」 for 南場. The current dealer is indicated by the seat wind 「東」, which moves as the dealership passes. [キンマweb](../research/sources.md#s046) · [麻雀ウォッチ](../research/sources.md#s047)
 
@@ -61,7 +61,7 @@ Agreed. I’d leave the 起家 marker out. The center display shows the current 
 **Codex の回答要旨**　自分の持ち点と見分けやすいよう、左右の点数欄を上に移した。縦長の画面ほど移動量を大きくし、9通りの表示領域で手牌や河との重なりを調べた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I raised the 上家 and 下家 score cards so they’re easier to distinguish from your score above your hand. The shift is larger on tall layouts like the one in your screenshot. Compact layouts use a smaller shift to keep the side hands clear.
 
@@ -103,7 +103,7 @@ The raised 上家 and 下家 score cards are now live. The deployment passed all
 **Codex の回答要旨**　終盤の捨て牌が極端に小さくなる例を計測し、中央の点数欄と四家の河を一緒に設計する案を示した。手出しでは理牌後の正確な位置を見せない方針を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I’d redesign 月影麻雀 around **four large rivers and one central scoreboard**. In your Game D screenshots, you can read the latest discard, see whose turn it is, and compare all four scores with very little eye movement. That’s the part I’d carry over first.
 

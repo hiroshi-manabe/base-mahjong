@@ -17,7 +17,7 @@
 **Codex の回答要旨**　鳴かれた牌を河から取り除く方式、色を変えて残す方式、履歴で確認する方式を比較した。ツモ切りした牌を鳴かれた場合に両方の情報を示す例も紹介した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. **Several mahjong games retain called discards in the river**, usually with a different color or reduced opacity. Some even make this configurable.
 
@@ -260,7 +260,7 @@ I also recorded **「ゲーム中に牌の大きさが変わることがない�
 **Codex の回答要旨**　比較の根拠が記録されていなかったため他作品の規定を調べた。飛びありは1,000点以上、飛びなしは0点以下でも立直可という設定を維持し、テストを追加した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The behavior was intentional and already tested, but I found no record of comparative research supporting it.
 
@@ -296,7 +296,7 @@ I published the [research and decision](https://github.com/hiroshi-manabe/tsukik
 **Codex の回答要旨**　ゲームGなどの例を調べた。牌のモデル自体を替えているかは映像から判断できず、月影麻雀では和了直後に側面を見せ、役を読む間は正面に近づける案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 Your suspicion is supported, particularly by **Game G**. Some games give tiles considerably more visual depth during the winning animation.
 

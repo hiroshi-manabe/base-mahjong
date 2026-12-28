@@ -270,7 +270,7 @@ Local preview only. Nothing has been published yet.
 **Codex の回答要旨**　無地の竹色に緩い明暗差を付けた。次の比較画像の前案に相当する。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I've implemented a new **satin bamboo finish** for the tile backs.
 
@@ -313,7 +313,7 @@ I've also updated the 3D reference renderer, documentation and regression tests.
 ![対面の立ち牌と暗槓の光沢](../design/back-gloss.png)
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I've prepared three options, keeping the same bamboo base color. I particularly referenced the narrow highlights visible in [this Game A gameplay example](../research/sources.md#s171).
 

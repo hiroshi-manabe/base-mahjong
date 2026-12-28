@@ -17,7 +17,7 @@
 **Codex の回答要旨**　白を無地にし、鳴いた相手を横向きの牌で示した。捨て牌の位置を固定し、装飾用の山牌を省いて残りツモ枚数と実際のドラを表示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **[Play 月影麻雀 v1.5.0](https://hiroshi-manabe.github.io/base-mahjong/)** · [GitHub release and downloadable ZIP](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.5.0)
 
@@ -82,7 +82,7 @@ Understood. 六筒 and 八筒 are easy to mix up at a glance with this artwork. 
 **Codex の回答要旨**　六筒と八筒の色と間隔を変え、流局時は東家から順に宣言し、他家の和了時は立直者の手を伏せたままとした。槓ドラの表示を検証し、牌画と楽曲の読み込みも改めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 月影麻雀 v1.6.0 is live. [Play in your browser](https://hiroshi-manabe.github.io/base-mahjong/) · [GitHub release and download](https://github.com/hiroshi-manabe/tsukikage-mahjong/releases/tag/v1.6.0)
 
@@ -126,7 +126,7 @@ Yes. In 月影麻雀, an 東風戦 goes into 南入 if East 4 has finished, the 
 **Codex の回答要旨**　ゲームBとゲームAの段位戦で3万点の基準と延長時の連荘の扱いを比較した。専用の演出は確認できず、卓の設定と局の切り替わりに延長の説明を加える案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **Game B and Game A both use 南入／西入 in four-player ranked games.** The usual trigger is that the dealer is due to rotate after 東4局 or 南4局 and everyone is still below **30,000 points**. Exactly 30,000 is enough to end the match. Unclaimed riichi sticks on the table do not count toward that threshold. The main difference is how each game handles dealer repeats during the extension. [Game B ranked rules](../research/sources.md#s008) · [Game A manual](../research/sources.md#s009)
 
@@ -154,7 +154,7 @@ Yes. In 月影麻雀, an 東風戦 goes into 南入 if East 4 has finished, the 
 **Codex の回答要旨**　Chromium で「東一局」が完全に表示される時間は約0.4秒で、動きを減らす設定では表示自体がなかった。全局で局名と本場を約1.5秒読めるようにする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **The ordinary hand title is easy to miss in 月影麻雀.** I started fresh matches in Chromium and checked what actually appeared. With normal motion settings, **「東一局」** appeared in the center for 0.9 seconds including both fades. It was fully opaque for only about **0.4 seconds**, while the player could already be looking at their tiles. With the device’s **Reduce Motion** setting enabled, the opening title disappeared entirely. In both cases, the smaller 「東一局」 remained on the table. The same opening code handles 「南一局」 and 「西一局」. Either behavior could explain what you saw. [Opening code](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.6.0/src/main.js#L259) · [Timing and reduced-motion styling](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.6.0/src/foyer.css#L971)
 
@@ -175,7 +175,7 @@ For 月影麻雀, **I’d improve the start of every hand first**. I’d hold �
 **Codex の回答要旨**　局名と本場を約1.5秒、動きを減らす設定では静止画で約1.9秒表示するようにした。五本場でも發だけでロンでき、赤ドラだけでは和了できないことを確認した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The update is live. Every hand now opens with a centered title such as **「東一局」** or **「南一局　一本場」**. It stays fully readable for about **1.5 seconds**. With Reduce Motion enabled, it appears as a still title for about 1.9 seconds. I verified both modes in Chromium, Firefox, and WebKit. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 
@@ -194,7 +194,7 @@ For **二翻縛り**, 月影麻雀 follows Game B and Game A ranked play. **One 
 **Codex の回答要旨**　ゲームDの画面と公開されている牌画2組を比較し、索子に FluffyStuff の図柄を採用した。一索や赤五索を含め、牌の地色に合わせて緑と朱を調整した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The new bamboo tiles are live. [Play 月影麻雀](https://hiroshi-manabe.github.io/base-mahjong/)
 

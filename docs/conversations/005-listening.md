@@ -159,7 +159,7 @@ The lexicon and Tsukikage Mahjong now link to each other from their READMEs. [Le
 **Codex の回答要旨**　ダブ東で「場風 東」「自風 東」が各1翻になることを実際の手で確認した。2翻の根拠が分かるよう、2行に分けた現行表示を維持する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 For Tsukikage Mahjong, I’d keep **one row per scoring contribution** and show the actual tile in every row. That means **「役牌 白」「役牌 發」「役牌 中」** for dragons and **「場風 東」「自風 南」** for winds. For ダブ東, I’d show **「場風 東　1翻」 and 「自風 東　1翻」**. The two rows explain why one set of East tiles earns two han.
 
@@ -193,7 +193,7 @@ I checked the current engine with a double-East hand. It already returns 「場�
 **Codex の回答要旨**　ゲームBに「ダブトン」の専用音声があることを確認したが、再生順は確認できなかった。月影麻雀では1回だけ読み、場風と自風の2行を同時に光らせる案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **Game B is the clearest precedent for tile-name narration.** Its recorded yaku clips use **ハク・ハツ・チュン** for dragons and **トン・ナン・シャー・ペー** for winds. The same wind-name clip serves for seat wind and round wind. There’s a dedicated **ダブトン** clip. A player reference reports that the double-wind clip is assigned to the round-wind entry, but I couldn’t verify the exact playback order or whether the ordinary トン clip also plays in a double-East result. I checked the shipped clips against the Japanese voice archive. One character-specific variation is that character 1 says **ニャン** for South, while character 2 and the other characters I checked use **ナン**. [character 2’s playable clips](../research/sources.md#s039) · [character 1’s playable clips](../research/sources.md#s040) · [Double-wind behavior](../research/sources.md#s041)
 

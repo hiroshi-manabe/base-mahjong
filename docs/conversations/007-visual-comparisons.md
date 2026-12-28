@@ -17,7 +17,7 @@
 **Codex の回答要旨**　ゲームDの卓、ゲームCの進行と設定、ゲームBの宣言演出を参考に、まずロン・ツモ・ポンの操作、対象牌の強調、点数移動を試作する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 For 月影麻雀, I’d make **Game D the primary reference for the table, Game C the reference for pacing and settings, and Game B the reference for giving declarations character**. The first release should focus on three moments the player sees every match: **spotting a call or win, seeing where it happened, and understanding who paid whom**. I’d build those before spending time on bespoke yakuman sequences.
 
@@ -109,7 +109,7 @@ My starting pick is **金縁 for action buttons, with 墨と朱 reserved for con
 **Codex の回答要旨**　実戦映像や公式画像などを九作品分集め、確認できた範囲を記した。牌と打牌音、肖像と筆文字、宣言後の曲の切り替えを同じ手牌で比べる案を示した。
 
 <details>
-<summary>Codex の返信原文（日本語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（日本語）　·　参照先は記号表記</summary>
 
 **リーチの場面を比較できる資料を9作品分集めました。** まず見るなら、ゲームGの実戦クリップ、ゲームK・モバイル版のプレイ動画と静止画、ゲームCの公式カットイン画像、ゲームBの装飾PVの4本です。それぞれ、音楽、牌の動き、画面の切り替え、キャラクター表現に違いがあります。
 
@@ -147,7 +147,7 @@ My starting pick is **金縁 for action buttons, with 墨と朱 reserved for con
 **Codex の回答要旨**　肖像や筆文字の動きはブラウザでも実現できると説明した。iPhoneのSafariで初回のリーチ時に画像と音声が間に合うか、宣言から次の手番まで通して試すよう勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes, we can reach that level of polish in the browser. **The harder part is designing and producing the riichi sequence.** The browser can animate a portrait and brush lettering, emphasize the declaration tile, place the riichi stick, and mix the voice, tile impact, and music. Game B is itself playable in a browser, which makes it a useful benchmark.
 
@@ -196,7 +196,7 @@ These are concept boards. The tile faces, counts, and sample scores are placehol
 **Codex の回答要旨**　四案を切り替え、開局から精算まで操作できるモックを作った。「月夜の版画」を基調に「宿場の好敵手」の人物表現と「夜のアーケード」のボタンを取り入れる案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 I made four interactive mockups of 月影麻雀 in one preview. You can switch styles on the same scene or start at **対局する** and click through **開局 → ポン → リーチ → ロン → 精算**. There’s also a separate **ツモ** scene, a phone view, and toggles for simple effects and sound.
 

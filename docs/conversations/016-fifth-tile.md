@@ -17,7 +17,7 @@
 **Codex の回答要旨**　「123 222 13」は「123 123 22」に組み替えられるが、二萬をポンしていれば組み替えられない。月影麻雀では、副露や暗槓に含まれる分を合わせて4枚使った牌を待ちに含めていた。手の内だけで4枚使った例では、手牌欄に「聴牌」と出ても流局時はノーテンになった。調査した競技規定に合わせ、待ち牌の判定に自分の確定した面子も含める案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. **Under standard Japanese competitive rules, a hand requiring a fifth copy of a tile already used in your own hand is not tenpai.** This includes tiles in your melds.
 

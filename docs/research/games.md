@@ -2,7 +2,7 @@
 
 [調査一覧](README.md)　·　[資料番号と参照箇所](sources.md)　·　[画面の計測図](diagrams.md)　·　[開発記録の編集方針](../conversations/README.md#収録と編集の方針)
 
-過去の調査と開発者・Codex 双方の発言を後から編集し、外部の比較対象を同じ記号で参照できるようにした。ゲームA と Game A は同じ対象を示す。原則としてシリーズの記号を固定し、機種・版・モードの差は本文に残した。番号や並び順に評価の意味はない。比較中の左右や試作案を表す A、B などは別の記号である。
+比較調査と開発記録では、同じ外部作品には共通の記号を使う。ゲームA と Game A は同じ対象を示す。原則としてシリーズの記号を固定し、機種・版・モードの差は本文に残した。番号や並び順に評価の意味はない。比較中の左右や試作案を表す A、B などは別の記号である。
 
 各行はその作品を調べた理由と観察範囲を示す。調査した全機能を採用したわけではない。採用・見送りの判断は各調査の「ベース麻雀での採用方針」や開発時のやり取りに記載した。「対話」の数字は発言番号を表す。名称調査にだけ登場した作品、麻雀以外の参照例も含む。
 
@@ -72,6 +72,20 @@
 | <a name="game-bj"></a>ゲームBJ | モバイル麻雀 | 大明槓と加槓で操作名を変え、加槓では元の横牌の上に追加牌を重ねる。 | [狭い画面での大明槓と加槓の表示](mobile-kan.md) |
 | <a name="game-bk"></a>ゲームBK | 中国式麻雀のプログラム | 名称の調査で確認した異なるルールの麻雀実装。 | [対話244](../conversations/035-base-mahjong.md#turn-244) |
 | <a name="game-bl"></a>ゲームBL | ブラウザゲーム集 | 端末を縦に固定したまま、ゲーム画面を横向きにするボタンを設ける。 | [対話285](../conversations/038-dialogue-and-orientation.md#turn-285) |
+| <a name="game-bm"></a>ゲームBM | Switchの一人用対局 | 三人打ちと四人打ちの切り替え。 | [対話413](../conversations/058-sanma-engine.md#turn-413) |
+| <a name="game-bn"></a>ゲームBN | 三人打ち専用アプリ | オフラインCPUの強さ指定。 | [対話413](../conversations/058-sanma-engine.md#turn-413) |
+| <a name="game-bo"></a>ゲームBO | 三人打ちの公開実装 | 局進行・牌数検査の分離。 | [対話414](../conversations/058-sanma-engine.md#turn-414) · [対話415](../conversations/058-sanma-engine.md#turn-415) |
+| <a name="game-bp"></a>ゲームBP | 三人打ちと四人打ちの公開実装 | 対局エンジンと表示の分離。 | [対話414](../conversations/058-sanma-engine.md#turn-414) · [対話415](../conversations/058-sanma-engine.md#turn-415) |
+| <a name="game-bq"></a>ゲームBQ | 三人打ちの公開実装 | 牌山の構成と三人打ちのルール。 | [対話414](../conversations/058-sanma-engine.md#turn-414) · [対話415](../conversations/058-sanma-engine.md#turn-415) |
+| <a name="game-br"></a>ゲームBR | 特殊ルールのモバイル麻雀 | 他家の手牌の開示や引く牌の偏り、牌の交換を調査した。 | [対話398](../conversations/055-missions-and-powers.md#turn-398) |
+| <a name="game-bs"></a>ゲームBS | 家庭用の対局 | 危険牌の察知、ツモへの補正、二対二の対局を比較した。 | [対話398](../conversations/055-missions-and-powers.md#turn-398) |
+| <a name="game-bt"></a>ゲームBT | イカサマを扱う麻雀 | イカサマの成否や他家の不正を見破る仕組みを比較した。 | [対話398](../conversations/055-missions-and-powers.md#turn-398) |
+| <a name="game-bu"></a>ゲームBU | 家庭用機の対局 | 画面上の文字盤で名前を登録する。 | [対話408](../conversations/057-player-identity.md#turn-408) |
+| <a name="game-bv"></a>ゲームBV | 携帯用機の冒険ゲーム | タッチ操作で文字種別のタブを切り替える。 | [対話408](../conversations/057-player-identity.md#turn-408) |
+| <a name="game-bw"></a>ゲームBW | オンラインRPG | キャラクターの命名とチャットで入力手段が異なる。 | [対話408](../conversations/057-player-identity.md#turn-408) |
+| <a name="game-bx"></a>ゲームBX | 歴史上の人物が登場する携帯用機の麻雀 | 対局相手となる人物とプレイヤーの役割を分けて扱う。 | [対話410](../conversations/057-player-identity.md#turn-410) |
+| <a name="game-by"></a>ゲームBY | 物語とフリー対局を持つ麻雀 | 主人公が決まっている物語と対戦相手を選ぶ対局を比較した。 | [対話410](../conversations/057-player-identity.md#turn-410) |
+| <a name="game-bz"></a>ゲームBZ | 二人打ちの麻雀 | 四人打ちの能力対局との違いを検討する際に対象外とした。 | [対話398](../conversations/055-missions-and-powers.md#turn-398) |
 
 ## 比較用の試作
 

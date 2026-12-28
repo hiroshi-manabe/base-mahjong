@@ -1,6 +1,6 @@
 # 第48章　雀士一覧の共通化と作品ごとのカスタマイズ
 
-2026年12月23日（日本時間）　·　[← 前章](047-statistics.md)　·　[会話の目次](README.md)
+2026年12月23日（日本時間）　·　[← 前章](047-statistics.md)　·　[会話の目次](README.md)　·　[次章 →](049-work-levels.md)
 
 [対局成績](047-statistics.md#turn-339)に続いて、雀士一覧の操作をベースと月影で共通にした。さらに、ほかの作品を作る人がどこまで共通の実装を使えるかを五つの試作で調べた。最後に、画像と設定で作った作品の一部だけにJavaScriptを加える場合を検討した。ここでいうレベル1と2は、前章の成績機能の区分とは別のものである。
 
@@ -77,7 +77,7 @@ All 259 unit tests passed. GitHub Actions passed on retry, and both deployed gam
 **Codex の回答要旨**　5製品を選び、異なる画面構成や演出を共通の対局処理につないで試すことを提案した。複数の作品に必要な機能と、作品に固有の処理を分けて評価する。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think this is an excellent next project, especially given Base Mahjong’s positioning as a **reference implementation for developing mahjong games**.
 
@@ -212,7 +212,7 @@ No work performed this time.
 **Codex の回答要旨**　五つの試作で一局戦を行い、対局後に成績が残ることを確認した。既存の2作品のIDを借りたため、独立した作品の登録とバックアップの扱いが課題として残った。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I built and tested **five playable prototypes** using the actual Base Mahjong engine.
 
@@ -268,7 +268,7 @@ The prototypes reuse Base and Tsukikage assets and underlying game IDs. They are
 **Codex の回答要旨**　ベースと月影を、個別のプログラムを必要としないレベル1の作例にする方針を提案した。レベル2では、独自の処理を加えたり、画面を丸ごと差し替えたりできるようにする。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think this is a very good architectural direction. It also gives Base Mahjong a clearer purpose as a reference implementation.
 
@@ -418,4 +418,4 @@ I'd make this a fundamental design principle of the framework.
 
 ---
 
-[← 前章](047-statistics.md)　·　[会話の目次](README.md)
+[← 前章](047-statistics.md)　·　[会話の目次](README.md)　·　[次章 →](049-work-levels.md)

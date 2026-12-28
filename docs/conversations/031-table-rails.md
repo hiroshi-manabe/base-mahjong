@@ -17,7 +17,7 @@
 **Codex の回答要旨**　左右の枠だけが見える例が複数あった。ゲームTでブラウザの幅を広げると、卓の幅はほぼ変わらず床が広がった。暗い木、金線入りの漆、奥の枠まで見せる案を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think **adding a physical table frame would be a worthwhile next step** for the desktop version. The current tiles have enough depth and material detail that the flat gold border now feels slightly disconnected from them.
 

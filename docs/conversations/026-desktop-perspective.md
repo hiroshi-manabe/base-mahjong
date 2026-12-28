@@ -17,7 +17,7 @@
 **Codex の回答要旨**　16作品の17通りの卓を比べた。遠近感のある卓では、中央に近い河の傾きは左右の手牌より小さい。月影麻雀で左右の手牌（4.94度）と河の消失点をそろえると、河の最も内側は約1.46度傾くと見積もった。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 I compared **17 table layouts across 16 mahjong titles**, including desktop games, browser clients and several relevant arcade and mobile references.
 
@@ -91,7 +91,7 @@ The report distinguishes screenshot estimates from directly measured values. I a
 **Codex の回答要旨**　ゲームDの添付画面では、上家の手牌は鉛直から6度、河の内側は2.2度傾いていた。手前と奥の捨て牌の幅の比は約1.05倍だった。卓上の寸法をそろえたまま、奥行きに応じて表示上の寸法が変わる案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 I examined all four games in greater detail, including your original Game D screenshots. **Game D is a particularly interesting reference because it achieves convincing perspective while preserving almost the full shape of the discard faces.**
 
@@ -241,7 +241,7 @@ These are static layout mockups using the actual game artwork. The live game rem
 **Codex の回答要旨**　ゲームBとゲームFでは、同じ段でも角度が少し違う牌があった。ゲームDでは牌を大きく表示しながら四席の河の間に余白を取っていた。3案目の配置を計算し直すと、3段までは牌を縮めずに余白が取れた。27枚分を確保した場合には重なりが残った。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Both of your observations are supported by existing games. I’d give **more space between players’ rivers** the higher priority for Tsukikage.
 

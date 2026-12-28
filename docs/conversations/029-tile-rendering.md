@@ -97,7 +97,7 @@ The variation is fixed by seat and discard position. Riichi declarations remain 
 **Codex の回答要旨**　当初は固定の隙間に回転と位置のずれが加わり、隣り合う牌の間に卓布が帯状に見えた。固定の隙間をなくすと同時にずれを減らしたので、隙間だけをなくした場合は比較できていなかった。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The reason was **visible gaps between adjacent tiles**.
 
@@ -128,7 +128,7 @@ In retrospect, removing the fixed gaps may have been sufficient. We never indepe
 **Codex の回答要旨**　3Dの形を保ったまま、四家の河で牌面の色の中央値を公開版に合わせた。ゲームAの公式動画では幅38画素の牌のうち2枚が約1画素ずれていたが、個別の回転は判別できなかった。固定の隙間をなくして4案を比べ、位置だけをずらす案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照先は記号表記</summary>
 
 #### 1. Revised 3D tile materials
 
@@ -175,7 +175,7 @@ Both comparisons are previews. The published game remains unchanged.
 **Codex の回答要旨**　[194](#turn-194)の丸みと厚みを分けて調べた。外周の角の半径はどちらも牌幅の約8%で、3Dのほうが隣り合う牌の境目の陰影が広かった。厚みの見え方には視点の影響が大きく、実物の寸法比を使い、見える側面の高さを牌幅の約半分に保つ案を勧めた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は未収録　·　参照先は記号表記</summary>
 
 The current version is substantially thicker on screen, particularly in your own river. The difference in roundness is also real, although its cause is a little surprising.
 

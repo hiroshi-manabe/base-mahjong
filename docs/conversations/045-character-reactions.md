@@ -17,7 +17,7 @@
 **Codex の回答要旨**　立ち絵と表情を使い分ける例や、和了者の大きな絵を出して点棒移動では通常の肖像を使う例を比べた。首位のまま放銃することもあるので、局の結果と最終順位を別々に判定する案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think your proposal is a good fit for Base Mahjong. **One standing illustration and three portrait variants per character** would be a sensible minimum for a character-driven mahjong game.
 

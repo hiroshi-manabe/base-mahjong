@@ -17,7 +17,7 @@
 **Codex の回答要旨**　四人打ちの荒牌流局について、アガリ連荘とテンパイ連荘を比較した。ゲームCは東風戦ではアガリ連荘、半荘戦ではテンパイ連荘を採用している。月影麻雀で東一局に親だけがテンパイした例では、どちらの方式でも親の受け取りは3,000点だった。次局はアガリ連荘なら東二局一本場、テンパイ連荘なら東一局一本場になる。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes. **アガリ連荘 is quite common in 東風戦**, particularly among arcade-style mahjong games. Your impression is well supported.
 
@@ -83,7 +83,7 @@ No repository changes have been made.
 **Codex の回答要旨**　ゲームBとゲームAの四人打ち段位戦には南入・西入があり、ゲームAの雀荘戦ではどちらもない。東四局で親がテンパイし、聴牌料の精算後に首位が29,900点なら、アガリ連荘でも延長があれば南一局に進む。東風戦を短くするため、東風戦はアガリ連荘・延長なし、半荘戦はテンパイ連荘・延長ありを初期値とし、二つの条件を個別に選べるようにする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I found a fairly clear distinction between ranked online mahjong and arcade-style games. Interestingly, **most games I checked apply the same extension policy to both 東風戦 and 半荘戦.**
 

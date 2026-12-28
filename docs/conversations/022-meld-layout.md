@@ -17,7 +17,7 @@
 **Codex の回答要旨**　ゲームBやゲームFでは、自分の副露牌の幅は手牌の約7割だった。月影麻雀では画面により66〜73%で、傾きのため牌面の面積は34〜43%になった。打牌を選ぶ手牌の大きさを保ち、副露牌の傾きを見直す案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **Displaying your own melds smaller than your playable hand is quite common.** 月影麻雀 is broadly consistent with the commercial games I examined.
 
@@ -94,7 +94,7 @@ No changes have been made to the game.
 **Codex の回答要旨**　他家については、手元の牌と副露牌の寸法が近い例が多かった。月影麻雀で他家三席の牌幅をそろえたまま、通常の大明槓を何組まで置けるかを調べた。375 × 502 CSS px では、4枚一列の大明槓を1組分確保すると牌幅は19pxから18pxに、4組分確保すると15pxになった。通常の配置を優先し、入りきらない分だけ横牌を別の段に置く案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The results are quite different for opponents. **Most of the games I examined keep opponents’ melds approximately the same size as their remaining hand tiles.** There are exceptions, but I found little support for substantially shrinking them.
 

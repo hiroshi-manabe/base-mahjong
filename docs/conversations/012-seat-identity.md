@@ -50,7 +50,7 @@ The fix is ready locally and hasn’t been published yet.
 **Codex の回答要旨**　7作品を比較し、中央の持ち点に名前と自風を添える案を示した。外周の名札と中央の点数が離れていても対応を追えるようにするためである。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I compared seven mahjong games. **I think the biggest improvement would be to display each player's name alongside their wind and score in the center.**
 
@@ -128,7 +128,7 @@ The mockup reconstructs your screenshot’s seating and scores, with approximate
 **Codex の回答要旨**　8作品の対局中、宣言、和了、精算の画面を比較した。対局中の顔は名前と組み合わせて外周に置き、宣言などでは大きな絵を使う案を検討した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I compared character presentation across **eight mahjong games**, including the artwork used during ordinary play, declarations, wins and settlement.
 
@@ -200,7 +200,7 @@ I prefer the first design for readability. Both passed the tile-overlap checks i
 **Codex の回答要旨**　タブレット用の試作で、左右の名札の上端と自分の河の3段目がともに画面上端から703ピクセルの位置にあった。左右の中央と手牌列の上端を代案とした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I checked several more games. **I couldn't find a matching example where both side opponents have upright nameplates in the lower corners.**
 

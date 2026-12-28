@@ -17,7 +17,7 @@
 **Codex の回答要旨**　ゲームAの牌譜表示では大明槓と加槓が同じ形だった。月影麻雀では大明槓の横向きの1枚を縦3枚の奥に置き、加槓の横向き2枚と区別する案を試した。iPhone SE 相当の画面で大明槓4組を含む列は399pxから291pxに短くなったが、左右の席では河までの奥行きも考慮する必要があった。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I’d recommend **adapting the meld layout to the available space while keeping tile sizes constant**. The research turned up an interesting difference between existing games.
 
@@ -122,7 +122,7 @@ Physical-device testing remains outstanding. The changes are local and have not 
 **Codex の回答要旨**　ゲームAの牌譜表示で見た重ね方と、ゲームBで確認した横牌の枚数の違いが参考になった。両者を見分けたいという要望を受け、調査を分担したエージェントが縦3枚の奥に横1枚を置く案を出した。同じ配置の先例は今回の調査範囲では確認できなかった。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 It emerged from the research. I hadn’t seen that exact arrangement in another game.
 

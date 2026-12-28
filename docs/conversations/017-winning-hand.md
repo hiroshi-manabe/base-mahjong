@@ -17,7 +17,7 @@
 **Codex の回答要旨**　牌本体を厚くする場合と、視点を変えて側面を同じ程度見せる場合を比べた。牌面の縦方向の縮みが少なかったのは本体を厚くする方だった。この時点では、和了手全体の厚みを牌幅の約0.85倍にして、角度を変える動きは残す案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　一部資料は未収録　·　参照先は記号表記</summary>
 
 Yes. I think **using physically thicker tiles specifically for the winning animation** is a better approach.
 
@@ -58,7 +58,7 @@ I've updated the Japanese research notes and design guide. The game itself remai
 **Codex の回答要旨**　ゲームGの役満の映像では、斜めの牌列を背景に残して正面向きの和了手を別に表示していた。ゲームD・HD版とゲームE・スマホ版でも、役の表示中は牌列の向きが変わらなかった。月影麻雀では、厚い牌を使い、ロン・ツモから役の読み上げまで20度で固定する案に変更した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I’d remove the rotation. I checked the actual footage again.
 

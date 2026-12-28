@@ -221,7 +221,7 @@ The updated database has **438 entries and 819 variants**. All 94 of Tsukikage M
 **Codex の回答要旨**　十三不靠と十三無靠は対局中の発声例や読みを確認できず、両方を削除した。別の役である十三不塔は、ゲームでの採用例があり残した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **十三不靠** does appear as an alternate name for the obscure local hand **十三無靠**. I couldn’t verify either name being announced in a riichi game, or substantiate the reading 「シーサンプーティー」, so I removed both from the in-game lexicon. [Local-hand reference](../research/sources.md#s029) · [Updated TSV](https://github.com/hiroshi-manabe/riichi-voice-lexicon/blob/main/data/lexicon.tsv)
 

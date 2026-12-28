@@ -51,7 +51,7 @@ Given our recent discussion about consistency, I think the discrepancy between d
 **Codex の回答要旨**　ゲームB、ゲームF、ゲームA、ゲームDの画面では、捨て牌と副露牌の側面が似ていた。月影麻雀でも副露牌と同じ24度の傾きを使い、奥の牌の側面を手前の牌で隠す案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Your intuition is supported by the examples I checked. **Several major mahjong games give discards and exposed melds very similar three-dimensional appearances.**
 

@@ -38,7 +38,7 @@ I haven’t measured whether the delay you noticed comes from downloading, image
 **Codex の回答要旨**　河と和了画面で筒子に縮小用の別の図柄を使っていたことを確認した。各席での手牌開示、図柄の統一、立直の有無にかかわらず打牌前に待ちを表示する機能を提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 **1. At an exhaustive draw, revealing each hand at its own seat is a familiar convention.** Game N’s Wii manual shows the table still in view, with テンパイ and ノーテン labels beside the corresponding players. The Japanese Professional Mahjong Association also defines the tenpai declaration through revealing the hand. 月影麻雀 gets the declaration order right, but moves all four hands into a results panel. I’d keep the table visible, turn each tenpai hand face-up at its own seat as the player speaks, leave noten hands closed, and then show the point transfers. [Game N’s illustrated example, p. 40](../research/sources.md#s020) · [Competition rules](https://npm2001.com/about/regulations/) · [Current draw screen](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/main/docs/draw.webp)
 
@@ -86,7 +86,7 @@ I also fixed a music playback issue found during release testing. All 28 rule te
 **Codex の回答要旨**　BGMを有効にした場合は曲の読み込みを待って配牌し、和了や流局で再生を止めるようにした。アリアを「Airport Lounge」に替え、スマートフォンの手牌を一列にした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
@@ -124,7 +124,7 @@ The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/ba
 **Codex の回答要旨**　390 × 844 の画面で捨て牌を約19 × 23から28 × 41ピクセルに拡大し、副露も見やすくした。ロンを見送った後、次のツモでも同巡フリテンの表示が残る問題を修正した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Both fixes are live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
@@ -172,7 +172,7 @@ All 34 rule tests passed, including changed waits, called-away red fives, open h
 **Codex の回答要旨**　上家の牌の欠けは再現できず、左右の傾きを抑えて牌の厚みの比率をそろえた。流局時は宣言に合わせてテンパイ者は表向き、ノーテン者は裏向きに手牌を倒すようにした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 The update is live. [Play Tsukikage Mahjong](https://hiroshi-manabe.github.io/base-mahjong/)
 
@@ -220,7 +220,7 @@ The fix is live. Layout and meld checks passed in Chromium, Firefox, and WebKit,
 **Codex の回答要旨**　立直棒の幅を1.5倍にし、地色を明るくして赤い点を大きくした。宣言者の持ち点の横に「立直」を残し、複数人が立直した場合も河に重ならないことを確認した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Riichi sticks are now **50% wider**, with a larger red dot and brighter ivory. I also added a persistent 「立直」 badge by each declaring player’s score, taking cues from the framed declaration labels in [Game AY](../research/sources.md#s028).
 

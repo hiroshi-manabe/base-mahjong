@@ -17,7 +17,7 @@
 **Codex の回答要旨**　ゲームAの画面から牌の寸法や消失点を測り、卓全体を一つの視点で説明できるかを調べる案を出した。月影麻雀の牌画と操作画面で試作し、位置の差を測ってから一項目ずつ変える。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think that would be a much better approach than continuing to adjust individual parameters by eye.
 
@@ -49,7 +49,7 @@ No changes this time.
 **Codex の回答要旨**　視点に気を取られ、牌自体の質感を見落としていた。模様のない白で角の丸み、牌面から側面へのつながり、光沢や厚みを比べ、次に牌を並べたときの継ぎ目と卓全体を確認する案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 That makes sense. I may have been concentrating too much on perspective and overlooking the **material qualities of the tiles themselves**.
 
@@ -82,7 +82,7 @@ No work this time.
 **Codex の回答要旨**　ゲームA Windows 版の牌譜画面を参考に、角を丸くし、牌面の明るさを抑え、背を濃紺にした。カメラ、牌の位置、彫りのある牌画はそのままで、白と縁を拡大して比較できるようにした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面は静止画を収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　比較画面は静止画を収録　·　参照先は記号表記</summary>
 
 I’ve built a desktop prototype using [Game A’s Windows replay](../research/sources.md#s151) as the visual reference, retaining our existing engraved tile markings.
 
@@ -113,7 +113,7 @@ This is still a prototype. The published game remains unchanged.
 **Codex の回答要旨**　四家が第一打に南を切った四風連打の場面を使った。各席の牌に合わせて試作した結果、左右の輪郭位置の差は平均約0.14画素だった。別に、上家の二筒の欠けが描画順によって生じることを確認した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I found a particularly useful [Game A screenshot](../research/sources.md#s170) in a [four-wind draw report](../research/sources.md#s171). All four players discarded 南, leaving every tile completely unobstructed.
 
@@ -142,7 +142,7 @@ I also confirmed that the 二筒 problem was a drawing-order defect. The second 
 **Codex の回答要旨**　ゲームA Windows 版の牌譜画面にある43枚を月影麻雀の牌画で並べた。上家では八索が五萬の側面の一部を隠し、下家では九索と九萬の胴が連続して見えた。牌の背の色と卓面に落ちた影を区別するため、試作では影を切り替えられるようにした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I matched all 43 discards in [Game A’s official Windows replay screenshot](../research/sources.md#s151), using the same rendering approach as our previous experiment and our own engraved tile markings.
 

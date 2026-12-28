@@ -17,7 +17,7 @@
 **Codex の回答要旨**　ゲームBの牌譜2枚から通常の捨て牌78枚を測った。回転角の絶対値の中央値は0.91度、同じ段にある6枚の前後差の中央値は牌幅の5%。手前の牌の上辺は、中心をずらしただけでも元画像に近づいた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　比較画面と計測ファイルは未収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　比較画面と計測ファイルは未収録　·　参照先は記号表記</summary>
 
 **Game B offsets its discards considerably more than Base Mahjong currently does.** The most important difference is the variation in tile positions.
 
@@ -83,7 +83,7 @@ I saved the measurements and 3D scene parameters for future experiments and upda
 **Codex の回答要旨**　ゲームBの画像から推定した位置と回転を当時の牌の間隔に当てはめると、隣接する65組のうち54組が干渉した。横向きの立直宣言牌や後から置く牌も考慮し、初めに全27枚分の場所を取る案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 Yes, there are a few challenges, but **I think the current pseudo-3D renderer can handle Game B–level variation without switching to real-time 3D.**
 
@@ -151,7 +151,7 @@ The portrait layout can retain its current precise alignment.
 **Codex の回答要旨**　卓や操作部分は従来どおり表示し、牌の位置、向き、光の当たり方、前後関係を独立に計算する案を検討した。奥行きを使って手前の面を選べても、牌同士が食い込まない配置は別に計算する必要がある。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think it's very realistic. In fact, given how far we've taken pseudo-3D, **a dedicated 3D tile renderer may now be a better architectural choice.**
 
@@ -250,7 +250,7 @@ I'd also want to preserve the ability to use an orthographic camera for portrait
 **Codex の回答要旨**　卓の周囲を静止画にして92枚の牌を描き、光線追跡で作った基準画像と比較した。描く順序を逆にした場合の画素差を調べ、WebKit と Chromium で処理時間を測った。
 
 <details>
-<summary>Codex の返信原文（英語）　·　試作は静止画を収録　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　試作は静止画を収録　·　参照先は記号表記</summary>
 
 I built a working **dedicated WebGL 2 mahjong tile renderer**. I think the approach is promising enough to pursue seriously.
 
@@ -688,7 +688,7 @@ This remains a standalone prototype with a fixed camera and 92 tiles. Full-game 
 **Codex の回答要旨**　試作の「自然」は100%、「強め」は200%。「強め」では回転量を倍にし、中心のばらつきは保ったまま角が干渉しないよう間隔を広げた。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 - **自然 — 100%** (maximum rotation 1.85°)
 - **強め — 200%** (maximum rotation 3.69°)
@@ -748,7 +748,7 @@ The distinction between the two modes is becoming quite coherent.
 **Codex の回答要旨**　ゲームBやゲームFでは河に傾きの異なる牌があっても、副露の外縁はそろっていた。6製品の観察から、ずれを加える対象は遠近表示の通常の捨て牌に限ることを提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I checked six mahjong games. **None showed convincing evidence of deliberately irregular meld placement**, even when individual discards were visibly rotated.
 

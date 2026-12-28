@@ -17,7 +17,7 @@
 **Codex の回答要旨**　12製品を対象に31の場面を調べた。荒牌流局の映像を確認した6製品11局のうち、5製品で聴牌を示す文字が出た。「テンパイ」「ノーテン」の両方が出たのはゲームGの1局だった。東家から順に四席の表示が増え、自動字幕の語順も一致した。ただし音声を直接聴いて発声と文字が重なる時間を確かめることはできなかった。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I investigated **12 major mahjong products**, covering 31 situations from entering a match through final settlement.
 

@@ -17,7 +17,7 @@
 **Codex の回答要旨**　主要製品の集計項目を比較した。順位や和了率などの基本成績、立直や副露時の内訳、役や対戦相手ごとの記録までを提案した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think **成績 (player statistics)** deserves a fairly substantial implementation in Base Mahjong. Even games primarily designed for casual CPU play often provide surprisingly detailed statistics.
 

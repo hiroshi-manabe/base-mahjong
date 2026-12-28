@@ -41,7 +41,7 @@ So if they still look similar to the previous version, that may explain why.
 **Codex の回答要旨**　山牌を描かない卓では他家と河の間に余白が残る。手牌の位置と視点を変えた4案を同じ局面で比較し、共通の設定から3Dと疑似3Dの画像を作って差を測れるようにする案を出した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I think the missing wall is an important observation. Game A’s opponent positions make sense because the wall occupies the space between their hands and the rivers. In our game, that space can feel unnecessarily empty.
 

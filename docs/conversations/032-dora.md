@@ -124,7 +124,7 @@ I’d lean toward the second variant, provided the stronger reflection remains s
 **Codex の回答要旨**　打牌音や台詞が変わる例を調べた。着地時の短い反射は本作向けの提案だった。
 
 <details>
-<summary>Codex の返信原文抜粋（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文抜粋（英語）　·　参照先は記号表記</summary>
 
 Yes. **Special effects when discarding dora are fairly common**, particularly sound effects and character reactions.
 
@@ -203,7 +203,7 @@ All 83 unit tests and cross-browser deployment checks passed. Physical-device te
 **Codex の回答要旨**　ゲームCには河と副露を黄色で示す設定がある。ほかの作品では静止画だけで周期的な反射の有無を判別できなかった。打点の判断に使える面子は強調し、河は着地時に限る案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照情報を匿名化</summary>
+<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
 I looked into the six major games again, this time focusing on dora outside the player's concealed hand.
 

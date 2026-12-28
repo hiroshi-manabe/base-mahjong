@@ -135,6 +135,25 @@ for (const browserType of [chromium, webkit]) {
     await page.waitForURL(atlas + '#game-d');
     await page.waitForSelector('#detail a[href="#d-seat-transfer"]');
     await fits('game card');
+    // From the author trials, follow the measured panel and return via its source.
+    await page.goto(archive + '#turn-453');
+    await page.click('#turn-453 a[href$="#i-power"]');
+    await page.waitForURL(atlas + '#i-power');
+    assert.equal(await page.inputValue('#select'), 'i-power');
+    await go('s444');
+    await page.click('#detail a[href$="#turn-454"]');
+    await page.waitForURL(archive + '#turn-454');
+    await page.fill('#q', 'S444');
+    assert.ok(await page.isVisible('#turn-454 details[open] a[data-source=S444]'));
+    await page.fill('#q', 'ツモ切り');
+    assert.ok((await visible()).includes('turn-450'));
+    await page.fill('#q', '');
+    await page.goto(archive + '#turn-411');
+    await page.locator('#turn-411 img').first().evaluate(img => img.decode());
+    await fits('name entry example');
+    await page.goto(archive + '#turn-461');
+    assert.ok(await page.isVisible('#turn-461'));
+    await fits('screen flow discussion');
     assert.deepEqual(errors, []);
     console.log(browserType.name(), scenes.length, 'diagrams, offline navigation, playback and search passed');
   } finally {
