@@ -8,8 +8,21 @@ import test from 'node:test';
 import { groups } from '../scripts/check-layout.mjs';
 import { changedFiles, coverage, select } from '../scripts/test-plan.mjs';
 
-const full = ['game', 'kans', 'rivers', 'table'];
+const full = ['site', 'formats', 'controls', 'flow', 'kans', 'rivers', 'table'];
+const jobs = plan => plan.matrix.map(row => row.suite);
 const checks = files => select(files).checks;
+const allBrowsers = ['chromium','firefox','webkit'];
+
+function checkAssignments({ matrix, checks }) {
+  const games = matrix.filter(row => !row.layout);
+  assert.equal(games[0].suite, 'site');
+  assert.equal(new Set(matrix.map(row => row.suite)).size, matrix.length);
+  assert.deepEqual(games.flatMap(row => row.checks), checks);
+  for (const { suite, browsers, checks } of games) {
+    assert.ok(suite === 'site' || checks.length);
+    assert.deepEqual(browsers, allBrowsers.filter(b => checks.some(name => coverage[name].includes(b))), suite);
+  }
+}
 
 test('the full run includes every browser entry point and preserves release coverage', () => {
   const scripts = readdirSync(new URL('./', import.meta.url))
@@ -18,13 +31,46 @@ test('the full run includes every browser entry point and preserves release cove
   assert.deepEqual(suites.map(name => name + '.mjs').sort(), scripts.sort());
   for (const suite of suites) {
     const p = select(['tests/' + suite + '.mjs']);
+    checkAssignments(p);
     assert(p.checks.includes('game-smoke'));
-    assert([...p.checks, ...p.matrix.slice(1).flatMap(g => groups[g])].includes(suite));
+    assert([...p.checks, ...p.matrix.filter(row => row.layout).flatMap(row => groups[row.suite])].includes(suite));
   }
   for (const name of ['music', 'cpu-browser']) assert.deepEqual(coverage[name], ['chromium', 'firefox', 'webkit']);
   for (const name of ['dialogue', 'orientation', 'base-story', 'player-name']) assert.deepEqual(coverage[name], ['chromium', 'webkit']);
   assert.deepEqual(coverage['tsukikage-media'], ['chromium']);
-  assert.deepEqual(select(['tests/kan-layout.mjs']).matrix, ['game', 'kans']);
+  assert.deepEqual(jobs(select(['tests/kan-layout.mjs'])), ['site', 'kans']);
+});
+
+test('full plans partition the game inventory once and keep built-site consumers together', () => {
+  const p = select(['.github/workflows/pages.yml']);
+  assert.deepEqual(jobs(p), full);
+  checkAssignments(p);
+  const [site, formats, controls, flow] = p.matrix;
+  for (const name of ['game-smoke','gallery','references','loading','player-name','sanma-ui',
+    'orientation','browser-smoke','presentation','statistics','table-pacing','tsukikage','tsukikage-media'])
+    assert.ok(site.checks.includes(name), name + ' requires dist/');
+  assert.ok(formats.checks.includes('sanma-wall-layout'));
+  assert.deepEqual(controls.checks.slice(0,2), ['discard-origin','game-controls']);
+  assert.equal(flow.checks[0], 'game-transitions');
+  assert.deepEqual(flow.browsers, ['chromium','webkit']);
+});
+
+test('small selections stay together, larger ones skip empty jobs and unrelated browsers', () => {
+  const files = ['game-modes','game-controls','game-rack','game-viewport','game-results',
+    'game-readouts','game-geometry','game-table','setup-layout'].map(name => 'tests/'+name+'.mjs');
+  const small = select(files);
+  assert.equal(small.checks.length, 10); // Includes the smoke check.
+  assert.deepEqual(jobs(small), ['site']);
+  checkAssignments(small);
+  const mixed = select([...files, 'tests/game-effects.mjs', 'tests/river-motion.mjs']);
+  assert.deepEqual(jobs(mixed), ['site','formats','controls','flow','rivers']);
+  checkAssignments(mixed);
+  assert.deepEqual(mixed.matrix[0].browsers, ['chromium']);
+  assert.deepEqual(mixed.matrix[1].browsers, ['chromium','webkit']);
+  assert.deepEqual(mixed.matrix.at(-1).browsers, allBrowsers);
+  const level2 = select(['tests/level2-layers.mjs']);
+  assert.deepEqual(jobs(level2), ['site','controls','flow']);
+  checkAssignments(level2);
 });
 
 test('framework builds exercise game folders, new hooks and screen checks outside the release catalogue', () => {
@@ -55,9 +101,9 @@ test('reader changes check the linked offline archive and research pages', () =>
     'tests/references.mjs', 'tests/references.test.js', 'tests/conversations.test.js',
   ]) {
     const p = select([file]);
-    assert.deepEqual(p.matrix, ['game'], file);
+    assert.deepEqual(jobs(p), ['site'], file);
     assert.deepEqual(p.checks, ['game-smoke', 'references'], file);
-    assert.deepEqual(p.browsers, ['chromium', 'webkit'], file);
+    assert.deepEqual(p.matrix[0].browsers, ['chromium', 'webkit'], file);
   }
 });
 
@@ -68,11 +114,11 @@ test('the reader credit update and its follow-up select the union since the last
     'scripts/reference-atlas/catalog.mjs', 'tests/references.mjs', 'tests/references.test.js'];
   assert.deepEqual(select(update), select(['tests/references.mjs']));
   const followUp = select([...update, 'tests/game-controls.mjs', 'tests/game-transitions.mjs']);
-  assert.deepEqual(followUp.matrix, ['game']);
+  assert.deepEqual(jobs(followUp), ['site']);
   assert.deepEqual(followUp.checks, ['game-smoke', 'references', 'game-controls', 'game-transitions']);
   for (const path of ['tests/new-reader.test.js', 'src/table.js', 'scripts/test-plan.mjs']) {
     const p = select([...update, path]);
-    assert.deepEqual(p.matrix, full);
+    assert.deepEqual(jobs(p), full);
     assert.deepEqual(p.checks, Object.keys(coverage));
     assert.ok(p.reason.includes(path));
   }
@@ -80,23 +126,23 @@ test('the reader credit update and its follow-up select the union since the last
 
 test('ordinary documentation still builds and runs Node tests without installing Playwright', () => {
   const p = select(['AGENTS.md', 'README.md', 'docs/mahjong-game-design.md', 'docs/base-cpu.md']);
-  assert.deepEqual(p.matrix, ['game']);
+  assert.deepEqual(jobs(p), ['site']);
   assert.deepEqual(p.checks, []);
-  assert.deepEqual(p.browsers, []);
+  assert.deepEqual(p.matrix[0].browsers, []);
 });
 
 test('CPU changes replay both casts across engines and keep the real worker smoke', () => {
   const p = select(['README.md','src/engine/cpu/search.js','tests/cpu-search.test.js']);
-  assert.deepEqual(p.matrix, ['game']);
+  assert.deepEqual(jobs(p), ['site']);
   assert.deepEqual(p.checks, ['game-smoke', 'cpu-browser', 'free-play', 'tsukikage']);
-  assert.deepEqual(p.browsers, ['chromium','firefox','webkit']);
+  assert.deepEqual(p.matrix[0].browsers, ['chromium','firefox','webkit']);
   for (const name of ['presentation','win-show','cpu-browser','browser-smoke'])
     assert(checks(['src/engine/scoring.js']).includes(name));
 });
 
 test('changes combine across games and cover shared media consumers', () => {
   const p = select(['public/audio/base/table-preview.mp3', 'src/games/tsukikage/dialogue.json']);
-  assert.deepEqual(p.matrix, ['game']);
+  assert.deepEqual(jobs(p), ['site']);
   assert.equal(p.checks.length, new Set(p.checks).size);
   for (const test of ['music','free-play','loading','tsukikage','tsukikage-media','dialogue','browser-smoke']) assert(p.checks.includes(test));
   for (const path of ['public/audio/tsukikage/voice/fox.mp3','public/art/tsukikage/fox-win.webp',
@@ -104,7 +150,7 @@ test('changes combine across games and cover shared media consumers', () => {
     assert(checks([path]).includes('tsukikage-media'), path);
   }
   for (const path of ['src/games/numbered.js','src/games/base/players.json']) {
-    assert.deepEqual(select([path]).matrix, ['game', 'table']);
+    assert.deepEqual(jobs(select([path])), ['site', 'table']);
     assert(checks([path]).includes('dialogue'));
     assert(checks([path]).includes('base-story'));
   }
@@ -114,7 +160,7 @@ test('changes combine across games and cover shared media consumers', () => {
   for (const path of ['src/games/tsukikage/screens.json', 'src/games/base/screens.json']) {
     const plan = select([path]);
     assert(plan.checks.includes('tsukikage') && plan.checks.includes('free-play'));
-    assert.deepEqual(plan.matrix, ['game']);
+    assert.deepEqual(jobs(plan), ['site']);
     assert(!plan.checks.includes('tsukikage-media'));
   }
 });
@@ -124,11 +170,11 @@ test('unknown or shared changes, including a second commit, require all checks',
     'src/river-layout.js','src/tiles.js','public/tiles/faces.svg','tests/fixtures/presentation.mjs',
     'package-lock.json','vite.config.js','scripts/test-plan.mjs','.github/workflows/pages.yml']) {
     const p = select(['src/engine/cpu/search.js',path]);
-    assert.deepEqual(p.matrix, full, path);
+    assert.deepEqual(jobs(p), full, path);
     assert.deepEqual(p.checks, Object.keys(coverage));
     assert.deepEqual(p.skipped, []);
   }
-  assert.deepEqual(select([]).matrix, full);
+  assert.deepEqual(jobs(select([])), full);
 });
 
 test('audit shows the proposed skips while enforcing the complete matrix', () => {
@@ -136,9 +182,9 @@ test('audit shows the proposed skips while enforcing the complete matrix', () =>
   for (const reason of ['audit','schedule','workflow_dispatch','engraved tile candidate']) {
     const p = select(docs, reason);
     assert.deepEqual(p.skipped, select(docs).skipped);
-    assert.deepEqual(p.matrix, full);
+    assert.deepEqual(jobs(p), full);
     assert.deepEqual(p.checks, Object.keys(coverage));
-    assert.deepEqual(p.browsers, ['chromium','firefox','webkit']);
+    assert.deepEqual(p.matrix[0].browsers, ['chromium','firefox','webkit']);
   }
 });
 
@@ -159,8 +205,8 @@ test('diff from a verified ancestor covers renames, missed pushes and local chan
   const missed = save();
   writeFileSync(join(dir, 'AGENTS.md'), 'docs');
   const head = save();
-  assert.deepEqual(select(changedFiles(missed, head, dir)).matrix, ['game']);
-  assert.deepEqual(select(changedFiles(base, head, dir)).matrix, full);
+  assert.deepEqual(jobs(select(changedFiles(missed, head, dir))), ['site']);
+  assert.deepEqual(jobs(select(changedFiles(base, head, dir))), full);
   for (const invalid of ['no-such-revision', '', head]) assert.deepEqual(changedFiles(invalid, base, dir), []);
   writeFileSync(join(dir, 'README.md'), 'staged');
   git('add','README.md');
@@ -178,11 +224,25 @@ test('diff from a verified ancestor covers renames, missed pushes and local chan
     } });
     return Object.fromEntries(readFileSync(output,'utf8').trim().split('\n').map(row => row.split('=')));
   };
-  assert.deepEqual(plan(missed), {matrix: '["game"]', checks: '[]', browsers: ''});
+  assert.deepEqual(JSON.parse(plan(missed).matrix), [
+    { suite:'site', layout:false, checks:'', browsers:'' },
+  ]);
   for (const actual of [plan(base), plan(missed, 'audit'), plan('')]) {
-    assert.deepEqual(JSON.parse(actual.matrix), full);
-    assert.deepEqual(JSON.parse(actual.checks), Object.keys(coverage));
-    assert.equal(actual.browsers, 'chromium firefox webkit');
+    const rows = JSON.parse(actual.matrix);
+    assert.deepEqual(rows.map(row => row.suite), full);
+    assert.deepEqual(rows.filter(row => row.layout).map(row => row.suite), Object.keys(groups));
+    const assigned = rows.flatMap(row => {
+      if (row.layout) {
+        assert.equal(row.checks, '');
+        assert.equal(row.browsers, allBrowsers.join(' '));
+        return [];
+      }
+      const names = JSON.parse(row.checks);
+      assert.ok(names.length);
+      assert.equal(row.browsers, allBrowsers.filter(b => names.some(n => coverage[n].includes(b))).join(' '));
+      return names;
+    });
+    assert.deepEqual(assigned, Object.keys(coverage));
   }
 });
 

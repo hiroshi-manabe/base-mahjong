@@ -230,11 +230,25 @@ Before pushing, [preview the committed release](AGENTS.md#check-test-scope-befor
 
 `test:changed` runs all Node tests, builds the game and conversation reader and runs the selected suites with the Pages browser settings. Pass `--audit` after `--` to run every release check. Local `BROWSERS` and `SMOKE_URL` overrides do not change release coverage. For the complete local browser sweep use `npm run test:browser`.
 
-The [Pages workflow](.github/workflows/pages.yml) compares each push to the last successful push to main. The game job always runs the Node tests and builds the complete site. Ordinary documentation changes skip browser installation. Research and conversation reader content, scripts and tests select the [offline reader checks](tests/references.mjs) in Chromium and WebKit and a short Chromium smoke check for both games. This includes images under `docs/`, since the archive can embed them from any subdirectory. Mixed changes combine the relevant suites.
+The [Pages workflow](.github/workflows/pages.yml) compares each push to the last successful push to main. The `site` job always runs the Node tests and builds the complete site. Ordinary documentation changes skip browser installation. Research and conversation reader content, scripts and tests select the [offline reader checks](tests/references.mjs) in Chromium and WebKit and a short Chromium smoke check for both games. This includes images under `docs/`, since the archive can embed them from any subdirectory. Mixed changes combine the relevant suites.
 
 Game changes include the two-game smoke check. CPU changes include [seeded Strong replays](tests/cpu-browser.mjs) comparing each move, score and placement in Node and three browser engines. The [CPU experiments](scripts/cpu-lab/README.md) separately compare calling and passing on identical walls.
 
-Shared rendering, dependencies, workflow changes, unknown paths, missing or divergent history and engraved tile candidates trigger all jobs. Each layout job runs up to two browser processes with separate Vite caches and keeps resize sequences intact. To reproduce one, run `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`. Each covers all three browsers. Every selected job must pass before publication.
+### Pages jobs and retries
+
+Shared rendering, dependencies, workflow changes, unknown paths, missing or divergent history and engraved tile candidates trigger all seven verification jobs. The [test plan](scripts/test-plan.mjs) lists the suites and browsers for each job. Up to ten selected game suites run together on `site` to limit setup time. Larger selections use the groups below and omit empty groups. Layout jobs remain independent at any size.
+
+| Job | Checks |
+| --- | --- |
+| `site` | Node tests, production build, all suites that read `dist/`, gallery, readers, media and release checks |
+| `formats` | Player counts, game modes, story and CPU policy |
+| `controls` | Discard origins, input, table controls, geometry and physical rendering |
+| `flow` | Screen transitions, results, assists and effects |
+| `kans`, `rivers`, `table` | Three layout groups, each covering Chromium, Firefox and WebKit |
+
+Only `site` uploads the Pages artifact. The other jobs work from the checkout. Each layout job runs up to two browser processes with separate Vite caches and keeps resize sequences intact. Reproduce a group locally with `node scripts/check-layout.mjs kans`, `node scripts/check-layout.mjs rivers` or `node scripts/check-layout.mjs table`.
+
+If a job fails, the other jobs finish and deployment stays blocked. For a transient failure on the same commit, use **Re-run failed jobs** or `gh run rerun RUN_ID --failed`. GitHub [reruns dependent jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) and preserves the other results. If the [Pages artifact](https://github.com/actions/upload-pages-artifact) has expired (one day by default), rerun the full workflow. A code fix starts a fresh plan against the last successful push. Every selected job must pass before deployment.
 
 The Actions summary shows the plan and suite timings. The first rollout and pushes with the repository variable `TEST_PLAN_AUDIT=true` report proposed skips while running everything. Manual runs also run all checks. A weekly full run on Monday at 04:17 UTC verifies the default branch without deploying. When adding a browser test, register it in the [game inventory](scripts/test-plan.mjs) or the [layout groups](scripts/check-layout.mjs) and update the [selection tests](tests/test-plan.test.js).
 

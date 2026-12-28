@@ -51,5 +51,7 @@ if (full) {
   const { groups } = await import('./check-layout.mjs');
   for (const suite of Object.values(groups).flat()) run(process.execPath, ['tests/' + suite + '.mjs']);
 } else if (!pages) {
-  for (const group of plan.matrix.slice(1)) run(process.execPath, ['scripts/check-layout.mjs', group]);
+  for (const job of plan.matrix) {
+    if (job.layout) run(process.execPath, ['scripts/check-layout.mjs', job.suite]);
+  }
 }

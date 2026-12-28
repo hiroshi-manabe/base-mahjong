@@ -27,8 +27,6 @@ jobs:
       actions: read
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
-      checks: ${{ steps.select.outputs.checks }}
-      browsers: ${{ steps.select.outputs.browsers }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -63,11 +61,12 @@ jobs:
           echo "Baseline: ${BASE_SHA:-none}"
           node scripts/test-plan.mjs --pages
   build:
+    name: build (${{ matrix.suite }})
     needs: plan
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
@@ -83,11 +82,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-        if: matrix.suite == 'game'
+        if: matrix.suite == 'site'
       - run: npm run build:site
-        if: matrix.suite == 'game'
+        if: matrix.suite == 'site'
       - name: Ensure Ubuntu browser dependencies are available
-        if: matrix.suite != 'game' || needs.plan.outputs.browsers != ''
+        if: matrix.browsers != ''
         run: |
           sudo apt-get update -qq
           if ! apt-cache show fonts-unifont >/dev/null 2>&1; then
@@ -95,26 +94,26 @@ jobs:
             echo "deb https://archive.ubuntu.com/ubuntu ${VERSION_CODENAME} main universe" | sudo tee /etc/apt/sources.list.d/browser-dependencies.list
           fi
       - name: Install selected browsers
-        if: matrix.suite != 'game' || needs.plan.outputs.browsers != ''
+        if: matrix.browsers != ''
         env:
-          BROWSER_LIST: ${{ matrix.suite == 'game' && needs.plan.outputs.browsers || 'chromium firefox webkit' }}
+          BROWSER_LIST: ${{ matrix.browsers }}
         run: |
           read -ra browsers <<< "$BROWSER_LIST"
           npx playwright install --with-deps "${browsers[@]}"
       - name: Compare changed faces at hand and discard sizes
-        if: inputs.tile_revision && matrix.suite == 'game'
+        if: inputs.tile_revision && matrix.suite == 'site'
         run: |
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           git show HEAD:public/tiles/faces.svg > "$RUNNER_TEMP/before.svg"
           node scripts/compare-tiles.mjs "$RUNNER_TEMP/before.svg" "$RUNNER_TEMP/tiles.png"
       - uses: actions/upload-artifact@v7
-        if: inputs.tile_revision && matrix.suite == 'game'
+        if: inputs.tile_revision && matrix.suite == 'site'
         with:
           name: tile-comparison-${{ inputs.tile_revision }}
           path: ${{ runner.temp }}/tiles.png
           if-no-files-found: error
       - name: Start a virtual audio output
-        if: matrix.suite == 'game' && needs.plan.outputs.browsers != ''
+        if: matrix.checks != ''
         run: |
           if ! command -v pulseaudio >/dev/null; then
             sudo apt-get update -qq
@@ -124,17 +123,19 @@ jobs:
           pactl load-module module-null-sink sink_name=table_audio rate=48000
           pactl set-default-sink table_audio
       - name: Verify game and record suite timings
-        if: matrix.suite == 'game' && needs.plan.outputs.browsers != ''
+        if: matrix.checks != ''
         run: node scripts/verify.mjs --pages
         env:
-          GAME_CHECKS: ${{ needs.plan.outputs.checks }}
+          GAME_CHECKS: ${{ matrix.checks }}
       - name: Verify layout across browsers
-        if: matrix.suite != 'game'
-        run: node scripts/check-layout.mjs ${{ matrix.suite }}
+        if: matrix.layout
+        env:
+          GROUP: ${{ matrix.suite }}
+        run: node scripts/check-layout.mjs "$GROUP"
       - uses: actions/configure-pages@v5
-        if: matrix.suite == 'game' && (github.event_name != 'schedule' || inputs.tile_revision)
+        if: matrix.suite == 'site' && (github.event_name != 'schedule' || inputs.tile_revision)
       - uses: actions/upload-pages-artifact@v4
-        if: matrix.suite == 'game' && (github.event_name != 'schedule' || inputs.tile_revision)
+        if: matrix.suite == 'site' && (github.event_name != 'schedule' || inputs.tile_revision)
         with:
           path: dist
   record:

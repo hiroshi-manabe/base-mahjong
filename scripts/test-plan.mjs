@@ -6,66 +6,77 @@ import { pathToFileURL } from 'node:url';
 import { groups } from './check-layout.mjs';
 
 const all = ['chromium', 'firefox', 'webkit'];
-// Browser coverage in Pages. The standalone tests keep their own local defaults.
-export const coverage = {
-  'game-smoke': ['chromium'],
-  'game-deployment': ['chromium'],
-  'game-formats': ['chromium','webkit'],
-  'sanma-ui': ['chromium','webkit'],
-  'sanma-layout': all,
-  'sanma-wall-layout': all,
-  gallery: ['chromium','webkit'],
-  references: ['chromium','webkit'],
-  'challenge-play': ['chromium','webkit'],
-  'cpu-policy': ['chromium','webkit'],
-  'base-story': ['chromium','webkit'],
-  'player-name': ['chromium','webkit'],
-  'game-modes': ['chromium','webkit'],
-  'game-registration': ['chromium','webkit'],
-  'game-effects': ['chromium','webkit'],
-  'game-table': ['chromium','webkit'],
-  'game-screens': ['chromium','webkit'],
-  'setup-layout': ['chromium','webkit'],
-  'game-viewport': ['chromium','webkit'],
-  'game-controls': ['chromium','webkit'],
-  'game-readouts': ['chromium','webkit'],
-  'game-rack': ['chromium','webkit'],
-  'game-display': ['chromium','webkit'],
-  'game-geometry': ['chromium','webkit'],
-  'hand-controls': ['chromium','webkit'],
-  'discard-origin': ['chromium','webkit'],
-  'score-art': ['chromium','webkit'],
-  'game-transitions': ['chromium','webkit'],
-  'result-tempo': ['chromium','webkit'],
-  'game-results': ['chromium','webkit'],
-  'level1-assists': ['chromium','webkit'],
-  'level1-effects': ['chromium','webkit'],
-  'stage-effects': ['chromium','webkit'],
-  'level2-layers': ['chromium','webkit'],
-  'level2-balance': ['chromium','webkit'],
-  'level2-phases': ['chromium','webkit'],
-  'level2-trials': ['chromium','webkit'],
-  'physical-paint': all,
-  'physical-rivers': ['chromium','webkit'],
-  'tile-materials': ['chromium','webkit'],
-  'ui-art': ['chromium','webkit'],
-  'ui-fonts': ['chromium','webkit'],
-  'cpu-browser': all,
-  music: all,
-  loading: ['chromium'],
-  statistics: ['chromium', 'webkit'],
-  orientation: ['chromium', 'webkit'],
-  'browser-smoke': ['chromium'],
-  'free-play': ['chromium'],
-  dialogue: ['chromium', 'webkit'],
-  tsukikage: ['chromium'],
-  'tsukikage-media': ['chromium'],
-  presentation: ['chromium'],
-  'table-pacing': ['chromium'],
-  'win-source': ['chromium'],
-  'win-show': ['chromium'],
+// Keep the browser list and Pages job for each suite together. Only site
+// builds dist/. The other three groups must run from a clean checkout.
+// Order within each group is the run order, including early failure checks.
+const gameJobs = {
+  site: {
+    'game-smoke': ['chromium'],
+    'game-deployment': ['chromium'],
+    'sanma-ui': ['chromium', 'webkit'],
+    gallery: ['chromium', 'webkit'],
+    references: ['chromium', 'webkit'],
+    'player-name': ['chromium', 'webkit'],
+    'game-registration': ['chromium', 'webkit'],
+    'score-art': ['chromium', 'webkit'],
+    'cpu-browser': all,
+    music: all,
+    loading: ['chromium'],
+    statistics: ['chromium', 'webkit'],
+    orientation: ['chromium', 'webkit'],
+    'browser-smoke': ['chromium'],
+    'free-play': ['chromium'],
+    dialogue: ['chromium', 'webkit'],
+    tsukikage: ['chromium'],
+    'tsukikage-media': ['chromium'],
+    presentation: ['chromium'],
+    'table-pacing': ['chromium'],
+    'win-source': ['chromium'],
+    'win-show': ['chromium'],
+  },
+  formats: {
+    'game-formats': ['chromium', 'webkit'],
+    'sanma-layout': all,
+    'sanma-wall-layout': all,
+    'challenge-play': ['chromium', 'webkit'],
+    'cpu-policy': ['chromium', 'webkit'],
+    'base-story': ['chromium', 'webkit'],
+    'game-modes': ['chromium', 'webkit'],
+  },
+  controls: {
+    'discard-origin': ['chromium', 'webkit'],
+    'game-controls': ['chromium', 'webkit'],
+    'game-effects': ['chromium', 'webkit'],
+    'game-table': ['chromium', 'webkit'],
+    'game-screens': ['chromium', 'webkit'],
+    'setup-layout': ['chromium', 'webkit'],
+    'game-viewport': ['chromium', 'webkit'],
+    'game-readouts': ['chromium', 'webkit'],
+    'game-rack': ['chromium', 'webkit'],
+    'game-display': ['chromium', 'webkit'],
+    'game-geometry': ['chromium', 'webkit'],
+    'hand-controls': ['chromium', 'webkit'],
+    'physical-paint': all,
+    'physical-rivers': ['chromium', 'webkit'],
+    'tile-materials': ['chromium', 'webkit'],
+    'ui-art': ['chromium', 'webkit'],
+    'ui-fonts': ['chromium', 'webkit'],
+  },
+  flow: {
+    'game-transitions': ['chromium', 'webkit'],
+    'result-tempo': ['chromium', 'webkit'],
+    'game-results': ['chromium', 'webkit'],
+    'level1-assists': ['chromium', 'webkit'],
+    'level1-effects': ['chromium', 'webkit'],
+    'stage-effects': ['chromium', 'webkit'],
+    'level2-layers': ['chromium', 'webkit'],
+    'level2-balance': ['chromium', 'webkit'],
+    'level2-phases': ['chromium', 'webkit'],
+    'level2-trials': ['chromium', 'webkit'],
+  },
 };
 
+export const coverage = Object.assign({}, ...Object.values(gameJobs));
 const game = Object.keys(coverage);
 const layouts = Object.keys(groups);
 const cpu = ['cpu-browser', 'free-play', 'tsukikage'];
@@ -74,7 +85,7 @@ const results = ['score-art', 'result-tempo', 'statistics', 'browser-smoke', 'pr
 const guest = ['tsukikage', 'tsukikage-media'];
 
 // Opt in to narrower coverage only for known inputs. Shared table code, styles,
-// dependencies, build infrastructure and new files default to all four jobs.
+// dependencies, build infrastructure and new files default to all jobs.
 function affected(file) {
   // The readers publish selected Markdown and can embed images from anywhere in docs/.
   // Check these inputs before the general documentation rule below.
@@ -137,6 +148,23 @@ function affected(file) {
   return null;
 }
 
+// On small selections an extra checkout and browser install can take longer
+// than the checks. Layout groups always keep their own two-worker runners.
+function jobMatrix(checks, selectedLayouts) {
+  const entries = checks.length <= 10
+    ? [['site', checks]]
+    : Object.entries(gameJobs).map(([suite, inventory]) =>
+      [suite, checks.filter(name => Object.hasOwn(inventory, name))]);
+  const matrix = [];
+  for (const [suite, assigned] of entries) {
+    if (!assigned.length && suite !== 'site') continue;
+    const browsers = all.filter(b => assigned.some(name => coverage[name].includes(b)));
+    matrix.push({ suite, browsers, checks: assigned });
+  }
+  for (const suite of selectedLayouts) matrix.push({ suite, browsers: all, layout: true });
+  return matrix;
+}
+
 export function select(files, force = '') {
   const selected = new Set();
   let reason = files.length ? '' : 'No reliable change set';
@@ -155,9 +183,8 @@ export function select(files, force = '') {
   const candidates = reason ? [...game, ...layouts] : [...selected];
   const run = name => Boolean(force) || candidates.includes(name);
   const checks = game.filter(run);
-  const matrix = ['game', ...layouts.filter(run)];
-  const browsers = all.filter(b => checks.some(name => coverage[name].includes(b)));
-  return { reason: reason || 'Known inputs', force, matrix, checks, browsers,
+  const matrix = jobMatrix(checks, layouts.filter(run));
+  return { reason: reason || 'Known inputs', force, matrix, checks,
     skipped: [...game, ...layouts].filter(name => !candidates.includes(name)) };
 }
 
@@ -179,14 +206,14 @@ export function changedFiles(base, head, cwd = process.cwd()) {
 }
 
 export function report(plan, count) {
-  const { reason, force, matrix, checks, browsers, skipped } = plan;
+  const { reason, force, matrix, skipped } = plan;
   const message = [
     '### Verification plan',
     'Changed paths: ' + count + '. ' + reason.replace(/[^\w ./:-]/g, '?'),
     'Always run Node tests and the production build including the archive.',
-    'Jobs: ' + matrix.join(', '),
-    'Game job browsers: ' + (browsers.join(', ') || 'none'),
-    'Game browser checks: ' + (checks.join(', ') || 'none'),
+    ...matrix.map(({ suite, browsers, layout, checks }) =>
+      '**' + suite + '** (' + (browsers.join(', ') || 'no browsers') + ') — ' +
+      ((layout ? groups[suite] : checks).join(', ') || 'Node tests and build only')),
     (force ? 'Full run (' + force + '). Would skip: ' : 'Skipped: ') + (skipped.join(', ') || 'none'),
   ].join('\n\n') + '\n';
   console.log(message);
@@ -211,7 +238,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const plan = select(files, FULL_REASON);
     report(plan, files.length);
     // Only emit names from the fixed suite inventory, never paths from Git.
-    appendFileSync(GITHUB_OUTPUT, 'matrix=' + JSON.stringify(plan.matrix) +
-      '\nchecks=' + JSON.stringify(plan.checks) + '\nbrowsers=' + plan.browsers.join(' ') + '\n');
+    const rows = plan.matrix.map(({ suite, browsers, checks, layout }) => ({
+      suite, layout: Boolean(layout), browsers: browsers.join(' '),
+      checks: checks?.length ? JSON.stringify(checks) : '',
+    }));
+    appendFileSync(GITHUB_OUTPUT, 'matrix=' + JSON.stringify(rows) + '\n');
   } else localPlan(process.argv.slice(2), true);
 }
