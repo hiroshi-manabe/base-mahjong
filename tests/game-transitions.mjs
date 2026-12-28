@@ -89,14 +89,20 @@ async function check(browser,url) {
   }
   try {
     const slate = await visit('slate','title');
-    await slate.evaluate(()=>{
+    await slate.evaluate(async ()=>{
+      // Give the real pointer click the longest supported seating interval
+      // in this frame only. The viewer still exercises the normal timeout.
+      const { game } = await import('/src/games/catalog.js');
+      game.transitions.opening.seatsMs = 4000;
       const choose = document.querySelector('[data-cmd=choose]');
       choose.click();
       choose.click();
     });
     await slate.locator('[data-cmd=sit]').click();
-    await slate.waitForSelector('[data-step=seats] [data-target="screen.transition"] svg');
-    await slate.locator('.deal-continue').click();
+    // The art and button disappear together. A separate wait for the SVG
+    // can leave WebKit looking for a button that has already timed out.
+    await slate.locator('[data-step=seats]:has([data-target="screen.transition"] svg:visible) .deal-continue').click();
+    assert.equal(await slate.locator('.deal-continue').count(),0,'Continue must advance the deal immediately');
     const full = await settled(slate);
     assert.match(full.background,/^url\("https?:\/\/[^"]+\/slate\/tide\.svg"\)$/);
     assert.deepEqual(full.phases,['seats','round','deal']);
