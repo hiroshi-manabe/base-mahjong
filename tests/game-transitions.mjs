@@ -2,7 +2,7 @@
 // polling from Playwright alone can miss a 1-tile group on a busy machine.
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
-import { withGames } from './framework-server.mjs';
+import { humanDealer, withGames } from './framework-server.mjs';
 import { dealSteps } from '../src/games/transition-options.js';
 
 function observe() {
@@ -169,6 +169,9 @@ async function check(browser,url) {
 
 async function checkViewer(browser,url) {
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+  // Both viewers should stop at the first human decision after the deal.
+  // Random intervening CPU turns can otherwise leave the two panes out of sync.
+  await humanDealer(page);
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
   try {
@@ -187,8 +190,12 @@ async function checkViewer(browser,url) {
     assert.equal(await page.locator('[data-scene]').count(),9);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.locator('#auto').check();
-    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('完了'));
+    // The viewer has its own 20 s deadline for each of load and quick start.
+    // Report its actual failure state and both histories if either step stops.
+    await page.waitForFunction(()=>document.querySelector('#status').textContent!=='自動操作中',
+      null,{timeout:45000});
     const histories = await page.locator('#comparison ol').allTextContents();
+    assert.match(await page.locator('#status').textContent(),/自動操作完了/,JSON.stringify({histories,errors}));
     assert.equal(histories.length,2);
     for (const text of histories) {
       assert.match(text,/対局開始.*対局者.*局名.*配牌.*対局/);

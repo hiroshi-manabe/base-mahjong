@@ -263,9 +263,23 @@ async function checkWaitPolicy(browser, url, id) {
       // no candidate and must use the already declared scoring branch.
       await frame.locator('#rack [data-cmd=riichi]').click();
       await frame.locator('[data-cmd=cancel-riichi]').waitFor();
+      // Each CPU event replaces the rack. Keep the first real wait button
+      // mounted for the physical click, then let the same worker continue.
+      await frame.evaluate(()=>{
+        const send=Worker.prototype.postMessage;
+        Worker.prototype.postMessage=function(message,...args) {
+          if (message?.method==='presented' && document.querySelector('#rack button[data-cmd=waits]')) {
+            Worker.prototype.postMessage=send;
+            window.resumeAfterWaitCheck=()=>send.call(this,message,...args);
+            return;
+          }
+          return send.call(this,message,...args);
+        };
+      });
       await draw.click();
       if (await frame.locator('#rack .drawn.selected[data-action]').count()) await draw.click();
       const current = frame.locator('#rack button[data-cmd=waits]');
+      await frame.waitForFunction(()=>!!window.resumeAfterWaitCheck);
       await current.waitFor();
       await current.click();
       await layer.waitFor();
@@ -276,6 +290,7 @@ async function checkWaitPolicy(browser, url, id) {
       assert.match(await panel.getAttribute('aria-label'),/二筒/);
       await page.keyboard.press('Escape');
       await panel.waitFor({state:'hidden'});
+      await frame.evaluate(()=>window.resumeAfterWaitCheck());
     } else {
       await draw.focus();
       assert.equal(await frame.locator('[data-preview]').count(),0);
