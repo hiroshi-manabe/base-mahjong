@@ -110,6 +110,8 @@ async function tools(game,page,mobile,target) {
   }
   await game.locator('[data-cmd="table-menu"]:visible').click()
   await game.locator('#dialog [data-cmd="title"]').click()
+  // The table stays mounted until the worker finishes saving the hand.
+  await game.locator('body[data-screen="title"] #foyer [data-cmd="resume"]:visible').waitFor()
   assert.equal(await layer.count(),0)
 }
 
