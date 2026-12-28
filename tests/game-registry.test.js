@@ -12,19 +12,21 @@ import { checkpoint } from './fixtures/pacing.mjs';
 const examples = readGames(true).games;
 test('games select an input method separately from their keyboard layout and optional kanji', () => {
   const players = ['a','b','c'].map(id=>({id,name:id}));
-  const check = nameInput => validateGame({formatVersion:1,id:'sample',title:'卓',players,nameInput});
+  const sample = {formatVersion:1,id:'sample',title:'卓',players};
+  validateGame(sample);
+  const check = nameInput => validateGame({...sample,nameInput});
   for (const mode of ['native','hybrid','grid']) check({mode});
   for (const kanji of ['', '月影雀', '𠮷']) check({mode:'grid',layout:'ja',kanji});
   for (const bad of [null, {}, {mode:'ime'}, {mode:'grid',key:'a'}, {mode:'grid',layout:'constructor'},
     ...[12, '雀雀', 'a', '<', Array.from({length:51},(_,i)=>String.fromCodePoint(0x4e00+i)).join('')]
       .map(kanji=>({mode:'hybrid',kanji}))]) assert.throws(()=>check(bad), /nameInput/);
-  for (const g of Object.values(games)) assert.equal(g.nameInput.mode,'hybrid');
 });
 
 test('both standard games use static definitions, with legacy storage keys and no dependencies on trial games', () => {
   assert.equal(games.base.prefix,'tsukikage.v1.');
   assert.equal(games.tsukikage.prefix,'base-mahjong.tsukikage.v1.');
   for (const id of ['base','tsukikage']) {
+    assert.equal(games[id].nameInput.mode,'hybrid');
     assert(!games[id].extensions?.length);
     const paths = readdirSync('src/games/'+id,{recursive:true});
     assert(!paths.some(path=>/\.(?:[cm]?js|css)$/.test(path)));
