@@ -63,7 +63,7 @@ The latter has several advantages.
 
 The main disadvantage is that the same physical tile appears twice, once in the river and once in the exposed meld. This can create the impression that five copies of a tile exist.
 
-The [developer of Game M](../research/sources.md#s092) describes a particularly relevant rendering approach with three display modes, including one that renders called tiles at **40% opacity**. This is a documented renderer design, although I couldn't confirm that the released application exposes all three modes.
+The [developer of 電脳麻将](../research/sources.md#s092) describes a particularly relevant rendering approach with three display modes, including one that renders called tiles at **40% opacity**. This is a documented renderer design, although I couldn't confirm that the released application exposes all three modes.
 
 **月影麻雀**
 

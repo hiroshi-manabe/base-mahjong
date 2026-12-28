@@ -92,7 +92,7 @@ export function diagram(scene,{shapes,labels},mode='labels',focus=-1) {
     `<rect width="${w}" height="${h}" fill="#102734"/>${shapesHtml}${ring}${marks}</svg>`;
 }
 
-export function plate(scene, view) {
+export function plate(scene, view, subject) {
   const {labels}=view;
   const [w,h]=scene.size;
   const width=1080, scale=Math.min(width/w,920/h), height=Math.round(scale*h);
@@ -106,7 +106,7 @@ export function plate(scene, view) {
   }).join('');
   const total=height+count*41+30;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${total}" viewBox="0 0 ${width} ${total}" font-family="sans-serif">
-<title>ゲーム${scene.game}　${escapeHtml(scene.label)}（${scene.source}）</title>
+<title>${escapeHtml(subject)}　${escapeHtml(scene.label)}（${scene.source}）</title>
 <desc>${escapeHtml(labels.map(({text},i)=>(i+1)+' '+text).join('、'))}</desc>
 <rect width="${width}" height="${total}" fill="#172934"/>
 ${chart}

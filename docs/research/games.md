@@ -2,11 +2,11 @@
 
 [調査一覧](README.md)　·　[資料番号と参照箇所](sources.md)　·　[画面の計測図](diagrams.md)　·　[開発記録の編集方針](../conversations/README.md#収録と編集の方針)
 
-比較調査と開発記録では、同じ外部作品には共通の記号を使う。ゲームA と Game A は同じ対象を示す。原則としてシリーズの記号を固定し、機種・版・モードの差は本文に残した。番号や並び順に評価の意味はない。比較中の左右や試作案を表す A、B などは別の記号である。
+比較調査と開発記録では、比較のためだけに調べた作品には共通の記号を使う。ゲームA と Game A は同じ対象を示す。原則としてシリーズの記号を固定し、機種・版・モードの差は本文に残した。番号や並び順に評価の意味はない。比較中の左右や試作案を表す A、B などは別の記号である。
 
 各行はその作品を調べた理由と観察範囲を示す。調査した全機能を採用したわけではない。採用・見送りの判断は各調査の「ベース麻雀での採用方針」や開発時のやり取りに記載した。「対話」の数字は発言番号を表す。名称調査にだけ登場した作品、麻雀以外の参照例も含む。
 
-作品名や掲載元を示すリンクは非掲載。資料番号から同一の画面や記録を使った箇所をたどれる。資料の取得先や名称の対応表は公開物に含めない。本作の作品名、独自の試作名、依存ライブラリ、作者・素材のクレジット、競技規定の出典は区別して扱った。
+[電脳麻将](#game-m)と、コードを直接利用するオープンソースのプロジェクトは実名と出典を示す。比較だけに使った作品は、同じ[資料番号](sources.md)から観察記録をたどれるようにし、名称と取得先の対応表は掲載しない。作者や素材のクレジット、競技規定の出典は明記する。
 
 | 作品 | 形式・環境 | 参照した特徴と着眼点 | 調査・開発記録の例 |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@
 | <a name="game-j"></a>ゲームJ | モバイルの対局・イベント戦 | 縦長の対局画面と横長の選択画面を個別に測定。画面ごとに異なる基準寸法と操作位置を扱った。 | [計測図](diagrams.md#game-j) · [作品別の卓の寸法と演出の位置](level2-layout.md) · [対話238](../conversations/035-base-mahjong.md#turn-238) |
 | <a name="game-k"></a>ゲームK | PC・モバイルの対戦 | 対局中の人物と発声、打ち筋の表示、成績や点数設定を比較。PC版とモバイル版で観察できた範囲を区別した。 | [対局者のセリフを入れる場面](character-dialogue.md) · [対局成績の範囲と分母](statistics.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [対局中の座席、名前、自風の対応](seat-identity.md) · [対話338](../conversations/047-statistics.md#turn-338) |
 | <a name="game-l"></a>ゲームL | オンラインRPG内の麻雀 | 対局に入る手順、ツモ切りと鳴かれた牌の印、流局時の聴牌表示を比較。版ごとに表示と発声の確認範囲が異なる。 | [手出しとツモ切りの区別](discard-cues.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [卓の配置と表示領域](table-layout.md) · [鳴かれた捨て牌の表示](called-discards.md) · [対話102](../conversations/012-seat-identity.md#turn-102) |
-| <a name="game-m"></a>ゲームM | 公開ライブラリを使うブラウザ対局 | ルール、CPU、表示を分けた実装。ブラウザでの開始手順、鳴かれた牌、手牌と副露の縮尺を調べた。利用したライブラリには実名で出典を記載した。 | [鳴かれた捨て牌の表示](called-discards.md) · [CPUの局収支、最終順位と公開情報の使い分け](cpu-decisions.md) · [手牌の大きさと副露の配置](hand-and-meld-size.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [局の開始と延長条件](round-rules.md) · [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="game-m"></a>[電脳麻将](https://github.com/kobalab/Majiang) | ブラウザ対局（Majiang） | ベース麻雀は電脳麻将と同じ majiang-core と majiang-ai を使用する。アプリの開始手順、鳴かれた牌の表示、手牌と副露の縮尺を調べた。 | [鳴かれた捨て牌の表示](called-discards.md) · [CPUの局収支、最終順位と公開情報の使い分け](cpu-decisions.md) · [手牌の大きさと副露の配置](hand-and-meld-size.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [局の開始と延長条件](round-rules.md) · [対話240](../conversations/035-base-mahjong.md#turn-240) |
 | <a name="game-n"></a>ゲームN | 家庭用麻雀シリーズ | 現在の親と起家を別の印で示す例。CPUの性格や人物選択、立直操作を機種別に比較した。 | [対話238](../conversations/035-base-mahjong.md#turn-238) · [対話045](../conversations/006-table-layout.md#turn-045) |
 | <a name="game-o"></a>ゲームO | 出演者を選べるモバイル対戦 | 対局者に伴う音声と卓・立直棒の装飾を別に選ぶ例。流局の発声、手牌の開示、精算を映像で比較した。 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [商用リーチ麻雀ゲームのタイトル・対局選択](../research-commercial.md) · [対話154](../conversations/024-presentation-effects.md#turn-154) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
 | <a name="game-p"></a>ゲームP | Windows用のCPU対局 | 打ち筋から対戦相手を選ぶ。打牌候補ごとに待ち・枚数・役と点数を確かめる手順を比較した。 | [打牌前の待ち牌と和了点の表示](wait-previews.md) · [鳴かれた捨て牌の表示](called-discards.md) · [対話238](../conversations/035-base-mahjong.md#turn-238) · [対話082](../conversations/009-tile-geometry.md#turn-082) |

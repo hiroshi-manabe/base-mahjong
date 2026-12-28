@@ -383,7 +383,7 @@ No files have been changed or published.
 
 > ところで、現状で、うちみたいなリファレンス実装という方向性でやっているところはないかな。
 
-**Codex の回答要旨**　ゲームMの部品ごとの実装と解説、ゲームBCの強さと雀風の分離、ゲームBFの開発過程を読める教材などを紹介した。月影麻雀では、設計の理由から、同じ局面を操作できる例、実装、回帰テストまでたどれるようにする案を示した。
+**Codex の回答要旨**　電脳麻将の部品ごとの実装と解説、ゲームBCの強さと雀風の分離、ゲームBFの開発過程を読める教材などを紹介した。月影麻雀では、設計の理由から、同じ局面を操作できる例、実装、回帰テストまでたどれるようにする案を示した。
 
 <details>
 <summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
@@ -392,7 +392,7 @@ Yes. I found several projects with similar ambitions, including one that is surp
 
 However, I haven't found a project that combines all the aspects of 月影麻雀's current direction.
 
-#### 1. Game M — our closest predecessor
+#### 1. 電脳麻将 — our closest predecessor
 
 **[Website](../research/sources.md#s201) · [GitHub](../research/sources.md#s001) · [Development blog](../research/sources.md#s202)**
 
@@ -416,14 +416,14 @@ The author has also published a book explaining the implementation, [対戦型�
 
 Some of these address almost exactly the problems we've encountered.
 
-- [Game M UI 〜 設計思想](../research/sources.md#s203) — separation of presentation, game logic and interaction.
-- [Game M UI 〜 layout](../research/sources.md#s204) — responsive layouts for desktops, smartphones and tablets, explicitly considering iPhone SE and iPad Pro proportions.
+- [電脳麻将UI 〜 設計思想](../research/sources.md#s203) — separation of presentation, game logic and interaction.
+- [電脳麻将UI 〜 layout](../research/sources.md#s204) — responsive layouts for desktops, smartphones and tablets, explicitly considering iPhone SE and iPad Pro proportions.
 - [麻雀アプリのデバッグに使える牌姿](../research/sources.md#s205) — difficult hand evaluations, including the nonexistent fifth-tile problem we encountered.
 - [鳴かない麻雀の成績への影響をシミュレーションする](../research/sources.md#s206) — modifying AI behavior and comparing results using identical walls.
 
 The repository's [development article index](../research/sources.md#s207) is worth reading in its entirety. It also covers sound, preloading, accessibility, meld rendering and discard placement.
 
-Game M is already a substantial reference implementation in practice. 月影麻雀 itself demonstrates the value of that approach.
+電脳麻将 is already a substantial reference implementation in practice. 月影麻雀 itself demonstrates the value of that approach.
 
 #### 2. Game BC — remarkably close to our next steps
 
@@ -521,7 +521,7 @@ My assessment of the projects' primary areas of emphasis is as follows.
 
 | Project | Particularly valuable as a reference for |
 |---|---|
-| Game M | Reusable mahjong libraries, algorithms and implementation explanations |
+| 電脳麻将 | Reusable mahjong libraries, algorithms and implementation explanations |
 | Game BC | Software architecture, CPU personalities and reproducible evaluation |
 | Game BD | Extensible rules and variant development |
 | Game BE | Cross-platform implementation and rendering demonstrations |
@@ -565,24 +565,24 @@ Each topic could connect four things.
 
 That would give developers something particularly useful that I haven't seen comprehensively implemented elsewhere.
 
-I think there's room for 月影麻雀 to coexist quite naturally with Game M. Its author's work has already solved many fundamental problems for us. We can build on that foundation and concentrate on the accumulated knowledge required to turn a functioning mahjong engine into a polished, convincing game.
+I think there's room for 月影麻雀 to coexist quite naturally with 電脳麻将. Its author's work has already solved many fundamental problems for us. We can build on that foundation and concentrate on the accumulated knowledge required to turn a functioning mahjong engine into a polished, convincing game.
 
 </details>
 
 <a name="turn-240"></a>
 
-## 240　ゲームMとの関係
+## 240　電脳麻将との関係
 
 **開発者**
 
-> 実際のところ、このプロジェクトはゲームMのいい感じのUI付きという感じとして位置づけてもいいと思うんだよね。本家はそういう態度を歓迎しそうかな。
+> 実際のところ、このプロジェクトは電脳麻将のいい感じのUI付きという感じとして位置づけてもいいと思うんだよね。本家はそういう態度を歓迎しそうかな。
 
-**Codex の回答要旨**　ゲームMの作者は改変や再利用を認め、UIを簡潔に保つ意向を示していた。そこで、利用したエンジンとAIを明記し、異なる画面や演出を試す独立の実装例として紹介することを勧めた。本作に対する作者の意向は推測で、本人に確認したものではない。
+**Codex の回答要旨**　電脳麻将の作者は改変や再利用を認め、UIを簡潔に保つ意向を示していた。そこで、利用したエンジンとAIを明記し、異なる画面や演出を試す独立の実装例として紹介することを勧めた。本作に対する作者の意向は推測で、本人に確認したものではない。
 
 <details>
 <summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
-Yes. Based on what I've found, **I think the author of Game M would probably welcome that direction.** There are several encouraging indications beyond the MIT license itself.
+Yes. Based on what I've found, **I think the author of 電脳麻将 would probably welcome that direction.** There are several encouraging indications beyond the MIT license itself.
 
 #### 1. He explicitly encourages reuse and modification
 
@@ -594,7 +594,7 @@ He also publishes [tutorials on using the underlying library](../research/source
 
 #### 2. His architectural philosophy is compatible with our approach
 
-In his April 2026 article [Game M UI 〜 設計思想](../research/sources.md#s203), he specifically discusses separating design from implementation and the possibility of integrating the game with independently designed HTML and CSS.
+In his April 2026 article [電脳麻将UI 〜 設計思想](../research/sources.md#s203), he specifically discusses separating design from implementation and the possibility of integrating the game with independently designed HTML and CSS.
 
 The separation of `majiang-core`, `majiang-ai` and `majiang-ui` makes projects like ours particularly natural.
 
@@ -610,7 +610,7 @@ Kobayashi responded:
 
 Some of those features are precisely the kinds of things we've implemented.
 
-That suggests a complementary relationship is possible. He can maintain Game M's deliberately simple interface, while 月影麻雀 explores a richer presentation using the same foundation.
+That suggests a complementary relationship is possible. He can maintain 電脳麻将's deliberately simple interface, while 月影麻雀 explores a richer presentation using the same foundation.
 
 In another [discussion about accessibility](../research/sources.md#s226), he was also open to considering a separate fork and provided technical guidance to the developer.
 
@@ -618,23 +618,23 @@ In another [discussion about accessibility](../research/sources.md#s226), he was
 
 I'd make the relationship much more prominent in our README. Something along these lines:
 
-> 月影麻雀は、小林聡氏のオープンソース麻雀ソフト「Game M」の対局エンジンと麻雀AIを利用し、独自のユーザーインターフェースと演出を実装したブラウザ麻雀ゲームです。
+> 月影麻雀は、小林聡氏のオープンソース麻雀ソフト「電脳麻将」の対局エンジンと麻雀AIを利用し、独自のユーザーインターフェースと演出を実装したブラウザ麻雀ゲームです。
 >
-> Game Mの優れた実装を基盤として、麻雀ゲームの画面設計、操作性、牌の描画、音声、演出などについて研究し、その成果を再利用可能なリファレンス実装として公開することを目的としています。
+> 電脳麻将の優れた実装を基盤として、麻雀ゲームの画面設計、操作性、牌の描画、音声、演出などについて研究し、その成果を再利用可能なリファレンス実装として公開することを目的としています。
 
 I'd also prominently link to his game, repositories, technical articles and book.
 
 We're already crediting him in the README, dependency notices and in-game credits, but we could give that relationship considerably more prominence.
 
-I would avoid describing 月影麻雀 publicly as an *improved version* of Game M. His preference for simplicity is a legitimate design choice, and we have made some independent rule decisions as well.
+I would avoid describing 月影麻雀 publicly as an *improved version* of 電脳麻将. His preference for simplicity is a legitimate design choice, and we have made some independent rule decisions as well.
 
-**I think positioning 月影麻雀 as an independent reference implementation demonstrating what can be built with Game M is both accurate and respectful.**
+**I think positioning 月影麻雀 as an independent reference implementation demonstrating what can be built with 電脳麻将 is both accurate and respectful.**
 
 Of course, I haven't found a statement specifically endorsing our project, so his personal reaction remains an inference. I haven't contacted him.
 
 </details>
 
-**編集注**　本作はゲームMの `@kobalab/majiang-core` と `@kobalab/majiang-ai` を利用した独立のプロジェクトである。[対局の進行](../../src/engine/match.js)や[副露を含む待ち牌の判定](../../src/engine/core.js)には本作固有の処理がある。
+**編集注**　本作は電脳麻将の `@kobalab/majiang-core` と `@kobalab/majiang-ai` を利用した独立のプロジェクトである。[対局の進行](../../src/engine/match.js)や[副露を含む待ち牌の判定](../../src/engine/core.js)には本作固有の処理がある。
 
 <a name="turn-241"></a>
 
@@ -647,7 +647,7 @@ Of course, I haven't found a statement specifically endorsing our project, so hi
 **Codex の回答要旨**　「電脳雀卓」などの名称を挙げた。プロジェクトに中立的な名前を付け、従来の絵や登場人物、音楽は「月影」というテーマにまとめる案も示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
+<summary>Codex の返信原文（英語）</summary>
 
 I think that's a natural direction, especially if the intended audience increasingly includes developers.
 
@@ -659,7 +659,7 @@ Some possible directions:
 
 | Name | Impression |
 |---|---|
-| **電脳麻雀卓** | A virtual mahjong table, closely associated with Game M |
+| **電脳麻雀卓** | A virtual mahjong table, closely associated with 電脳麻将 |
 | **電脳雀卓** | Concise, technical and memorable |
 | **麻雀工房** | A place for developing and experimenting with mahjong software |
 | **麻雀研究室** | Emphasizes research and experimentation |
@@ -669,7 +669,7 @@ Some possible directions:
 
 Personally, I quite like **電脳雀卓**. It suggests an interesting division of responsibilities.
 
-- Game M provides the mahjong engine and intelligence.
+- 電脳麻将 provides the mahjong engine and intelligence.
 - 電脳雀卓 provides the environment in which the game is experienced.
 
 Given the similarity of the names, though, I'd want to hear Kobayashi's thoughts before adopting it.
@@ -704,10 +704,10 @@ In fact, as the project develops into a reference implementation, demonstrating 
 
 > なるほど、月影はテーマ名として残すというのはいいアイデアだね。じゃあ、プロジェクト名のほうをもう少しいろいろ考えてみてくれるかな。
 
-**Codex の回答要旨**　「雀卓」「仮想雀卓」「Riichi by Example」などを比較し、この時点では「雀卓 / Jantaku」を推した。「ゲームM」に近い名前を付けると、公式の関連パッケージと誤解されるおそれがあるとした。
+**Codex の回答要旨**　「雀卓」「仮想雀卓」「Riichi by Example」などを比較し、この時点では「雀卓 / Jantaku」を推した。「電脳麻将」に近い名前を付けると、公式の関連パッケージと誤解されるおそれがあるとした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
+<summary>Codex の返信原文（英語）</summary>
 
 I think retaining 月影 as a theme name gives us considerably more freedom in naming the project itself.
 
@@ -717,13 +717,13 @@ There are several directions worth exploring.
 
 #### 1. Neutral Japanese names
 
-These have something of the character of Game M. They sound like the names of software developed by someone interested in mahjong itself.
+These have something of the character of 電脳麻将. They sound like the names of software developed by someone interested in mahjong itself.
 
 | Name | Reading | Impression |
 |---|---|---|
 | **雀卓** | じゃんたく | Extremely simple. The table itself. |
 | **仮想雀卓** | かそうじゃんたく | A virtual mahjong table. Technically descriptive. |
-| **電脳雀卓** | でんのうじゃんたく | A natural companion to Game M. |
+| **電脳雀卓** | でんのうじゃんたく | A natural companion to 電脳麻将. |
 | **電子雀卓** | でんしじゃんたく | Slightly retro, reminiscent of electronic equipment. |
 | **卓上麻雀** | たくじょうまーじゃん | Traditional and unpretentious. |
 | **四人麻雀** | よにんまーじゃん | Straightforward, although restrictive if we add sanma. |
@@ -770,18 +770,18 @@ These would work particularly well as GitHub repository names.
 
 However, **Jantaku** has the advantage of being short, distinctly Japanese and independent of any particular implementation philosophy.
 
-#### 4. Names acknowledging Game M
+#### 4. Names acknowledging 電脳麻将
 
 If we want to emphasize our relationship with the upstream project, there are also these possibilities.
 
 | Name | Impression |
 |---|---|
 | **電脳雀卓** | A companion project |
-| **Game Mの卓** | A table built for Game M |
-| **Game M Table** | Consistent with upstream package naming |
-| **Game M Frontend** | Technically descriptive |
-| **Game M UI Showcase** | Demonstrates interface possibilities |
-| **Game M Table Reference** | Explicitly educational |
+| **電脳麻将の卓** | A table built for 電脳麻将 |
+| **Majiang Table** | Consistent with upstream package naming |
+| **Majiang Frontend** | Technically descriptive |
+| **Majiang UI Showcase** | Demonstrates interface possibilities |
+| **Majiang Table Reference** | Explicitly educational |
 
 I'd be somewhat cautious with this direction. Names such as `majiang-table` could easily be mistaken for another official package alongside `majiang-core`, `majiang-ai` and `majiang-ui`.
 
@@ -808,7 +808,7 @@ My current favorite would be something like this.
 
 *A reference implementation of Japanese riichi mahjong.*
 
-Game Mの対局エンジンと麻雀AIを利用した、リーチ麻雀ゲームのリファレンス実装。
+電脳麻将の対局エンジンと麻雀AIを利用した、リーチ麻雀ゲームのリファレンス実装。
 
 麻雀ゲームの画面設計、操作性、牌の描画、音声、演出および検証方法を研究し、その成果を公開しています。
 
@@ -822,7 +822,7 @@ Game Mの対局エンジンと麻雀AIを利用した、リーチ麻雀ゲーム
 | Standard | A possible neutral presentation |
 | Minimal | A possible lightweight presentation |
 
-Powered by Game M · MIT License
+Powered by 電脳麻将 · MIT License
 
 ---
 
@@ -831,7 +831,7 @@ The playable game itself could still display **月影麻雀** on its title scree
 The relationship would be quite natural.
 
 ```text
-Game M
+電脳麻将
     ├── majiang-core
     └── majiang-ai
             │
@@ -860,7 +860,7 @@ These are naming candidates at this stage. I haven't checked repository availabi
 **Codex の回答要旨**　他の人が麻雀ゲームを作る土台になるという意図が伝わり、ゲーム名としても自然な「ベース麻雀」を第一候補とした。英語名は Base Mahjong、リポジトリ名は `base-mahjong` とする案を示した。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
+<summary>Codex の返信原文（英語）</summary>
 
 I actually quite like **ベース麻雀**.
 
@@ -869,7 +869,7 @@ It communicates something that none of my previous candidates expressed quite as
 | Name | Impression |
 |---|---|
 | 雀卓 | A virtual mahjong table |
-| 電脳雀卓 | A companion to Game M |
+| 電脳雀卓 | A companion to 電脳麻将 |
 | ベース麻雀 | A foundation for mahjong games |
 | 麻雀ベース | A platform or development infrastructure |
 | 月影麻雀 | An individual game with its own identity |
@@ -891,7 +891,7 @@ The README could open like this.
 
 **リーチ麻雀ゲームのリファレンス実装**
 
-ベース麻雀は、Game Mの対局エンジンと麻雀AIを利用した、ブラウザで動作するオープンソースの麻雀ゲームです。
+ベース麻雀は、電脳麻将の対局エンジンと麻雀AIを利用した、ブラウザで動作するオープンソースの麻雀ゲームです。
 
 麻雀ゲームを開発する際のベースとして利用できることを目指しています。
 
@@ -899,7 +899,7 @@ The README could open like this.
 
 My only slight reservation is that *Base* might suggest a bare-bones implementation. But the contrast between that modest name and the quality of the actual game could be rather appealing.
 
-**I think this is now my favorite candidate.** It's unpretentious, independent of Game M's branding, and directly expresses the project's purpose.
+**I think this is now my favorite candidate.** It's unpretentious, independent of 電脳麻将's branding, and directly expresses the project's purpose.
 
 </details>
 

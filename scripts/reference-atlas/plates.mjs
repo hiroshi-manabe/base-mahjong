@@ -6,7 +6,7 @@ import {plate} from './diagram.mjs';
 import {state} from './model.mjs';
 
 const records = games.filter(g=>scenes.some(s=>s.game===g.id));
-const jumps=records.map(g=>`[ゲーム${g.id}](#game-${g.id.toLowerCase()})`).join('　·　');
+const jumps=records.map(g=>`[${g.label}](#game-${g.id.toLowerCase()})`).join('　·　');
 const source = id => `[${id}](sources.md#${id.toLowerCase()})`;
 
 export function* plates() {
@@ -26,12 +26,12 @@ ${jumps}
   for (const game of records) {
     const group=scenes.filter(s=>s.game===game.id);
     const key='game-'+game.id.toLowerCase();
-    text+=`<a name="${key}"></a>\n## [ゲーム${game.id}](games.md#${key})　${game.kind}\n\n${game.summary}\n\n`;
+    text+=`<a name="${key}"></a>\n## [${game.label}](games.md#${key})　${game.kind}\n\n${game.summary}\n\n`;
     text+=group.map(s=>`[${s.label}](#${s.key})`).join(' · ')+'\n\n';
     for (const s of group) {
       const view=state(s,-1,clips);
       const file=`figures/${s.key}.svg`;
-      yield [file,plate(s,view)];
+      yield [file,plate(s,view,game.label)];
       const info=[source(s.source),s.mediaSource && source(s.mediaSource),s.size.join(' × '),s.platform,s.time,
         s.shapes ? '卓上の輪郭' : s.rate ? '時系列の代表コマ' : '計測領域'];
       text+=`<a name="${s.key}"></a>\n### ${s.label}\n\n${info.filter(Boolean).join('　·　')}\n\n${s.note}\n\n`;
@@ -41,7 +41,7 @@ ${jumps}
         text+=`各場面の代表コマ　${s.steps.map(([f,label])=>`${label} F${f}`).join('、')}。\n\n`;
       }
       if (s.frames) text+=`経過時間の標本（ms）　${s.frames.map(f=>f.at).join('、')}。図は比較に用いた静止状態。\n\n`;
-      text+=`![ゲーム${s.game}の${s.label}。${view.labels.map(l=>l.text).join('、')}。](${file})\n\n`;
+      text+=`![${game.label}の${s.label}。${view.labels.map(l=>l.text).join('、')}。](${file})\n\n`;
     }
   }
   yield ['diagrams.md',text.trimEnd()+'\n'];

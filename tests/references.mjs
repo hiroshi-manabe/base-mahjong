@@ -135,6 +135,37 @@ for (const browserType of [chromium, webkit]) {
     await page.waitForURL(atlas + '#game-d');
     await page.waitForSelector('#detail a[href="#d-seat-transfer"]');
     await fits('game card');
+    // A public upstream title and its earlier code must find the same records.
+    const upstream = data.games.find(g => g.id === 'M');
+    await go('games');
+    for (const term of ['Game M', 'Majiang', '電脳麻将']) {
+      await page.fill('#search', term);
+      assert.equal(await text('#list .badge'), '電脳麻将');
+    }
+    await page.click('#list .badge');
+    await page.waitForURL(atlas + '#game-m');
+    await page.waitForSelector('#detail a[href="https://github.com/kobalab/Majiang"]');
+    assert.equal(await page.title(), '電脳麻将 · ベース麻雀 比較資料室');
+    await page.click('#detail a[href$="conversations/index.html#game-m"]');
+    await page.waitForURL(archive + '#game-m');
+    assert.equal(await page.inputValue('#q'), '電脳麻将');
+    const related = await visible();
+    assert.equal(related.length, upstream.turns);
+    for (const id of ['turn-240', 'turn-397', 'turn-414', 'turn-415']) assert.ok(related.includes(id));
+    for (const term of ['Game M', 'Majiang', '電脳麻將']) {
+      await page.fill('#q', term);
+      assert.deepEqual(await visible(), related);
+    }
+    assert.equal(await text('#turn-240 .subjects a[href$="#game-m"]'), '電脳麻将');
+    await page.fill('#q', 'S203');
+    await page.click('#turn-240 a[data-source=S203]');
+    await page.waitForURL(atlas + '#s203');
+    await page.waitForSelector('#detail a[href="https://blog.kobalab.net/entry/2026/04/09/081902"]');
+    assert.equal(await text('#detail a[href="#game-m"]'), '電脳麻将');
+    await page.fill('#search', '電脳麻将');
+    const count = data.sources.filter(s => s.games.includes('M')).length;
+    assert.equal(await text('#amount'), count + ' 件 / ' + data.sources.length + ' 件');
+    await fits('upstream source card');
     // From the author trials, follow the measured panel and return via its source.
     await page.goto(archive + '#turn-453');
     await page.click('#turn-453 a[href$="#i-power"]');

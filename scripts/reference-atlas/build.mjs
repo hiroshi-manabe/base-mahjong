@@ -4,9 +4,10 @@ import {posix as path, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {marked} from 'marked';
 import {build} from 'vite';
-import {clips,games,scenes,sources} from './catalog.mjs';
-export {subjectCodes} from './catalog.mjs';
+import {clips,games,namedSubjects,scenes,sources} from './catalog.mjs';
+export {namedSubjects,subjectCodes} from './catalog.mjs';
 import {escapeHtml as esc} from './diagram.mjs';
+export const gameLabel = code => esc(games.find(game=>game.id===code).label);
 
 const dest='dist/references';
 const root='docs/research';
@@ -81,7 +82,7 @@ export async function buildReferences(turnCounts = new Map()) {
   const script=[result].flat()[0].output.find(item=>item.type==='chunk').code;
   const local=r=>({...r,links:r.links.map(([title,url])=>[title,link(url,root)])});
   const subjects=games.map(game=>({...local(game),turns:turnCounts.get(game.id) || 0}));
-  const data=JSON.stringify({games:subjects,sources:sources.map(local),scenes,clips}).replaceAll('<','\\u003c');
+  const data=JSON.stringify({games:subjects,namedSubjects,sources:sources.map(local),scenes,clips}).replaceAll('<','\\u003c');
   const page=own('index.html').replace(/%%(\w+)%%/g,(_,key)=>({script,style:own('atlas.css'),data})[key]);
   writeFileSync(dest+'/index.html',page);
   console.log('Reference atlas:',games.length,'subjects,',sources.length,'references,',scenes.length,'diagrams,',notes.size,'articles');

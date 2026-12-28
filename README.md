@@ -2,7 +2,7 @@
 
 [ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/base-mahjong/) · [デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/) · [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/) · [開発者と Codex の対話](docs/conversations/README.md)
 
-ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ち・三人打ちリーチ麻雀のリファレンス実装です。[@kobalab/majiang-core](https://github.com/kobalab/majiang-core) と [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai)を基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。二人または三人のCPUと対局でき、アカウント登録は不要です。
+ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ち・三人打ちリーチ麻雀のリファレンス実装です。[電脳麻将](https://github.com/kobalab/Majiang)でも使われている [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) と [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai)を基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。二人または三人のCPUと対局でき、アカウント登録は不要です。
 
 タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
 
@@ -164,9 +164,9 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 [比較調査の一覧](docs/research/README.md)から、各作品で確認した動作、参照した資料、ベース麻雀での採用理由を項目別に確認できます。[鳴かれた捨て牌の扱い](docs/research/called-discards.md)では、対局中の河、打牌履歴、解説用の牌図を区別しています。
 
-比較調査と開発記録では、外部作品に共通の記号を付けています。[比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/)では、注釈、シルエット、輪郭・寸法を切り替え、時系列の資料をコマ送りで確認できます。[作品別の特徴](docs/research/games.md)、[資料番号の索引](docs/research/sources.md)、[注釈付きの計測図](docs/research/diagrams.md)から、調べた画面と実装での判断をたどれます。
+比較調査と開発記録では、比較のみに使った作品を共通の記号で示します。電脳麻将と、コードを直接利用したオープンソースのプロジェクトは実名で記載します。[比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/)では、注釈、シルエット、輪郭・寸法を切り替え、時系列の資料をコマ送りで確認できます。[作品別の特徴](docs/research/games.md)、[資料番号の索引](docs/research/sources.md)、[注釈付きの計測図](docs/research/diagrams.md)から、調べた画面と実装での判断をたどれます。
 
-鳴き設定について、ゲームC、ゲームB、ゲームMの操作を比較しました。鳴無と役鳴で見送る牌の範囲、ロンが重なったときの扱いをまとめています。[鳴き設定の比較と操作](docs/call-controls.md)
+鳴き設定について、ゲームC、ゲームB、電脳麻将の操作を比較しました。鳴無と役鳴で見送る牌の範囲、ロンが重なったときの扱いをまとめています。[鳴き設定の比較と操作](docs/call-controls.md)
 
 牌画、鳴いた牌の向き、河の固定配置、山とドラの見せ方は[牌と卓の比較](docs/tiles-and-table.md)にまとめました。
 
@@ -246,14 +246,14 @@ The Actions summary shows the plan and suite timings. The first rollout and push
 
 ## Credits
 
-- Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
+- Base Mahjong uses two libraries from Satoshi Kobayashi’s [電脳麻将 (Majiang)](https://github.com/kobalab/Majiang) project, [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Strong uses a small local model fitted to choices from our simulations with [haor/Mortal-S42](https://huggingface.co/haor/Mortal-S42). The browser uses only our [search and fitted coefficients](src/engine/cpu). See the [training and evaluation procedure](scripts/cpu-lab/README.md).
 - Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
 - The four Base seat voices, the 16 Tsukikage character profiles and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Music uses “Oboro”, “Shizima”, “Sakuya3”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The numbered avatars use SVG. Each of four original action illustrations is paired with the selected player’s number. Tsukikage has five illustrations for each guest. [Artwork details](docs/artwork.md) · [Tsukikage art prompts](docs/tsukikage-art.md)
 - The title uses system fonts. Some table controls use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)
-- The [reference atlas](https://hiroshi-manabe.github.io/base-mahjong/references/) lets you switch between annotations, silhouettes and measured outlines, and step through recorded sequences. The [game index](docs/research/games.md) links the anonymous game IDs in the research notes and archived conversations to features, observations and [annotated diagrams](docs/research/diagrams.md). Credits for software and assets are preserved.
-- Rule and interface references included [Game A’s manual](docs/research/sources.md#s002), [Game M’s configurable rules](docs/research/sources.md#s003), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
+- The [reference atlas](https://hiroshi-manabe.github.io/base-mahjong/references/) lets you switch between annotations, silhouettes and measured outlines, and step through recorded sequences. The [game index](docs/research/games.md) connects research notes and archived conversations to [annotated diagrams](docs/research/diagrams.md). We credit 電脳麻将 and the open-source projects whose code we use by name. Games studied solely for comparison have stable codes.
+- Rule and interface references included [Game A’s manual](docs/research/sources.md#s002), [Majiang’s configurable rules](docs/research/sources.md#s003), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
 
 The original game code is available under the [MIT License](LICENSE).

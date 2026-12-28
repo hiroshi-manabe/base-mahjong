@@ -355,7 +355,7 @@ No repository files were changed or published.
 **Codex の回答要旨**　当時は打ち筋を調整できても思考エンジンは固定だった。CPUには自分の手牌と公開情報を渡して合法な手から選ばせ、裁定や精算は共通側に残す案を示した。中断時の局面を再現するにはCPUの選択も記録する必要があるとした。
 
 <details>
-<summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
+<summary>Codex の返信原文（英語）</summary>
 
 **Currently, game authors cannot replace the CPU decision engine**, even at Level 2. However, the underlying architecture is already well suited to supporting it.
 
@@ -376,7 +376,7 @@ No repository files were changed or published.
 
 New matches always instantiate the same [`MatchPlayer`](../../src/engine/cpu/player.js) implementation.
 
-Interestingly, our [CPU benchmarking system](../../scripts/cpu-league.mjs) already supports switching between several implementations, including the original Game M AI and Mortal-S42. This capability hasn't been exposed to game authors.
+Interestingly, our [CPU benchmarking system](../../scripts/cpu-league.mjs) already supports switching between several implementations, including the original `majiang-ai` and Mortal-S42. This capability hasn't been exposed to game authors.
 
 ##### How I would extend it
 

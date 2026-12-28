@@ -26,7 +26,7 @@
 
 ## ベース麻雀での採用方針
 
-[majiang-core の判定](https://github.com/kobalab/majiang-core/blob/v1.4.1/lib/hule.js#L456-L478)と[点数配分](https://github.com/kobalab/majiang-core/blob/v1.4.1/lib/hule.js#L605-L669)を維持する。大三元・大四喜の該当分に限るため、上記の例で包を負うのは大三元を確定させた席だけになる。点数設定の「Mリーグ式」を選んでも対象は変わらない。
+電脳麻将の `majiang-core` による[判定](https://github.com/kobalab/majiang-core/blob/v1.4.1/lib/hule.js#L456-L478)と[点数配分](https://github.com/kobalab/majiang-core/blob/v1.4.1/lib/hule.js#L605-L669)を維持する。大三元・大四喜の該当分に限るため、上記の例で包を負うのは大三元を確定させた席だけになる。点数設定の「Mリーグ式」を選んでも対象は変わらない。
 
 点棒移動には「包」と対象の役満を示し、ツモでも包の席は落胆の表情にする。[表示と配分の検証手順](../mahjong-game-design.md#責任払いの表示)に同じ牌姿を使った計算例を示す。
 

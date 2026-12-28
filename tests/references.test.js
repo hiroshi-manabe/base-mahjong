@@ -21,12 +21,33 @@ test('the archive separates similar game codes and indexes unnamed source links'
   assert.deepEqual(subjectCodes('麻雀ゲームAIと試作の案A'),[]);
 });
 
-test('anonymous subjects, source numbers and article backlinks resolve in both directions',()=>{
+test('the upstream name, its libraries and old searches resolve to the permanent subject',()=>{
+  for (const name of ['電脳麻将','電脳麻將','Majiang','@kobalab/majiang-core','majiang-ai','Game M','ゲームM'])
+    assert.deepEqual(subjectCodes(name),['M'],name);
+  const upstream=games.find(g=>g.id==='M');
+  assert.equal(upstream.label,'電脳麻将');
+  assert.equal(upstream.original,'https://github.com/kobalab/Majiang');
+  assert.equal(references.get('S001').original,upstream.original);
+  assert.equal(references.get('S003').original,'https://kobalab.net/majiang/rule.html');
+  for (const game of games.filter(g=>g.id!=='M')) {
+    assert.equal(game.label,'ゲーム'+game.id);
+    assert.equal(game.original,undefined);
+  }
+  for (const source of sources) {
+    if (source.games.includes('M')) {
+      assert.deepEqual(source.games,['M']);
+      assert.ok(source.original,source.id);
+    } else assert.equal(source.original,undefined,source.id);
+  }
+});
+
+test('subjects, source numbers and article backlinks resolve in both directions',()=>{
   assert.equal(gameCodes.size,games.length);
   assert.equal(references.size,sources.length);
   const citations=new Set();
   for (const file of docs) {
     const body=read(file).replaceAll('麻雀ゲームAI','');
+    assert.doesNotMatch(body,/(?:ゲーム|\bGame )M(?![A-Za-z])/,file);
     for (const [,code] of body.matchAll(/(?:ゲーム|\bGame )([A-Z]+)(?![A-Za-z])/g))
       assert.ok(gameCodes.has(code),file+' refers to unknown game '+code);
     for (const id of sourceIDs(body)) {
@@ -63,9 +84,16 @@ test('anonymous subjects, source numbers and article backlinks resolve in both d
   }
 });
 
-// New external citations require a review. Product URLs and channel IDs are
-// private. Standards, technical dependencies, research papers, rights holders
-// and physical equipment can be cited directly.
+// Product URLs are private for comparison-only subjects. An upstream author's
+// other articles can concern these games too. Don't allow entire blogging sites.
+const upstreamLinks = new Set(sources.filter(s=>s.games.includes('M')).map(s=>s.original));
+function upstreamCitation(href) {
+  if (!upstreamLinks.has(href)) return false;
+  return /^https:\/\/github\.com\/kobalab\/Majiang(?:$|[#/])/.test(href) ||
+    /^https:\/\/kobalab\.net\/majiang(?:$|\/(?:about|rule)\.html$)/.test(href) ||
+    /^https:\/\/blog\.kobalab\.net(?:$|\/entry\/\d{4}\/\d{2}\/\d{2}\/\d{6}$)/.test(href) ||
+    href==='https://qiita.com/kobalab/items/defd326e5d1d2ccf482a';
+}
 const publicHosts = new Set(`hiroshi-manabe.github.io www.w3.org fonts.example.org
   m-league.jp npm2001.com saikouisen.com www.worldriichi.org www.mahjong.co.jp
   shop.taiyo-chemicals.co.jp shopping.c.yimg.jp makeshop-multi-images.akamaized.net
@@ -81,14 +109,14 @@ const publicRepos = new Set(`hiroshi-manabe/base-mahjong hiroshi-manabe/tsukikag
   FluffyStuff/riichi-mahjong-tiles Kinutafontfactory/Yuji VOICEVOX/voicevox_nemo_engine
   chromium/chromium google/fonts mdn/browser-compat-data`.split(/\s+/));
 
-test('comparison material uses local records, with reviewed exceptions for non-game links',()=>{
+test('comparison material uses local records and reviewed upstream citations',()=>{
   for (const file of [...docs,'scripts/level2-study/README.md','scripts/reference-atlas/README.md']) {
     const text=read(file);
     for (const [href] of text.matchAll(/https?:\/\/[^\s")\]<>]+/g)) {
       const url=new URL(href);
       const ok=url.hostname==='github.com' ? publicRepos.has(url.pathname.split('/').slice(1,3).join('/')) :
         publicHosts.has(url.hostname);
-      assert.ok(ok,`Review external citation in ${file}`);
+      assert.ok(ok || upstreamCitation(href),`Review external citation in ${file}`);
     }
     assert.doesNotMatch(text,/!\[[^\]]*\]\((?:https?:|data:)|<img[^>]*src="(?:https?:|data:)|file:\/\/\/|\/Users\/[^/\s]+\//i,file);
     for (const [,path] of text.matchAll(/\]\(([^)\s]*(?:games|sources|diagrams)\.md(?:#[^)\s]*)?)\)/g)) {

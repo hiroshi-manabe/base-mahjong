@@ -103,7 +103,7 @@ Elapsed time was approximately 46 minutes.
 - **Loading is visible from the first frame.** The game shows when it is dealing, restoring a saved hand, or waiting for a yaku recording. You can skip straight to the score while audio loads.
 - **Discards now land with a sharp crack and a short table thump.** Three variations come from a recording of real mahjong tiles striking cork. Drawing a tile uses a softer sound. [Original recording](https://freesound.org/people/Detective_Lemons/sounds/785585/)
 - **The table has original BGM.** 「水面の月」 is a 72-second piece for plucked strings and flute. It plays by default, lowers during speech, and has its own switch and volume slider in 「環境設定」.
-- **Tap 「鳴有」 to switch to 「鳴無」.** Ron and tsumo remain available. The table menu also offers 「役鳴」 for value-honor calls, and 「自動和了」 works independently. [Comparison of Game C, Game B, and Game M](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.3.0/docs/call-controls.md)
+- **Tap 「鳴有」 to switch to 「鳴無」.** Ron and tsumo remain available. The table menu also offers 「役鳴」 for value-honor calls, and 「自動和了」 works independently. [Comparison of Game C, Game B, and 電脳麻将](https://github.com/hiroshi-manabe/tsukikage-mahjong/blob/v1.3.0/docs/call-controls.md)
 
 Verified in Chromium, Firefox, and WebKit. On the public site, a cold-cache winning hand played both declarations and all seven yaku in order. Audio checks used browser output rather than a physical-speaker listening test.
 

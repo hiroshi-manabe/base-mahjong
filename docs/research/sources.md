@@ -4,15 +4,15 @@
 
 同じ資料に複数の記録から言及する場合、共通の資料番号を使う。記事と、記事から個別に計測した画像には別の番号がある。動画の各時刻や資料の版、確認した条件、確度は各調査・発言を参照。説明は当時の用途を示す編集上の見出しである。資料番号は調査日順ではない。作業中の資料などに割り当てた番号には欠番がある。
 
-「共通」は実物の牌や競技事例など、特定の製品を対象としない資料。「対話」は開発記録の発言番号。リンク先はこのリポジトリ内の記録で、外部サイトのアドレスは収録していない。元資料が不明だった例は当時の記述を残した。
+「共通」は実物の牌や競技事例など、特定の製品を対象としない資料。「対話」は開発記録の発言番号。電脳麻将の資料は「資料の内容・用途」から原資料を開ける。右端の列は本作で参照した箇所を示す。元資料が不明だった例は当時の記述を残した。
 
 [S001–S100](#s001)　[S101–S200](#s101)　[S201–S300](#s201)　[S301–S400](#s301)　[S401–S500](#s401)　[S501–S600](#s501)　[S601–S700](#s601)　[S701–S710](#s701)
 
 | 資料 | 作品 | 資料の内容・用途 | 調査・対話・計測図 |
 | --- | --- | --- | --- |
-| <a name="s001"></a>S001 | [ゲームM](games.md#game-m) | 公開実装とライブラリ | [役牌の表示と読み上げ](yaku-voices.md) · [対話239](../conversations/035-base-mahjong.md#turn-239) |
+| <a name="s001"></a>S001 | [電脳麻将](games.md#game-m) | [公開実装とライブラリ](https://github.com/kobalab/Majiang) | [役牌の表示と読み上げ](yaku-voices.md) · [対話239](../conversations/035-base-mahjong.md#turn-239) |
 | <a name="s002"></a>S002 | [ゲームA](games.md#game-a) | 公式マニュアル | [デスクトップの遠近感と河の間隔](desktop-perspective.md) · [自分の手牌と副露で4枚使った場合のテンパイ判定](fifth-tile.md) · [作品ごとに変える表示と操作](game-customization.md) · [タイトル、着席、配牌、精算の画面遷移と所要時間](game-transitions.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [長い河、大明槓4組と山牌の配置](long-rivers-and-walls.md) · [配給原点、返し点、順位ウマと終局点](match-points.md) · [包（責任払い）の対象と精算表示](pao.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [立直に必要な持ち点と飛び終了](riichi-points.md) · [局の開始と延長条件](round-rules.md) · [三人打ちの北抜き、支払いと終局条件](sanma-rules.md) · [対局成績の範囲と分母](statistics.md) · [麻雀ゲームの入口を比べる](../research-other.md) · [概要](../../README.md) · [対話042](../conversations/005-listening.md#turn-042) · [対話057](../conversations/007-visual-comparisons.md#turn-057) · [対話059](../conversations/007-visual-comparisons.md#turn-059) · [対話095](../conversations/011-rules-and-rendering.md#turn-095) · [対話120](../conversations/016-fifth-tile.md#turn-120) · [対話151](../conversations/023-round-rules.md#turn-151) · [対話152](../conversations/023-round-rules.md#turn-152) · [対話250](../conversations/037-free-play.md#turn-250) · [対話290](../conversations/040-cpu.md#turn-290) · [対話333](../conversations/046-pao.md#turn-333) · [対話338](../conversations/047-statistics.md#turn-338) · [対話413](../conversations/058-sanma-engine.md#turn-413) · [対話415](../conversations/058-sanma-engine.md#turn-415) · [対話416](../conversations/058-sanma-engine.md#turn-416) · [対話426](../conversations/060-author-trials.md#turn-426) |
-| <a name="s003"></a>S003 | [ゲームM](games.md#game-m) | ルール設定 | [局の開始と延長条件](round-rules.md) · [麻雀ゲームの入口を比べる](../research-other.md) · [概要](../../README.md) · [対話290](../conversations/040-cpu.md#turn-290) |
+| <a name="s003"></a>S003 | [電脳麻将](games.md#game-m) | [ルール設定](https://kobalab.net/majiang/rule.html) | [局の開始と延長条件](round-rules.md) · [麻雀ゲームの入口を比べる](../research-other.md) · [概要](../../README.md) · [対話290](../conversations/040-cpu.md#turn-290) |
 | <a name="s004"></a>S004 | [ゲームC](games.md#game-c) | 鳴き支援機能 | [手出しとツモ切りの区別](discard-cues.md) · [ドラの重複とドラ切り](dora-effects.md) · [作品ごとに変える表示と操作](game-customization.md) · [手牌の大きさと副露の配置](hand-and-meld-size.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [作品別の卓の寸法と演出の位置](level2-layout.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [卓の配置と表示領域](table-layout.md) · [打牌前の待ち牌と和了点の表示](wait-previews.md) · [卓上の鳴き設定](../call-controls.md) · [牌と卓の見え方](../tiles-and-table.md) · [対話016](../conversations/003-mobile-and-draws.md#turn-016) · [対話049](../conversations/006-table-layout.md#turn-049) · [対話082](../conversations/009-tile-geometry.md#turn-082) · [対話111](../conversations/014-opponent-tiles.md#turn-111) · [対話217](../conversations/032-dora.md#turn-217) · [対話436](../conversations/061-reference-size.md#turn-436) |
 | <a name="s005"></a>S005 | [ゲームC](games.md#game-c) | 鳴有の画面例 | [卓上の鳴き設定](../call-controls.md) |
 | <a name="s006"></a>S006 | [ゲームC](games.md#game-c) | 役鳴の画面例 | [卓上の鳴き設定](../call-controls.md) |
@@ -101,7 +101,7 @@
 | <a name="s089"></a>S089 | [ゲームA](games.md#game-a) | マニュアル | [鳴かれた捨て牌の表示](called-discards.md) · [手出しとツモ切りの区別](discard-cues.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [打牌前の待ち牌と和了点の表示](wait-previews.md) · [対話090](../conversations/011-rules-and-rendering.md#turn-090) · [対話238](../conversations/035-base-mahjong.md#turn-238) |
 | <a name="s090"></a>S090 | [ゲームT](games.md#game-t) | 遊び方 | [鳴かれた捨て牌の表示](called-discards.md) · [対話090](../conversations/011-rules-and-rendering.md#turn-090) · [対話398](../conversations/055-missions-and-powers.md#turn-398) |
 | <a name="s091"></a>S091 | [ゲームE](games.md#game-e) | 解説用の牌図 | [鳴かれた捨て牌の表示](called-discards.md) · [対話090](../conversations/011-rules-and-rendering.md#turn-090) |
-| <a name="s092"></a>S092 | [ゲームM](games.md#game-m) | 描画方法の開発記録 | [鳴かれた捨て牌の表示](called-discards.md) · [対話090](../conversations/011-rules-and-rendering.md#turn-090) |
+| <a name="s092"></a>S092 | [電脳麻将](games.md#game-m) | [描画方法の開発記録](https://blog.kobalab.net/entry/2026/03/30/070404) | [鳴かれた捨て牌の表示](called-discards.md) · [対話090](../conversations/011-rules-and-rendering.md#turn-090) |
 | <a name="s093"></a>S093 | [ゲームC](games.md#game-c) | 通常の四人打ちの規則 | [長い河、大明槓4組と山牌の配置](long-rivers-and-walls.md) · [配給原点、返し点、順位ウマと終局点](match-points.md) · [包（責任払い）の対象と精算表示](pao.md) · [立直に必要な持ち点と飛び終了](riichi-points.md) · [局の開始と延長条件](round-rules.md) · [対話095](../conversations/011-rules-and-rendering.md#turn-095) · [対話151](../conversations/023-round-rules.md#turn-151) · [対話152](../conversations/023-round-rules.md#turn-152) · [対話290](../conversations/040-cpu.md#turn-290) · [対話333](../conversations/046-pao.md#turn-333) |
 | <a name="s094"></a>S094 | [ゲームH](games.md#game-h) | 共通ルール | [立直に必要な持ち点と飛び終了](riichi-points.md) · [局の開始と延長条件](round-rules.md) · [対話095](../conversations/011-rules-and-rendering.md#turn-095) · [対話151](../conversations/023-round-rules.md#turn-151) |
 | <a name="s095"></a>S095 | [ゲームC](games.md#game-c) | リーグ準拠の規則 | [包（責任払い）の対象と精算表示](pao.md) · [立直に必要な持ち点と飛び終了](riichi-points.md) · [対話095](../conversations/011-rules-and-rendering.md#turn-095) · [対話333](../conversations/046-pao.md#turn-333) |
@@ -128,7 +128,7 @@
 | <a name="s116"></a>S116 | [ゲームB](games.md#game-b) | 四槓子の記録 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [狭い画面での大明槓と加槓の表示](mobile-kan.md) · [対話111](../conversations/014-opponent-tiles.md#turn-111) · [対話115](../conversations/015-mobile-kan.md#turn-115) · [対話436](../conversations/061-reference-size.md#turn-436) |
 | <a name="s117"></a>S117 | [ゲームA](games.md#game-a) | 牌譜を検討した記事 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [流局時の手牌開示と局終了時の点棒移動](settlement.md) · [対話111](../conversations/014-opponent-tiles.md#turn-111) |
 | <a name="s118"></a>S118 | [ゲームD](games.md#game-d) | 初期の製品発表 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話111](../conversations/014-opponent-tiles.md#turn-111) |
-| <a name="s119"></a>S119 | [ゲームM](games.md#game-m) | 開発者による解説 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話111](../conversations/014-opponent-tiles.md#turn-111) |
+| <a name="s119"></a>S119 | [電脳麻将](games.md#game-m) | [開発者による解説](https://blog.kobalab.net/entry/2026/03/27/080729) | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話111](../conversations/014-opponent-tiles.md#turn-111) |
 | <a name="s120"></a>S120 | [ゲームA](games.md#game-a) | HTML5版・公式の牌譜例 | [計測図](diagrams.md#a-detail-10) · [デスクトップの遠近感と河の間隔](desktop-perspective.md) · [作品ごとに変える表示と操作](game-customization.md) · [手牌の大きさと副露の配置](hand-and-meld-size.md) · [作品別の卓の寸法と演出の位置](level2-layout.md) · [長い河、大明槓4組と山牌の配置](long-rivers-and-walls.md) · [狭い画面での大明槓と加槓の表示](mobile-kan.md) · [卓枠の見せ方と表示領域](table-rails.md) · [対話115](../conversations/015-mobile-kan.md#turn-115) · [対話146](../conversations/022-meld-layout.md#turn-146) · [対話147](../conversations/022-meld-layout.md#turn-147) · [対話165](../conversations/026-desktop-perspective.md#turn-165) · [対話206](../conversations/031-table-rails.md#turn-206) · [対話283](../conversations/038-dialogue-and-orientation.md#turn-283) |
 | <a name="s121"></a>S121 | [ゲームG](games.md#game-g) | 国士無双のツモの映像 | [和了演出での牌の厚み](winning-tile-depth.md) · [対話123](../conversations/017-winning-hand.md#turn-123) |
 | <a name="s122"></a>S122 | [ゲームB](games.md#game-b) | 四副露後の画面 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [牌画と立体表示](tile-rendering.md) · [対話131](../conversations/019-river-depth.md#turn-131) · [対話146](../conversations/022-meld-layout.md#turn-146) |
@@ -136,12 +136,12 @@
 | <a name="s124"></a>S124 | [ゲームB](games.md#game-b) | 一副露後の画面 | [対話146](../conversations/022-meld-layout.md#turn-146) |
 | <a name="s125"></a>S125 | [ゲームF](games.md#game-f) | 手牌と副露の幅 | [対話146](../conversations/022-meld-layout.md#turn-146) |
 | <a name="s126"></a>S126 | [ゲームE](games.md#game-e) | スマホ版の手牌と副露 | [対話146](../conversations/022-meld-layout.md#turn-146) |
-| <a name="s127"></a>S127 | [ゲームM](games.md#game-m) | デスクトップ版の寸法指定 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話146](../conversations/022-meld-layout.md#turn-146) · [対話147](../conversations/022-meld-layout.md#turn-147) |
+| <a name="s127"></a>S127 | [電脳麻将](games.md#game-m) | [デスクトップ版の寸法指定](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/desktop.styl#L76-L88) | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話146](../conversations/022-meld-layout.md#turn-146) · [対話147](../conversations/022-meld-layout.md#turn-147) |
 | <a name="s128"></a>S128 | [ゲームB](games.md#game-b) | ポンと大明槓を含む牌譜 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [狭い画面での大明槓と加槓の表示](mobile-kan.md) · [対話147](../conversations/022-meld-layout.md#turn-147) |
 | <a name="s129"></a>S129 | [ゲームC](games.md#game-c) | 操作支援の図と副露 | [デスクトップの遠近感と河の間隔](desktop-perspective.md) · [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話147](../conversations/022-meld-layout.md#turn-147) · [対話165](../conversations/026-desktop-perspective.md#turn-165) |
 | <a name="s130"></a>S130 | [ゲームE](games.md#game-e) | スマホ版の大会の和了画面 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話147](../conversations/022-meld-layout.md#turn-147) |
 | <a name="s131"></a>S131 | [ゲームD](games.md#game-d) | HD版の掲載例 | [デスクトップの遠近感と河の間隔](desktop-perspective.md) · [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話147](../conversations/022-meld-layout.md#turn-147) · [対話165](../conversations/026-desktop-perspective.md#turn-165) · [対話166](../conversations/026-desktop-perspective.md#turn-166) · [対話328](../conversations/044-river-renderer.md#turn-328) |
-| <a name="s132"></a>S132 | [ゲームM](games.md#game-m) | タブレット用の寸法指定 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話147](../conversations/022-meld-layout.md#turn-147) |
+| <a name="s132"></a>S132 | [電脳麻将](games.md#game-m) | [タブレット用の寸法指定](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/tablet.styl#L81-L98) | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [対話147](../conversations/022-meld-layout.md#turn-147) |
 | <a name="s133"></a>S133 | [ゲームB](games.md#game-b) | 大明槓を2組含む画面 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [狭い画面での大明槓と加槓の表示](mobile-kan.md) · [対話147](../conversations/022-meld-layout.md#turn-147) |
 | <a name="s134"></a>S134 | [ゲームC](games.md#game-c) | アーケード版の四人打ち | [配給原点、返し点、順位ウマと終局点](match-points.md) · [局の開始と延長条件](round-rules.md) · [対話151](../conversations/023-round-rules.md#turn-151) · [対話152](../conversations/023-round-rules.md#turn-152) · [対話290](../conversations/040-cpu.md#turn-290) |
 | <a name="s135"></a>S135 | [ゲームE](games.md#game-e) | アーケード版のルール | [局の開始と延長条件](round-rules.md) · [三人打ちの北抜き、支払いと終局条件](sanma-rules.md) · [対話151](../conversations/023-round-rules.md#turn-151) · [対話152](../conversations/023-round-rules.md#turn-152) · [対話290](../conversations/040-cpu.md#turn-290) · [対話416](../conversations/058-sanma-engine.md#turn-416) |
@@ -210,13 +210,13 @@
 | <a name="s198"></a>S198 | [ゲームF](games.md#game-f) | CPU戦の試遊記事 | [デスクトップの遠近感と河の間隔](desktop-perspective.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [商用リーチ麻雀ゲームのタイトル・対局選択](../research-commercial.md) · [対話238](../conversations/035-base-mahjong.md#turn-238) |
 | <a name="s199"></a>S199 | [ゲームC](games.md#game-c) | CPU戦の公式ガイド | [タイトル、着席、配牌、精算の画面遷移と所要時間](game-transitions.md) · [商用リーチ麻雀ゲームのタイトル・対局選択](../research-commercial.md) · [対話238](../conversations/035-base-mahjong.md#turn-238) · [対話377](../conversations/052-render-and-results.md#turn-377) · [対話413](../conversations/058-sanma-engine.md#turn-413) |
 | <a name="s200"></a>S200 | [ゲームE](games.md#game-e) | CPUの打牌判断 | [対話238](../conversations/035-base-mahjong.md#turn-238) |
-| <a name="s201"></a>S201 | [ゲームM](games.md#game-m) | 公開中の対局アプリ | [タイトル、着席、配牌、精算の画面遷移と所要時間](game-transitions.md) · [麻雀ゲームの入口を比べる](../research-other.md) · [対局卓と和了演出](../table-presentation.md) · [対話239](../conversations/035-base-mahjong.md#turn-239) · [対話414](../conversations/058-sanma-engine.md#turn-414) |
-| <a name="s202"></a>S202 | [ゲームM](games.md#game-m) | 開発日誌 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
-| <a name="s203"></a>S203 | [ゲームM](games.md#game-m) | UIの設計思想 | [対話239](../conversations/035-base-mahjong.md#turn-239) · [対話240](../conversations/035-base-mahjong.md#turn-240) |
-| <a name="s204"></a>S204 | [ゲームM](games.md#game-m) | UIの配置 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
-| <a name="s205"></a>S205 | [ゲームM](games.md#game-m) | デバッグ用の牌姿例 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
-| <a name="s206"></a>S206 | [ゲームM](games.md#game-m) | 鳴かない場合の成績の試算 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
-| <a name="s207"></a>S207 | [ゲームM](games.md#game-m) | 開発記事の一覧 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
+| <a name="s201"></a>S201 | [電脳麻将](games.md#game-m) | [公開中の対局アプリ](https://kobalab.net/majiang) | [タイトル、着席、配牌、精算の画面遷移と所要時間](game-transitions.md) · [麻雀ゲームの入口を比べる](../research-other.md) · [対局卓と和了演出](../table-presentation.md) · [対話239](../conversations/035-base-mahjong.md#turn-239) · [対話414](../conversations/058-sanma-engine.md#turn-414) |
+| <a name="s202"></a>S202 | [電脳麻将](games.md#game-m) | [開発日誌](https://blog.kobalab.net) | [対話239](../conversations/035-base-mahjong.md#turn-239) |
+| <a name="s203"></a>S203 | [電脳麻将](games.md#game-m) | [UIの設計思想](https://blog.kobalab.net/entry/2026/04/09/081902) | [対話239](../conversations/035-base-mahjong.md#turn-239) · [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="s204"></a>S204 | [電脳麻将](games.md#game-m) | [UIの配置](https://blog.kobalab.net/entry/2026/04/01/200641) | [対話239](../conversations/035-base-mahjong.md#turn-239) |
+| <a name="s205"></a>S205 | [電脳麻将](games.md#game-m) | [デバッグ用の牌姿例](https://blog.kobalab.net/entry/2022/04/17/174206) | [対話239](../conversations/035-base-mahjong.md#turn-239) |
+| <a name="s206"></a>S206 | [電脳麻将](games.md#game-m) | [鳴かない場合の成績の試算](https://blog.kobalab.net/entry/2025/02/28/203123) | [対話239](../conversations/035-base-mahjong.md#turn-239) |
+| <a name="s207"></a>S207 | [電脳麻将](games.md#game-m) | [開発記事の一覧](https://github.com/kobalab/Majiang#ブログ記事) | [対話239](../conversations/035-base-mahjong.md#turn-239) |
 | <a name="s208"></a>S208 | [ゲームBC](games.md#game-bc) | 公開実装 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
 | <a name="s209"></a>S209 | [ゲームBC](games.md#game-bc) | ブラウザ版の対局 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
 | <a name="s210"></a>S210 | [ゲームBC](games.md#game-bc) | 構成を解説した文書 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
@@ -231,11 +231,11 @@
 | <a name="s219"></a>S219 | [ゲームBE](games.md#game-be) | 卓を描画する実装 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
 | <a name="s220"></a>S220 | [ゲームBF](games.md#game-bf) | 操作できる入門教材 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
 | <a name="s221"></a>S221 | [ゲームBF](games.md#game-bf) | 公開実装 | [対話239](../conversations/035-base-mahjong.md#turn-239) |
-| <a name="s222"></a>S222 | [ゲームM](games.md#game-m) | 公開の経緯 | [対話240](../conversations/035-base-mahjong.md#turn-240) |
-| <a name="s223"></a>S223 | [ゲームM](games.md#game-m) | ライブラリの利用例 | [対話240](../conversations/035-base-mahjong.md#turn-240) |
-| <a name="s224"></a>S224 | [ゲームM](games.md#game-m) | AI差し替えの解説 | [対話240](../conversations/035-base-mahjong.md#turn-240) |
-| <a name="s225"></a>S225 | [ゲームM](games.md#game-m) | 公開の技術議論 | [対話240](../conversations/035-base-mahjong.md#turn-240) |
-| <a name="s226"></a>S226 | [ゲームM](games.md#game-m) | アクセシビリティの議論 | [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="s222"></a>S222 | [電脳麻将](games.md#game-m) | [公開の経緯](https://kobalab.net/majiang/about.html) | [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="s223"></a>S223 | [電脳麻将](games.md#game-m) | [ライブラリの利用例](https://qiita.com/kobalab/items/defd326e5d1d2ccf482a) | [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="s224"></a>S224 | [電脳麻将](games.md#game-m) | [AI差し替えの解説](https://blog.kobalab.net/entry/2025/02/20/010020) | [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="s225"></a>S225 | [電脳麻将](games.md#game-m) | [公開の技術議論](https://github.com/kobalab/Majiang/issues/119#issuecomment-2962256962) | [対話240](../conversations/035-base-mahjong.md#turn-240) |
+| <a name="s226"></a>S226 | [電脳麻将](games.md#game-m) | [アクセシビリティの議論](https://github.com/kobalab/Majiang/issues/89#issuecomment-800169542) | [対話240](../conversations/035-base-mahjong.md#turn-240) |
 | <a name="s227"></a>S227 | [ゲームBK](games.md#game-bk) | 名称調査・中国式の実装 | [対話244](../conversations/035-base-mahjong.md#turn-244) |
 | <a name="s228"></a>S228 | [ゲームBG](games.md#game-bg) | 名称調査・牌を使うパズル | [対話244](../conversations/035-base-mahjong.md#turn-244) |
 | <a name="s229"></a>S229 | 共通 | 名称調査・規則の表題 | [対話244](../conversations/035-base-mahjong.md#turn-244) |
@@ -365,8 +365,8 @@
 | <a name="s353"></a>S353 | [ゲームAQ](games.md#game-aq) | Android版の河の表示 | [鳴かれた捨て牌の表示](called-discards.md) |
 | <a name="s354"></a>S354 | [ゲームG](games.md#game-g) | 公式のボイス一覧 | [対局者のセリフを入れる場面](character-dialogue.md) |
 | <a name="s355"></a>S355 | [ゲームB](games.md#game-b) | 英語圏の利用者の報告 | [対局者のセリフを入れる場面](character-dialogue.md) |
-| <a name="s356"></a>S356 | [ゲームM](games.md#game-m) | 危険度の計算 | [CPUの局収支、最終順位と公開情報の使い分け](cpu-decisions.md) |
-| <a name="s357"></a>S357 | [ゲームM](games.md#game-m) | 押し引きの判断 | [CPUの局収支、最終順位と公開情報の使い分け](cpu-decisions.md) |
+| <a name="s356"></a>S356 | [電脳麻将](games.md#game-m) | [危険度の計算](https://blog.kobalab.net/entry/2021/10/28/232300) | [CPUの局収支、最終順位と公開情報の使い分け](cpu-decisions.md) |
+| <a name="s357"></a>S357 | [電脳麻将](games.md#game-m) | [押し引きの判断](https://blog.kobalab.net/entry/2020/12/21/202933) | [CPUの局収支、最終順位と公開情報の使い分け](cpu-decisions.md) |
 | <a name="s358"></a>S358 | [ゲームD](games.md#game-d) | 一人打ちの製品説明 | [CPUの打ち筋の区別と対局時の情報](cpu-styles.md) · [フリー対局の選択画面と作品内のテーマ](free-play.md) · [作品ごとに変える表示と操作](game-customization.md) · [画面の比較評価と書体の選定](visual-review.md) · [対話396](../conversations/055-missions-and-powers.md#turn-396) |
 | <a name="s359"></a>S359 | [ゲームAJ](games.md#game-aj) | 対戦相手の製品紹介 | [CPUの打ち筋の区別と対局時の情報](cpu-styles.md) |
 | <a name="s360"></a>S360 | [ゲームE](games.md#game-e) | 公式ガイド | [CPUの打ち筋の区別と対局時の情報](cpu-styles.md) |
@@ -422,9 +422,9 @@
 | <a name="s410"></a>S410 | [ゲームB](games.md#game-b) | 槓4組のある東二局 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [狭い画面での大明槓と加槓の表示](mobile-kan.md) |
 | <a name="s411"></a>S411 | [ゲームC](games.md#game-c) | 下家が門前の例 | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
 | <a name="s412"></a>S412 | [ゲームE](games.md#game-e) | 牌の大きさ2段階の比較 | [手牌の大きさと副露の配置](hand-and-meld-size.md) · [狭い画面での大明槓と加槓の表示](mobile-kan.md) |
-| <a name="s413"></a>S413 | [ゲームM](games.md#game-m) | 高さ450px以下の指定 | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
-| <a name="s414"></a>S414 | [ゲームM](games.md#game-m) | 卓の配置処理 | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
-| <a name="s415"></a>S415 | [ゲームM](games.md#game-m) | 配置の解説 | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
+| <a name="s413"></a>S413 | [電脳麻将](games.md#game-m) | [高さ450px以下の指定](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/index.styl#L10-L12) | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
+| <a name="s414"></a>S414 | [電脳麻将](games.md#game-m) | [卓の配置処理](https://github.com/kobalab/Majiang/blob/v2.5.4/src/css/shoupai.styl#L1-L29) | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
+| <a name="s415"></a>S415 | [電脳麻将](games.md#game-m) | [配置の解説](https://blog.kobalab.net/entry/2020/08/14/234729) | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
 | <a name="s416"></a>S416 | [ゲームB](games.md#game-b) | 九筒を大明槓した後 | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
 | <a name="s417"></a>S417 | [ゲームE](games.md#game-e) | 公式大会の画面 | [手牌の大きさと副露の配置](hand-and-meld-size.md) |
 | <a name="s418"></a>S418 | [ゲームC](games.md#game-c) | アーケード版の回顧記事 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [対話394](../conversations/055-missions-and-powers.md#turn-394) |
@@ -539,7 +539,7 @@
 | <a name="s527"></a>S527 | [ゲームE](games.md#game-e) | 大型筐体の演出 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s528"></a>S528 | [ゲームE](games.md#game-e) | アーケード版の企画 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s529"></a>S529 | [ゲームB](games.md#game-b) | 演出と音楽の組み合わせ | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
-| <a name="s530"></a>S530 | [ゲームM](games.md#game-m) | 演出の消去と進行 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
+| <a name="s530"></a>S530 | [電脳麻将](games.md#game-m) | [演出の消去と進行](https://blog.kobalab.net/entry/2026/04/06/083417) | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s531"></a>S531 | [ゲームH](games.md#game-h) | 公式の質問集 | [立直に必要な持ち点と飛び終了](riichi-points.md) |
 | <a name="s532"></a>S532 | [ゲームE](games.md#game-e) | スマホ版の四人一局戦 | [立直に必要な持ち点と飛び終了](riichi-points.md) |
 | <a name="s533"></a>S533 | [ゲームC](games.md#game-c) | 第2世代の質問集 | [局の開始と延長条件](round-rules.md) |

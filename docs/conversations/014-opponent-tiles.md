@@ -70,7 +70,7 @@ I compared six mahjong games. My recommendation is to **preserve the original ha
 | [Game D](../research/sources.md#s118) | Melds sit near the corners, separated from the concealed hand. |
 | [Game C](../research/sources.md#s004) | Side-seat hands and melds occupy opposite ends of their available space. |
 | [Game E mobile](../research/sources.md#s026) | Players can choose between two tile sizes. |
-| [Game M](../research/sources.md#s119) | Supports separate, parallel rows for hands and melds when space permits. |
+| [電脳麻将](../research/sources.md#s119) | Supports separate, parallel rows for hands and melds when space permits. |
 
 **What this means for Tsukikage**
 

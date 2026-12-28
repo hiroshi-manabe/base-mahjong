@@ -2,12 +2,12 @@ import {palette,state} from './model.mjs';
 import {diagram,dimensions,escapeHtml as esc} from './diagram.mjs';
 
 const $=id=>document.getElementById(id);
-const {games,sources,scenes,clips}=JSON.parse($('data').textContent);
+const {games,namedSubjects,sources,scenes,clips}=JSON.parse($('data').textContent);
 const unique=values=>[...new Set(values)];
 const group=code=>scenes.filter(s=>s.game===code);
 const findGame=id=>games.find(g=>g.id===id);
 const scenesFor=id=>scenes.filter(s=>s.source===id || s.mediaSource===id);
-const order=(code,label='ゲーム'+code)=>`<a href="#game-${code.toLowerCase()}">${label}</a>`;
+const order=(code,label=findGame(code).label)=>`<a href="#game-${code.toLowerCase()}">${esc(label)}</a>`;
 const sourceLink=id=>`<a href="#${id.toLowerCase()}">${id}</a>`;
 const noteLinks=list=>`<div class="links">${list.map(([name,url])=>`<a href="${esc(url)}">${esc(name)}</a>`).join('')}</div>`;
 const sceneLinks=list=>list.length ? `<div class="links">${list.map(s=>`<a href="#${s.key}">${s.rate?'▶ ':''}${esc(s.label)}</a>`).join('')}</div>` : '';
@@ -93,7 +93,7 @@ function showScene(current) {
   const game=findGame(scene.game);
   const siblings=group(scene.game);
   $('switches').innerHTML=unique(scenes.map(s=>s.game)).map(code=>
-    `<a class="chip" href="#${group(code)[0].key}" ${code===scene.game?'aria-current="page"':''}>ゲーム${code}</a>`).join('');
+    `<a class="chip" href="#${group(code)[0].key}" ${code===scene.game?'aria-current="page"':''}>${esc(findGame(code).label)}</a>`).join('');
   $('title').textContent=scene.label;
   $('select').innerHTML=siblings.map((s,i)=>
     `<option value="${s.key}" ${s===scene?'selected':''}>${i+1} / ${siblings.length}　${esc(s.label)}</option>`).join('');
@@ -129,9 +129,10 @@ function showScene(current) {
 function gameCard(g,full=false) {
   const resources=sources.filter(r=>r.games.includes(g.id));
   const plates=group(g.id);
-  let text=`<h3><a class="badge" href="#game-${g.id.toLowerCase()}">ゲーム${g.id}</a>${esc(g.kind)}</h3><p>${esc(g.summary)}</p>`;
+  let text=`<h3><a class="badge" href="#game-${g.id.toLowerCase()}">${esc(g.label)}</a>${esc(g.kind)}</h3><p>${esc(g.summary)}</p>`;
   if (full) {
     const links=[...g.links];
+    if (g.original) links.unshift(['公式リポジトリ ↗',g.original]);
     if (g.turns) links.push(['関連する対話 '+g.turns+'件','../conversations/index.html#game-'+g.id.toLowerCase()]);
     text+=noteLinks(links);
     if (plates.length) text+='<section><h3>計測図</h3>'+sceneLinks(plates)+'</section>';
@@ -154,6 +155,7 @@ function sourceCard(r,full=false) {
   const subject=r.games.map(g=>order(g)).join('・') || '共通';
   const plates=scenesFor(r.id);
   const links=r.links.filter(([name])=>name!=='計測図');
+  if (r.original) links.unshift(['原資料を開く ↗',r.original]);
   return `<article><h3><a class="badge" href="#${r.id.toLowerCase()}">${r.id}</a>${esc(r.label)}</h3>${subject}`+
     (full ? sceneLinks(plates)+noteLinks(links) : `<div class="links">${plates.length ? `<a href="#${plates[0].key}">計測図</a>` : ''}`+
       `<a href="#${r.id.toLowerCase()}">参照箇所を見る →</a></div>`)+'</article>';
@@ -166,7 +168,9 @@ function renderList(limit=24) {
   const listing=tab==='games'?games:sources;
   const matches=listing.filter(item=>{
     if (!q) return true;
-    if (code) return (item.games||[item.id]).includes(code.toUpperCase());
+    const subjects=item.games||[item.id];
+    if (code) return subjects.includes(code.toUpperCase());
+    if (subjects.some(id=>namedSubjects[id]?.some(label=>normalize(label).includes(q)))) return true;
     return normalize([item.id,item.label,item.kind,item.summary,...item.links.map(([title])=>title)].join(' ')).includes(q);
   });
   $('list').innerHTML=matches.slice(0,limit).map(item=>tab==='games'?gameCard(item):sourceCard(item)).join('');
@@ -201,7 +205,7 @@ function route() {
     $('listTitle').textContent=titles[tab];
     renderList();
   }
-  document.title=(game?'ゲーム'+game.id:source?source.id:tab==='diagrams'?active.label:titles[tab])+' · ベース麻雀 比較資料室';
+  document.title=(game?game.label:source?source.id:tab==='diagrams'?active.label:titles[tab])+' · ベース麻雀 比較資料室';
   window.scrollTo(0,0);
 }
 

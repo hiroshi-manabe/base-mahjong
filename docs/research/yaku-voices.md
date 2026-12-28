@@ -8,7 +8,7 @@
 
 | 作品 | 確認できた内容 |
 | --- | --- |
-| [ゲームM](sources.md#s001) | [採点処理](https://github.com/kobalab/majiang-core/blob/v1.4.1/lib/hule.js#L324-L336)は場風と自風を独立に判定し、三元牌も「翻牌 白」などの個別の役として返す。[和了画面](https://github.com/kobalab/majiang-ui/blob/v1.6.0/lib/dialog.js#L50-L58)は役ごとに名称と翻数を表示する。 |
+| [電脳麻将](sources.md#s001) | [majiang-core の採点処理](https://github.com/kobalab/majiang-core/blob/v1.4.1/lib/hule.js#L324-L336)は場風と自風を独立に判定し、三元牌も「翻牌 白」などの個別の役として返す。[majiang-ui の和了画面](https://github.com/kobalab/majiang-ui/blob/v1.6.0/lib/dialog.js#L50-L58)は役ごとに名称と翻数を表示する。 |
 | [ゲームB](sources.md#s010) | 公式FAQの役一覧は自風牌と場風牌を別項目で説明している。[利用者が編集する用語集の「ダブ東」](sources.md#s578)には、単独では風の名前を読み、連風牌では場風の読みが「ダブ」付きになるとの記録がある。 |
 | [ゲームS](sources.md#s030) | 配信元の採用役一覧では、三元牌と風牌は「白（ハク）」「東（トン）」などの牌名で列挙し、2翻役に「連風牌（レンプウハイ）」を挙げている。 |
 | [ゲームC](sources.md#s045) | 対象モードで「役名を読む人物」の演出を有効にすると、獲得した役名を読む人物が和了画面で対応する役名を読む。 |

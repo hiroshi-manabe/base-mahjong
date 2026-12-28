@@ -77,6 +77,7 @@ function render(text) {
 }
 
 const page = {
+  namedSubjects: JSON.stringify(references?.namedSubjects || {}).replaceAll('<', '\\u003c'),
   chapters: chapters.size, count: 0, toc: '', opts: '', blocks: '',
   lead: render(contents.split('\n\n')[2]), intro: render(topics), edit: render(policy),
 };
@@ -104,7 +105,7 @@ for (const [file, { n, first, last }] of chapters) {
     const codes = references?.subjectCodes(entry) || [];
     for (const code of codes) turnCounts.set(code, (turnCounts.get(code) || 0) + 1);
     const related = codes.map(code => '<a href="../references/index.html#game-' +
-      code.toLowerCase() + '">ゲーム' + code + '</a>').join('');
+      code.toLowerCase() + '">' + references.gameLabel(code) + '</a>').join('');
     // Keep editorial navigation outside both speakers' text.
     const topics = related ? '<div class="subjects">比較資料' + related + '</div>' : '';
     page.blocks += '<article id="turn-' + id + '" data-games="' + codes.join(' ') +

@@ -39,7 +39,7 @@ The first two measurements come from replay screenshots. The smartphone examples
 Two particularly interesting observations emerged.
 
 - **Game B** maintains approximately the same tile sizes from [one meld](../research/sources.md#s124) through [four melds](../research/sources.md#s122).
-- **Game M** explicitly specifies 56px and 42px heights for the player's hand and melds, while using 42px for both among opponents. [Source code](../research/sources.md#s127)
+- **電脳麻将** explicitly specifies 56px and 42px heights for the player's hand and melds, while using 42px for both among opponents. [Source code](../research/sources.md#s127)
 
 #### 月影麻雀's current implementation
 
@@ -110,7 +110,7 @@ I compared ordinary, unturned tiles within the same seat, accounting for perspec
 | [Game E mobile](../research/sources.md#s102) | Approximately equal | Compact concealed kan |
 | [Game E mobile tournament](../research/sources.md#s130) | Approximately 85–90% | Conventional 加槓 |
 | [Game D HD](../research/sources.md#s131) | Apparently smaller | Strong perspective makes the underlying size uncertain |
-| [Game M](../research/sources.md#s127) | 100% desktop, [97–100% tablet](../research/sources.md#s132) | Supports separate rows |
+| [電脳麻将](../research/sources.md#s127) | 100% desktop, [97–100% tablet](../research/sources.md#s132) | Supports separate rows |
 
 The most interesting examples are Game B and Game A.
 

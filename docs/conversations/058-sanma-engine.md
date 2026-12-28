@@ -71,18 +71,18 @@ I would still treat sanma as a separate development project. The implications fo
 
 <a name="turn-414"></a>
 
-## 414　ゲームMの三人打ち対応とベースの改修規模
+## 414　電脳麻将の三人打ち対応とベースの改修規模
 
 **開発者**
 
-> ところで、ゲームMは三人麻雀に対応してるのかな。そのあたりも含めて、現状のベース麻雀で三人麻雀に対応するにはどのぐらいの改修が必要になりそうか、ちょっと調べてみて。今回はまだ実装しないでいい。
+> ところで、電脳麻将は三人麻雀に対応してるのかな。そのあたりも含めて、現状のベース麻雀で三人麻雀に対応するにはどのぐらいの改修が必要になりそうか、ちょっと調べてみて。今回はまだ実装しないでいい。
 
-**Codex の回答要旨**　ゲームMと依存ライブラリは四人打ちを前提とし、3人で開始すると4人目への通知で失敗した。描画や手牌処理を共有しつつ対局エンジンを分ける案を示した。1人での開発なら公開水準まで累計6〜10週、CPUの強さをそろえる段階まで10〜16週との概算だった。
+**Codex の回答要旨**　電脳麻将と依存ライブラリは四人打ちを前提とし、3人で開始すると4人目への通知で失敗した。描画や手牌処理を共有しつつ対局エンジンを分ける案を示した。1人での開発なら公開水準まで累計6〜10週、CPUの強さをそろえる段階まで10〜16週との概算だった。
 
 <details>
 <summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
-**Game M does not currently support three-player mahjong.** Supporting it in Base Mahjong would be a substantial project, but considerably smaller than building another mahjong game from scratch.
+**電脳麻将 does not currently support three-player mahjong.** Supporting it in Base Mahjong would be a substantial project, but considerably smaller than building another mahjong game from scratch.
 
 ##### 1. Upstream support
 
@@ -90,7 +90,7 @@ I checked the current upstream repositories, released packages, and installed de
 
 | Component | Current version | Sanma support |
 |---|---|---|
-| [Game M](../research/sources.md#s201) | 2.5.4 | No |
+| [電脳麻将](../research/sources.md#s201) | 2.5.4 | No |
 | [majiang-core](https://github.com/kobalab/majiang-core) | 1.4.1 | No |
 | [majiang-ai](https://github.com/kobalab/majiang-ai) | 1.3.0 | No |
 
@@ -142,7 +142,7 @@ Both approaches are worth investigating further. Neither project establishes tha
 
 ###### The CPU is probably the biggest undertaking
 
-Our current CPU improvements build on Game M's AI. Even our custom implementation inherits its four-player assumptions.
+Our current CPU improvements build on `majiang-ai`. Even our custom implementation inherits its four-player assumptions.
 
 Additionally, the Strong difficulty's learned evaluation coefficients were derived from four-player Mortal games, as documented in [the CPU design notes](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/base-cpu.md).
 
@@ -239,7 +239,7 @@ No implementation changes were made.
 <details>
 <summary>Codex の返信原文（英語）　·　参照先は記号表記</summary>
 
-My recommendation is to **develop a dedicated three-player engine within Base Mahjong, following Game BO's approach to reusing Game M and Game BP's approach to separating game engines.**
+My recommendation is to **develop a dedicated three-player engine within Base Mahjong, following Game BO's approach to reusing majiang-core and Game BP's approach to separating game engines.**
 
 Both projects are valuable references. After examining their source code more closely, I would be reluctant to adopt either engine wholesale.
 
@@ -252,7 +252,7 @@ I reviewed the source code and tests at specific revisions of both repositories,
 | Primary purpose | Specialized sanma variant | General Japanese mahjong |
 | Four-player support | No | Yes |
 | Sanma engine | Original | Modified third-party engine |
-| Relationship with Game M | Reuses its hand and scoring functions | Uses it for four-player games |
+| Relationship with majiang-core | Reuses its hand and scoring functions | Uses it for four-player games |
 | CPU | Custom heuristics | Relatively simple heuristics |
 | Compatibility with our intended rules | Low | Relatively high |
 | Architectural relevance | Very high | High |
@@ -260,7 +260,7 @@ I reviewed the source code and tests at specific revisions of both repositories,
 
 ##### 2. Game BO — the more interesting architectural precedent
 
-###### How it extends Game M
+###### How it extends majiang-core
 
 This project uses exactly the same version of `majiang-core` as Base Mahjong, 1.4.1.
 
@@ -279,7 +279,7 @@ It retains several useful components while implementing the three-player game pr
 
 Sources: [Game3](../research/sources.md#s626), [winning hand evaluation](../research/sources.md#s627), [settlement](../research/sources.md#s628).
 
-This is encouraging. It demonstrates that Game M's four-player assumptions do not prevent substantial reuse.
+This is encouraging. It demonstrates that majiang-core's four-player assumptions do not prevent substantial reuse.
 
 ###### Why I wouldn't simply adopt it
 
@@ -318,7 +318,7 @@ These are excellent ideas for a reference implementation.
 
 Game BP takes a different approach. It switches between two game sessions, with a shared presentation layer.
 
-Its four-player engine is based on Game M 1.4.1. Its three-player engine derives from [Game BQ](../research/sources.md#s623).
+Its four-player engine is based on majiang-core 1.4.1. Its three-player engine derives from [Game BQ](../research/sources.md#s623).
 
 It already implements many of the features we would want.
 
@@ -404,10 +404,10 @@ I considered four approaches.
 
 | Approach | Initial effort | Maintenance | Recommendation |
 |---|---|---|---|
-| Modify Game M throughout to support variable player counts | High | Difficult upstream updates | Poor |
+| Modify majiang-core throughout to support variable player counts | High | Difficult upstream updates | Poor |
 | Adopt Game BO's engine | Medium–high | Extensive house-rule cleanup | Poor |
 | Adopt Game BP's engine | Medium | Two substantially different rule systems | Possible |
-| Develop our own sanma controller using Game M's reusable components | Medium–high | Good | **Recommended** |
+| Develop our own sanma controller using majiang-core's reusable components | Medium–high | Good | **Recommended** |
 
 I would structure Base Mahjong approximately as follows.
 
@@ -429,7 +429,7 @@ Base Mahjong
 │   └── CPU evaluation utilities
 │
 ├── Four-player implementation
-│   ├── Existing Game M referee
+│   ├── Existing majiang-core referee
 │   ├── Existing scoring
 │   └── Existing CPU
 │
@@ -446,7 +446,7 @@ I would introduce the choice of referee behind that interface. Existing games an
 
 ###### Scoring deserves particular care
 
-Game M's `Util.hule` combines hand interpretation, yaku evaluation, point calculation and selection of the highest-scoring interpretation.
+majiang-core's `Util.hule` combines hand interpretation, yaku evaluation, point calculation and selection of the highest-scoring interpretation.
 
 Simply recalculating payments after obtaining its result can become problematic when variant-specific bonuses and payment rules affect the evaluation.
 
@@ -509,7 +509,7 @@ For the first release, I would support sanma in free matches and allow each game
 
 ---
 
-**My overall conclusion is that the independent implementation approach is justified.** We have enough reusable functionality in Game M and Base Mahjong to make it practical. The existing sanma projects provide valuable precedents and test cases, but importing either wholesale would introduce considerable verification and maintenance work.
+**My overall conclusion is that the independent implementation approach is justified.** We have enough reusable functionality in majiang-core and Base Mahjong to make it practical. The existing sanma projects provide valuable precedents and test cases, but importing either wholesale would introduce considerable verification and maintenance work.
 
 I would also retain the previous broad development estimate. Neither project provides a sufficiently complete CPU and rules implementation to justify substantially reducing it.
 
@@ -517,7 +517,7 @@ No files were changed.
 
 </details>
 
-編集注　ここでの比較は調査当時の版に対するもの。ゲームBPの四人打ちについて挙げた 1.4.1 は、ゲームMのライブラリ majiang-core の版を指す。三人打ちでの採用規則と手順は[次の検討](058-sanma-engine.md#turn-416)で決めた。
+編集注　ここでの比較は調査当時の版に対するもの。ゲームBPの四人打ちについて挙げた 1.4.1 は、電脳麻将のライブラリ majiang-core の版を指す。三人打ちでの採用規則と手順は[次の検討](058-sanma-engine.md#turn-416)で決めた。
 
 <a name="turn-416"></a>
 
