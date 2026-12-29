@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { desktopLayout, riverPieces } from '../src/desktop-layout.js';
+import { liftAt, rackSwapAt } from '../src/discard-origin.js';
 import { resolveRendering } from '../src/games/render-options.js';
-import { bounds, contact, corners, planCallPause, planFlight, planRelease, project, sampleFlight, separate, unproject } from '../src/physical/flight.js';
+import { turnPose } from '../src/physical/rack.js';
+import { bounds, contact, corners, flightProgress, landingZone, planCallPause, planFlight, planRelease, project, sampleFlight, separate, unproject } from '../src/physical/flight.js';
 
 // Table coordinates from the four 3D reference throws, sampled every 5%.
 // Each row gives release x/y, final x/y/yaw, then x/y/yaw at frames
@@ -51,6 +53,10 @@ test('a call offer keeps contact, orientation and neighbours fixed through the f
     assert.equal(flight(1),rest);
     assert.equal(slide(0),rest);
     assert.equal(slide(1),tile);
+    for (const t of [0,1]) {
+      const start = slide(t), next = slide(t ? .999 : .001);
+      assert(Math.hypot(start.x-next.x,start.y-next.y)<1e-6, 'slide must start and end at rest');
+    }
     assert(Math.hypot(rest.x,rest.y)>.3*model.U);
     for (let i=0;i<=40;i++) {
       const p=slide(i/40);
@@ -66,19 +72,46 @@ test('a call offer keeps contact, orientation and neighbours fixed through the f
   }
 });
 
+test('the low approach and call offer clear an inner kan even when the standing hand is clear', () => {
+  // 1144 × 582, left seat, discard 17. Reproduce the hit on the last
+  // tile of the inner kan. Coordinates are in backing pixels.
+  const model = {W:1024,H:411,U:24.168,T:.785714,A:1.345,
+    camera:{cx:512,cy:220.425,f:1457.778,pitch:26,stretchY:.9,zOrigin:9.495}};
+  const source = {seat:3,U:21.483,x:-269.068,y:-143.228,z:14.447,angle:-270,tip:-90};
+  const meld = {...source,x:-238.384,y:33.662,z:8.44,tip:0};
+  const tile = {seat:3,x:-176.396,y:23.606,z:model.camera.zOrigin,angle:90};
+  const motion = {lift:.36};
+  const zone = racks => landingZone({layout:{},model},racks);
+  const release = flight => planRelease(model,source,flight,model.U*model.T,false);
+  const kan = corners(model,meld);
+  // Test the 3D bodies independently of the projected planning bounds.
+  function clear(pose) {
+    const body = corners(model,pose);
+    return [0,1,2].some(i =>
+      Math.max(...body.map(p=>p[i])) <= Math.min(...kan.map(p=>p[i])) ||
+      Math.min(...body.map(p=>p[i])) >= Math.max(...kan.map(p=>p[i])));
+  }
+  const unchecked = planFlight(model,[tile],tile,motion,false,zone([source]));
+  // The carry is now higher at this point. Probe the actual unchecked
+  // low leg, with no lift from the preceding release to mask the hit.
+  assert(!clear(unchecked(.2)), 'the unchecked low path must exercise the collision');
+  const inside = zone([meld,source]);
+  const direct = planFlight(model,[tile],tile,motion,false,inside);
+  const offer = planCallPause(model,[tile],tile,motion,false,inside);
+  assert(direct && offer, 'there is room for a shorter approach and a call pause');
+  for (const path of [release(direct),release(offer.flight),offer.slide])
+    for (let i=0;i<=200;i++) assert(clear(path(i/200)), 'kan contact at '+i/200);
+});
+
 test('Shorten crowded throws without disturbing any of the 27 settled poses', () => {
   const opts = resolveRendering({mode:'physical',camera:{pitch:31,focal:1.3}});
   const layout = desktopLayout(1024,625,{layout:'side-lanes',tile:30,axis:135,reach:40,
     center:333,near:73,hubW:174,hubH:128,farAxis:35,across:{reach:40},cameraGap:5,
     wall:{deep:true,top:73,bottom:615,mid:354,x:166,unit:38}},
   {inset:10,width:44,height:108},opts);
-  const model = {U:layout.width,T:layout.thickness,A:layout.aspect,
+  const model = {W:1024,H:625,scale:1,U:layout.width,T:layout.thickness,A:layout.aspect,
     camera:{cx:512,cy:layout.cy,f:layout.focal,pitch:31,stretchY:layout.stretchY,zOrigin:layout.width*layout.thickness/2}};
-  const {wall} = layout;
-  function inside({x0,x1,y0,y1}) {
-    const inset = Math.max(wall.inside(y0),wall.inside(y1));
-    return x0>=inset && x1<=1024-inset && y0>=wall.far && y1<=wall.near;
-  }
+  const inside = landingZone({layout,model},[]);
   for (const seat of [0,1,2,3]) {
     const poses = riverPieces(layout,seat,4).map(({center:[x,y],u,sideways}) =>
       Object.freeze({seat,x,y,z:model.camera.zOrigin,angle:Math.atan2(u[1],u[0])*180/Math.PI,sideways}));
@@ -133,6 +166,68 @@ test('standing release crosses both tiers before descent and keeps the contact c
   }
 });
 
+test('the carry keeps moving and joins the low approach without a velocity step', () => {
+  const model = {U:32,T:.72,A:1.34,camera:{cx:512,cy:330,pitch:31,f:1450,zOrigin:11.52}};
+  for (const seat of [0,1,2,3]) for (const bonus of [false,true]) {
+    const angle = -90*seat, a = angle*Math.PI/180;
+    const source = { x:-355*Math.sin(a), y:355*Math.cos(a), seat, U:26, z:26*model.A/2, angle, tip:-90 };
+    const tile = { x:-125*Math.sin(a)+160*Math.cos(a), y:125*Math.cos(a)+160*Math.sin(a),
+      seat, z:model.camera.zOrigin, angle };
+    const final = planFlight(model,[tile],tile,{lift:.3},bonus,()=>true);
+    const release = planRelease(model,source,final,2*38*model.T);
+    // Cross the rack only when clear. Measure the bow in the playing
+    // view, where the old carry missed its chord by at most .052 U.
+    const along = seat%2 ? 'y' : 'x';
+    for (let j=0;j<=18;j++) assert.equal(release(j*liftAt/18)[along],source[along]);
+    const screen = t=>{
+      const p = release(t);
+      return project(model,p.x,p.y,p.z);
+    };
+    const [x,y] = screen(.24), [mx,my] = screen(.37), [ex,ey] = screen(.45);
+    const bow = Math.abs((mx-x)*(ey-y)-(my-y)*(ex-x))/Math.hypot(ex-x,ey-y);
+    assert(bow>.25*model.U && bow<model.U, 'carry curvature, seat '+seat);
+    assert(release(.37).z>release(.24).z && release(.37).z>release(.45).z);
+    // Check incoming and outgoing velocities on every corner, including
+    // rotation. At the old .60 splice the change exceeded 9 tile widths
+    // per throw duration, and the tile stopped at .18 and .45.
+    const dt = .001;
+    const at = j => corners(model,release(j*dt));
+    let before = at(-1), now = at(0);
+    for (let j=0; j<=1000; j++) {
+      const after = at(j+1);
+      for (let i=0;i<8;i++) {
+        const difference = now[i].map((v,k)=>after[i][k]+before[i][k]-2*v);
+        assert(Math.hypot(...difference)/(dt*model.U)<1, 'speed step at '+j*dt);
+      }
+      if (j>=180 && j<=620) {
+        const l=release((j-1)*dt), r=release((j+1)*dt);
+        assert(Math.hypot(r.x-l.x,r.y-l.y,r.z-l.z)/(2*dt*model.U)>1, 'stopped in flight at '+j*dt);
+      }
+      before=now;
+      now=after;
+    }
+  }
+});
+
+test('slow authored easing still clears the human rack before the slot refills', () => {
+  const model = {U:32,T:.785714,A:1.345,camera:{cx:512,cy:330,pitch:26,f:1450,zOrigin:12.5714}};
+  const tile = {seat:0,x:30,y:115,z:model.camera.zOrigin,angle:0};
+  const slow = {ease:t=>t*t};
+  const raw = contact*slow.ease(rackSwapAt/contact);
+  assert.equal(flightProgress(rackSwapAt,0,slow,false),raw, 'opponents share the eased clock');
+  for (const lean of [0,38,56]) {
+    const source = {seat:0,x:0,y:315,angle:0,...turnPose(model,false,0,lean)};
+    const release = planRelease(model,source,()=>tile,model.U*model.T,false);
+    const top = Math.max(...corners(model,source).map(p=>p[2]));
+    const bottom = t => Math.min(...corners(model,release(t)).map(p=>p[2]));
+    assert(bottom(raw)<top);
+    const t = flightProgress(rackSwapAt,0,slow,true);
+    assert(bottom(t)>top);
+    assert(t-flightProgress(rackSwapAt-1e-6,0,slow,true)<1e-5);
+    assert.equal(flightProgress(contact,t,slow,true),contact);
+  }
+});
+
 test('close-up release projects to the selected button and the high far rack stays in frame', () => {
   const model = {U:32,T:.72,A:1.34,camera:{cx:512,cy:330,pitch:31,f:1450,zOrigin:11.52,stretchY:.86}};
   for (const [x,y] of [[52,718],[932,718],[530,718]]) {
@@ -142,8 +237,19 @@ test('close-up release projects to the selected button and the high far rack sta
   }
   const z = model.A*16;
   const [x,y] = unproject(model,600,32,z);
-  const tile = {x:60,y:-60,z:model.camera.zOrigin,seat:2,angle:-180};
-  const final = planFlight(model,[tile],tile,{lift:.3},false,()=>true);
-  const release = planRelease(model,{x,y,z,tip:-90,seat:2,angle:-180},final,32*model.T,false);
-  for (let i=0;i<100;i++) assert.ok(bounds(model,release(i/100)).y0>0);
+  const source = {x,y,z,tip:-90,seat:2,angle:-180};
+  for (const row of [-60,-362]) {
+    // The later approach fits when low but clipped the top during the carry.
+    const tile = {x:60,y:row,z:model.camera.zOrigin,seat:2,angle:-180};
+    const final = planFlight(model,[tile],tile,{lift:.3},false,()=>true);
+    assert(bounds(model,final(0)).y0>0);
+    const release = planRelease(model,source,final,32*model.T,false);
+    for (let i=0;i<100;i++) assert.ok(bounds(model,release(i/100)).y0>0);
+    const wallY = y+model.U*.5;
+    const limited = planRelease(model,source,final,2*model.U*model.T,true,wallY);
+    for (let j=0;j<=18;j++) {
+      const body = corners(model,limited(j*liftAt/18));
+      assert(body.every(point=>point[1]<=wallY), 'upright crossed wall before clearing it');
+    }
+  }
 });

@@ -1,5 +1,5 @@
 import { createCompositor } from './compositor.js';
-import { bounds, project, unproject } from './flight.js';
+import { bounds, project, smoothStep, unproject } from './flight.js';
 import { steps } from '../reveal-geometry.js';
 import { turnPose, turnStep } from './rack.js';
 
@@ -175,7 +175,7 @@ export function playerDeparture(view, origin, target) {
   const remove = () => sheet.remove();
   const mix = (a,b,k) => a+(b-a)*k;
   function paint(tile,t) {
-    const k = Math.min(1,t/.45);
+    const k = smoothStep(t/.45);
     const [px,py] = project(model,tile.x,tile.y,tile.z);
     // Interpolate the ray direction and inverse focal length. A linear
     // blend of focal lengths would change the view in the very last frame.

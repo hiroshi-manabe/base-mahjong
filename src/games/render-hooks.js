@@ -70,7 +70,7 @@ function controller({ ease, paint }, signal, fail) {
 
 // Select the factory once per discard. Finishing an import cannot change the
 // trajectory halfway through a flight or replay an earlier discard.
-export function createRenderHooks([entry], owner, settings) {
+function registerRenderer([entry], owner, settings, select, wrap) {
   let start;
   if (entry) runExtension(entry, owner, (signal, fail) => {
     let factory;
@@ -84,14 +84,40 @@ export function createRenderHooks([entry], owner, settings) {
       context: { settings: settings(), register },
       commit() {
         if (!factory) return fail();
-        start = ({ seq, player, tile, riichi, durationMs }) => {
+        start = data => {
           try {
-            const hooks = synchronous(factory(Object.freeze({ seq, player, tile, riichi, durationMs })));
-            if (hooks != null) return controller(hooks, signal, fail);
+            const hooks = synchronous(factory(Object.freeze(select(data))));
+            if (hooks != null) return wrap(hooks, signal, fail);
           } catch { fail(); }
         };
       },
     };
   });
   return data => start?.(data);
+}
+
+export function createRenderHooks(entries, owner, settings) {
+  return registerRenderer(entries, owner, settings,
+    ({seq, player, tile, riichi, durationMs}) => ({seq, player, tile, riichi, durationMs}), controller);
+}
+
+// Keep the physical renderer's API unchanged. Hands have a separate canvas,
+// work on either renderer, and never control the path or the clock.
+export function createHandHooks(entries, owner, settings) {
+  return registerRenderer(entries, owner, settings,
+    ({seq, player, tile, riichi, seat, characterId, tsumogiri}) =>
+      ({seq, player, tile, riichi, seat, characterId, tsumogiri}),
+    ({paint}, signal, fail) => {
+      if (typeof paint !== 'function') throw Error('Missing hand painter');
+      return (ctx, frame) => {
+        if (signal.aborted) return false;
+        try {
+          paintFrame(ctx, paint, frame);
+          return true;
+        } catch {
+          fail();
+          return false;
+        }
+      };
+    });
 }

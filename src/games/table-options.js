@@ -10,6 +10,7 @@ import { validateRendering } from './render-options.js';
 import { isImage } from './screens.js';
 import { validateWinEffects } from './win-effect-options.js';
 import { validateStageEffects } from './stage-options.js';
+import { validateDiscardHand } from './discard-hand-options.js';
 import { validateAssists } from './assist-options.js';
 
 export { actionTypes };
@@ -32,7 +33,7 @@ const presets = {
 const bounded = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const pair = v => Array.isArray(v) && v.length === 2;
 
-export function validateTable(table, fields, fail) {
+export function validateTable(table, fields, fail, people) {
   fields(table, 'table', [...Object.keys(presets), 'resolution', 'announcements', 'actionOrder', 'actionImages', 'announcementImages', 'layout', 'wallOptions', 'rendering', 'skin', 'parts', 'readouts', 'effects', 'assists', 'display', 'waitPanel', 'rack', 'actionLayout', 'controlLayout', 'geometry']);
   if ('parts' in table && (typeof table.parts !== 'string' || !/^\.\/(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.css$/.test(table.parts))) fail('table.parts');
   if ('readouts' in table) validateReadouts(table.readouts, fields, fail);
@@ -45,9 +46,10 @@ export function validateTable(table, fields, fail) {
   if ('assists' in table) validateAssists(table.assists, fields, fail);
   if ('effects' in table) {
     const effects = table.effects;
-    fields(effects,'table.effects',['win','available','cutins','stick','dora','drawWaits','transfer','detail']);
+    fields(effects,'table.effects',['win','available','cutins','stick','dora','drawWaits','transfer','detail','discardHand']);
     validateWinEffects(effects,fields,fail);
     validateStageEffects(effects,fields,fail);
+    if ('discardHand' in effects) validateDiscardHand(effects.discardHand,fields,fail,people);
     if ('drawWaits' in effects && !['off','active','replace','all'].includes(effects.drawWaits)) fail('table.effects.drawWaits');
     if ('transfer' in effects && !['static','count','flow'].includes(effects.transfer)) fail('table.effects.transfer');
     if ('detail' in effects && !['full','self','reduced'].includes(effects.detail)) fail('table.effects.detail');

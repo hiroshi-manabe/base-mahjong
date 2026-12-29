@@ -15,7 +15,7 @@ import './kogyoku.css';
 import './sanma.css';
 import { winKind, meetsThreshold } from './games/win-effect-options.js';
 import { limitName, mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
-import { announceBeforeDiscard, clearEffects, confirmStick, discardOrigin, playOpening, playTableEvent, revealDora, showWinSource, installInspection } from './table-effects.js';
+import { announceBeforeDiscard, clearEffects, confirmStick, discardOrigin, reachForDiscard, playOpening, playTableEvent, revealDora, showWinSource, installInspection } from './table-effects.js';
 import { markWinChoice } from './games/win-effects.js';
 import { arrive, depart, lockDeparture, openHand } from './games/transitions.js';
 import { revealPhase, resultPhase } from './games/phases.js';
@@ -777,7 +777,20 @@ async function receive(next, signal) {
     await waitForTable(signal);
     if (signal.aborted) return;
   }
-  const origin = resume ? null : discardOrigin(next, order.discarded);
+  let origin = resume ? null : discardOrigin(next, order.discarded);
+  const reaching = origin && reachForDiscard(next, origin, speedMs[prefs.speed], concise, signal);
+  let hand;
+  if (reaching) {
+    hand = await reaching;
+    await waitForTable(signal);
+    if (signal.aborted) return;
+    // A menu or resize during the reach may have rebuilt the original row.
+    if (!hand || hand.stopped || !origin.piece.isConnected) {
+      hand?.stop();
+      hand = undefined;
+      origin = discardOrigin(next, order.discarded);
+    }
+  }
   // A deferred kan indicator can intervene between the confirmed button
   // and the discard. It republishes the same hand and consumes no slot.
   if (type !== 'dora') {
@@ -819,7 +832,7 @@ async function receive(next, signal) {
       const offer = game.table?.rendering?.motion?.callPause && !autoplay &&
         choices(next).manual.some(action => action.type === 'pass');
       await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => sound.effect(kind, player), signal,
-        { announced, offer });
+        { announced, offer, hand });
     }
     await waitForTable(signal);
     if (signal.aborted) return;

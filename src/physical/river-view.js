@@ -8,9 +8,9 @@ import { createCompositor, spriteKey } from './compositor.js';
 import { overflowOrder } from './overflow.js';
 import { geometryContacts, registerContacts } from '../games/geometry-contacts.js';
 import { wallTiles } from './wall.js';
-import { rackFrame, opponentTiles } from './rack.js';
+import { rackFrame, opponentTiles, rackDuringDiscard } from './rack.js';
 import { playerDeparture, playerPainter } from './player.js';
-import { bounds, contact, planCallPause, planFlight, planRelease } from './flight.js';
+import { bounds, project, contact, flightProgress, landingZone, planCallPause, planFlight, planRelease } from './flight.js';
 
 // Reuse the game's already decoded, embedded engravings. No second download
 // or generated sheet. Only an explicit replacement gives z5 an ink cell.
@@ -138,55 +138,30 @@ function area(model, poses) {
   return [x,y,right-x,bottom-y];
 }
 
-function inside({layout,model}, origin) {
-  // The last low approach must clear the departing rack, even when the
-  // extra rows of a long river leave less than a tile of open felt.
-  const regions = origin?.poses?.filter(Boolean).map(t => bounds(model,t));
-  const {scale, W, H} = model;
-  const wall = layout.wall;
-  return ({x0,x1,y0,y1})=>{
-    if (x0<0 || x1>W || y0<0 || y1>H) return false;
-    if (regions?.some(r => r.x0<x1 && r.x1>x0 && r.y0<y1 && r.y1>y0)) return false;
-    if (!wall) return true;
-    const inset = scale*Math.max(wall.inside(y0/scale),wall.inside(y1/scale));
-    return x0>=inset && x1<=W-inset && y0>=wall.far*scale && y1<=wall.near*scale;
-  };
-}
-
-// The drawn tile is kept at the end of the concealed row on a hand
-// discard. Move each survivor from its own old position within this row.
-function closingRack(tiles, origin) {
-  if (!origin?.poses || origin.drawn) return;
-  const before = origin.poses.filter((_,i) => i!==origin.index);
-  const prior = new Map();
-  let i = 0;
-  for (const tile of tiles) {
-    if (tile.kind!=='rack' || tile.seat!==origin.seat || tile.tip!==-90) continue;
-    const from = before[i++];
-    if (from && (from.x!==tile.x || from.y!==tile.y)) prior.set(tile,from);
-  }
-  if (!prior.size) return;
-  return t => {
-    const k = Math.max(0,Math.min(1,(t-.22)/.68));
-    return tiles.map(tile => {
-      const old = prior.get(tile);
-      if (!old || k===1) return tile;
-      if (!k) return old;
-      return { ...tile, x:old.x+(tile.x-old.x)*k, y:old.y+(tile.y-old.y)*k, turning:true };
-    });
-  };
-}
-
-function animate(view, active, pose, box, duration, extension, onContact, origin, departure) {
+function animate(view, active, pose, box, duration, extension, onContact, origin, departure, hand) {
   const {ctx,tiles,model,paint} = view;
   const ground = ctx.canvas.parentNode;
-  const row = closingRack(tiles, origin);
+  const row = rackDuringDiscard(tiles, origin);
   const overlay = extension && layer(ground,model,'effect');
+  // Follow the projected body (including the player's close-up camera),
+  // never the axis-aligned face box of a tile standing edge-on.
+  let follow;
+  if (hand) {
+    const rect = ctx.canvas.getBoundingClientRect();
+    const sx = rect.width/model.W, sy = rect.height/model.H;
+    const {x0,y0,x1,y1} = bounds(model,pose(1),true);
+    const short = Math.min((x1-x0)*sx,(y1-y0)*sy);
+    follow = (t,moving) => {
+      const [x,y] = project(model,moving.x,moving.y,moving.z);
+      hand.flight(t,rect.left+x*sx,rect.top+y*sy,short);
+    };
+  }
   let done, id, start, stopped = false, last = 0;
   const finished = new Promise(resolve=>{done=resolve;});
   const clean = ()=>{
     if (stopped) return;
     stopped = true;
+    if (follow) follow(1,pose(1));
     cancelAnimationFrame(id);
     ground.removeAttribute('data-flight');
     overlay?.canvas.remove();
@@ -196,8 +171,7 @@ function animate(view, active, pose, box, duration, extension, onContact, origin
   function frame(t) {
     // An authored easing can change speed in flight. It cannot move contact
     // earlier, reverse direction, skip the release, or override the landing.
-    if (extension && t>0 && t<contact)
-      t = Math.min(contact-1e-6, Math.max(last,contact*extension.ease(t/contact)));
+    t = flightProgress(t,last,extension,departure && !origin.drawn);
     const landed = last<contact && t>=contact;
     last = t;
     const moving = pose(t);
@@ -208,6 +182,7 @@ function animate(view, active, pose, box, duration, extension, onContact, origin
       departure?.remove();
       paint(ctx,row?.(t) ?? tiles,box,active,moving);
     }
+    follow?.(t,moving);
     if (landed) onContact();
     if (overlay) {
       const {x0,y0,x1,y1} = bounds(model,moving,true);
@@ -321,6 +296,8 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
     const rivers = readTiles(ground,view,felt.classList.contains('shade-discards'));
     if (pause && (throwing || !ground.contains(pause.slot))) releasePause();
     if (pause) rivers[pause.active] = pause.rest;
+    const opponents = opponentTiles(felt,view);
+    const inside = throwing && landingZone(view,opponents);
     let landing;
     if (throwing?.offer) {
       const {seat, event, bonus} = throwing;
@@ -328,7 +305,7 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
       const tile = rivers[active];
       const slot = ground.querySelector('.river-anchor.seat-'+seat+' .latest-tile')?.parentElement;
       if (slot && tile?.code===event.tile && throwing.dwell>0) {
-        landing = planCallPause(model,rivers,tile,options.motion,bonus,inside(view,throwing.origin));
+        landing = planCallPause(model,rivers,tile,options.motion,bonus,inside);
         if (landing) {
           const {rest,slide} = landing;
           const original = slot.style.cssText;
@@ -342,7 +319,6 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
         }
       }
     }
-    const opponents = opponentTiles(felt,view);
     const stacks = wallTiles(felt,layout,model);
     if (view.order) for (const t of stacks) t.layer = view.order.wall;
     const tiles = rivers.concat(opponents,stacks);
@@ -358,13 +334,14 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
       const target = tiles[active];
       if (target && target.code===event.tile) {
         const duration = Math.min(dwell,options.motion.duration);
-        const final = landing?.flight ?? planFlight(model,rivers,target,options.motion,bonus,inside(view,throwing.origin));
+        const final = landing?.flight ?? planFlight(model,rivers,target,options.motion,bonus,inside);
         const departure = origin && !seat && duration>0 ? playerDeparture(view,origin,target) : null;
         const standing = origin?.poses?.[origin.index];
         const source = departure?.source ?? (standing && { ...standing, code:target.code, concealed:false });
         const clearance = layout.wall ? 2*layout.wall.unit*model.scale*model.T : model.U*model.T;
         const vertical = t => t>=contact ? target : { ...target, z:target.z+options.motion.lift*model.U*(1-t/contact) };
-        const path = source ? planRelease(model,source,final ?? vertical,clearance,!!layout.wall) : final;
+        const farWallY = layout.wall ? layout.wall.y*model.scale : Infinity;
+        const path = source ? planRelease(model,source,final ?? vertical,clearance,!!layout.wall,farWallY) : final;
         if (path && duration>0) {
           const samples = Array.from({length:21},(_,i)=>path(i/20));
           if (origin?.poses && !origin.drawn) samples.push(...origin.poses.filter(Boolean));
@@ -374,7 +351,7 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
           // frame only. Keep the successive repaints local to the throw.
           const still = dirty.filter(t=>t!==target);
           if (still.length) paint(ctx,tiles.filter(t=>t!==target),area(model,still));
-          const flight = animate(view,active,path,area(model,samples),duration,hooks,throwing.onContact,origin,departure);
+          const flight = animate(view,active,path,area(model,samples),duration,hooks,throwing.onContact,origin,departure,throwing.hand);
           track(flight);
         }
       }
@@ -400,9 +377,9 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
     remove();
   },{once:true});
   sync();
-  function discard(event,dwell,bonus,onContact,seat=event.player,offer=false,origin) {
+  function discard(event,dwell,bonus,onContact,seat=event.player,offer=false,origin,hand) {
     if (failed || !felt.hasAttribute('data-perspective')) return;
-    const animation = sync({event,dwell,bonus,onContact,seat,offer,origin});
+    const animation = sync({event,dwell,bonus,onContact,seat,offer,origin,hand});
     return failed ? undefined : {tile:animation,duration:Math.min(dwell,options.motion.duration)};
   }
   discard.settle = async seq => {

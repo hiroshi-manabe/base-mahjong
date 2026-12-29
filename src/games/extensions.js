@@ -216,8 +216,18 @@ export function prepareTableStage(signal, match, display, closeMenu, commands = 
   const entries = registrations('table.stage');
   const drawWall = game.table?.wall === 'tiles'
     ? mountWall(table.querySelector('.table-surface'), game.table.wallOptions, signal) : null;
-  if (extensions.length || drawWall || display?.label || game.table?.readouts) {
+  const hands = game.table?.effects?.discardHand;
+  const painters = registrations('table.discardHand');
+  if (extensions.length || drawWall || display?.label || game.table?.readouts || hands) {
     const session = startTable(signal, match, display, closeMenu, commands);
+    // Never load optional art or hand rendering code in an unconfigured game.
+    if (hands || painters.length) {
+      import('./discard-hand.js').then(({mountDiscardHands}) => {
+        if (!signal.aborted) session.hand = mountDiscardHands(table, hands, painters, settings, signal);
+      }).catch(() => {
+        if (!signal.aborted) console.warn('Discard hand unavailable', game.id);
+      });
+    }
     if (entries.length || drawWall)
       session.stage = mountStage(entries, signal, region, settings, drawWall, session);
   }
@@ -241,8 +251,16 @@ export function prepareTableStage(signal, match, display, closeMenu, commands = 
   }
 }
 
-export function physicalDiscard(signal, event, dwell, bonus, onContact, seat, offer, origin) {
-  return tables.get(signal)?.discard?.(event, dwell, bonus, onContact, seat, offer, origin);
+export function discardHand(signal, state, origin, dwell) {
+  const {event,players} = state;
+  return tables.get(signal)?.hand?.({
+    ...publicDiscard(event), seat:origin.seat, tsumogiri:origin.drawn,
+    characterId:players[event.player].characterId,
+  }, origin, dwell);
+}
+
+export function physicalDiscard(signal, event, dwell, bonus, onContact, seat, offer, origin, hand) {
+  return tables.get(signal)?.discard?.(event, dwell, bonus, onContact, seat, offer, origin, hand);
 }
 
 export function settlePhysicalDiscard(signal, seq) {

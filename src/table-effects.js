@@ -1,4 +1,4 @@
-import { discardSlot, retainedSlots, standingPoses } from './discard-origin.js';
+import { discardPath, discardSlot, glide, rackSwapAt, retainedSlots, standingPoses } from './discard-origin.js';
 import { installTouchMatch } from './games/assists.js';
 import './table-effects.css';
 import { winKind, winLightOptions } from './games/win-effect-options.js';
@@ -12,28 +12,32 @@ import { duelArt } from './duel-art.js';
 import { bonusCount, bonusTiles } from './dora.js';
 import { escape, tableSeat } from './table.js';
 import { limitName } from './win-show.js';
-import { physicalDiscard, replaceRiichi } from './games/extensions.js';
+import { discardHand, physicalDiscard, replaceRiichi } from './games/extensions.js';
 
 const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-let finishBeat;
+let finishBeat, activeHand;
 
 // The table runs one visible beat at a time. A detached animation, a missing
 // stylesheet, a hidden tab or a skipped opening must still release its owner.
-export function clearEffects() {
+export function clearEffects(keepHand) {
+  if (activeHand && activeHand !== keepHand) {
+    activeHand.stop();
+    activeHand = null;
+  }
   finishBeat?.();
   // A visibility event can arrive after the table has been detached.
   document.getElementById('table-fx')?.replaceChildren();
 }
 
-function untilFinished(ms, animation, companion) {
+function untilFinished(ms, animation, cleanup) {
   return new Promise(resolve => {
     const finish = () => {
       if (finishBeat !== finish) return;
       clearTimeout(timer);
       finishBeat = null;
       animation?.cancel();
-      companion?.cancel();
+      cleanup?.();
       resolve();
     };
     const timer = setTimeout(finish, animation ? ms + 100 : ms);
@@ -103,9 +107,9 @@ export function discardOrigin(state, selectedIndex, mode = game.table?.opponentT
     offsets:slots.map(el => el.offsetLeft) };
 }
 
-// The new row is already in its final layout. Return its surviving tiles
-// to their preceding slots and let them close the gap after lift-off.
-function closeGap(origin, ms, physical) {
+// The new row is already sorted. Hold it at the old positions only during
+// lift-off. The constant offsets expire together on the discard's clock.
+function holdRack(origin, ms, physical) {
   if (origin.drawn || (physical && origin.seat) || !ms) return [];
   const rack = discardRow(origin.seat);
   if (!rack || rack.children.length !== origin.codes.length - 1) return [];
@@ -114,73 +118,138 @@ function closeGap(origin, ms, physical) {
   const moves = slots.map((el, i) => origin.offsets[prior[i]] - el.offsetLeft);
   return slots.flatMap((el, i) => {
     if (!moves[i]) return [];
-    const from = { translate: moves[i] + 'px 0' };
-    return [el.animate([from, { ...from, offset: .22 }, { translate:'0px 0px' }],
-      {duration: ms, easing:'ease-in-out'})];
+    const fixed = { translate: moves[i] + 'px 0' };
+    return [el.animate([fixed, fixed], ms * rackSwapAt)];
   });
 }
 
-// The river is clipped to the felt. Keep the standing artwork visible
-// from the player's button to the table edge, following the very same
-// eased coordinates as the projected river tile and its shadow.
-function crossRack(origin, target, delta, timing) {
-  const rack = document.getElementById('rack');
-  const boundary = document.getElementById('felt').getBoundingClientRect().bottom;
-  if (origin.seat || !origin.piece || origin.y <= boundary || delta.y <= 0) return;
-  const edge = Math.min(1,(origin.y-boundary+target.height/2)/delta.y);
-  const layer = document.createElement('span');
-  layer.className = 'hand-tile discard-release';
+// During lift-off the projected face can be wider than the occupied slot.
+// Keep the old upright artwork until the tile has cleared its neighbours.
+// The opponent layer lives outside .concealed so it is never a hand slot.
+function releaseTile(origin, rect, path, handoff, duration) {
+  const opponent = origin.seat !== 0;
+  const rack = opponent ? discardRow(origin.seat)?.parentElement : document.querySelector('#rack .rack-pieces');
+  if (!rack || !origin.piece) return;
+  const layer = opponent ? origin.piece.parentElement.cloneNode(true) : document.createElement('span');
+  if (!opponent) {
+    layer.className = 'hand-tile';
+    layer.style.setProperty('--tile-w', origin.width + 'px');
+    layer.append(origin.piece.cloneNode(true));
+  }
+  layer.classList.add('discard-release');
   layer.setAttribute('aria-hidden','true');
-  layer.style.setProperty('--tile-w', origin.width + 'px');
-  layer.append(origin.piece.cloneNode(true));
   rack.append(layer);
-  const rect = layer.getBoundingClientRect();
-  const dx = origin.x-rect.left-rect.width/2, dy = origin.y-rect.top-rect.height/2;
-  const scale = Math.min(target.width,target.height)/origin.width;
-  const pose = (u,opacity) => ({offset:u, opacity,
-    transform:`translate(${dx-delta.x*u}px, ${dy-delta.y*u}px) scale(${1+(scale-1)*u/edge})`});
-  const motion = layer.animate([pose(0,1),pose(edge*.78,1),pose(edge,0),{...pose(edge,0),offset:1}],timing);
-  return () => { motion.cancel(); layer.remove(); };
+  // The side racks overlap in projection. Insert the airborne body back
+  // into its old depth slot, without making it an extra concealed tile.
+  // The right row paints above its melds (layers 1–14), the left below.
+  const sides = origin.seat % 2 ? [...rack.querySelector('.concealed').children] : [];
+  if (sides.length) {
+    sides.splice(origin.index, 0, layer);
+    sides.forEach((el,i) => { el.style.zIndex = origin.seat === 1 ? 14 + sides.length - i : i - sides.length; });
+  }
+  const start = (opponent ? layer.querySelector('.tile-crown') : layer).getBoundingClientRect();
+  // The rack has already flattened its rotateX. Invert the two screen
+  // axes only so the upright tile moves straight out of the selected slot.
+  const { a,b,c,d } = matrixOf(rack);
+  const local = new DOMMatrix([a,b,c,d,0,0]).inverse();
+  const frames = path.slice(0,handoff+1).map(({offset,x,y}) => {
+    const p = local.transformPoint(new DOMPoint(
+      origin.x - start.left - start.width/2 + x - path[0].x,
+      origin.y - start.top - start.height/2 + y - path[0].y));
+    const scale = opponent ? 1 : 1 + (Math.min(rect.width,rect.height)/origin.width - 1)
+      * glide(offset/Math.min(.32,path[handoff].offset));
+    return { offset, transform:`translate(${p.x}px, ${p.y}px) scale(${scale})`, opacity:1 };
+  });
+  // Give the two opaque layers the same clock and exact hand-off time.
+  // A shorter animation can leave both hidden for a frame on Firefox.
+  const hidden = { ...frames.at(-1), opacity:0 };
+  const motion = layer.animate([...frames, hidden, { ...hidden, offset:1 }], duration);
+  return () => {
+    motion.cancel();
+    layer.remove();
+    for (const el of sides) el.style.removeProperty('z-index');
+  };
 }
 
-function animateDiscard(id, origin, dwell, dora) {
+function matrixOf(el) {
+  const css = getComputedStyle(el).transform;
+  return new DOMMatrix(css === 'none' ? undefined : css);
+}
+
+// Reach over the preceding row, before the renderer installs the shorter one.
+// An unconfigured table never acquires a new await point.
+export function reachForDiscard(state, origin, dwell, concise, signal) {
+  if (!origin || !dwell || concise || reducedMotion() || document.hidden || signal?.aborted ||
+      matchMedia('(forced-colors: active)').matches) return;
+  const hand = discardHand(signal,state,origin,dwell);
+  if (!hand) return;
+  clearEffects();
+  activeHand = hand;
+  return hand.reach()?.then(() => activeHand === hand ? hand : undefined);
+}
+
+// Interpolate the same sampled keyframes on the actual Web Animation clock.
+// This also follows a paused or scrubbed flight and the upright/flat handoff.
+function followDiscard(hand, tile, path, rect, duration) {
+  const width = Math.min(rect.width,rect.height);
+  const x = rect.left+rect.width/2, y = rect.top+rect.height/2;
+  let frame;
+  function tick() {
+    const t = Math.min(1,Math.max(0,(tile.currentTime ?? 0)/duration));
+    const i = t*(path.length-1);
+    const a = path[Math.floor(i)], b = path[Math.ceil(i)];
+    const mix = i-Math.floor(i);
+    hand.flight(t, x+a.x+(b.x-a.x)*mix, y+a.y+(b.y-a.y)*mix, width);
+    if (t < 1) frame = requestAnimationFrame(tick);
+  }
+  tick();
+  return () => {
+    cancelAnimationFrame(frame);
+    hand.flight(1,x,y,width);
+  };
+}
+
+function animateDiscard(id, origin, dwell, dora, hand) {
   if (!origin || reducedMotion() || document.hidden) return;
   const anchor = document.querySelector(`.river-anchor.seat-${id}`);
   const target = anchor?.querySelector('.latest-tile');
   if (!target) return;
   const rect = target.getBoundingClientRect();
-  const delta = new DOMPoint(origin.x - rect.left - rect.width / 2, origin.y - rect.top - rect.height / 2, 0, 0);
-  // Parallel rivers share a foreshortened plane. Perspective rivers
-  // include the full projection in each tile's own matrix.
-  // Transform a direction (w = 0) so a table translation cannot offset it.
-  const matrixOf = el => {
-    const css = getComputedStyle(el).transform;
-    return new DOMMatrix(css === 'none' ? undefined : css);
-  };
+  const dx = origin.x - rect.left - rect.width / 2;
+  const dy = origin.y - rect.top - rect.height / 2;
+  // Sample once per discard. WAAPI interpolates the same curve for the
+  // rack artwork, river, depth and shadow even when frames are skipped.
+  const position = discardPath(id,dx,dy,rect,origin.width,dora);
+  const path = Array.from({ length:51 }, (_,i) => ({ offset:i/50, ...position(i/50) }));
+  // The player's row is outside the clipped felt. Keep the standing image
+  // until the face and rim fit above that edge, following the same arc.
+  const edge = id ? 0 : document.getElementById('felt').getBoundingClientRect().bottom;
+  const handoff = path.findIndex(p => p.offset >= rackSwapAt &&
+    (id || rect.top + rect.height*1.36 + p.y <= edge || p.offset >= .72));
+  const duration = Math.min(165, dwell);
+  const release = releaseTile(origin, rect, path, handoff, duration);
+  // Transform directions (w = 0) so a plane translation cannot offset them.
   const plane = anchor.closest('.river-plane');
-  const projection = matrixOf(anchor.closest('.ground')).multiply(matrixOf(plane));
-  const { x, y } = projection.inverse().transformPoint(delta);
-  // Use the same easing for position and depth, including the final frame.
-  // y is already in the unprojected coordinates used by the river rows.
+  const inverse = matrixOf(anchor.closest('.ground')).multiply(matrixOf(plane)).inverse();
   const depth = Number(getComputedStyle(target).zIndex);
-  const timing = { duration: Math.min(165, dwell),
-    easing: dora ? 'cubic-bezier(.25,.48,.4,.78)' : 'cubic-bezier(.20,.65,.25,1)' };
-  const start = { translate: `${x}px ${y}px`, opacity: .65 };
-  const end = { translate: '0px 0px', opacity: 1 };
-  // The shadow follows the same path but never rises above the felt.
-  const release = crossRack(origin, rect, delta, timing);
-  const shadow = target.parentElement.querySelector('.river-shadow').animate([start, end], timing);
-  const tile = target.animate([
-    { ...start, zIndex: depth + Math.round(y) },
-    { ...end, zIndex: depth },
-  ], timing);
-  if (release) tile.finished.then(release, release);
-  if (anchor.closest('[data-perspective]')) {
-    plane.classList.add('crossing');
-    const release = () => plane.classList.remove('crossing');
-    tile.finished.then(release, release);
-  }
-  return { tile, shadow };
+  const frames = path.map(({offset,x,y},i) => {
+    const p = inverse.transformPoint(new DOMPoint(x,y,0,0));
+    return { offset, translate:`${p.x}px ${p.y}px`, opacity:release && i<handoff ? 0 : 1,
+      zIndex:depth + Math.round(p.y) };
+  });
+  if (release) frames.splice(handoff,0,{ ...frames[handoff], opacity:0 });
+  const cast = target.parentElement.querySelector('.river-shadow');
+  const shadow = cast.animate(frames.map(({zIndex, ...frame}) => frame), duration);
+  const tile = target.animate(frames,duration);
+  const finishHand = hand && followDiscard(hand,tile,path,rect,duration);
+  const crossing = !!anchor.closest('[data-perspective]');
+  if (crossing) plane.classList.add('crossing');
+  return { tile, cleanup() {
+    shadow.cancel();
+    finishHand?.();
+    release?.();
+    if (crossing) plane.classList.remove('crossing');
+  } };
 }
 
 // The authored placement moves the *host* region. A replacement inside it
@@ -372,9 +441,13 @@ export function announceBeforeDiscard(state) {
 }
 
 export async function playTableEvent(state, origin, dwell = 165, concise = false, onContact, signal,
-  { announced = false, offer = false } = {}) {
+  { announced = false, offer = false, hand } = {}) {
   const { type, player } = state.event;
-  clearEffects();
+  if (signal?.aborted || document.hidden || concise || reducedMotion()) {
+    hand?.stop();
+    hand = undefined;
+  }
+  clearEffects(hand);
   if (document.hidden) return;
   const brief = concise || reducedMotion();
   if (type === 'draw') {
@@ -406,14 +479,20 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
       onContact?.(count ? 'doraDiscard' : 'discard');
     }
     const motion = origin && !brief && physicalDiscard(signal, state.event, dwell, count, impact,
-      tableSeat(state.players, player), offer, origin);
+      tableSeat(state.players, player), offer, origin, hand);
     const movement = motion || (game.table?.rendering?.mode === 'physical' && brief
-      ? null : animateDiscard(tableSeat(state.players, player), origin, dwell, count));
+      ? null : animateDiscard(tableSeat(state.players, player), origin, dwell, count, hand));
     if (movement?.tile) {
       const duration = movement.duration ?? Math.min(165, dwell);
-      const closing = closeGap(origin, duration, !!motion);
-      await untilFinished(duration, movement.tile, movement.shadow);
-      for (const move of closing) move.cancel();
+      const holds = holdRack(origin, duration, !!motion);
+      await untilFinished(duration, movement.tile, () => {
+        movement.cleanup?.();
+        for (const hold of holds) hold.cancel();
+      });
+    }
+    if (hand && (!movement?.tile || document.hidden || signal?.aborted)) {
+      hand.stop();
+      if (activeHand === hand) activeHand = null;
     }
     if (document.hidden || signal?.aborted) return;
     impact();
@@ -426,6 +505,12 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
         { boxShadow: 'inset 0 0 0 0 transparent', backgroundColor: 'transparent' },
       ], { id: 'dora-contact', duration: 150, easing: 'ease-out' });
     }
+  }
+  if (hand && activeHand === hand) {
+    await hand.release();
+    hand.stop();
+    if (activeHand === hand) activeHand = null;
+    if (signal?.aborted || document.hidden) return;
   }
   if (!calls[type] || announced) return;
   document.getElementById('announce').textContent = `${state.players[player].name}、${calls[type]}`;

@@ -323,11 +323,18 @@
   mask-image: linear-gradient(90deg, transparent, black 20%);
 }
 
-#rack .discard-release {
+.opponent-hand > .discard-release, #rack .discard-release {
+  opacity: 0;
   position: absolute;
   left: 0;
   top: 0;
   z-index: 2;
   pointer-events: none;
-  --mj-depth-ratio: .19;
+}
+#rack .discard-release { min-height: 0; --mj-depth-ratio: .19; }
+/* While lifting one tile, sort it with its neighbours instead of placing
+   the whole remaining row either in front of it or behind it. */
+.opponent-hand:is(.seat-1,.seat-3):has(> .discard-release) > .concealed {
+  isolation: auto;
+  z-index: auto;
 }

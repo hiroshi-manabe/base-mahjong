@@ -80,6 +80,8 @@ test('framework builds exercise game folders, new hooks and screen checks outsid
       assert(checks([path]).includes(name),path+' -> '+name);
   }
   for (const id of ['plain-table','yako']) assert(checks(['tests/games/'+id+'/game.json']).includes('music'));
+  for (const file of ['tests/framework-server.mjs','tests/games/plain-table/hand.svg','tests/games/plain-table/hand.js'])
+    assert(checks([file]).includes('discard-hands'));
   for (const id of ['senpu','plain-table','plain-plus','atelier'])
     assert(checks(['tests/games/'+id+'/game.json']).includes('game-display'));
   assert(checks(['tests/table-layout.mjs']).includes('game-table'));

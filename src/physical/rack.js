@@ -1,4 +1,4 @@
-import { standingPoses } from '../discard-origin.js';
+import { rackSwapAt, standingPoses } from '../discard-origin.js';
 import { bounds } from './flight.js';
 import { steps, revealTime } from '../reveal-geometry.js';
 
@@ -27,6 +27,19 @@ export function turnStep(el) {
 }
 
 export { rackFrame } from './rack-frame.js';
+
+// Keep the original draw slot occupied until the discarded tile lifts out.
+// Only the throw moves. The next rack is already laid out in tiles.
+export function rackDuringDiscard(tiles, origin) {
+  if (!origin?.poses || origin.drawn) return;
+  const before = origin.poses.filter((_,i) => i!==origin.index);
+  let i = 0;
+  const release = tiles.map(tile => {
+    if (tile.kind!=='rack' || tile.seat!==origin.seat || tile.tip!==-90) return tile;
+    return before[i++] ?? tile;
+  });
+  return t => t < rackSwapAt ? release : tiles;
+}
 
 // Read the grouped public slots, never a concealed code. A paired kan
 // shares the centre of the first full kan. An added tile sits on the

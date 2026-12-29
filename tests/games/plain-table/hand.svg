@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="216" viewBox="0 0 120 216">
+  <!-- A cat paw. Center the grip at (60, 34) above the cuff. -->
+  <path d="M28 86Q10 80 10 51Q10 21 36 17Q43 3 60 3T84 17Q110 21 110 51Q110 80 92 86V119H28Z" fill="#f6e5c8" stroke="#70443b" stroke-width="4"/>
+  <g fill="#70443b"><path d="M35 18Q29 30 37 39Q35 25 41 18M85 18Q91 30 83 39Q85 25 79 18"/></g>
+  <path d="M20 216V101H100V216" fill="#305973"/>
+  <path d="M20 106H100" fill="none" stroke="#dfac54" stroke-width="6"/>
+</svg>

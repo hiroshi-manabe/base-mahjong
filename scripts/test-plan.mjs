@@ -46,6 +46,7 @@ const gameJobs = {
   controls: {
     'discard-origin': ['chromium', 'webkit'],
     'game-controls': ['chromium', 'webkit'],
+    'discard-hands': ['chromium', 'webkit'],
     'game-effects': ['chromium', 'webkit'],
     'game-table': ['chromium', 'webkit'],
     'game-screens': ['chromium', 'webkit'],
@@ -108,6 +109,7 @@ function affected(file) {
   if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
     return ['game-formats','game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
       ...(/^tests\/games\/(plain-table|plain-plus)\//.test(file) || file === 'tests/framework-server.mjs' ? ['sanma-wall-layout','game-controls','game-readouts','discard-origin','setup-layout'] : []),
+      ...(file.startsWith('tests/games/plain-table/') || file === 'tests/framework-server.mjs' ? ['discard-hands'] : []),
       ...(file.startsWith('tests/games/senpu/') || file === 'tests/framework-server.mjs' ? ['hand-controls','game-rack'] : []),
       ...(/^tests\/games\/(senpu|plain-table|plain-plus|atelier)\//.test(file) || file === 'tests/framework-server.mjs' ? ['game-display'] : []),
       ...(/^tests\/games\/(atelier|slate|voltage)\//.test(file) || file === 'tests/framework-server.mjs' ? ['game-geometry'] : []),

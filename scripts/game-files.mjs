@@ -30,6 +30,7 @@ const targets = {
   'win.yaku': 'augment',
   'win.yakuman.opening': 'augment', 'table.discard': 'observe', 'table.tools': 'augment',
   'table.stage': 'augment', 'table.phase': 'augment', 'table.renderer': 'augment', 'table.geometry': 'replace',
+  'table.discardHand': 'augment',
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
   'table.riichi': 'replace', 'table.waitPreview': 'replace', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
@@ -175,7 +176,7 @@ export function validateGame(g, folder = g?.id) {
     for (const key of ['portraits','standing','result'])
       if (key in g.art && !plain(g.art[key])) fail('art.'+key);
   }
-  if (g.table) validateTable(g.table, fields, fail);
+  if (g.table) validateTable(g.table, fields, fail, people);
   if ('transitions' in g) validateTransitions(g.transitions, fields, fail);
   if ('scoreArt' in g) {
     const types = ['ドラ','赤ドラ','裏ドラ'];
@@ -269,13 +270,13 @@ export function validateGame(g, folder = g?.id) {
   for (const [i,e] of (g.extensions || []).entries()) {
     fields(e,`extensions[${i}]`,['id','apiVersion','target','mode','module']);
     if (!validId(e.id) || used.has(e.id)) fail(`extensions[${i}].id`);
-    const mode = Object.hasOwn(targets,e.target) ? targets[e.target] : undefined;
+    const mode = typeof e.target === 'string' && Object.hasOwn(targets,e.target) ? targets[e.target] : undefined;
     if (e.apiVersion !== 1 || !mode || mode !== e.mode)
       fail(`extensions[${i}] target, mode or apiVersion`);
     if (e.target === 'table.geometry' && g.table?.rendering?.mode !== 'physical') fail('table.geometry requires table.rendering.mode: physical');
-    if (e.target === 'table.renderer') {
-      if (g.table?.rendering?.mode !== 'physical') fail('table.renderer requires table.rendering.mode: physical');
-      if (used.has(e.target)) fail('duplicate table.renderer');
+    if (e.target === 'table.renderer' && g.table?.rendering?.mode !== 'physical') fail('table.renderer requires table.rendering.mode: physical');
+    if (e.target === 'table.renderer' || e.target === 'table.discardHand') {
+      if (used.has(e.target)) fail('duplicate '+e.target);
       used.add(e.target);
     }
     if (e.mode === 'replace' && used.has(e.target)) fail(`duplicate replacement ${e.target}`);

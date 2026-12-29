@@ -42,6 +42,7 @@ function observe({ prefix, save, speed }) {
         const draw = state.players[player].discards.at(-1).tsumogiri;
         const sample = { ...state.event, draw, before:Array.from(slots,center) };
         const canvas = document.querySelector('.physical-river');
+        if (canvas && player) sample.seams = seams(canvas,sample.before);
         if (canvas && player===2) sample.faded = !painted(canvas,...sample.before.at(-1));
         window.discards.push(sample);
       });
@@ -51,16 +52,45 @@ function observe({ prefix, save, speed }) {
     sample.start = center(node);
     sample.index = sample.before.findIndex(([x,y]) =>
       Math.hypot(x-sample.start[0],y-sample.start[1]) <= 1);
-    if (!sample.player) queueMicrotask(() => {
-      const hand = document.querySelectorAll('#rack .hand .hand-tile .mj-tile');
-      sample.hand = Array.from(hand, el => el.dataset.face);
+    queueMicrotask(() => {
+      const hand = document.querySelectorAll(sample.player
+        ? '.rack-anchor[data-player="'+sample.player+'"] .concealed .tile-crown'
+        : '#rack .hand .hand-tile .mj-tile');
+      if (!sample.player) sample.hand = Array.from(hand, el => el.dataset.face);
       sample.retained = Array.from(hand,center);
+      if (sample.draw) return;
+      // Seek the real rack effects synchronously, before the browser can
+      // advance a fast throw. There must be no frame between the two rows.
+      const holds = Array.from(hand).flatMap(el=>el.parentElement.getAnimations())
+        .filter(a=>a.effect.getKeyframes().some(k=>'translate' in k));
+      // The physical throw is painted directly and has no DOM animation.
+      const duration = speed === 2 ? 55 : 165;
+      const read = t => {
+        for (const a of holds) a.currentTime = t * duration;
+        return Array.from(hand,center);
+      };
+      sample.held = read(.2);
+      sample.sorted = [.25,.5,.8,1].map(read);
+      read(0);
     });
   }
   function painted(canvas,x,y) {
     const r = canvas.getBoundingClientRect();
     return canvas.getContext('2d').getImageData(Math.floor((x-r.x)*canvas.width/r.width),
       Math.floor((y-r.y)*canvas.height/r.height),1,1).data[3] > 245;
+  }
+  // At frame zero the same opaque pixels must still cross every seam
+  // in the original row. A center-only probe misses a misplaced end cap.
+  // Exclude the separate draw, which may still be fading in.
+  function seams(canvas,before) {
+    const r = canvas.getBoundingClientRect();
+    const ctx = canvas.getContext('2d');
+    return before.slice(0,-2).flatMap(([x,y],i) => {
+      const [u,v] = before[i+1];
+      const a = Math.floor(((x+u)/2-r.x)*canvas.width/r.width);
+      const b = Math.floor(((y+v)/2-r.y)*canvas.height/r.height);
+      return Array.from(ctx.getImageData(a-2,b-2,5,5).data);
+    });
   }
   new MutationObserver(records=>{
     const sample = window.discards.at(-1);
@@ -70,6 +100,8 @@ function observe({ prefix, save, speed }) {
       // The old approach started in the river and left the draw slot empty.
       const canvas = document.querySelector('.physical-river');
       sample.full = sample.before.every(([x,y])=>painted(canvas,x,y));
+      sample.sameSeams = seams(canvas,sample.before).every((value,i)=>value===sample.seams[i]);
+      delete sample.seams;
     } else {
       const canvas = document.querySelector('.physical-release');
       if (!canvas) return;
@@ -141,12 +173,21 @@ async function run(browser, url, policy, manual = false) {
       assert.equal(sample.before.length,14);
       if (policy==='physical') {
         assert.ok(sample.full, 'Release frame missing a tile '+JSON.stringify(sample));
-        if (sample.player) continue;
+        if (sample.player) {
+          assert.ok(sample.sameSeams,'Changed standing seam at pickup, seat '+sample.player);
+          continue;
+        }
       } else if (!sample.player) {
         assert.ok(sample.bridge && sample.bridge.every((v,i)=>Math.abs(v-sample.start[i])<1),
           'The clipped portion of the trajectory must remain visible over the rack '+JSON.stringify(sample));
       }
       assert.ok(sample.index >= 0, 'Discard did not start on a tile '+JSON.stringify(sample));
+      if (!sample.draw) {
+        assert.deepEqual(sample.held,sample.retained,'The rack moved during lift-off');
+        const settled = sample.sorted.at(-1);
+        assert.notDeepEqual(sample.retained,settled,'Expected the retained draw to join the row');
+        for (const row of sample.sorted) assert.deepEqual(row,settled,'A retained tile slid after lift-off');
+      }
       if (policy !== 'actual' || !sample.player) assert.equal(sample.handIndex,undefined);
       else assert.equal(sample.handIndex,12);
     }
@@ -155,7 +196,7 @@ async function run(browser, url, policy, manual = false) {
       assert.deepEqual([first.tile,first.draw,first.index], ['s2',false,9]);
       assert.deepEqual(first.hand, ['m1','s2','m2','m3','m4','m5','m6','m7','m8','m9','p3','p4','s2']);
       for (let i=0; i<13; i++)
-        assert.ok(Math.abs(first.retained[i][0]-first.before[i+(i>=9?1:0)][0])<=1, 'Retained tile '+i+' jumped before closing the gap');
+        assert.ok(Math.abs(first.retained[i][0]-first.before[i+(i>=9?1:0)][0])<=1, 'Retained tile '+i+' jumped before lift-off');
       return;
     }
     assert.deepEqual(samples.map(s=>[s.player,s.tile,s.draw]), [
@@ -187,6 +228,7 @@ await withGames(async url=>{
       assert.deepEqual(await run(browser,url,'random'),slots);
       await run(browser,url,'center');
       await run(browser,url,'actual');
+      await run(browser,url,'physical',true);
       await run(browser,url,'physical');
       console.log(name, 'confirmed duplicate, riichi, forced discard and opponent hand-discard origins passed');
     } finally { await browser.close(); }

@@ -30,7 +30,7 @@
 
 モジュールの既定エクスポートは一つの引数を取る関数とする。関数は非同期でもよい。`settings` は呼び出し時の作品名 `title`、画面の種類 `design`、現在のテーマ `theme`、背色 `finish`、テーマに設定があれば強調色 `accent` を含む。`data` と購読時の値は対象別に必要な項目だけを取り出した読み取り専用の値とする。
 
-- `signal` はこの呼び出し専用の `AbortSignal`。描画には割り当てられた `layer`、または `table.renderer` の場合は描画用の `ctx` だけを使う。共通側が中断時に領域と購読を破棄する。拡張が始めたタイマー、アニメーション、音声、領域外のイベントリスナーは `signal` の中断に合わせて拡張自身が止める。処理を再開するときは `signal.aborted` を確認する。
+- `signal` はこの呼び出し専用の `AbortSignal`。描画には割り当てられた `layer`、または `table.renderer` と `table.discardHand` の場合は描画用の `ctx` だけを使う。共通側が中断時に領域と購読を破棄する。拡張が始めたタイマー、アニメーション、音声、領域外のイベントリスナーは `signal` の中断に合わせて拡張自身が止める。処理を再開するときは `signal.aborted` を確認する。
 - 時間制限のある演出の `durationMs` はモジュールを読み込んだ後に残っている時間。共通側は拡張の終了を待たずに次の演出や操作へ進む。登録順に描画領域を用意し、読み込みの完了順で重なり順が変わらないようにする。
 - 卓上操作と成績画面は初期化に限り2.5秒を上限とする。正常に開始した後は対局や画面を閉じるまで使える。`subscribe(callback)` は直近の状態と以後の更新を渡し、解除用の関数を返す。
 - `replace` では別の領域に描き終わるまで標準表示を保つ。`layer.append(renderDefault())` とすれば、置換確定時にその場所へ共通部品が入る。元の操作やイベント処理は残る。挿入先は一つで、何度呼んでも同じ要素を返す。
@@ -45,6 +45,7 @@
 | `table.stage`　`augment` | 常設の描画領域で公開情報を購読する。和了時には対象の位置と時間を取得できる | [実況と和了牌の光](../tests/games/voltage/stage.js) |
 | `table.phase`　`augment` | [宣言、和了牌の強調、倒牌、結果の開始](game-phases.md)に合わせて座席や対象の位置を取得する | [名札の縁取り](../tests/games/voltage/pulse.js) |
 | `table.geometry`　`replace` | `physical` の卓で論理寸法・人数から配置目標を返す同期関数。通常の演出用の引数は渡さない | [設定例と例外の範囲](game-geometry.md#レベル-2-での配置指定) |
+| `table.discardHand`　`augment` | [打牌時の手](game-discard-hand.md)。手を伸ばす、牌を運ぶ、手を引く各段階の描画。1作品につき1件まで | [画像と追加描画の検査](../tests/discard-hands.mjs) |
 | `table.renderer`　`augment` | [遠近表示の河](#打牌の動きと追加描画)で、打牌の進み方を変えたり動く牌に絵を重ねたりする。1作品につき1件まで | [雷閃の円弧](../tests/games/voltage/arc.js) |
 | `result.win`、`result.settlement`、`result.final`　`replace` | [和了形、役、点棒移動、最終順位](game-results.md)の確定値を使って本文を置き換える | [碧岸](../tests/games/slate/result.js)・[雷閃](../tests/games/voltage/result.js) |
 | `win.yaku`　`augment` | 読み上げる役ごとに和了者の絵の上、見出しの下に装飾を追加する。操作は受け付けない | [朝日](../tests/games/slate/reading.js)・[放電](../tests/games/voltage/reading.js) |
@@ -180,7 +181,7 @@ export default function ({match, hud, subscribe}) {
 - **手動**　残り29枚の中盤から自由に打てる。**一局戦** は新しい配牌で始まる。**ホーム** は各作品のタイトルを開く。横幅が狭い場合は家のアイコンで表示する。
 - **打牌・リーチ・ポン・ロン・ツモ・役満・流局**　同じ[中断局](../tests/fixtures/game-scenes.mjs)を復元し、対局画面のボタンを操作してその場面へ進む。「もう一度」で繰り返せる。
 
-上部の選択欄で同じ中断局を開き直す。「L1 作品設定」は拡張を一件も登録しない。「L2 ＋演出」は全登録を有効にする。「標準卓＋演出」は従来の試験で、投影指定だけを残して卓の設定と `table.stage`、`table.phase`、`table.renderer`、`table.geometry` を外す。作品の登録方式は共通で、レベルの切り替えはこの開発画面だけにある。
+上部の選択欄で同じ中断局を開き直す。「L1 作品設定」は拡張を一件も登録しない。「L2 ＋演出」は全登録を有効にする。「標準卓＋演出」は従来の試験で、投影指定だけを残して卓の設定と `table.stage`、`table.phase`、`table.renderer`、`table.discardHand`、`table.geometry` を外す。作品の登録方式は共通で、レベルの切り替えはこの開発画面だけにある。
 
 `/tests/level2.html?game=slate&scene=kan&theme=shell&level=1&fit=1` のように指定できる。`theme` は作品のテーマIDで、省略時は先頭のテーマを使う。`themeOptions.<ID>.material` で上表の `faceGloss`、`backGloss`、`faceTexture`、`backTexture`、`markings` を[上書きできる](game-customization.md#牌の表と裏の画像)。`level=1` を省けば拡張あり。`stock=1` は標準卓。寸法ボタン（`fit=1`）では作品指定の横長の論理画面を表示領域に合わせ、解除すると可変寸法に戻す。寸法ボタンの切り替えでは局を読み直さない。[撮影と比較の手順](../scripts/level2-study/README.md)も参照。
 
