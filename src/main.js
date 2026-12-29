@@ -31,7 +31,7 @@ import { autoplayAction, canDelegate, canStartTenpaiAuto, TenpaiAuto } from './g
 import { layoutControls } from './games/control-layout.js';
 import { checkpointLabel } from './games/room.js';
 import { tableIdentity } from './games/mode-session.js';
-import { replaceWaitPreview, installProfileChart, prepareTableStage, prepareReviewStage, showTableNotices, presentTableExtensions, settlePhysicalDiscard, stopStatsExtension } from './games/extensions.js';
+import { replaceWaitPreview, installProfileChart, prepareTableStage, prepareReviewStage, actionHand, showTableNotices, presentTableExtensions, settlePhysicalDiscard, stopStatsExtension } from './games/extensions.js';
 import { cpuFor, supportsFormat } from './games/formats.js';
 import { LEVELS } from './engine/scoring.js';
 import { supportsSanma, supportsYonma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
@@ -180,6 +180,7 @@ let selected = null;
 let announcedSeats = 0;
 let drawSettled = false;
 let drawSpeaker = null;
+let winnerOpen = false;
 let riichi = false;
 let inspectingWaits = false;
 let stopWaitPreview;
@@ -515,7 +516,7 @@ function renderRack() {
       riichi,
       selected,
       discard: discardInput(),
-      showHints: prefs.showHints, announced: announcedSeats, drawSettled, drawSpeaker,
+      showHints: prefs.showHints, announced: announcedSeats, drawSettled, drawSpeaker, winnerOpen,
     });
     if (order.arranging) renderSort($('#rack'), order.source);
     if (autoplay && canDelegate(state))
@@ -535,7 +536,7 @@ function renderTable() {
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   syncDoraLight($('#felt'));
   renderFelt($('#felt'), state, lastDiscard, {
-    announced: announcedSeats, drawSettled, drawSpeaker, showCalledDiscards: prefs.showCalledDiscards,
+    announced: announcedSeats, drawSettled, drawSpeaker, winnerOpen, showCalledDiscards: prefs.showCalledDiscards,
   });
   renderRack();
   if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
@@ -547,6 +548,18 @@ function renderTable() {
         ?.focus({ preventScroll: true });
     }
   }
+}
+
+// Keep the original rack renderer at both endpoints. Wait until the
+// reaching hands actually touch the row before replacing its markup.
+function turnRow(view, player, update) {
+  const seat = tableSeat(view.players,player);
+  const row = player ? `.opponent-hand.seat-${seat} .concealed` : '#rack .hand';
+  const standing = $(row + ':not(.laid-hand)');
+  update();
+  const laid = $(row + '.laid-hand');
+  if (standing && laid && standing.childElementCount === laid.childElementCount)
+    return layDownHand(standing,laid,seat);
 }
 
 function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
@@ -653,18 +666,23 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
   mountScoreShow(dialog, name, dialogState, { autoplay: playEntrance, entrance, prefs: { ...prefs, concise: shortResult }, onCue: (kind, s) => {
     scoreCue(kind, s);
     if (kind === 'win') void sound.speakLine(quote, s.result.winner);
-  }, onSeats: (count, settled = false, speaker = null) => {
-    const seat = tableSeat(dialogState.players, speaker);
-    const row = speaker ? `.opponent-hand.seat-${seat} .concealed` : '#rack .hand';
-    const standing = !settled && speaker != null && $(row + ':not(.laid-hand)');
-    drawSettled = settled;
-    announcedSeats = count;
-    drawSpeaker = speaker;
-    renderTable();
-    if (standing) {
-      layDownHand(standing, $(row + '.laid-hand'), seat);
+  }, onSeats: (count, settled = false, speaker = null, sequence) => {
+    const update = () => {
+      drawSettled = settled;
+      announcedSeats = count;
+      drawSpeaker = speaker;
+      renderTable();
+    };
+    if (speaker == null || settled) return update();
+    const reveal = () => {
+      const motion = turnRow(dialogState,speaker,update);
       revealPhase(dialogState, speaker, tableSession?.signal, brief(speaker));
-    }
+      return motion;
+    };
+    const ready = dialogState.result.revealed.some(p=>p.id === speaker);
+    const hands = actionHand(tableSession?.signal,dialogState,speaker,ready ? 'tenpai' : 'noten',brief(speaker));
+    if (hands) return hands.turn(reveal,sequence);
+    reveal();
   } });
   if (group && name !== 'stats') dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
 }
@@ -875,6 +893,7 @@ async function receive(next, signal) {
   announcedSeats = 0;
   drawSettled = false;
   drawSpeaker = null;
+  winnerOpen = false;
   const win = type === 'ron' || type === 'tsumo';
   const note = type === 'deal' ? openingNote(next, state) : '';
   const wait = next.awaitingPresentation || (!resume && win);
@@ -941,11 +960,18 @@ async function receive(next, signal) {
       if (game.table?.rendering?.mode === 'physical') await Promise.resolve();
       if (signal.aborted) return;
       await showWinSource(next, previous, concise, onWinSource);
+      const hands = actionHand(signal,next,next.result.winner,'win',concise || continued);
+      if (hands) {
+        await hands.turn(() => turnRow(next, next.result.winner, () => {
+          winnerOpen = true;
+          renderTable();
+        }));
+      }
     } else if (next.phase === 'playing') {
       const offer = game.table?.rendering?.motion?.callPause && !autoplay &&
         choices(next).manual.some(action => action.type === 'pass');
       await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => sound.effect(kind, player), signal,
-        { announced, offer, hand });
+        { announced, offer, hand, continued });
     }
     await waitForTable(signal);
     if (signal.aborted) return;

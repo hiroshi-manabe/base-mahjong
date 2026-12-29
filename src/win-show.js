@@ -553,9 +553,9 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, entrance, onS
           }
           if (index) declarations.children[index - 1].removeAttribute('data-active');
           declarations.children[index].outerHTML = declarationRow(s, player, true, true);
-          if (boardDraw) onSeats(index + 1, false, player.id);
+          const turn = boardDraw && onSeats(index + 1, false, player.id, signal);
           const voice = sound.drawDeclaration(player.id, tenpai, signal).catch(() => {});
-          await Promise.all([dwell(timing.drawSeatMs ?? 900, signal), voice.then(() => dwell(60, signal))]);
+          await Promise.all([turn, dwell(timing.drawSeatMs ?? 900, signal), voice.then(() => dwell(60, signal))]);
         }
       }
       if (signal.aborted) return;

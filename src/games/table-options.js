@@ -10,7 +10,7 @@ import { validateRendering } from './render-options.js';
 import { isImage } from './screens.js';
 import { validateWinEffects } from './win-effect-options.js';
 import { validateStageEffects } from './stage-options.js';
-import { validateDiscardHand } from './discard-hand-options.js';
+import { handEffectKeys, validateDiscardHand } from './discard-hand-options.js';
 import { validateAssists } from './assist-options.js';
 
 export { actionTypes };
@@ -46,10 +46,11 @@ export function validateTable(table, fields, fail, people) {
   if ('assists' in table) validateAssists(table.assists, fields, fail);
   if ('effects' in table) {
     const effects = table.effects;
-    fields(effects,'table.effects',['win','available','cutins','stick','dora','drawWaits','transfer','detail','discardHand']);
+    fields(effects,'table.effects',['win','available','cutins','stick','dora','drawWaits','transfer','detail',...handEffectKeys]);
     validateWinEffects(effects,fields,fail);
     validateStageEffects(effects,fields,fail);
-    if ('discardHand' in effects) validateDiscardHand(effects.discardHand,fields,fail,people);
+    for (const key of handEffectKeys)
+      if (key in effects) validateDiscardHand(effects[key],fields,fail,people,key);
     if ('drawWaits' in effects && !['off','active','replace','all'].includes(effects.drawWaits)) fail('table.effects.drawWaits');
     if ('transfer' in effects && !['static','count','flow'].includes(effects.transfer)) fail('table.effects.transfer');
     if ('detail' in effects && !['full','self','reduced'].includes(effects.detail)) fail('table.effects.detail');

@@ -228,7 +228,8 @@ export default async function halo({ layer, signal, durationMs }) {
 | `layout.callFocus` | `true` でチー・ポン・大明槓に使える牌以外を暗くする。既定は `false`。ロンも可能なときは鳴きの種類を選ぶまで暗くしない。打牌や鳴きの可否は変更しない |
 | `layout.actions` | `rack` は手牌欄、`floating` は卓の手前の左右に操作を重ねる |
 | `rendering` | [遠近表示の卓の設定](game-extension-api.md#遠近表示の卓の設定)。`mode: "physical"` で投影、牌の形、光、配置と打牌の動きを変更できる。既定は `classic` |
-| `effects.discardHand` | [打牌時の手の画像](game-discard-hand.md)。席、雀士、姿勢別に差し替えられる。省略時は表示しない |
+| `effects.drawHand`、`effects.discardHand`、`effects.meldHand` | [ツモ・打牌・副露時の片手](game-discard-hand.md)。動作ごとに席、雀士、姿勢別の画像を指定できる。省略時は表示しない |
+| `effects.winHand`、`effects.tenpaiHand`、`effects.notenHand` | [倒牌時の両手](game-discard-hand.md)。和了、流局のテンパイ、ノーテンを個別に指定できる。省略時は表示しない |
 | `opponentTedashi` | [他家の手出しの始点](#他家の手出しの始点)。`random`（既定）、`actual`、`center` |
 | `actionOrder` | 指定した種類を先に並べる。省略した種類は標準の順で残る。選択の可否や判定の優先順位は変わらない |
 | `assists.discard` | [打牌方法の初期値](game-assists.md#打牌方法の初期値)。`immediate`、`repeat`、`button`。プレイヤーの設定を優先する |
@@ -372,7 +373,7 @@ export default async function halo({ layer, signal, durationMs }) {
 | 対象 | 方法 | 呼び出しの単位 | 終了の扱い |
 | --- | --- | --- | --- |
 | `table.stage` | `augment` | 卓上の常設領域と公開状態の購読 | 卓を離れたら解除する |
-| `table.discardHand` | `augment` | [手の描画](game-discard-hand.md)。標準描画と物理描画で、手を伸ばす段階から引くまでの位置を渡す | 対局終了時に登録を解除し、中断時に手を消す |
+| `table.drawHand`、`table.discardHand`、`table.meldHand`、`table.winHand`、`table.tenpaiHand`、`table.notenHand` | `augment` | [手の描画](game-discard-hand.md)。標準描画と物理描画で、手を伸ばす段階から引くまでの位置を片手ずつ渡す | 対局終了時に登録を解除し、中断時に手を消す |
 | `table.renderer` | `augment` | [打牌の動きと追加描画](game-extension-api.md#打牌の動きと追加描画)。物理形状を使う河の打牌ごとに一度、速度曲線と描画関数を取得 | 停止・中断時にその打牌の描画領域を破棄する |
 | `screen.transition` | `augment` | 画面の出入り、対局者紹介、局名、配牌 | 各区間の終了またはスキップ時に解放する |
 | `table.phase` | `augment` | 宣言、和了牌の強調、倒牌、結果の各開始時 | 各演出の終了時に解放する |

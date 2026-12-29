@@ -9,6 +9,7 @@ import { validateUI } from '../src/games/ui-options.js';
 import { strikeNames } from '../src/games/strike-options.js';
 import { validateResultFrames } from '../src/games/result-frames.js';
 import { validateTable } from '../src/games/table-options.js';
+import { handEffectTargets } from '../src/games/discard-hand-options.js';
 import { validateThemeMaterial } from '../src/games/render-options.js';
 import { playerAccess } from '../src/games/roster.js';
 import { nameKeyboards } from '../src/games/name-keyboard.js';
@@ -30,7 +31,7 @@ const targets = {
   'win.yaku': 'augment',
   'win.yakuman.opening': 'augment', 'table.discard': 'observe', 'table.tools': 'augment',
   'table.stage': 'augment', 'table.phase': 'augment', 'table.renderer': 'augment', 'table.geometry': 'replace',
-  'table.discardHand': 'augment',
+  ...Object.fromEntries(handEffectTargets.map(target => [target,'augment'])),
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
   'table.riichi': 'replace', 'table.waitPreview': 'replace', 'replay.panel': 'augment', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
@@ -319,7 +320,7 @@ export function validateGame(g, folder = g?.id) {
       fail(`extensions[${i}] target, mode or apiVersion`);
     if (e.target === 'table.geometry' && g.table?.rendering?.mode !== 'physical') fail('table.geometry requires table.rendering.mode: physical');
     if (e.target === 'table.renderer' && g.table?.rendering?.mode !== 'physical') fail('table.renderer requires table.rendering.mode: physical');
-    if (e.target === 'table.renderer' || e.target === 'table.discardHand') {
+    if (e.target === 'table.renderer' || handEffectTargets.includes(e.target)) {
       if (used.has(e.target)) fail('duplicate '+e.target);
       used.add(e.target);
     }

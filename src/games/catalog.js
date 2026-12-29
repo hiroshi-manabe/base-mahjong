@@ -1,4 +1,5 @@
 import { games, loadGame } from './registry.js';
+import { handEffectTargets } from './discard-hand-options.js';
 export { games };
 
 const gallery = import.meta.env?.MODE === 'gallery';
@@ -16,7 +17,7 @@ const study = host && import.meta.env.MODE === 'framework' && host.frameElement?
 // the legacy "stock" probe distinct: it switches only the board layout.
 const selected = study?.get('level') === '1' ? { ...definition, extensions: [], modes: definition.modes?.filter(m=>m.challenges) }
   : study?.get('stock') === '1' ? { ...definition, table: { projection: definition.table?.projection },
-    extensions: definition.extensions?.filter(e => !['table.stage','table.phase','table.renderer','table.discardHand','table.geometry'].includes(e.target)) }
+    extensions: definition.extensions?.filter(e => !['table.stage','table.phase','table.renderer','table.geometry',...handEffectTargets].includes(e.target)) }
     : definition;
 
 // Only a local comparison frame may force a preset over the work's

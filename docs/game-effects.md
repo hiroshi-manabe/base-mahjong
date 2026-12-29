@@ -19,6 +19,8 @@
 | 目的 | 作品の指定 | 対局側が決めること |
 | --- | --- | --- |
 | 打牌時に手を伸ばす | [`discardHand`](game-discard-hand.md) | 席の向き、把持点の移動、牌の接地、手を引く時点 |
+| ツモや副露で片手を出す | [`drawHand`、`meldHand`](game-discard-hand.md) | ツモ牌、置いた面子、加槓で重ねた牌の位置 |
+| 手牌を両手で倒す | [`winHand`、`tenpaiHand`、`notenHand`](game-discard-hand.md) | 和了・流局の別、席ごとの開示と伏せ、立ち牌の範囲 |
 | 和了できることを知らせる | [`available`](game-win-effects.md#自分がロンツモを選べる間) | 手動の和了ボタンの有無、光を消す時点 |
 | 和了が成立した牌を示す | [`win`](game-win-effects.md#和了成立時) | 牌面の位置、和了点、牌を覆う時間 |
 | 立直・鳴き・和了で人物を出す | [`cutins`](game-stage-effects.md) と [宣言の文字・位置・時間](game-phases.md) | 宣言者、立直宣言牌、和了牌の位置 |

@@ -13,7 +13,7 @@ import { duelArt } from './duel-art.js';
 import { bonusCount, bonusTiles } from './dora.js';
 import { escape, tableSeat } from './table.js';
 import { limitName } from './win-show.js';
-import { discardHand, physicalDiscard, replaceRiichi } from './games/extensions.js';
+import { actionHand, discardHand, physicalDiscard, replaceRiichi } from './games/extensions.js';
 
 const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -498,8 +498,20 @@ export function announceBeforeDiscard(state) {
   return showCall(state, false, 600);
 }
 
+// Observe the public slot after the physical rack has projected it. A
+// meld's gesture is confined to the declaration beat. No river pickup,
+// reshuffling of an older pon, or second discard is simulated.
+async function placeHand(state, action, duration, signal) {
+  await Promise.resolve();
+  const hand = actionHand(signal,state,state.event.player,action,false);
+  if (!hand) return;
+  activeHand = hand;
+  await hand.place(duration);
+  if (activeHand === hand) activeHand = null;
+}
+
 export async function playTableEvent(state, origin, dwell = throwMs, concise = false, onContact, signal,
-  { announced = false, offer = false, hand } = {}) {
+  { announced = false, offer = false, hand, continued = false } = {}) {
   const { type, player } = state.event;
   if (signal?.aborted || document.hidden || concise || reducedMotion()) {
     hand?.stop();
@@ -511,7 +523,9 @@ export async function playTableEvent(state, origin, dwell = throwMs, concise = f
   if (type === 'draw') {
     const duration = Math.min(135, dwell);
     const draw = animateDraw(tableSeat(state.players, player), duration);
-    if (draw) await untilFinished(duration, draw);
+    const placement = !brief && !continued && draw && dwell &&
+      placeHand(state,'draw',Math.min(300,dwell*1.6),signal);
+    if (draw) await Promise.all([untilFinished(duration, draw),placement]);
     // A CPU ability is confirmed together with its real draw. Keep the
     // actor visible before the next discard without announcing a meld.
     if (player && state.event.intervention && !document.hidden && !signal?.aborted) {
@@ -568,7 +582,9 @@ export async function playTableEvent(state, origin, dwell = throwMs, concise = f
   document.getElementById('announce').textContent = `${state.players[player].name}、${calls[type]}`;
   const duration = type === 'riichi' ? (brief ? 300 : 600)
     : type === 'kan' ? (brief ? 270 : 450) : (brief ? 220 : 360);
-  await showCall(state, brief, duration);
+  const placement = !brief && !continued && ['chi','pon','kan'].includes(type) &&
+    placeHand(state,'meld',Math.min(350,game.table?.announcements?.call?.durationMs ?? duration),signal);
+  await Promise.all([showCall(state, brief, duration),placement]);
 }
 
 export function installInspection(table) {

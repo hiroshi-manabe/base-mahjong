@@ -78,7 +78,7 @@
   --elevation: var(--tile-length);
   --column: 0;
 }
-.draw-pending .mj-tile--back:last-child { margin-inline-start: var(--rack-draw-gap); }
+.draw-pending > :is(.mj-tile--back,.meld-piece):last-child { margin-inline-start: var(--rack-draw-gap); }
 .meld-piece {
   --length: var(--tile-length, round(var(--tile-w) * 1.34, 1px));
   --thickness: calc(var(--tile-w) * var(--tile-thickness));
@@ -148,6 +148,8 @@
   --edge-scale: sin(var(--hand-pitch));
   padding-block: calc(var(--tile-w) * var(--mj-depth-ratio) / 2);
 }
+.hand.win-draw > :last-child { margin-left: var(--draw-gap); }
+.hand.win-draw .turn-start .drawn { margin-left: 0; }
 .hand .meld-piece {
   --face-offset: calc(var(--thickness) * var(--edge-scale) / 2);
   --edge-offset: calc(var(--length) * var(--face-scale) / 2);

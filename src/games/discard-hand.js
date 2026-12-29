@@ -1,42 +1,25 @@
 import { glide } from '../discard-origin.js';
 import { createHandHooks } from './render-hooks.js';
 import { discardHandImages, resolveDiscardHand } from './discard-hand-options.js';
-
-// Coordinates are local CSS pixels, independent of the backing buffer and
-// of the optional downscaled physical table. The artist paints facing up.
-const directions = [[0,1],[1,0],[0,-1],[-1,0]];
-const angles = [0,-90,180,90];
-
-export function handFrame(seat, phase, progress, tileX, tileY, tileWidth, angle = 0) {
-  const [dx,dy] = directions[seat];
-  const reach = phase === 'reach';
-  const out = phase === 'flight' ? 0 : glide(reach ? 1-progress : progress);
-  const distance = out * (reach ? 4 : 6);
-  const side = distance * .32 + out * (1-out);
-  return {
-    phase, progress, tileX, tileY, tileWidth,
-    x:tileX + (dx*distance + dy*side)*tileWidth,
-    y:tileY + (dy*distance - dx*side)*tileWidth,
-    angle:angles[seat] + angle + 7*out,
-    opacity:1-glide((out-.4)/.6),
-  };
-}
+import { gestureFrames, handFrame, handTargets } from './action-hand.js';
+export { handFrame };
 
 function artwork(spec, images) {
   if (!spec || !spec.opacity) return;
   const base = images.get(spec.image);
   if (!base) return;
-  // Freeze the choice for this entire throw, including an optional missing pose.
+  // Freeze the choice for this entire action, including an optional missing pose.
   const poses = {};
   for (const [name,path] of Object.entries(spec.poses)) poses[name] = images.get(path) ?? base;
-  return (ctx, { phase, progress, x, y, angle, tileWidth, opacity }) => {
-    const holding = phase === 'flight' || (phase === 'reach' ? progress === 1 : progress === 0);
+  return (ctx, { phase, progress, x, y, angle, tileWidth, opacity, side }) => {
+    const holding = phase === 'flight' || phase === 'contact' || (phase === 'reach' ? progress === 1 : progress === 0);
     const image = poses[holding ? 'grip' : phase];
     const width = spec.width * tileWidth;
     const height = width * image.naturalHeight / image.naturalWidth;
     ctx.save();
     ctx.translate(x,y);
     ctx.rotate(angle*Math.PI/180);
+    if (side === 'left') ctx.scale(-1,1);
     ctx.globalAlpha = opacity*spec.opacity;
     if (spec.shadow) {
       const {a,b} = ctx.getTransform();
@@ -50,26 +33,35 @@ function artwork(spec, images) {
   };
 }
 
-export function mountDiscardHands(table, config, entries, settings, signal) {
+export function mountTableHands(table, options, settings, signal) {
   const images = new Map();
-  for (const path of discardHandImages(config)) {
-    const image = new Image();
-    image.src = import.meta.env.BASE_URL + path;
-    image.decode().then(() => {
-      if (!signal.aborted && image.naturalWidth && image.naturalHeight) images.set(path,image);
-    }).catch(() => {});
+  const hands = {};
+  for (const {key,config,painters} of options) {
+    for (const path of discardHandImages(config)) {
+      if (images.has(path)) continue;
+      images.set(path,null);
+      const image = new Image();
+      image.src = import.meta.env.BASE_URL + path;
+      image.decode().then(() => {
+        if (!signal.aborted && image.naturalWidth && image.naturalHeight) images.set(path,image);
+      }).catch(() => {});
+    }
+    const start = createHandHooks(painters,signal,settings);
+    hands[key] = (data,source,dwell) => {
+      const spec = resolveDiscardHand(config,data.seat,data.characterId);
+      const draw = artwork(spec,images);
+      const paint = start(data);
+      if (!draw && !paint) return;
+      const targets = data.action && handTargets(table,data,source);
+      if (data.action && !targets) return;
+      return overlay(table,signal,data,targets || source,dwell,spec?.angle ?? 0,draw,paint);
+    };
   }
-  const start = createHandHooks(entries,signal,settings);
-  return (data,origin,dwell) => {
-    const spec = resolveDiscardHand(config,data.seat,data.characterId);
-    const draw = artwork(spec,images);
-    const paint = start(data);
-    if (!draw && !paint) return;
-    return overlay(table,signal,origin,dwell,spec?.angle,draw,paint);
-  };
+  return hands;
 }
 
-function overlay(table, owner, origin, dwell, angle, draw, custom) {
+function overlay(table, owner, data, origin, dwell, angle, draw, custom) {
+  const desktop = table.querySelector('#felt')?.hasAttribute('data-perspective');
   const root = table.getBoundingClientRect();
   if (!root.width || !root.height || owner.aborted) return;
   const scale = Math.min(devicePixelRatio, 2, 2048/Math.max(root.width,root.height));
@@ -78,15 +70,17 @@ function overlay(table, owner, origin, dwell, angle, draw, custom) {
   canvas.height = Math.ceil(root.height*scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  canvas.className = 'discard-hand';
+  canvas.className = data.action ? 'action-hand' : 'discard-hand';
+  if (data.action) canvas.dataset.action = data.action;
   canvas.setAttribute('aria-hidden','true');
-  canvas.dataset.seat = origin.seat;
+  canvas.dataset.seat = data.seat;
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none';
   table.append(canvas);
   ctx.scale(canvas.width/root.width,canvas.height/root.height);
   const life = new AbortController();
   const {signal} = life;
-  let endPhase, x=origin.x, y=origin.y, width=origin.width;
+  let endPhase;
+  const flight = data.action ? null : {x:origin.x,y:origin.y,width:origin.width};
   function stop() {
     if (signal.aborted) return;
     life.abort();
@@ -105,28 +99,32 @@ function overlay(table, owner, origin, dwell, angle, draw, custom) {
   function render(phase,t) {
     if (signal.aborted) return;
     if (document.hidden || !canvas.isConnected) return stop();
-    const f = handFrame(origin.seat,phase,t,x-root.left,y-root.top,width,angle);
+    const frames = data.action ? gestureFrames(data,origin,phase,t,angle,desktop)
+      : [handFrame(data.seat,phase,t,flight.x-root.left,flight.y-root.top,flight.width,angle)];
     if (canvas.dataset.phase !== phase) canvas.dataset.phase = phase;
     ctx.clearRect(0,0,root.width,root.height);
-    // drawDefault is only valid inside this paint call. If a module fails
-    // after drawing, remove its partial pixels before the Level 1 fallback.
-    let active = true;
-    const drawDefault = () => { if (active) draw?.(ctx,f); };
+    // If either wrist fails, clear the whole pair and repaint both with
+    // the same default. A callback cannot retain a live drawing closure.
     try {
       if (custom) {
-        if (custom(ctx,Object.freeze({...f,drawDefault}))) return;
+        const ok = frames.every(f => {
+          let active = true;
+          const drawDefault = () => { if (active) draw?.(ctx,f); };
+          try { return custom(ctx,Object.freeze({...f,drawDefault})); }
+          finally { active = false; }
+        });
+        if (ok) return;
         custom = null;
         ctx.clearRect(0,0,root.width,root.height);
         if (!draw) return stop();
       }
-      drawDefault();
+      for (const f of frames) draw(ctx,f);
     } catch { stop(); }
-    finally { active = false; }
   }
 
-  // Only the two unladen movements have their own clock. During the throw
+  // During a reveal sample the actual turn clock. During the throw
   // the renderer supplies the actual pose, including easing and call pauses.
-  function move(phase,ms) {
+  function move(phase,ms,animation) {
     if (signal.aborted) return;
     return new Promise(resolve => {
       const start = performance.now();
@@ -142,7 +140,8 @@ function overlay(table, owner, origin, dwell, angle, draw, custom) {
       // and hand off to the tile clock. Only an actual abort removes it.
       const timeout = setTimeout(() => step(1),ms+100);
       function tick() {
-        step(Math.min(1,(performance.now()-start)/ms));
+        const elapsed = animation ? animation.currentTime ?? ms : performance.now()-start;
+        step(Math.min(1,Math.max(0,elapsed/ms)));
       }
       function step(t) {
         render(phase,t);
@@ -153,13 +152,34 @@ function overlay(table, owner, origin, dwell, angle, draw, custom) {
       step(0);
     });
   }
+  if (data.action) return {
+    stop,
+    async place(ms) {
+      await move('reach',ms*.35);
+      await move('contact',ms*.3);
+      await move('release',ms*.35);
+      stop();
+    },
+    async turn(reveal, cancel) {
+      if (cancel?.aborted) return stop();
+      cancel?.addEventListener('abort',stop,{signal});
+      await move('reach',110);
+      if (owner.aborted || cancel?.aborted) return stop();
+      // Even if the optional art failed or was removed by a resize the
+      // table still has to turn the real tiles and finish the declaration.
+      const animation = reveal();
+      if (animation) await move('contact',animation.effect.getTiming().duration,animation);
+      await move('release',135);
+      stop();
+    },
+  };
   return {
     stop,
     get stopped() { return signal.aborted; },
     reach: () => move('reach',Math.min(165,dwell)),
     flight(t,cx,cy,short) {
-      x=cx; y=cy;
-      width = origin.width + (short-origin.width)*glide(t/.8);
+      flight.x=cx; flight.y=cy;
+      flight.width = origin.width + (short-origin.width)*glide(t/.8);
       render('flight',t);
     },
     release: () => move('release',Math.min(230,dwell*1.35)),

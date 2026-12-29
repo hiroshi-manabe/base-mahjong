@@ -9,6 +9,8 @@ import { mountWall } from './wall.js';
 import { configureTable } from './table-layout.js';
 import { prepareStageArt } from './stage-effects.js';
 import { game } from './catalog.js';
+import { handEffectKeys } from './discard-hand-options.js';
+import { tableSeat } from './seating.js';
 import { art } from './content.js';
 import { cpuFor, profileFor } from './formats.js';
 import { tileName } from '../tiles.js';
@@ -234,16 +236,19 @@ export function prepareTableStage(signal, match, display, closeMenu, commands = 
   const table = document.querySelector('#table');
   const drawWall = prepareTableLayout(table, signal);
   const entries = registrations('table.stage');
-  const hands = game.table?.effects?.discardHand;
-  const painters = registrations('table.discardHand');
-  if (extensions.length || drawWall || display?.label || game.table?.readouts || hands) {
+  const hands = handEffectKeys.flatMap(key => {
+    const config = game.table?.effects?.[key];
+    const painters = registrations('table.' + key);
+    return config || painters.length ? [{ key, config, painters }] : [];
+  });
+  if (extensions.length || drawWall || display?.label || game.table?.readouts || hands.length) {
     const session = startTable(signal, match, display, closeMenu, commands);
     // Never load optional art or hand rendering code in an unconfigured game.
-    if (hands || painters.length) {
-      import('./discard-hand.js').then(({mountDiscardHands}) => {
-        if (!signal.aborted) session.hand = mountDiscardHands(table, hands, painters, settings, signal);
+    if (hands.length) {
+      import('./discard-hand.js').then(({mountTableHands}) => {
+        if (!signal.aborted) session.hands = mountTableHands(table, hands, settings, signal);
       }).catch(() => {
-        if (!signal.aborted) console.warn('Discard hand unavailable', game.id);
+        if (!signal.aborted) console.warn('Table hands unavailable', game.id);
       });
     }
     if (entries.length || drawWall)
@@ -275,10 +280,22 @@ function preparePhysical(table, signal, session) {
 
 export function discardHand(signal, state, origin, dwell) {
   const {event,players} = state;
-  return tables.get(signal)?.hand?.({
+  return tables.get(signal)?.hands?.discardHand?.({
     ...publicDiscard(event, state.cpu), seat:origin.seat, tsumogiri:origin.drawn,
     characterId:players[event.player].characterId,
   }, origin, dwell);
+}
+
+// Hand painters see the actor only at the public beat. In particular a
+// draw contains no tile code and a draw-game declaration describes one seat.
+export function actionHand(signal, state, player, action, concise) {
+  const start = tables.get(signal)?.hands?.[action + 'Hand'];
+  if (!start || signal.aborted || concise || document.hidden ||
+      matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return;
+  const { players, event } = state;
+  const kind = action === 'tenpai' || action === 'noten' ? action : event.type;
+  return start({ seq:event.seq, player, seat:tableSeat(players,player),
+    characterId:players[player].characterId, action, kind }, state);
 }
 
 export function physicalDiscard(signal, event, dwell, seat, offer, origin, hand) {

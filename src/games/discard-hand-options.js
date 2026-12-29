@@ -1,13 +1,18 @@
 import { isImage } from './screens.js';
 
+export const handEffectKeys = Object.freeze([
+  'discardHand', 'drawHand', 'meldHand', 'winHand', 'tenpaiHand', 'notenHand',
+]);
+export const handEffectTargets = Object.freeze(handEffectKeys.map(key => 'table.' + key));
+
 const seats = ['self', 'right', 'across', 'left'];
 const poses = ['reach', 'grip', 'release'];
 const defaults = { grip:[.5,.16], width:5, angle:0, opacity:1, shadow:true };
 const inRange = (x,min,max) => Number.isFinite(x) && x >= min && x <= max;
 const localImage = path => isImage(path) && path.startsWith('./') && !/\/\.|\.\./.test(path);
 
-export function validateDiscardHand(config, fields, fail, people) {
-  const root = 'table.effects.discardHand';
+export function validateDiscardHand(config, fields, fail, people, key = 'discardHand') {
+  const root = 'table.effects.' + key;
   let hasImage = false;
   function check(value, path, level) {
     if (value === false) return;

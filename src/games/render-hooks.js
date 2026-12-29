@@ -105,8 +105,9 @@ export function createRenderHooks(entries, owner, settings) {
 // work on either renderer, and never control the path or the clock.
 export function createHandHooks(entries, owner, settings) {
   return registerRenderer(entries, owner, settings,
-    ({seq, player, tile, riichi, seat, characterId, tsumogiri}) =>
-      ({seq, player, tile, riichi, seat, characterId, tsumogiri}),
+    ({seq, player, tile, riichi, seat, characterId, tsumogiri, action, kind}) => action
+      ? {seq, player, seat, characterId, action, kind}
+      : {seq, player, tile, riichi, seat, characterId, tsumogiri},
     ({paint}, signal, fail) => {
       if (typeof paint !== 'function') throw Error('Missing hand painter');
       return (ctx, frame) => {

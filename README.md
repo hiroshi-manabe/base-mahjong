@@ -49,7 +49,7 @@
 | --- | --- |
 | 作品の構成と公開 | [三人打ち・四人打ちの選択](docs/game-formats.md)・[雀士別の打ち方とグラフ](docs/game-profiles.md)・[思考エンジンの差し替え](docs/game-cpu.md)・[作品の単独配信と作品選択欄](docs/game-deployment.md) |
 | 新しい作品を作る | [最小の作品と追加手順](docs/game-customization.md)・[画面の設定](docs/game-screens.md)・[UI画像と書体](docs/game-ui.md)・[画面遷移と配牌](docs/game-transitions.md)・[部分的な JavaScript 拡張](docs/game-extension-api.md)・[実装計画と検証結果](docs/game-customization-plan.md)。`npm run dev -- --mode framework` で検証用の作品も選べます。 |
-| 宣言・和了・精算の演出を選ぶ | [レベル1の設定と試し再生](docs/game-effects.md)・[点差と同牌の確認](docs/game-assists.md)・[彩光麻雀の設定例](tests/games/atelier/game.json) |
+| 宣言・和了・精算の演出を選ぶ | [レベル1の設定と試し再生](docs/game-effects.md)・[ツモ・打牌・副露・倒牌時の手](docs/game-discard-hand.md)・[点差と同牌の確認](docs/game-assists.md)・[彩光麻雀の設定例](tests/games/atelier/game.json) |
 | 物語や大会から対局を呼び出す | [独自モードの登録と再開](docs/game-modes.md)・[台本と JavaScript の併用](docs/game-scripting.md)・[ベースの三章の台本](src/games/base/number-17.story)・[星待麻雀の二章の台本](tests/games/journey/journey.story)を参照してください。検証用の作品「星待麻雀」は上記の開発サーバーで `?game=journey` を指定すると開けます。 |
 | 課題対局や練習問題を作る | [課題・星・解放](docs/game-challenges.md)・[配牌、ツモ、手牌公開、交換](docs/game-scenario.md)・[対戦相手の思考エンジン](docs/game-cpu.md)。星待麻雀の「課題対局」で[5つの設定例](tests/games/journey/stations.json)を試せます。 |
 | 物語で仲間を増やす | [雀士の登場と解放](docs/game-modes.md#雀士の登場と解放)・[台本での操作](docs/game-scripting.md#仲間とフリー対局の解放)。星待麻雀の第二章で一時的な交代と、クリア後のフリー対局への追加を確認できます。 |

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { handFrame } from '../src/games/discard-hand.js';
+import { gestureFrames, meldIndex, turnOffset } from '../src/games/action-hand.js';
+import { revealTime, steps } from '../src/reveal-geometry.js';
 import { createHandHooks } from '../src/games/render-hooks.js';
 
 test('the hand approaches from each seat and meets the unchanged grip at both ends of flight', () => {
@@ -23,16 +25,70 @@ test('the hand approaches from each seat and meets the unchanged grip at both en
   }
 });
 
+test('each grip stays continuous at contact and release, turning with the real rack clock', () => {
+  for (const desktop of [false,true]) for (const seat of [0,1,2,3]) {
+    for (const action of ['draw','meld','win','tenpai','noten']) {
+      const targets = [{side:'right',width:20,x:300,y:210}];
+      if (['win','tenpai','noten'].includes(action)) targets.unshift({side:'left',width:20,x:180,y:210});
+      const sample = (phase,t) => gestureFrames({seat,action},targets,phase,t,3,desktop)
+        .map(({x,y,side,angle,opacity})=>({x,y,side,angle,opacity}));
+      assert.deepEqual(sample('reach',1),sample('contact',0));
+      assert.deepEqual(sample('contact',1),sample('release',0));
+      if (targets.length === 1) {
+        assert.deepEqual(sample('contact',1).map(f=>[f.x,f.y]),[[300,210]]);
+        continue;
+      }
+      for (let i=0; i<=steps; i++) {
+        const [left,right] = sample('contact',revealTime(i)/revealTime(steps));
+        assert.equal(left.side,'left');
+        assert.equal(right.side,'right');
+        assert(Math.abs(right.x-left.x-120)<1e-6 && right.y===left.y);
+      }
+    }
+    // A concealed row tips toward its owner, an open row toward the centre.
+    const [x,y] = turnOffset(seat,true,1,desktop);
+    const [u,v] = turnOffset(seat,false,1,desktop);
+    assert([y>v,x>u,y<v,x<u][seat]);
+  }
+});
+
+test('an added kan targets its pon even after another upgrade or a later call', () => {
+  const groups = [
+    {added:true,tiles:['p5','p5','p5','p0']},
+    {added:true,tiles:['m1','m1','m1','m1']},
+    {tiles:['s1','s2','s3']},
+  ];
+  assert.equal(meldIndex(groups,'p5'),2);
+  assert.equal(meldIndex(groups,'m1'),1);
+  assert.equal(meldIndex(groups),0);
+});
+
 const discard = {seq:9,player:2,tile:'s7',seat:3,characterId:'a',tsumogiri:true,riichi:false};
-function hooks(factory) {
-  const owner = new AbortController();
+function hooks(factory, target = 'table.discardHand', owner = new AbortController()) {
   const entry = {
-    id:'hand', gameId:'test', target:'table.discardHand',
+    id:'hand', gameId:'test', target,
     load:() => ({ default:({register}) => register(factory) }),
   };
   const start = createHandHooks([entry],owner.signal,()=>({}));
   return {owner,start};
 }
+
+test('a failed draw hook leaves other actions live and exposes no private tiles', async t => {
+  const warnings = t.mock.method(console,'warn',()=>{});
+  const seen = [];
+  const {owner,start} = hooks(data=>{ seen.push(data); throw Error('bad draw'); },'table.drawHand');
+  const meld = hooks(data=>{ seen.push(data); return {paint(){}}; },'table.meldHand',owner);
+  await setImmediate();
+  const invoke = (fn,action,kind) => fn({...discard,action,kind,hand:['s8'],index:1});
+  assert.equal(invoke(start,'draw','draw'),undefined);
+  assert.equal(invoke(start,'draw','draw'),undefined);
+  assert.equal(typeof invoke(meld.start,'meld','kan'),'function');
+  const common = {seq:9,player:2,seat:3,characterId:'a'};
+  assert.deepEqual(seen,[{...common,action:'draw',kind:'draw'},{...common,action:'meld',kind:'kan'}]);
+  assert(seen.every(Object.isFrozen));
+  assert.equal(warnings.mock.callCount(),1);
+  owner.abort();
+});
 
 test('a standalone painter receives public identifiers, cleans up canvas state and expires with its match', async () => {
   let frames=0, depth=0, saved;

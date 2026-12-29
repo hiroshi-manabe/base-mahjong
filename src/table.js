@@ -209,8 +209,8 @@ function opponent(s, p, current, declaration, revealed, bonuses) {
   // A kan also replaces three concealed slots. Keep the draw slot empty
   // between turns so centering the whole row never moves the other tiles.
   const slots = 14 - 3 * p.melds.length;
-  const pending = !lowered && hasOpponentDraw(s, p);
-  return `<div class="rack-anchor seat-${seat}" data-player="${p.id}"><div class="opponent-hand seat-${seat}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : pending ? ' draw-pending' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(s, p, current, declaration)}`;
+  const pending = (!lowered || revealed?.winning) && hasOpponentDraw(s, p);
+  return `<div class="rack-anchor seat-${seat}" data-player="${p.id}"><div class="opponent-hand seat-${seat}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}${pending ? ' draw-pending' : ''}" style="--slots:${slots}">${laid}</div>${melding}</div></div>${seatBadge(s, p, current, declaration)}`;
 }
 
 export function drawLabel(ready) {
@@ -319,7 +319,7 @@ function northRow(s, player, bonuses) {
   </div>`;
 }
 
-function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, openHands, showCalledDiscards = false } = {}) {
+function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, winnerOpen, openHands, showCalledDiscards = false } = {}) {
   prepareRivers(!!s.rules?.sanma);
   const turn = s.result?.title === '流局' ? null : s.turn;
   const players = drawSettled && s.result?.title === '流局'
@@ -341,7 +341,11 @@ function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, 
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);
-        return opponent(s, p, turn === p.id, declaration, openHands?.[p.id] || revealed, bonuses);
+        // Ron stays in the discarder’s river. Only the standing tiles
+        // already on this rack turn over. Tsumo keeps its separate slot.
+        const win = winnerOpen && s.result?.winner === p.id &&
+          {winning:true, hand:s.result.hand.slice(0,p.concealedCount)};
+        return opponent(s, p, turn === p.id, declaration, win || openHands?.[p.id] || revealed, bonuses);
       })
       .join('')}
     ${s.rules?.sanma ? players.map(p => northRow(s, p, bonuses)).join('') : ''}
@@ -404,11 +408,12 @@ function handStatus(s, bonuses, showWaits) {
   return `<button class="waits" data-cmd="waits" aria-expanded="false" aria-controls="wait-preview" aria-label="待ち牌の詳細　${s.waits.map(tileName).join('、')}">待ち ${faces}</button>`;
 }
 
-export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', showHints, automatic, announced = 0, drawSettled = false, drawSpeaker }) {
+export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', showHints, automatic, announced = 0, drawSettled = false, drawSpeaker, winnerOpen }) {
   const self = drawSettled && s.result?.title === '流局'
     ? { ...s.players[0], score: s.players[0].score + s.result.deltas[0] } : s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSpeaker);
-  const lowered = Boolean(declaration);
+  const winning = winnerOpen && s.result?.winner === 0;
+  const lowered = Boolean(declaration || winning);
   const bonuses = bonusTiles(s);
   const active = s.actions.some(a => a.type === (riichi ? 'riichi' : 'discard'));
   const choice = selected == null ? null : handAction(s, s.actions, riichi, selected);
@@ -425,7 +430,7 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
   const reserve = !s.drawn && entries.length === 13 - self.melds.length * 3;
   const tiles = entries
     .map(({ code, drawn }, index) => {
-      if (lowered) return tilePiece(revealed ? code : '_', 'hand', bonuses);
+      if (lowered) return tilePiece(revealed || winning ? code : '_', 'hand', bonuses);
       const action = handAction(s, s.actions, riichi, index);
       const count = bonusCount(code, bonuses);
       const bonus = count ? `、ドラ${count}` : '';
@@ -466,7 +471,7 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
   return `${frame}<div class="rack-header">${seatBadge(s, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : !s.presenting && s.phase === 'playing' && !automatic ? 'idle' : ''}"><i></i>${message}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
-    <div class="rack-pieces"><div class="hand${reserve ? ' reserve-draw' : ''}${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(s, self, bonuses)}</div></div>
+    <div class="rack-pieces"><div class="hand${reserve ? ' reserve-draw' : ''}${lowered ? ' laid-hand' : ''}${winning && s.drawn ? ' win-draw' : ''}">${tiles}</div><div class="own-melds">${tableMelds(s, self, bonuses)}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? handStatus(s, bonuses, hints.current) : '手牌'}</div>
     <div class="call-actions" role="group" aria-label="${discard === 'button' ? '打牌・' : ''}鳴き・和了の選択">${callBar}</div></div>`;
 }
