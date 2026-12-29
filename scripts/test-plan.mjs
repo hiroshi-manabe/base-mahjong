@@ -97,6 +97,9 @@ function affected(file) {
       file === 'tests/references.test.js' || file === 'tests/conversations.test.js')
     return ['references'];
   if (/^gallery\/|^scripts\/(?:build|capture)-gallery\.mjs$/.test(file)) return ['gallery'];
+  // The standalone author check is exercised by game-deployment. Its
+  // source and diagnostic unit tests also run in the mandatory Node job.
+  if (file === 'scripts/check-game.mjs' || file === 'tests/check-game.test.js') return ['game-deployment'];
   // Copied by the author, never discovered by the published game or gallery.
   // The Node story-runner test reads the definition, script and deployment together.
   if (/^examples\/first-game\/lantern(?:\.json|\/(?:game\.json|evening\.story))$/.test(file)) return [];
@@ -108,6 +111,7 @@ function affected(file) {
   if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];
   if (file === 'tests/framework-server.mjs' || file.startsWith('tests/games/'))
     return ['game-formats','game-registration','base-story','player-name','game-modes','challenge-play','cpu-policy','game-effects','game-table','game-screens','gallery',
+      ...(file === 'tests/framework-server.mjs' || file.startsWith('tests/games/journey/') ? ['game-deployment'] : []),
       ...(/^tests\/games\/(plain-table|plain-plus)\//.test(file) || file === 'tests/framework-server.mjs' ? ['sanma-wall-layout','game-controls','game-readouts','discard-origin','setup-layout'] : []),
       ...(file.startsWith('tests/games/plain-table/') || file === 'tests/framework-server.mjs' ? ['discard-hands'] : []),
       ...(file.startsWith('tests/games/senpu/') || file === 'tests/framework-server.mjs' ? ['hand-controls','game-rack'] : []),
@@ -119,7 +123,7 @@ function affected(file) {
       ...(/^tests\/games\/(plain-table|yako)\//.test(file) ? ['music'] : [])];
   if (/^src\/games\/(?:base|tsukikage)\/music\.json$/.test(file)) return playback;
   if (/^src\/engine\/cpu(?:-options|\/policy[\w-]*)\.js$/.test(file))
-    return [...cpu,'cpu-policy','challenge-play'];
+    return [...cpu,'cpu-policy','challenge-play','game-deployment'];
   if (/^src\/engine\/cpu\/[\w-]+\.(?:js|json)$/.test(file) ||
       /^scripts\/cpu-(lab\/|league\.mjs$)/.test(file)) return cpu;
   if (/^src\/engine\/(rules|scoring|personality)\.js$/.test(file)) return [...cpu, ...results];

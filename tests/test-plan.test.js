@@ -73,6 +73,18 @@ test('small selections stay together, larger ones skip empty jobs and unrelated 
   checkAssignments(level2);
 });
 
+test('author checks use the standalone deployment and its custom CPU fixture',()=>{
+  for (const path of ['scripts/check-game.mjs','tests/check-game.test.js']) {
+    const plan = select([path]);
+    assert.deepEqual(plan.checks,['game-smoke','game-deployment']);
+    assert.deepEqual(jobs(plan),['site']);
+    assert.deepEqual(plan.matrix[0].browsers,['chromium']);
+  }
+  for (const path of ['tests/games/journey/practice.js','tests/framework-server.mjs','src/engine/cpu/policy-client.js'])
+    assert(checks([path]).includes('game-deployment'),path);
+  assert.deepEqual(jobs(select(['scripts/check-game.mjs','src/engine/match.js'])),full);
+});
+
 test('framework builds exercise game folders, new hooks and screen checks outside the release catalogue', () => {
   for (const path of ['tests/games/journey/journey.story','src/games/mode-host.js','tests/games/yako/game.json', 'tests/framework-server.mjs','src/games/current.js',
     'src/games/registry.js','scripts/game-plugin.mjs','src/games/extension-host.js','src/games/screens.js']) {
