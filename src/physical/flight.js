@@ -1,28 +1,11 @@
-import { liftAt, rackSwapAt } from '../discard-origin.js';
+import { alignAt, discardMotion, dropHeights, rackSwapAt, smoothStep } from '../discard-motion.js';
 
-// The short final approach in the fixed-camera study starts face up.
-// Its coordinates are table units (backing pixels), z measured from the felt.
-export const contact = .8;
-
-// Opponent racks follow the eased pose. The player's DOM rack instead
-// refills the selected slot on the original clock. Even a very slow hook
-// must finish the lift before that swap, without jumping at the deadline.
+// Author easing can alter the carry. Reserve the actual drop and keep
+// the player's DOM rack clear before it switches on its own clock.
 export function flightProgress(t, last, extension, playerHold) {
-  if (!extension || t<=0 || t>=contact) return t;
-  const minimum = playerHold ? liftAt*Math.min(1,t/rackSwapAt)**2 : 0;
-  return Math.min(contact-1e-6, Math.max(last,minimum,contact*extension.ease(t/contact)));
-}
-
-function ease(t, bonus) {
-  const [a,b,c,d] = bonus ? [.25,.48,.4,.78] : [.20,.65,.25,1];
-  const cubic = (u, v, w) => 3*u*(1-u)*(v*(1-u)+u*w) + u*u*u;
-  let low = 0, high = 1;
-  for (let i = 0; i < 24; i++) {
-    const mid = (low+high)/2;
-    if (cubic(mid,a,c) < t) low = mid;
-    else high = mid;
-  }
-  return cubic((low+high)/2,b,d);
+  if (!extension || t<=0 || t>=alignAt) return t;
+  const minimum = playerHold ? clearAt*Math.min(1,t/rackSwapAt)**2 : 0;
+  return Math.min(alignAt, Math.max(last,minimum,alignAt*extension.ease(t/alignAt)));
 }
 
 function rotate(seat, x, y) {
@@ -32,31 +15,6 @@ function rotate(seat, x, y) {
     case 3: return [-y,x];
     default: return [x,y];
   }
-}
-
-// Round the onset of the left seat's projection correction. The original
-// ramp moved at 5 units per beat, then stopped abruptly at .2. Integrate
-// a smooth deceleration over .1 to .3 and ease the correction out at touch.
-function sideShift(t) {
-  const u = (t-.1)/.2;
-  const rise = u<0 ? t*5 : u>1 ? 1 : .5+u-u*u*u*(1-u/2);
-  return rise*smoothStep((contact-t)/.05);
-}
-
-export function sampleFlight(tile, from, t, height, bonus, yaw = 1) {
-  if (t >= 1) return tile;
-  const { seat } = tile;
-  const u = t <= 0 ? 0 : ease(t, bonus);
-  const descent = Math.min(1,t/contact);
-  const lift = height*(1-descent)*(1+3*descent);
-  const along = 1-Math.max(0,1-u*(seat === 2 ? 1.70 : 1.46))**2.2;
-  const across = u*(.4+.6*u);
-  const [dx,dy] = rotate((4-seat)%4,from.x-tile.x,from.y-tile.y);
-  const [x,y] = rotate(seat, dx*(1-along), dy*(1-across));
-  return {
-    ...tile, x:tile.x+x, y:tile.y+y+(seat === 3 ? .86*lift*sideShift(t) : 0),
-    z:tile.z+lift, angle:tile.angle+yaw*[3.4,-3,3.1,-3.6][seat]*(1-u),
-  };
 }
 
 export function project(model, x, y, z) {
@@ -107,7 +65,7 @@ export function bounds(model, t, faceOnly = false) {
   return { x0,y0,x1,y1 };
 }
 
-// The low approach and the pause before a call share the same obstacles.
+// Reserve the pause and the short slide in front of a call.
 // At this point the rack swap has finished. Include every settled rack
 // and its melds, particularly the inner row of a two-tier kan.
 export function landingZone({layout,model}, opponents) {
@@ -123,8 +81,7 @@ export function landingZone({layout,model}, opponents) {
   };
 }
 
-// Check the entire footprint, including a sideways declaration. The flight
-// stays below one tile thickness, so separation in the table plane matters.
+// Check a slide at felt height, including a sideways declaration.
 export function separate({U,A}, a, b) {
   const dx = a.x-b.x, dy = a.y-b.y;
   if (Math.abs(dx)>2*U || Math.abs(dy)>2*U) return true;
@@ -133,29 +90,9 @@ export function separate({U,A}, a, b) {
   return [...l,...r].some(([x,y])=>Math.abs(dx*x+dy*y)>=radius(l,x,y)+radius(r,x,y)-1e-6);
 }
 
-export function planFlight(model, tiles, tile, {lift}, bonus, inside) {
-  const {U} = model;
-  // Start on the caller's side of this row. Reduce the reach before
-  // reducing the lift. The preceding carry joins this collision-free leg.
-  const nearby = tiles.filter(p=>p!==tile && Math.hypot(p.x-tile.x,p.y-tile.y)<6*U);
-  for (const [travel, turn, rise] of [[3,1,1],[2,1,1],[1,1,1],[.5,0,.65],[.2,0,.25]]) {
-    const [dx,dy] = rotate(tile.seat,0,travel*U);
-    const from = {x:tile.x+dx,y:tile.y+dy};
-    const pose = t=>sampleFlight(tile, from, t, lift*U*rise, bonus, tile.sideways?0:turn);
-    let clear = true;
-    for (let j=0;j<=40 && clear;j++) {
-      const p = pose(j/40);
-      clear = inside(bounds(model,p)) && nearby.every(q=>separate(model,p,q));
-    }
-    if (clear) return pose;
-  }
-  // Leave a crowded corner in place. The contact cue is still delivered.
-  return null;
-}
-
 // Stop on the felt, a little short of the slot, only when both the
 // approach and the final straight slide fit. The slot itself never moves.
-export function planCallPause(model, tiles, tile, motion, bonus, inside) {
+export function planCallPause(model, tiles, tile, inside) {
   const others = tiles.filter(t => t !== tile);
   for (const gap of [.32, .16]) {
     const [dx,dy] = rotate(tile.seat,0,gap*model.U);
@@ -171,81 +108,87 @@ export function planCallPause(model, tiles, tile, motion, bonus, inside) {
       const p = slide(i/16);
       clear = inside(bounds(model,p)) && others.every(q=>separate(model,p,q));
     }
-    if (!clear) continue;
-    const flight = planFlight(model,others,rest,motion,bonus,inside);
-    if (flight) return { rest, flight, slide };
+    if (clear) return { rest, slide };
   }
   return null;
 }
 
-// Quintic interpolation has zero velocity and acceleration at both ends.
-// Overlap the axes so clearing the rack does not stop the whole tile.
-export function smoothStep(t) {
-  return t <= 0 ? 0 : t >= 1 ? 1 : t*t*t*(10+t*(6*t-15));
-}
+// A standing rack has no gap between copies. The model study left 1.3%
+// between them. Hold lateral travel for the first fraction of a millimetre
+// until the turning lower edge clears the adjacent crowns.
+const clearAt = .21;
+const flatAt = .682;
+const mix = (a,b,u) => a+(b-a)*u;
 
-// A quintic joining a rest point to a moving endpoint with velocity 1
-// and zero acceleration at both ends. Reverse it for the final slide.
-function enter(t, duration, distance) {
-  const u = Math.max(0,t/duration);
-  return distance*smoothStep(u)-duration*u*u*u*(1-u)*(4-3*u);
-}
-
-// At liftAt the lowest corner clears the highest obstacle. Keep rising
-// as the sideways carry starts. Begin the low approach during the carry,
-// while the full tile is still above the wall, and touch down at contact.
-export const approach = .56;
-export function planRelease(model, source, landing, clearance = 2 * model.T * model.U, wall = true, farWallY = wall ? -Infinity : Infinity) {
-  const end = landing(0);
-  const U = source.U ?? model.U;
-  const rackTop = Math.max(...corners(model,source).map(p=>p[2]));
-  const safe = Math.max(clearance,rackTop,U*model.A) + Math.max(U,model.U) * (Math.hypot(model.A,model.T) / 2 + .08);
-  // Scale the arc to clear at liftAt rather than pausing at that height.
-  // The descent begins before the carry ends, still above the wall.
-  const peak = .24, runIn = .38, descent = .44;
-  const high = source.z+(safe-source.z)/smoothStep(liftAt/peak);
-  const floor = model.camera.zOrigin ?? model.U*model.T/2;
-  // The far upright can move straight inward as it rises, but must
-  // stay behind the wall until the lowest corner clears both tiers.
-  const top = source.seat===2
-    ? unproject(model,0,2,high+U*model.A/2)[1]+U*model.T/2 : -Infinity;
-  const inset = Math.max(0,Math.min(top,farWallY-U*model.T/2)-source.y);
-  // A late row can put the start of the low leg too high in the image
-  // when approached from above. Allow half a width for the turning tip.
-  const pull = Math.max(0,top+model.U/2-end.y);
-  const mix = (a,b,t) => a+(b-a)*t;
-  return t => {
-    if (t <= 0) return source;
-    if (t >= contact) return landing(1-enter(1-t,1-contact,1-contact));
-    const lift = smoothStep(t/peak);
-    const travel = smoothStep((t-liftAt)/(approach-liftAt));
-    const drop = smoothStep((t-descent)/(contact-descent));
-    // Quadratic Bézier in the seat's axes. Its control point is 3/4
-    // across the rack, 1/4 inward and 1/4 tile width above the chord.
-    // Time, roll and tilt keep the same smooth endpoint derivatives.
-    const bend = .5*travel*(1-travel);
-    const z = mix(mix(source.z,high,lift)+U*bend,floor,drop);
-    // Join the verified approach while still aloft. Use the same
-    // horizontal velocity on both sides of contact, without rebounding.
-    const p = landing(enter(t-runIn,contact-runIn,contact));
-    // The near rack would appear to reverse as z falls. Keep the
-    // projected target steady, releasing that correction smoothly before
-    // the lower rim reaches the height of adjacent river faces.
-    let {x,y} = p;
-    const align = smoothStep(drop*(high-floor)/(high-1.5*model.T*model.U));
-    if (pull) y += pull*(1-align);
-    if (source.seat===0 && !wall) {
-      const near = unproject(model,...project(model,x,y,end.z),high);
-      x = mix(near[0],x,align);
-      y = mix(near[1],y,align);
+// In the flat part of the flight the centre travels on a line, with a
+// constant footprint. Intersect that line with the four separating axes of
+// each taller obstacle to find when the last part of the wall is behind us.
+function exitFraction(model, from, target, obstacle) {
+  const [u,v] = axes(target), [a,b] = axes(obstacle);
+  const extent = ([x,y],axis) => Math.abs(x*axis[0]+y*axis[1]);
+  const size = obstacle.U ?? model.U;
+  const angle = (obstacle.tip || 0)*Math.PI/180;
+  const length = Math.abs(Math.cos(angle))*model.A+Math.abs(Math.sin(angle))*model.T;
+  let lo=0, hi=1;
+  for (const axis of [a,b,u,v]) {
+    const reach = (size*(extent(a,axis)+length*extent(b,axis))+
+      model.U*(extent(u,axis)+model.A*extent(v,axis)))/2;
+    const d = (from.x-obstacle.x)*axis[0]+(from.y-obstacle.y)*axis[1];
+    const step = (target.x-from.x)*axis[0]+(target.y-from.y)*axis[1];
+    if (Math.abs(step)<1e-8) {
+      if (Math.abs(d)>=reach) return 0;
+    } else {
+      const x=(-reach-d)/step, y=(reach-d)/step;
+      lo=Math.max(lo,Math.min(x,y));
+      hi=Math.min(hi,Math.max(x,y));
+      if (lo>=hi) return 0;
     }
-    if (t >= approach) return { ...p, x, y, z };
-    const turn = (p.angle-source.angle+540)%360-180;
-    const extra = source.seat%2 ? -bend : bend;
-    return { ...p,
-      x:mix(source.x,x,travel+extra), y:mix(source.y+inset*lift,y,travel-extra), z,
-      U:mix(U,model.U,travel), tip:source.tip*(1-travel),
-      angle:source.angle+turn*travel, turning:true,
-    };
+  }
+  return hi;
+}
+
+export function planRelease(model, source, target, {lift=.3, obstacles=[], farWallY=Infinity}={}) {
+  const {A,T,U} = model;
+  const width = source.U ?? U;
+  const depth = U*T, over = depth*dropHeights;
+  const yaw = (target.angle-source.angle+540)%360-180;
+  const radius = Math.max(width,U)*Math.hypot(A,T)/2;
+  const rack = Math.max(...corners(model,source).map(p=>p[2]));
+  const tall = [];
+  let ceiling = Math.max(rack,depth);
+  for (const tile of obstacles) {
+    const top = tile.z + (tile.U ?? U)*(tile.tip===-90 ? A : T)/2;
+    if (top<=depth+1e-6) continue;
+    ceiling=Math.max(ceiling,top);
+    tall.push(tile);
+  }
+  const safe = ceiling+radius+.01*U;
+  const high = Math.max((2.34 + (lift-.3))*U, target.z+over,
+    source.z+(safe-source.z)/discardMotion(clearAt).lift);
+  // A high far rack can touch the upper edge. Move it inward only as
+  // needed to fit the projection, remaining behind a two-tier wall.
+  const edge = source.seat===2 ? unproject(model,0,2,high+radius)[1]+radius : -Infinity;
+  const tilt = discardMotion(clearAt).tip*Math.PI/2;
+  const reach = width*(T*Math.cos(tilt)+A*Math.sin(tilt))/2;
+  const inset = Math.max(0, Math.min(edge,farWallY-reach)-source.y);
+  const from = {x:source.x,y:source.y+inset};
+  const exit = tall.reduce((end,t)=>Math.max(end,exitFraction(model,from,target,t)),0);
+  // Delay descent over a tall wall instead of increasing the peak near
+  // the screen edge. Once clear, rejoin the same one-thickness drop.
+  const descent = high-target.z-over;
+  const delay = exit*descent > high-safe && exit < 1;
+  return t => {
+    if (t<=0) return source;
+    if (t>=1) return target;
+    const {lift:rise,carry,tip,lower} = discardMotion(t);
+    const free = smoothStep((t-clearAt)/.04);
+    const run = free*carry;
+    const turn = smoothStep((t-clearAt)/(flatAt-clearAt));
+    const drop = descent*run+over*lower;
+    const z = mix(source.z,high,rise) - (delay
+      ? mix((high-safe)*run,drop,smoothStep((run-exit)/(1-exit))) : drop);
+    return {...target,x:mix(source.x,target.x,run),y:mix(source.y+inset*rise,target.y,run),z,
+      U:mix(width,U,turn), tip:(source.tip || 0)*(1-tip),
+      angle:source.angle+yaw*turn,turning:t<flatAt};
   };
 }

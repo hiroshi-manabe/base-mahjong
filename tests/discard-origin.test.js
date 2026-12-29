@@ -1,60 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { discardPath, discardSlot, hasOpponentDraw, liftAt, retainedSlots } from '../src/discard-origin.js';
+import { liftAt, rackSwapAt } from '../src/discard-motion.js';
+import { discardPath, discardSlot, hasOpponentDraw, retainedSlots } from '../src/discard-origin.js';
 import { rackDuringDiscard } from '../src/physical/rack.js';
 
-test('discard curves accelerate smoothly through the lift and approach at every seat', () => {
-  for (const [seat, dx, dy] of [[0,105,256],[1,158,-217],[2,217,-158],[3,-158,217],[2,0,-91],[0,-2,78]]) {
-    for (const dora of [false, true]) {
-      const path = discardPath(seat, dx, dy, { width:35, height:41 }, seat ? 29 : 64, dora);
-      const across = seat % 2 ? 'y' : 'x';
-      const normal = seat % 2 ? 'x' : 'y';
-      assert.deepEqual(path(0), { x:dx, y:dy });
-      assert.equal(path(liftAt)[across], path(0)[across]);
-      assert.deepEqual(path(1), { x:0, y:0 });
-      // Sample both sides of each join, including the stationary poses.
-      // Check acceleration as well as speed so a hard brake cannot hide
-      // behind a continuous position or a turn with matching tangents.
-      const h = 1e-5;
-      for (const t of [0,.16,liftAt,.22,.32,.5,.56,.84,1]) {
-        const points = [-2,-1,0,1,2].map(k => path(t + k*h));
-        for (const axis of ['x','y']) {
-          const [a,b,c,d,e] = points.map(p => p[axis]);
-          const where = `seat ${seat}, ${axis} at ${t}`;
-          assert.ok(Math.abs((d-c) - (c-b)) / h < .2, 'velocity jump at ' + where);
-          assert.ok(Math.abs((e-2*d+c) - (c-2*b+a)) / (h*h) < 24, 'acceleration jump at ' + where);
-        }
+test('straight carry and vertical drop match the 300 ms reference at every seat', () => {
+  // Independently sampled time (ms), travel, height above the chord in
+  // thicknesses and turn towards face up, from the D reference.
+  const samples = [
+    [0, 0, 0, 0],
+    [53.46, 0, 1.708537152, .045120878],
+    [72.6, .003516050, 2.171332889, .144701612],
+    [112.2, .080820094, 2.129027829, .5],
+    [150, .270596800, 1.971180919, .842881329],
+    [260.625, .949438445, 1.404711111, 1],
+    [272, .992492884, 1.279370389, 1],
+    [279.375, 1, 1, 1],
+    [285, 1, .684946283, 1],
+    [295, 1, .111938098, 1],
+    [300, 1, 0, 1],
+  ];
+  for (const [dx,dy] of [[0,82],[105,256],[158,-217],[217,-158],[-158,217],[-540,91]]) {
+    for (const rim of [{x:0,y:5},{x:-3,y:16},{x:3,y:16}]) {
+      const path = discardPath(dx,dy,rim);
+      for (const [ms,carry,height,tip] of samples) {
+        const p = path(ms/300);
+        assert.ok(Math.abs(p.x - (dx*(1-carry) - rim.x*height)) < 1e-6);
+        assert.ok(Math.abs(p.y - (dy*(1-carry) - rim.y*height)) < 1e-6);
+        assert.ok(Math.abs(p.tip-tip) < 1e-8);
       }
-      let p = path(0);
-      for (let i = 1; i <= 1000; i++) {
-        const q = path(i/1000);
-        assert.ok(Math.abs(q[normal]) <= Math.abs(p[normal]), 'reversed on the way to the river');
-        assert.ok(Math.hypot(p.x-q.x, p.y-q.y) > 0, 'stopped during flight');
-        p = q;
+      for (let i = 0; i <= 1000; i++) {
+        const t = i/1000, p = path(t);
+        assert.ok(Math.abs(p.groundX*dy-p.groundY*dx) < 1e-9, 'bow in the table plane');
+        if (t <= liftAt) assert.ok(p.groundX === dx && p.groundY === dy);
+        else if (p.height < 1) assert.ok(p.groundX === 0 && p.groundY === 0, 'dropped before alignment');
+        if (t >= rackSwapAt && t < 279.375/300) assert.ok(p.height > 1, 'below other discards');
       }
     }
   }
 });
 
-test('the sweep bends into the empty slot even on a straight or very long discard', () => {
-  for (const seat of [0,1,2,3]) {
-    const side = seat % 2;
-    const open = [1,-1,-1,1][seat];
-    const face = side ? {width:41,height:35} : {width:35,height:41};
-    for (const lateral of [0,104,217,540]) for (const run of [82,91,158,256]) {
-      const dx = side ? run * (seat === 1 ? 1 : -1) : -open * lateral;
-      const dy = side ? -open * lateral : run * (seat === 0 ? 1 : -1);
-      for (const dora of [false,true]) {
-        const path = discardPath(seat,dx,dy,face,seat ? 29 : 64,dora);
-        let bend = 0;
-        for (let i = 0; i <= 1000; i++) {
-          const {x,y} = path(i/1000);
-          const across = open * (side ? y : x);
-          const distance = Math.abs(side ? x : y);
-          bend = Math.max(bend,across);
-          if (distance < 41) assert.ok(across >= 0, 'crossed the previous face on approach');
-        }
-        assert.ok(bend > 1 && bend < 35/2, 'expected a visible bow within the slot');
+test('the lift, turn, change of speed and landing join smoothly, including a cropped far rack', () => {
+  const h = 2e-6;
+  for (const headroom of [Infinity, 5]) {
+    const path = discardPath(540,-158,{x:2,y:16},headroom);
+    assert.ok(path(liftAt).height * 16 <= headroom);
+    assert.ok(Math.abs(path(279.375/300).height-1) < 1e-10);
+    for (const ms of [0,19.8,53.46,72.6,81.18,159.72,204.6,245.85,255.75,260.625,279.375,283.5,293.8125,300]) {
+      const points = [-2,-1,0,1,2].map(k => path(ms/300 + k*h));
+      for (const axis of ['x','y','tip']) {
+        const [a,b,c,d,e] = points.map(p => p[axis]);
+        assert.ok(Math.abs((d-c) - (c-b)) / h < .03, 'velocity jump at ' + ms);
+        assert.ok(Math.abs((e-2*d+c) - (c-2*b+a)) / (h*h) < 12, 'acceleration jump at ' + ms);
       }
     }
   }
@@ -105,8 +102,8 @@ test('physical opponents switch racks once after lift-off, with no intermediate 
     const settled = [...fixed, ...poses.slice(0,-1)];
     const row = rackDuringDiscard(settled,{seat,poses,index:3});
     assert.deepEqual(row(0),[...fixed, ...poses.filter((_,i)=>i!==3)]);
-    for (const t of [.1,.18,.21]) assert.equal(row(t),row(0));
-    for (const t of [.22,.25,.5,.75,1]) assert.equal(row(t),settled);
+    for (const t of [.1,.18,.22,.2419]) assert.equal(row(t),row(0));
+    for (const t of [.242,.25,.5,.75,1]) assert.equal(row(t),settled);
     assert.equal(rackDuringDiscard(settled,{seat,poses,index:10,drawn:true}),undefined);
   }
 });

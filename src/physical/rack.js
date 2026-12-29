@@ -1,4 +1,5 @@
-import { rackSwapAt, standingPoses } from '../discard-origin.js';
+import { rackSwapAt } from '../discard-motion.js';
+import { standingPoses } from '../discard-origin.js';
 import { bounds } from './flight.js';
 import { steps, revealTime } from '../reveal-geometry.js';
 

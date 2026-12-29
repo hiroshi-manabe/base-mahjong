@@ -1,4 +1,5 @@
-import { discardPath, discardSlot, glide, rackSwapAt, retainedSlots, standingPoses } from './discard-origin.js';
+import { discardPath, discardSlot, glide, retainedSlots, standingPoses } from './discard-origin.js';
+import { alignAt, discardDuration, liftAt, rackSwapAt, throwMs } from './discard-motion.js';
 import { installTouchMatch } from './games/assists.js';
 import './table-effects.css';
 import { winKind, winLightOptions } from './games/win-effect-options.js';
@@ -102,7 +103,7 @@ export function discardOrigin(state, selectedIndex, mode = game.table?.opponentT
   const piece = slots[index]?.querySelector(seat ? '.tile-crown' : '.mj-tile');
   const rect = piece?.getBoundingClientRect();
   if (!rect?.width) return null;
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width:rect.width,
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width:rect.width, height:rect.height,
     seat, drawn, index, codes, piece, poses:seat ? slots.map(el => standingPoses.get(el)) : null,
     offsets:slots.map(el => el.offsetLeft) };
 }
@@ -160,6 +161,13 @@ function releaseTile(origin, rect, path, handoff, duration) {
       * glide(offset/Math.min(.32,path[handoff].offset));
     return { offset, transform:`translate(${p.x}px, ${p.y}px) scale(${scale})`, opacity:1 };
   });
+  if (sides.length) {
+    // After clearing the standing row the upright sprite passes over it
+    // until the face-up artwork takes over.
+    const swap = frames.findIndex(f => f.offset === rackSwapAt);
+    for (const frame of frames) frame.zIndex = frame.offset < rackSwapAt ? layer.style.zIndex : 30;
+    frames.splice(swap, 0, { ...frames[swap], zIndex:layer.style.zIndex });
+  }
   // Give the two opaque layers the same clock and exact hand-off time.
   // A shorter animation can leave both hidden for a frame on Firefox.
   const hidden = { ...frames.at(-1), opacity:0 };
@@ -196,9 +204,9 @@ function followDiscard(hand, tile, path, rect, duration) {
   let frame;
   function tick() {
     const t = Math.min(1,Math.max(0,(tile.currentTime ?? 0)/duration));
-    const i = t*(path.length-1);
-    const a = path[Math.floor(i)], b = path[Math.ceil(i)];
-    const mix = i-Math.floor(i);
+    const i = Math.max(1,path.findIndex(p => p.offset >= t));
+    const a = path[i-1], b = path[i];
+    const mix = (t-a.offset)/(b.offset-a.offset);
     hand.flight(t, x+a.x+(b.x-a.x)*mix, y+a.y+(b.y-a.y)*mix, width);
     if (t < 1) frame = requestAnimationFrame(tick);
   }
@@ -209,7 +217,7 @@ function followDiscard(hand, tile, path, rect, duration) {
   };
 }
 
-function animateDiscard(id, origin, dwell, dora, hand) {
+function animateDiscard(id, origin, dwell, hand) {
   if (!origin || reducedMotion() || document.hidden) return;
   const anchor = document.querySelector(`.river-anchor.seat-${id}`);
   const target = anchor?.querySelector('.latest-tile');
@@ -217,21 +225,43 @@ function animateDiscard(id, origin, dwell, dora, hand) {
   const rect = target.getBoundingClientRect();
   const dx = origin.x - rect.left - rect.width / 2;
   const dy = origin.y - rect.top - rect.height / 2;
-  // Sample once per discard. WAAPI interpolates the same curve for the
-  // rack artwork, river, depth and shadow even when frames are skipped.
-  const position = discardPath(id,dx,dy,rect,origin.width,dora);
-  const path = Array.from({ length:51 }, (_,i) => ({ offset:i/50, ...position(i/50) }));
-  // The player's row is outside the clipped felt. Keep the standing image
-  // until the face and rim fit above that edge, following the same arc.
-  const edge = id ? 0 : document.getElementById('felt').getBoundingClientRect().bottom;
-  const handoff = path.findIndex(p => p.offset >= rackSwapAt &&
-    (id || rect.top + rect.height*1.36 + p.y <= edge || p.offset >= .72));
-  const duration = Math.min(165, dwell);
-  const release = releaseTile(origin, rect, path, handoff, duration);
-  // Transform directions (w = 0) so a plane translation cannot offset them.
+  // Project the vertical edge of this particular slot, including the
+  // inward lean of the wall on the perspective table. Use directions
+  // (w = 0) so the origin of the plane cannot translate them.
   const plane = anchor.closest('.river-plane');
-  const inverse = matrixOf(anchor.closest('.ground')).multiply(matrixOf(plane)).inverse();
-  const depth = Number(getComputedStyle(target).zIndex);
+  const screen = matrixOf(anchor.closest('.ground')).multiply(matrixOf(plane));
+  const inverse = screen.inverse();
+  const css = getComputedStyle(target);
+  const rim = screen.multiply(matrixOf(target)).transformPoint(new DOMPoint(
+    parseFloat(css.getPropertyValue('--foot-x')) || 0, parseFloat(css.getPropertyValue('--river-rim')), 0, 0));
+  const table = document.getElementById('felt');
+  const felt = table.getBoundingClientRect();
+  // The top strip can be only four pixels above the far rack on mobile.
+  // Keep the crown below it, then wait until the wider face is clear of
+  // the nameplates (including the side seats) before changing artwork.
+  const panels = id ? Array.from(table.querySelectorAll('.nameplate,.nameplate .portrait,.dora,.table-counters'),
+    el => el.getBoundingClientRect()).filter(r => r.width && r.height) : [];
+  let top = felt.top;
+  for (const r of panels) {
+    if (r.bottom <= origin.y && Math.abs(r.left + r.width/2 - origin.x) < (r.width + origin.width)/2)
+      top = Math.max(top, r.bottom);
+  }
+  const headroom = origin.y - origin.height/2 - top - 1;
+  const position = discardPath(dx,dy,rim,headroom);
+  // Keep exact keys at the departure, rack switch and vertical drop.
+  const times = Array.from({ length:81 }, (_,i) => i/80);
+  times.push(liftAt, rackSwapAt, alignAt);
+  const path = times.sort((a,b) => a-b).map(offset => ({ offset, ...position(offset) }));
+  // Two opaque views stand in for the turn. The player's rack is outside
+  // the clipped felt, so wait for the entire incoming body to fit too.
+  const handoff = path.findIndex(p => p.offset === 1 || (p.tip >= .5 &&
+    rect.top + p.y >= felt.top + 2 && rect.bottom + rim.y + p.y <= felt.bottom &&
+    panels.every(r => rect.right+p.x+2 <= r.left || rect.left+p.x-2 >= r.right ||
+      rect.bottom+rim.y+p.y <= r.top || rect.top+p.y-2 >= r.bottom)));
+  const duration = discardDuration(dwell);
+  const release = releaseTile(origin, rect, path, handoff, duration);
+  const crossing = !!anchor.closest('[data-perspective]');
+  const depth = Number(css.zIndex);
   const frames = path.map(({offset,x,y},i) => {
     const p = inverse.transformPoint(new DOMPoint(x,y,0,0));
     return { offset, translate:`${p.x}px ${p.y}px`, opacity:release && i<handoff ? 0 : 1,
@@ -239,16 +269,44 @@ function animateDiscard(id, origin, dwell, dora, hand) {
   });
   if (release) frames.splice(handoff,0,{ ...frames[handoff], opacity:0 });
   const cast = target.parentElement.querySelector('.river-shadow');
-  const shadow = cast.animate(frames.map(({zIndex, ...frame}) => frame), duration);
+  // While the tile passes above the river, lift only its face above the
+  // other faces. Keep its rim below them, as on the perspective table.
+  if (crossing) plane.classList.add('crossing');
+  else {
+    const blank = getComputedStyle(target,'::before');
+    cast.style.background = blank.background;
+    cast.style.filter = blank.filter;
+    cast.style.boxShadow = 'none';
+  }
+  const body = cast.animate(frames.map(({zIndex, ...frame}) => frame), duration);
+  const align = frames.findIndex(f => f.offset === alignAt);
+  frames.splice(align,0,{ ...frames[align] });
+  frames.forEach((frame,i) => {
+    if (i <= align) frame.zIndex = 200000;
+    if (!crossing) frame.clipPath = i <= align ? 'inset(-2px -2px 0)' : 'none';
+  });
+  // A negative child of the river plane would still darken the rack
+  // behind it. Cast directly on the felt, under both stacking contexts.
+  const floor = document.createElement('i');
+  floor.className = 'discard-cast';
+  floor.style.cssText = 'position:absolute;pointer-events:none;z-index:-1;opacity:0;'
+    + 'background:#010a1359;border-radius:8%;filter:blur(1px);'
+    + `left:${rect.left + rim.x - felt.left}px;top:${rect.top + rim.y - felt.top}px;`
+    + `width:${rect.width}px;height:${rect.height}px`;
+  table.append(floor);
+  const shadow = floor.animate(path.map(({offset,groundX,groundY,height,tip}) => ({
+    offset, translate:`${groundX}px ${groundY}px`, opacity:Math.min(1,height,tip*2),
+  })), duration);
   const tile = target.animate(frames,duration);
   const finishHand = hand && followDiscard(hand,tile,path,rect,duration);
-  const crossing = !!anchor.closest('[data-perspective]');
-  if (crossing) plane.classList.add('crossing');
-  return { tile, cleanup() {
+  return { tile, duration, cleanup() {
     shadow.cancel();
+    floor.remove();
+    body.cancel();
+    if (crossing) plane.classList.remove('crossing');
+    else cast.removeAttribute('style');
     finishHand?.();
     release?.();
-    if (crossing) plane.classList.remove('crossing');
   } };
 }
 
@@ -440,7 +498,7 @@ export function announceBeforeDiscard(state) {
   return showCall(state, false, 600);
 }
 
-export async function playTableEvent(state, origin, dwell = 165, concise = false, onContact, signal,
+export async function playTableEvent(state, origin, dwell = throwMs, concise = false, onContact, signal,
   { announced = false, offer = false, hand } = {}) {
   const { type, player } = state.event;
   if (signal?.aborted || document.hidden || concise || reducedMotion()) {
@@ -470,20 +528,12 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
     const { tile } = state.event;
     // Riichi has its own accent. Only indicators visible at contact count.
     const count = type === 'discard' && tile ? bonusCount(tile, bonusTiles(state)) : 0;
-    // Physical throws touch down before the short final slide. A skipped
-    // frame or a conventional CSS throw still gets exactly one impact.
-    let landed = false;
-    function impact() {
-      if (landed || document.hidden || signal?.aborted) return;
-      landed = true;
-      onContact?.(count ? 'doraDiscard' : 'discard');
-    }
-    const motion = origin && !brief && physicalDiscard(signal, state.event, dwell, count, impact,
+    const motion = origin && !brief && physicalDiscard(signal, state.event, dwell,
       tableSeat(state.players, player), offer, origin, hand);
     const movement = motion || (game.table?.rendering?.mode === 'physical' && brief
-      ? null : animateDiscard(tableSeat(state.players, player), origin, dwell, count, hand));
+      ? null : animateDiscard(tableSeat(state.players, player), origin, dwell, hand));
     if (movement?.tile) {
-      const duration = movement.duration ?? Math.min(165, dwell);
+      const duration = movement.duration ?? discardDuration(dwell);
       const holds = holdRack(origin, duration, !!motion);
       await untilFinished(duration, movement.tile, () => {
         movement.cleanup?.();
@@ -495,7 +545,9 @@ export async function playTableEvent(state, origin, dwell = 165, concise = false
       if (activeHand === hand) activeHand = null;
     }
     if (document.hidden || signal?.aborted) return;
-    impact();
+    // Both renderers finish on contact. A later slide after a call
+    // decision is silent, even when a browser skipped the last frame.
+    onContact?.(count ? 'doraDiscard' : 'discard');
     if (count && !brief) {
       const face = document.querySelector(`.river-anchor.seat-${tableSeat(state.players, player)} .latest-tile .mj-tile__face`);
       // Never hold the next action or change the depth of a settled tile.

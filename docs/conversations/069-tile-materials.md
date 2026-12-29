@@ -1,6 +1,6 @@
 # 第69章　Blenderで比べた牌の色と背の照り、和了牌を包む光
 
-2026年12月29日（日本時間）　·　[← 前章](068-replay.md)　·　[会話の目次](README.md)
+2026年12月29日（日本時間）　·　[← 前章](068-replay.md)　·　[会話の目次](README.md)　·　[次章 →](070-discard-timing.md)
 
 同じ手牌をBlenderとブラウザで描き、牌の質感と和了牌の光を順に見直した。前半のA・B・Cは材質と照明の比較で、B2は牌の背に照りを戻した案。後半のA・Bは和了牌の周囲に光を描く方法の比較である。試作の静止画と比較画面は未収録。最後に、和了演出と結果画面で光を使い分けることにした。
 
@@ -375,8 +375,31 @@ This remains a local preview. Nothing has been published.
 
 > いい感じだね。じゃあ、和了時は今回のやつで、結果画面はAにして、B2をお手本にした疑似3Dを本家に実装して。公開までお願い。
 
-編集注　ここでいう「今回のやつ」は[478](#turn-478)で光を柔らかくした試作。「A」は[476](#turn-476)の和了牌の光を指す。実装依頼までを収録し、返信は未完了。
+編集注　ここでいう「今回のやつ」は[478](#turn-478)で光を柔らかくした試作。「A」は[476](#turn-476)の和了牌の光を指す。
+
+**Codex の回答要旨**
+
+ベースと月影にB2を手本にした牌を適用し、和了演出では光を柔らかく広げ、結果画面では細い金色の線で和了牌を囲んだ。背の細い照りはBlenderの見本よりわずかに柔らかくなった。公開した両作品をChromiumとWebKitで確認した。
+
+<details>
+<summary>Codex の返信原文（英語）　·　ローカル資料は未収録</summary>
+
+Implemented and published in both [Base Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?game=base) and [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage).
+
+- **Tiles** — B2-inspired pseudo-3D materials, rounded edges, ivory faces and glossy bamboo backs.
+- **Winning animation** — the latest soft, diffuse glow.
+- **Result screen** — option A’s fine gold outline, adjusted for WebKit compatibility.
+
+Winning animation · Result screen
+
+The narrow reflection on the bamboo backs remains slightly softer than Blender’s reference.
+
+All 796 unit tests and seven CI jobs passed. Both live games were verified in Chromium and WebKit.
+
+[Release commit](https://github.com/hiroshi-manabe/base-mahjong/commit/af4cf7f48defcb54a62ede4c364ec40ed9fa97db) · [Deployment](https://github.com/hiroshi-manabe/base-mahjong/actions/runs/52539004244)
+
+</details>
 
 ---
 
-[← 前章](068-replay.md)　·　[会話の目次](README.md)
+[← 前章](068-replay.md)　·　[会話の目次](README.md)　·　[次章 →](070-discard-timing.md)

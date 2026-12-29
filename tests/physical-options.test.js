@@ -24,7 +24,7 @@ test('classic remains the default and partial physical declarations inherit each
   const options = resolveRendering(custom);
   custom.camera.pitch = 30;
   assert.deepEqual(options.camera, { pitch: 40.084, focal: 1, verticalScale: 1 });
-  assert.deepEqual(options.motion, { duration: 165, lift: .3 });
+  assert.deepEqual(options.motion, { duration: 300, lift: .3 });
   check({ mode:'physical', motion:{callPause:true} });
   assert.throws(()=>check({mode:'physical',motion:{callPause:'true'}}),/callPause/);
   assert.equal(options.material.back, '#AbC321');
@@ -56,7 +56,7 @@ test('the physical renderer has bounded geometry, color, sampling and motion set
     material: { gloss: 0, ivory: '#fffaf0', sideRound: .02, endRound: .02 } });
   check({ mode: 'physical', placement: 'natural', handTilt: 55, samples: 3, maxWidth: 2048,
     camera: { pitch: 42, focal: 2 }, tile: { aspect: 1.45, thickness: .8 },
-    light: { brightness: 1.4, shadow: 1.5 }, motion: { duration: 280, lift: .45 },
+    light: { brightness: 1.4, shadow: 1.5 }, motion: { duration: 300, lift: .45 },
     material: { gloss: 2, back: null, sideRound: .1, endRound: .14 } });
   for (const config of [
     null, [], { mode: 'unknown' }, { placement: 'random' }, { camera: [] }, { camera: null },
@@ -68,7 +68,7 @@ test('the physical renderer has bounded geometry, color, sampling and motion set
     { material: { back: 'red' } }, { material: { ivory: null } }, { material: { gloss: -1 } },
     { material: { back: ['#ffffff'] } }, { material: { endRound: .15 } }, { material: { sideRound: .11 } },
     { light: { shadow: true } }, { light: { brightness: NaN } },
-    { motion: { duration: 90.5 } }, { motion: { duration: 300 } }, { motion: { lift: 1 } },
+    { motion: { duration: 90.5 } }, { motion: { duration: 301 } }, { motion: { lift: 1 } },
   ]) assert.throws(() => check(config), /invalid table\.rendering/);
 });
 

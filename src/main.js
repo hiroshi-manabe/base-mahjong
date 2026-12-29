@@ -1,3 +1,4 @@
+import { standardDwell } from './discard-motion.js';
 import { tracks, defaultTrack } from './games/music.js';
 import { game, gameId, activateGame } from './games/catalog.js';
 import { normalizePlayerName } from './player-name.js';
@@ -161,7 +162,7 @@ function syncScene() {
   if ($('#table').dataset.scene !== visualScene) $('#table').dataset.scene = visualScene;
   sound.setScene(scene, table, leaving || ($('#dialog').open && !(table && score)));
 }
-const speedMs = [380, 195, 55];
+const speedMs = [380, standardDwell, 55];
 const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
 let rules = rulesForMatch(game.rules);
 const library = game.replay?.enabled && replayLibrary(prefix, game.replay.limit);

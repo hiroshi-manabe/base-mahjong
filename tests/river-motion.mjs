@@ -12,7 +12,7 @@ async function setup() {
   // Include the real painted ::before rims in hit testing. Production ignores
   // pointer events on the rims, which would otherwise hide this regression.
   const style = document.createElement('style');
-  style.textContent = '.river .mj-tile::before, #felt[data-perspective] .river-shadow::before, .opponent-hand .tile-solid { pointer-events: auto !important }';
+  style.textContent = '.river .mj-tile::before, .river-shadow, .river-shadow::before, .opponent-hand .tile-solid { pointer-events: auto !important }';
   document.head.append(style);
   const felt = document.querySelector('#felt');
   const players = [...'東南西北'].map((wind, id) => ({
@@ -63,9 +63,22 @@ async function setup() {
     }
     if (!t && checked !== 2) throw Error('Missing pickup neighbours at seat ' + seat + ': ' + checked);
   }
-  // The previous diagonal crossed the one of circles with the nine of
-  // circles. The z-order was correct even when much of the nine vanished.
-  // Measure both release artwork and the incoming face, not just the slot.
+  // Measure a rendered vertical edge independently of the motion's
+  // matrix calculation, including the camera's lateral lean.
+  function thickness(el) {
+    const point = left => {
+      const probe = document.createElement('i');
+      probe.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none;' + left;
+      el.append(probe);
+      const r = probe.getBoundingClientRect();
+      probe.remove();
+      return r;
+    };
+    const a = point('left:0;top:0'), b = point('left:var(--foot-x,0px);top:var(--river-rim)');
+    return {x:b.left-a.left,y:b.top-a.top};
+  }
+  // Measure both standing and airborne paint in the far seat's fifth
+  // discard and the corresponding cases at all three other seats.
   window.checkClearance = async id => {
     clearEffects();
     const rack = document.getElementById('rack');
@@ -95,71 +108,104 @@ async function setup() {
     const river = felt.querySelector('.river-anchor.seat-' + id);
     const moving = river.querySelector('.latest-tile');
     const end = moving.getBoundingClientRect();
-    const old = Array.from(river.querySelectorAll('.mj-tile:not(.latest-tile)'), el=>el.getBoundingClientRect());
-    playTableEvent(s,origin,165);
+    const rim = thickness(moving);
+    playTableEvent(s,origin,195);
     const layer = document.querySelector('.discard-release');
     const start = layer?.querySelector(id ? '.tile-crown' : '.mj-tile');
     if (!start) throw Error('Missing standing artwork at seat ' + id);
     const lift = layer.getAnimations()[0];
     const motion = moving.getAnimations()[0];
-    lift.pause();
-    motion.pause();
-    const across = r => id%2 ? r.top+r.height/2 : r.left+r.width/2;
-    const along = id%2 ? origin.y : origin.x;
+    const cast = felt.querySelector('.discard-cast');
+    const floor = cast.getAnimations()[0];
+    if (cast.parentElement !== felt || Number(getComputedStyle(cast).zIndex) >= 0)
+      throw Error('Shadow must be below the river and the standing racks');
+    const paints = [lift, motion, floor, moving.parentElement.querySelector('.river-shadow').getAnimations()[0]];
+    for (const animation of paints) {
+      if (animation.effect.getTiming().duration !== 300) throw Error('Discard clock drift');
+      animation.pause();
+    }
     const flip = motion.effect.getKeyframes().find(k => Number(k.opacity) === 1).offset;
-    if (flip < .22 || flip > .72 || (id && flip !== .22))
-      throw Error('Invalid hand-off at seat ' + id);
-    // Include both sides of the artwork switch and the exact instant.
-    const samples = Array.from({length:51},(_,i)=>i/50);
-    samples.push(.01,.179,.181,flip-.001,flip+.001,.719,.721,.99);
-    const centers = new Map();
-    for (const f of samples) {
-      lift.currentTime = motion.currentTime = f*165;
-      // Browsers may round the exact boundary to either side, but
-      // exactly one of the two opaque bodies must always be painted.
+    if (flip < .374 || flip >= 1 || (id && flip > .65))
+      throw Error('Invalid hand-off at seat ' + id + ' t=' + flip);
+    const panels = [...felt.querySelectorAll('.nameplate,.nameplate .portrait,.dora,.table-counters')]
+      .map(el=>el.getBoundingClientRect()).filter(r=>r.width && r.height);
+    // Check both sides of the exact artwork switch and the change to
+    // vertical motion. At 279.375 ms the XY carry must be complete.
+    const align = 279.375/300;
+    const samples = Array.from({length:81},(_,i)=>i/80);
+    for (const t of [.1782,.242,flip,align]) samples.push(t-.001,t,t+.001);
+    samples.push(.001,.999);
+    const ex = end.left+end.width/2, ey = end.top+end.height/2;
+    const dx = origin.x-ex, dy = origin.y-ey;
+    let prior = Infinity, priorLift = Infinity;
+    for (const f of samples.sort((a,b) => a-b)) {
+      for (const animation of paints) animation.currentTime = f*300;
       const upright = getComputedStyle(layer).opacity === '1';
       const r = (upright ? start : moving).getBoundingClientRect();
+      const x = r.left+r.width/2-ex, y = r.top+r.height/2-ey;
+      const where = ' seat ' + id + ' t=' + f;
       if ((f !== flip && upright !== (f < flip)) ||
           +getComputedStyle(moving).opacity !== Number(!upright))
-        throw Error('Missing or double artwork at seat ' + id + ' t=' + f);
-      if (!f && Math.hypot(r.left+r.width/2-origin.x,r.top+r.height/2-origin.y)>1)
-        throw Error('Upright release missed the previous slot at seat ' + id);
+        throw Error('Missing or double artwork at' + where);
+      if (!f && Math.hypot(x-dx,y-dy)>1) throw Error('Missed the original slot at' + where);
       if (!id && !f && !Number.isFinite(parseFloat(getComputedStyle(start,'::before').left)))
         throw Error('Missing tile body under player ink');
       if (id % 2 && f <= .1) checkPickUp(layer,id,f);
-      centers.set(f, [r.left+r.width/2,r.top+r.height/2]);
-      if (f<=.18 && Math.abs(across(r)-along)>1)
-        throw Error('Sideways motion before lift clearance at seat ' + id + ' t=' + f);
-      // Allow the same edge overlap as the settled row (perspective,
-      // rounded corners and small authored rotations affect the bounds).
-      for (const q of old) {
-        const overlap = p => Math.min(Math.min(p.right,q.right)-Math.max(p.left,q.left),
-          Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top));
-        if (overlap(r)>Math.max(0,overlap(end))+1)
-          throw Error('Crossed a settled face at seat ' + id + ' t=' + f + ' by ' + overlap(r));
+      if (id && r.top < felt.getBoundingClientRect().top-.1)
+        throw Error('Cropped lift at' + where);
+      if (id && panels.some(p => r.right>p.left && r.left<p.right && r.top<p.bottom && r.bottom>p.top))
+        throw Error('Tile hidden under a panel at' + where);
+      const shadow = cast.getBoundingClientRect();
+      const gx = shadow.left+shadow.width/2-rim.x-ex, gy = shadow.top+shadow.height/2-rim.y-ey;
+      const remaining = Math.hypot(gx,gy);
+      if (Math.abs(gx*dy-gy*dx) / Math.hypot(dx,dy) > .15 || remaining > prior+.1)
+        throw Error('Shadow left the straight carry at' + where);
+      prior = remaining;
+      if (f <= .1782 && Math.hypot(gx-dx,gy-dy) > .15) throw Error('Travel before clearance at' + where);
+      if (f === .5 && (Math.abs(remaining/Math.hypot(dx,dy)-.7294032) > .002 ||
+          +getComputedStyle(cast).opacity <= 0))
+        throw Error('Missing or mistimed flight shadow at' + where);
+      if (Math.abs((gx-x)*rim.y - (gy-y)*rim.x) / rim.y > 1)
+        throw Error('Body detached from its projected vertical at' + where);
+      if (f >= align) {
+        if (remaining > .15 || -y > priorLift+.1) throw Error('Sliding or bouncing at' + where);
+        priorLift = -y;
+        if (f === align && Math.hypot(x+rim.x,y+rim.y) > .12)
+          throw Error('Expected one thickness above landing at' + where);
+        if (f === 1 && Math.hypot(x,y) > .1) throw Error('Missed landing at' + where);
       }
-    }
-    // At 78% the old path had already snapped to the axis of the
-    // landing. In these fixtures the arc should still be approaching
-    // from the free side, then settle exactly in the intended slot.
-    const side = id % 2;
-    const offset = f => (centers.get(f)[side] - across(end)) * [1,-1,-1,1][id];
-    if (offset(.78) < .075 * Math.min(end.width,end.height) ||
-        Math.abs(offset(.98)) > .5 || Math.abs(offset(1)) > .1)
-      throw Error('Lost the open-side arc or missed the landing at seat ' + id);
-    // At both turns the old three easings stopped between straight legs.
-    // Check the actual painted layer on either side, including the bridge.
-    for (const i of [9,36]) {
-      const [a,b,c] = [i-1,i,i+1].map(j => centers.get(j/50));
-      const dist = (u,v) => Math.hypot(v[0]-u[0],v[1]-u[1]);
-      const span = dist(centers.get(0),centers.get(1));
-      if (Math.min(dist(a,b),dist(b,c)) < .004*span ||
-          dist(a,c) < .95*(dist(a,b)+dist(b,c)))
-        throw Error('Abrupt turn at seat ' + id + ' t=' + i/50);
     }
     clearEffects();
     await Promise.resolve();
-    if (layer.isConnected) throw Error('Release survived cancellation');
+    if (layer.isConnected || cast.isConnected) throw Error('Release or shadow survived cancellation');
+  };
+  window.checkContact = async () => {
+    for (const [dwell, duration] of [[undefined,300],[195,300],[165,165],[55,55]]) {
+      for (const type of ['discard','riichi']) {
+        state.event = {type, player:2, tile:'p0'};
+        state.dora = ['p4'];
+        players[2].discards = [{tile:'p0',riichi:type === 'riichi'}];
+        const origin = discardOrigin(state);
+        felt.innerHTML = feltHTML(state,{player:2});
+        const sounds = [];
+        const done = playTableEvent(state,origin,dwell,false,s=>sounds.push(s),null,{announced:true});
+        const tile = felt.querySelector('.latest-tile');
+        const motion = tile.getAnimations()[0];
+        const face = tile.querySelector('.mj-tile__face');
+        const flash = () => face.getAnimations().some(a=>a.id === 'dora-contact');
+        if (motion.effect.getTiming().duration !== duration) throw Error('Wrong duration for ' + dwell);
+        motion.pause();
+        motion.currentTime = duration-.1;
+        if (sounds.length || flash()) throw Error('Contact fired before the drop ended');
+        motion.finish();
+        await done;
+        const dora = type === 'discard';
+        if (sounds.join() !== (dora ? 'doraDiscard' : 'discard') || flash() !== dora)
+          throw Error('Wrong sound or light at contact for ' + type);
+        if (felt.querySelector('.discard-cast,.discard-release,.crossing'))
+          throw Error('Motion survived contact');
+      }
+    }
   };
   window.checkDora = async reduced => {
     const rack = document.querySelector('#rack');
@@ -274,12 +320,15 @@ async function setup() {
       item.bounds = bounds(item.rect, item.body && item.body());
     }
     if (type === 'ron') showWinSource({ result: { loser: id, yaku: [] } }, state.event, false);
-    else playTableEvent(state, origin, 165, false, null, abort.signal);
+    else playTableEvent(state, origin, 195, false, null, abort.signal);
     const animation = moving.getAnimations({ subtree: true }).find(a => a.animationName !== 'dora-sweep');
     const flight = shadow.getAnimations()[0];
+    const floor = felt.querySelector('.discard-cast')?.getAnimations()[0];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (Boolean(animation) === reduced) throw Error('Unexpected motion state: ' + type);
     if (Boolean(flight) !== (!reduced && type !== 'ron')) throw Error('Unexpected shadow motion: ' + type);
+    if (flight && !perspective && getComputedStyle(shadow).backgroundImage === 'none')
+      throw Error('Missing parallel rim during the crossing');
     // The temporary upper layer protects both the moving face and
     // every face it crosses. Hit testing cannot detect this layer.
     for (const tile of [moving, old[0].tile]) {
@@ -291,14 +340,15 @@ async function setup() {
     }
     animation?.pause();
     flight?.pause();
+    floor?.pause();
     let checked = 0;
-    for (const fraction of animation ? [0, .1, .3, .5, .7, .85, .95, .99] : [1]) {
+    for (const fraction of animation ? [0, .1, .3, .5, .7, .85, .9, .93, .932, .95, .99] : [1]) {
       if (animation) {
         // Reading currentTime can round the value. Seek both animations
         // to the same unrounded timestamp, even at high speeds.
         const time = fraction * animation.effect.getTiming().duration;
         animation.currentTime = time;
-        if (flight) flight.currentTime = time;
+        if (flight) flight.currentTime = floor.currentTime = time;
       }
       const r = moving.getBoundingClientRect();
       const s = shadow.getBoundingClientRect();
@@ -312,16 +362,25 @@ async function setup() {
           Math.abs(r.width - s.width) > .1 || Math.abs(r.bottom + rim - s.bottom) > .1;
       if (detached || Number(getComputedStyle(shadow).zIndex) >= 0)
         throw Error(`Detached or raised shadow in seat ${id} ${type} #${count} at ${fraction}`);
-      // Every seat, even ones that have no rim contact in this frame,
-      // must use the flying face's current lower edge for depth sorting.
+      // The airborne face clears the existing row. Once aligned for
+      // the drop, restore depth sorting by the face's lower edge.
+      const raised = flight && fraction < 279.375/300;
       const depthChange = Number(getComputedStyle(moving).zIndex) - landingDepth;
       const travel = depth(r) - depth(settled);
-      if (!(Math.abs(depthChange - travel) <= 1.1))
+      if (raised ? depthChange < 1000 : Math.abs(depthChange - travel) > 1.1)
         throw Error(`Incorrect moving depth in seat ${id} ${type} #${count} at ${fraction}: ${depthChange} vs ${travel}`);
       const current = bounds(r, points);
       for (const { tile, rect, bounds: other } of old) {
         const behind = r.bottom < rect.bottom;
         const l = Math.max(current.left, other.left), right = Math.min(current.right, other.right);
+        const hi = Math.max(current.top,other.top), lo = Math.min(rect.bottom,r.bottom);
+        if (raised && fraction >= .7 && right-l > 6 && lo-hi > 6 && +getComputedStyle(moving).opacity) {
+          const stack = document.elementsFromPoint((l+right)/2,(hi+lo)/2);
+          const front = stack.indexOf(moving.querySelector('.mj-tile__face'));
+          const rear = stack.indexOf(tile.querySelector('.mj-tile__face'));
+          if (front < 0 || rear < 0 || front > rear)
+            throw Error('Airborne face hidden by an earlier tile, seat ' + id + ' t=' + fraction);
+        }
         // Tilted faces can touch at one corner. Probe the common strip
         // below the rear face and strictly inside the nearer one, even
         // when their bounding rectangles overlap during the flight.
@@ -329,9 +388,9 @@ async function setup() {
         const h = Math.min(behind ? current.bottom : other.bottom, behind ? rect.bottom : r.bottom) - top;
         if (right - l < 6 || h < 3) continue;
         const rear = behind ? moving : tile;
-        // On desktop the actual side walls are painted with the moving
-        // shadow. Probe that layer, not the transparent part of the face.
-        const back = perspective ? rear.parentElement.querySelector('.river-shadow') : rear;
+        // Both projections separate the elevated face from its rim.
+        const back = perspective || (raised && rear === moving)
+          ? rear.parentElement.querySelector('.river-shadow') : rear;
         const face = (behind ? tile : moving).querySelector('.mj-tile__face');
         const stack = document.elementsFromPoint((l + right) / 2, top + h / 2);
         const label = `Seat ${id} ${type} #${count} at ${fraction} (${innerWidth}px)`;
@@ -375,6 +434,7 @@ try {
         await page.setViewportSize({width,height});
         for (const id of [2,0,1,3]) await page.evaluate(id => window.checkClearance(id),id);
       }
+      await page.evaluate(() => window.checkContact());
       await page.evaluate(() => window.checkDora(false));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.evaluate(() => window.checkDora(true));

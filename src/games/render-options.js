@@ -1,3 +1,4 @@
+import { throwMs } from '../discard-motion.js';
 import { isImage } from './screens.js';
 
 // Input is the rendering section of an already checked game definition.
@@ -14,7 +15,7 @@ const defaults = {
   placement: 'natural',
   maxWidth: 1024,
   samples: 3,
-  motion: { duration: 165, lift: .3 },
+  motion: { duration: throwMs, lift: .3 },
 };
 
 // A theme may replace just one marking, or remove a game override with
@@ -65,7 +66,7 @@ const checks = {
   placement: value => value === 'natural' || value === 'aligned',
   maxWidth: integer(320, 2048),
   samples: value => value === 2 || value === 3,
-  motion: { duration: integer(80, 280), lift: range(.05, .45), callPause: value => typeof value === 'boolean' },
+  motion: { duration: integer(80, throwMs), lift: range(.05, .45), callPause: value => typeof value === 'boolean' },
 };
 
 function check(value, path, schema, fields, fail) {

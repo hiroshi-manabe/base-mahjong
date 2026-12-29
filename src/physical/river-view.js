@@ -10,7 +10,8 @@ import { geometryContacts, registerContacts } from '../games/geometry-contacts.j
 import { wallTiles } from './wall.js';
 import { rackFrame, opponentTiles, rackDuringDiscard } from './rack.js';
 import { playerDeparture, playerPainter } from './player.js';
-import { bounds, project, contact, flightProgress, landingZone, planCallPause, planFlight, planRelease } from './flight.js';
+import { discardDuration } from '../discard-motion.js';
+import { bounds, project, flightProgress, landingZone, planCallPause, planRelease } from './flight.js';
 
 // Reuse the game's already decoded, embedded engravings. No second download
 // or generated sheet. Only an explicit replacement gives z5 an ink cell.
@@ -138,7 +139,7 @@ function area(model, poses) {
   return [x,y,right-x,bottom-y];
 }
 
-function animate(view, active, pose, box, duration, extension, onContact, origin, departure, hand) {
+function animate(view, active, pose, box, duration, extension, origin, departure, hand) {
   const {ctx,tiles,model,paint} = view;
   const ground = ctx.canvas.parentNode;
   const row = rackDuringDiscard(tiles, origin);
@@ -172,10 +173,9 @@ function animate(view, active, pose, box, duration, extension, onContact, origin
     // An authored easing can change speed in flight. It cannot move contact
     // earlier, reverse direction, skip the release, or override the landing.
     t = flightProgress(t,last,extension,departure && !origin.drawn);
-    const landed = last<contact && t>=contact;
     last = t;
     const moving = pose(t);
-    if (departure && t < .45) {
+    if (departure && (t < .45 || bounds(model,moving).y1 > model.H)) {
       if (!t) paint(ctx,tiles.filter((_,i)=>i!==active),box);
       departure.paint(moving,t);
     } else {
@@ -183,7 +183,6 @@ function animate(view, active, pose, box, duration, extension, onContact, origin
       paint(ctx,row?.(t) ?? tiles,box,active,moving);
     }
     follow?.(t,moving);
-    if (landed) onContact();
     if (overlay) {
       const {x0,y0,x1,y1} = bounds(model,moving,true);
       overlay.clearRect(0,0,model.W,model.H);
@@ -298,14 +297,13 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
     if (pause) rivers[pause.active] = pause.rest;
     const opponents = opponentTiles(felt,view);
     const inside = throwing && landingZone(view,opponents);
-    let landing;
     if (throwing?.offer) {
-      const {seat, event, bonus} = throwing;
+      const {seat, event} = throwing;
       const active = rivers.findLastIndex(t=>t.seat===seat);
       const tile = rivers[active];
       const slot = ground.querySelector('.river-anchor.seat-'+seat+' .latest-tile')?.parentElement;
       if (slot && tile?.code===event.tile && throwing.dwell>0) {
-        landing = planCallPause(model,rivers,tile,options.motion,bonus,inside);
+        const landing = planCallPause(model,rivers,tile,inside);
         if (landing) {
           const {rest,slide} = landing;
           const original = slot.style.cssText;
@@ -329,19 +327,18 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
     view.tiles = tiles;
     if (layout.overflow) coverOverlays(felt,view,dirty.length,turn);
     if (throwing) {
-      const {event,dwell,bonus,seat,origin} = throwing;
+      const {event,dwell,seat,origin} = throwing;
       const active = rivers.findLastIndex(t=>t.seat===seat);
       const target = tiles[active];
       if (target && target.code===event.tile) {
-        const duration = Math.min(dwell,options.motion.duration);
-        const final = landing?.flight ?? planFlight(model,rivers,target,options.motion,bonus,inside);
+        const duration = discardDuration(dwell,options.motion.duration);
         const departure = origin && !seat && duration>0 ? playerDeparture(view,origin,target) : null;
         const standing = origin?.poses?.[origin.index];
         const source = departure?.source ?? (standing && { ...standing, code:target.code, concealed:false });
-        const clearance = layout.wall ? 2*layout.wall.unit*model.scale*model.T : model.U*model.T;
-        const vertical = t => t>=contact ? target : { ...target, z:target.z+options.motion.lift*model.U*(1-t/contact) };
-        const farWallY = layout.wall ? layout.wall.y*model.scale : Infinity;
-        const path = source ? planRelease(model,source,final ?? vertical,clearance,!!layout.wall,farWallY) : final;
+        const path = source && planRelease(model,source,target,{
+          lift:options.motion.lift, obstacles:[...opponents,...stacks],
+          farWallY:layout.wall ? layout.wall.y*model.scale : Infinity,
+        });
         if (path && duration>0) {
           const samples = Array.from({length:21},(_,i)=>path(i/20));
           if (origin?.poses && !origin.drawn) samples.push(...origin.poses.filter(Boolean));
@@ -351,7 +348,7 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
           // frame only. Keep the successive repaints local to the throw.
           const still = dirty.filter(t=>t!==target);
           if (still.length) paint(ctx,tiles.filter(t=>t!==target),area(model,still));
-          const flight = animate(view,active,path,area(model,samples),duration,hooks,throwing.onContact,origin,departure,throwing.hand);
+          const flight = animate(view,active,path,area(model,samples),duration,hooks,origin,departure,throwing.hand);
           track(flight);
         }
       }
@@ -377,10 +374,10 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
     remove();
   },{once:true});
   sync();
-  function discard(event,dwell,bonus,onContact,seat=event.player,offer=false,origin,hand) {
+  function discard(event,dwell,seat=event.player,offer=false,origin,hand) {
     if (failed || !felt.hasAttribute('data-perspective')) return;
-    const animation = sync({event,dwell,bonus,onContact,seat,offer,origin,hand});
-    return failed ? undefined : {tile:animation,duration:Math.min(dwell,options.motion.duration)};
+    const animation = sync({event,dwell,seat,offer,origin,hand});
+    return failed ? undefined : {tile:animation,duration:discardDuration(dwell,options.motion.duration)};
   }
   discard.settle = async seq => {
     if (pause?.seq !== seq || !pause) return;
@@ -392,7 +389,7 @@ export function mountPhysicalTable(felt, config, startHook, signal, planner) {
     // meld, stick or ron. No second impact sound or author flight hook.
     try {
       view.tiles[active] = tile;
-      const animation = animate(view,active,slide,area(view.model,[rest,tile]),100,null,()=>{});
+      const animation = animate(view,active,slide,area(view.model,[rest,tile]),100,null);
       track(animation);
       const deadline = setTimeout(animation.cancel,180);
       await animation.finished;

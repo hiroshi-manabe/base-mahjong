@@ -1,5 +1,6 @@
 import { createCompositor } from './compositor.js';
-import { bounds, project, smoothStep, unproject } from './flight.js';
+import { smoothStep } from '../discard-motion.js';
+import { bounds, project, unproject } from './flight.js';
 import { steps } from '../reveal-geometry.js';
 import { turnPose, turnStep } from './rack.js';
 

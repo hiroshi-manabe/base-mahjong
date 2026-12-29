@@ -281,8 +281,8 @@ export function discardHand(signal, state, origin, dwell) {
   }, origin, dwell);
 }
 
-export function physicalDiscard(signal, event, dwell, bonus, onContact, seat, offer, origin, hand) {
-  return tables.get(signal)?.discard?.(event, dwell, bonus, onContact, seat, offer, origin, hand);
+export function physicalDiscard(signal, event, dwell, seat, offer, origin, hand) {
+  return tables.get(signal)?.discard?.(event, dwell, seat, offer, origin, hand);
 }
 
 export function settlePhysicalDiscard(signal, seq) {

@@ -3,7 +3,7 @@ import { withGames } from './framework-server.mjs';
 
 async function check() {
   const { createCompositor } = await import('/src/physical/compositor.js');
-  const { planFlight, bounds, project } = await import('/src/physical/flight.js');
+  const { planRelease, bounds, project } = await import('/src/physical/flight.js');
   const model = {
     W: 326, H: 288, U: 19, T: .72, A: 1.34, S: 3,
     camera: { cx: 163, cy: 139, pitch: 34, f: 680, stretchY: .9, zOrigin: 6.84 },
@@ -87,7 +87,8 @@ async function check() {
   // frame, then interrupt the flight before, during and after contact.
   for (const seat of seats) {
     const active = seat * 4 + 1, tile = bank[active];
-    const pose = planFlight(model, bank, tile, { lift: .3 }, seat === 2, () => true);
+    const source = place(seat, 0, 110, {tip:-90, z:U*model.A/2, code:tile.code, angle:-90*seat});
+    const pose = planRelease(model, source, tile);
     assert(pose, 'Sample should fit at seat ' + seat);
     const [cx, cy] = project(model, tile.x, tile.y, 2 * zOrigin);
     const p = 4 * (Math.floor(cy) * W + Math.floor(cx));

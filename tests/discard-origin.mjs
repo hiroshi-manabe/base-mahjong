@@ -64,7 +64,7 @@ function observe({ prefix, save, speed }) {
       const holds = Array.from(hand).flatMap(el=>el.parentElement.getAnimations())
         .filter(a=>a.effect.getKeyframes().some(k=>'translate' in k));
       // The physical throw is painted directly and has no DOM animation.
-      const duration = speed === 2 ? 55 : 165;
+      const duration = speed === 2 ? 55 : 300;
       const read = t => {
         for (const a of holds) a.currentTime = t * duration;
         return Array.from(hand,center);
