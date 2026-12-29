@@ -185,8 +185,7 @@ export function showTableNotices(signal,menu) {
   tables.get(signal)?.notice.menu(menu);
 }
 
-export function prepareTableStage(signal, match, display, closeMenu, commands = {}) {
-  const table = document.querySelector('#table');
+function prepareTableLayout(table, signal) {
   configureTable(table, game.table, signal);
   prepareStageArt(table, signal);
   // Styling is available before any optional extension is imported.
@@ -214,9 +213,27 @@ export function prepareTableStage(signal, match, display, closeMenu, commands = 
     for (const set of [game.table.actionImages, game.table.announcementImages])
       for (const path of Object.values(set || {})) new Image().src = import.meta.env.BASE_URL + path;
   }
-  const entries = registrations('table.stage');
-  const drawWall = game.table?.wall === 'tiles'
+  return game.table?.wall === 'tiles'
     ? mountWall(table.querySelector('.table-surface'), game.table.wallOptions, signal) : null;
+}
+
+// Share the sizing, wall mask and optional physical renderer with play.
+// Seeking a replay must never dispatch live table events or install tools.
+export function prepareReviewStage(signal) {
+  const table = document.querySelector('#table');
+  const drawWall = prepareTableLayout(table, signal);
+  const readouts = mountReadouts(table, game.table?.readouts, null, signal);
+  if (game.table?.rendering?.mode === 'physical') void preparePhysical(table, signal, {});
+  return view => {
+    drawWall?.(view);
+    readouts?.(view);
+  };
+}
+
+export function prepareTableStage(signal, match, display, closeMenu, commands = {}) {
+  const table = document.querySelector('#table');
+  const drawWall = prepareTableLayout(table, signal);
+  const entries = registrations('table.stage');
   const hands = game.table?.effects?.discardHand;
   const painters = registrations('table.discardHand');
   if (extensions.length || drawWall || display?.label || game.table?.readouts || hands) {
@@ -236,20 +253,24 @@ export function prepareTableStage(signal, match, display, closeMenu, commands = 
     const session = tables.get(signal) ?? startTable(signal, match, display, closeMenu, commands);
     // The optional drawing path can time out without delaying play further.
     // A late download cannot replace the renderer in the middle of a discard.
-    let deadline;
-    const timeout = new Promise((_, reject) => { deadline = setTimeout(reject, 2500); });
-    const planner = registrations('table.geometry')[0];
-    const modules = Promise.all([import('../physical/river-view.js'), import('./render-hooks.js'),
-      planner && Promise.resolve().then(()=>planner.load()).catch(()=>null)]);
-    return Promise.race([modules, timeout])
-      .then(([{mountPhysicalTable}, {createRenderHooks}, geometry]) => {
-        if (signal.aborted) return;
-        const hooks = createRenderHooks(registrations('table.renderer'), signal, settings);
-        session.discard = mountPhysicalTable(table.querySelector('#felt'), game.table.rendering, hooks, signal, geometry?.default);
-      }).catch(() => {
-        if (!signal.aborted) console.warn('Physical table unavailable. Using the standard tiles.');
-      }).finally(() => clearTimeout(deadline));
+    return preparePhysical(table, signal, session);
   }
+}
+
+function preparePhysical(table, signal, session) {
+  let deadline;
+  const timeout = new Promise((_, reject) => { deadline = setTimeout(reject, 2500); });
+  const planner = registrations('table.geometry')[0];
+  const modules = Promise.all([import('../physical/river-view.js'), import('./render-hooks.js'),
+    planner && Promise.resolve().then(()=>planner.load()).catch(()=>null)]);
+  return Promise.race([modules, timeout])
+    .then(([{mountPhysicalTable}, {createRenderHooks}, geometry]) => {
+      if (signal.aborted) return;
+      const hooks = createRenderHooks(registrations('table.renderer'), signal, settings);
+      session.discard = mountPhysicalTable(table.querySelector('#felt'), game.table.rendering, hooks, signal, geometry?.default);
+    }).catch(() => {
+      if (!signal.aborted) console.warn('Physical table unavailable. Using the standard tiles.');
+    }).finally(() => clearTimeout(deadline));
 }
 
 export function discardHand(signal, state, origin, dwell) {

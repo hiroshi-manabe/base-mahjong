@@ -73,11 +73,15 @@ export function mountWall(surface, options, signal) {
   return wallPainter(layer, options)
 }
 
-export function wallPainter(layer, options) {
+export function wallPairs(layer, options) {
   const [near, right, far, left] = [...layer.querySelectorAll('[data-run]')].map(run => [...run.children])
   // Paint each side from the far end to the near end, independent of draw order.
   const layout = [...near, ...right.reverse(), ...far.reverse(), ...left]
-  const pairs = wallOrder(options).map(i => layout[i])
+  return { layout, pairs: wallOrder(options).map(i => layout[i]) }
+}
+
+export function wallPainter(layer, options) {
+  const { layout, pairs } = wallPairs(layer, options)
   let last
   return ({ remaining, dora, replacements, players, built, parallel = false }) => {
     const seats = players?.length ?? 4

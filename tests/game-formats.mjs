@@ -246,9 +246,26 @@ async function checkReplayPanel(browser, url) {
   const panel = room.locator('[data-extension="study"][data-target="replay.panel"]');
   const snapshot = ()=>page.evaluate(()=>window.replayPanels.at(-1).frames.at(-1));
   try {
-    await page.goto(url+'?game=plain-plus');
+    await page.goto(url+'?game=triad');
     await page.locator('#foyer [data-cmd=choose]').first().waitFor();
     assert.equal(await page.locator('#foyer [data-cmd=replay]').count(),0);
+    // A work with replay enabled and no disclosure still renders its
+    // physical stacks. Check both table sizes, even on a second mount.
+    await page.goto(url+'?game=plain-plus');
+    await page.locator('#foyer [data-cmd=replay]').click();
+    for (const n of [4,3]) {
+      await room.locator('[data-r=example][data-count="'+n+'"]').click();
+      assert.equal(await cmd('wall').count(),0);
+      await cmd('board').click();
+      await page.locator('.ground[data-physical] .physical-river').waitFor();
+      const layer = page.locator('.tiles-wall[data-projected]');
+      assert.equal(await layer.locator('[data-run] i:not([hidden])').count(),n===4?83:68);
+      assert.equal(await layer.locator('[data-indicator]').count(),1);
+      assert.equal(await page.locator('.bm-review-bar [data-r=wall]').count(),0);
+      await page.locator('.bm-review-bar [data-r=study]').click();
+      assert.equal(await page.locator('.tiles-wall,.physical-river').count(),0);
+      await cmd('list').click();
+    }
     await page.goto(url+'?game=plain-table');
     await page.locator('#foyer [data-cmd=replay]').click();
     await cmd('example').waitFor();
@@ -268,6 +285,31 @@ async function checkReplayPanel(browser, url) {
       const f = window.replayPanels[0].frames[0];
       return [f,f.scores,f.hands,f.hands[0]].every(Object.isFrozen);
     }));
+    // Disclosure is independent of revealing hands. The wall already
+    // occupies its normal projection before a user opens the inspector.
+    await cmd('board').click();
+    const stack=page.locator('.tiles-wall [data-next]');
+    await stack.waitFor();
+    const box=await stack.boundingBox();
+    await page.locator('.bm-review-bar [data-r=wall]').click();
+    const inspector=page.locator('.bm-wall[data-split]');
+    const next=inspector.locator('[data-part=live] [data-next]');
+    await next.hover();
+    assert.equal(await next.getAttribute('data-stack'),'33');
+    await page.locator('.tiles-wall [data-next][data-inspecting]').waitFor();
+    await inspector.locator('[data-target="replay.panel"] output').waitFor();
+    const revealed = await snapshot();
+    assert.deepEqual(revealed.hands,start.hands);
+    assert.equal(revealed.wall.live[1].tile,'z1');
+    assert.equal(revealed.wall.live[1].recorded,1);
+    assert.equal(revealed.wall.remaining,54);
+    assert(await page.evaluate(()=>Object.isFrozen(window.replayPanels[0].frames.at(-1).wall.live[1])));
+    await inspector.locator('[data-w=close]').click();
+    assert.equal(await page.locator('.tiles-wall [data-inspecting]').count(),0);
+    assert.deepEqual(await stack.boundingBox(),box);
+    assert.deepEqual(await snapshot(),start);
+    await page.locator('.bm-review-bar [data-r=study]').click();
+    assert.equal(await page.locator('.tiles-wall').count(),0);
     await panel.getByText('下家のツモへ').click();
     assert.equal(await room.locator('[data-step]').inputValue(),'3');
     const hidden = await snapshot();
@@ -329,8 +371,9 @@ await withGames(async url=>{
   const physical = registry.games['plain-plus'];
   physical.formats.yonma = {};
   physical.table.rendering = {mode:'physical'};
+  physical.replay = {enabled:true, wall:false};
   const study = registry.games['plain-table'];
-  study.replay = {enabled:true, defaultView:'all', reveal:false, takeover:false, editor:false,
+  study.replay = {enabled:true, wall:true, wallLayout:'split', defaultView:'all', reveal:false, takeover:false, editor:false,
     exchange:false, speeds:[.25,3], position:'bottom'};
   study.extensions = [{id:'study',apiVersion:1,target:'replay.panel',mode:'augment',module:'./replay-panel.js'}];
   return registry;

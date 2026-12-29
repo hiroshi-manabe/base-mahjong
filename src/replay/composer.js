@@ -26,12 +26,17 @@ export function draftDeal(count, record, handIndex = 0) {
   const names = [...(record?.names ?? seats[count])]
   const dealer = source ? (record.firstDealer + source.jushu) % count : 0
   const original = source && [...source.wall]
+  // Older estimated files only flag the whole record. The opening hands
+  // and first indicator are visible at the deal, later draws are uncertain.
+  const knownWall = source?.knownWall?.slice() ?? (source && record.estimated ? original.map(() => false) : undefined)
   const take = (offset, size) => Array.from({ length: size }, (_, i) =>
     original?.[dealIndex(count, offset + i)] ?? null)
   const hands = names.map((_, id) => take(13 * windOf({ names, dealer }, id), 13))
+  const draws = take(13 * count, 12).map((tile, i) =>
+    knownWall && !knownWall[dealIndex(count, 13 * count + i)] ? null : tile)
   return {
-    rules, names, dealer, original, estimated: !!record?.estimated,
-    hands, draws: take(13 * count, 12), indicator: original?.[doraIndex(count)] ?? null,
+    rules, names, dealer, original, knownWall, estimated: !!record?.estimated,
+    hands, draws, indicator: original?.[doraIndex(count)] ?? null,
     zhuangfeng: source?.zhuangfeng ?? 0, jushu: source?.jushu ?? 0,
     changbang: source?.changbang ?? 0, lizhibang: source?.lizhibang ?? 0,
     defen: source ? [...source.defen] : names.map(() => start),
@@ -71,32 +76,42 @@ export function remaining(draft) {
 }
 
 function makeWall(draft, random) {
-  const { names, original, hands, draws, indicator } = draft
+  const { names, original, hands, draws, indicator, knownWall } = draft
   const count = names.length
   const stock = remaining(draft)
   const wall = Array(count === 3 ? 108 : 136)
   const place = (offset, row) => row.forEach((tile, i) => {
-    wall[dealIndex(count, offset + i)] = tile
+    const slot = dealIndex(count, offset + i)
+    // An untouched unknown draw retains its private completion if available.
+    if (row !== draws || tile || knownWall?.[slot] !== false) wall[slot] = tile
   })
   hands.forEach((row, id) => place(windOf(draft, id) * 13, row))
   place(count * 13, draws)
   wall[doraIndex(count)] = indicator
+  const confirmed = knownWall?.map((known, i) => wall[i] === undefined ? known : !!wall[i])
 
   const pool = [...stock].flatMap(([tile, copies]) => Array(copies).fill(tile))
   const pick = () => pool.splice(Math.floor(random() * pool.length), 1)[0]
-  // First fill explicit blanks (null), then retain hidden positions
-  // (undefined) where possible, prioritizing the earliest draws.
+  // Preserve observed slots outside the editor before filling explicit
+  // blanks (null) or reusing any earlier guesses for unknown positions.
   if (original) {
-    for (let i = 0; i < wall.length; i++) if (wall[i] === null) wall[i] = pick()
-    for (let i = 0; i < wall.length; i++) {
-      const slot = dealIndex(count, i)
-      const tile = original[slot]
-      const copy = pool.indexOf(tile)
-      if (wall[slot] === undefined && copy >= 0) wall[slot] = pool.splice(copy, 1)[0]
+    function retain(observed) {
+      for (let i = 0; i < wall.length; i++) {
+        const slot = dealIndex(count, i)
+        if (wall[slot] !== undefined || !!confirmed?.[slot] !== observed) continue
+        const copy = pool.indexOf(original[slot])
+        if (copy >= 0) wall[slot] = pool.splice(copy, 1)[0]
+      }
     }
+    if (confirmed) retain(true)
+    for (let i = 0; i < wall.length; i++) if (wall[i] === null) wall[i] = pick()
+    retain(false)
   }
-  for (let i = 0; i < wall.length; i++) if (!wall[i]) wall[i] = pick()
-  return wall
+  for (let i = 0; i < wall.length; i++) if (!wall[i]) {
+    wall[i] = pick()
+    if (confirmed) confirmed[i] = false
+  }
+  return { wall, ...(confirmed && { knownWall: confirmed }) }
 }
 
 export function compose(draft, random = Math.random) {
@@ -113,7 +128,7 @@ export function compose(draft, random = Math.random) {
   const round = {
     zhuangfeng, jushu, changbang, lizhibang, defen: [...defen],
     ...(rules.sanma ? { sequence: 0 } : { maxHand: 0 }),
-    wall: makeWall(draft, random),
+    ...makeWall(draft, random),
   }
   return {
     format: 'base-mahjong', version: 1, gameId: 'base', rules: { ...rules }, names: [...names],

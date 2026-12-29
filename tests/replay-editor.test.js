@@ -57,6 +57,7 @@ for (const count of [3, 4]) {
     const source = compose(edit, fixed)
     source.gameId = 'tsukikage'
     source.estimated = true
+    source.hands[0].round.knownWall = source.hands[0].round.wall.map((_, i) => i !== (count === 3 ? 107 : 0))
     source.hands.unshift(compose(draftDeal(count), fixed).hands[0])
     source.hands[1].moves.push(count === 3 ? 0 : ['1m9_'])
     const untouched = structuredClone(source)

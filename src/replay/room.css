@@ -118,7 +118,7 @@
   .bm-tools .bm-actions [data-seat] { max-width: 44%; }
   .bm-room :is(button,select):not(.bm-editor *) { padding-inline:8px; font-size:13px; }
   .bm-review-bar { gap:3px; }
-  .bm-review-bar small { max-width:22%; }
+  .bm-review-bar small { min-width:0; max-width:22%; }
 }
 @media (max-height:500px) {
   .bm-tools { position:static; }
@@ -141,12 +141,12 @@
 @media (min-width:680px) and (min-height:421px) {
   /* The far seat may extend up through the middle of the toolbar. */
   #table[data-review]:has(#felt:is([data-rack-layout=wide],[data-rack-layout=side-lanes])) .bm-review-bar {
-    display:grid;
-    grid-template-columns:auto minmax(0,1fr) 250px minmax(0,1fr) repeat(3,auto);
+    justify-content:flex-start;
     padding-inline:10px;
     background:none;
-    & small { max-width:100%; }
-    & [data-r=prev] { grid-column:4; justify-self:end; }
+    & small { max-width:calc(50% - 205px); }
+    & button { padding-inline:4px; }
+    & [data-r=prev] { margin-left:auto; }
   }
 }
 /* Follow the live toolbar into its reserved right lane on short phones. */

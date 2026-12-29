@@ -81,7 +81,7 @@ export default function ({ layer, art }) {
 | `table.tools`　`augment` | 対局操作欄に領域を追加する。`subscribe` で全席の `id`、`name`、`wind`、`score`、`cpuFallback` を受ける。`id` は 0 が自分、1 が下家、四人打ちでは 2 が対面、3 が上家。三人打ちでは 2 が上家 | [点差](../tests/games/senpu/scores.js)・[挨拶](../tests/games/hanakari/stickers.js) |
 | `table.waitPreview`　`replace` | 自分が確認中の打牌候補または現在の待ち。作品とプレイヤーが有効にした項目だけを `data` に渡す。牌名は `tileName` で取得する。操作と配置は共通側が管理する | [項目一覧と例](game-wait-panel.md#レベル-2-で内容を差し替える) |
 | `table.riichi`　`replace` | `data` に `player`、`wind`、`name`、小型表示のとき真となる `compact` が入る。宣言牌を避けて確保した領域の中だけを差し替える | [テーマ色を使った立直表示](../tests/games/yako/riichi.js) |
-| `replay.panel`　`augment` | 牌譜の一覧表示に領域を加える。`subscribe` で現在の手順と表示中の手牌を受け、`seek`、`play`、`pause` で再生を操作する | [再生中の局の配牌に戻る例](replay.md#作品からの指定) |
+| `replay.panel`　`augment` | 牌譜の一覧表示に領域を加える。`subscribe` で現在の手順、表示中の手牌、開示中の牌山を受け、`seek`、`play`、`pause` で再生を操作する | [再生中の局の配牌に戻る例](replay.md#作品からの指定) |
 | `stats.screen`　`replace` | 成績画面の本文を置換する。`subscribe` で集計値を受け、`actions` で共通操作を呼ぶ。閉じる操作は共通側に残る | [成績の見出しと絞り込み](../tests/games/plain-plus/stats.js) |
 
 ### 席と作品情報の表示

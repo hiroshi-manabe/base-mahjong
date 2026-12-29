@@ -222,7 +222,7 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
     undo.length = 0
     notice.textContent = ''
     find('.bm-source').hidden = !draft.original
-    if (draft.estimated) find('.bm-source').textContent = '配牌と推定を含む牌山から一局分のコピーを作ります。打牌や鳴きの履歴は引き継ぎません。'
+    if (draft.estimated) find('.bm-source').textContent = '元の牌譜で確認できないツモは空欄です。指定した牌はコピー先のツモ順に反映します。打牌や鳴きの履歴は引き継ぎません。'
     const { names, scenario } = draft
     const three = names.length === 3
     choices(field('zhuangfeng'), names.map((_, i) => [i, winds[i]]), draft.zhuangfeng)

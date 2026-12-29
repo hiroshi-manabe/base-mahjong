@@ -30,7 +30,7 @@ import { autoplayAction, canDelegate, canStartTenpaiAuto, TenpaiAuto } from './g
 import { layoutControls } from './games/control-layout.js';
 import { checkpointLabel } from './games/room.js';
 import { tableIdentity } from './games/mode-session.js';
-import { replaceWaitPreview, installProfileChart, prepareTableStage, showTableNotices, presentTableExtensions, settlePhysicalDiscard, stopStatsExtension } from './games/extensions.js';
+import { replaceWaitPreview, installProfileChart, prepareTableStage, prepareReviewStage, showTableNotices, presentTableExtensions, settlePhysicalDiscard, stopStatsExtension } from './games/extensions.js';
 import { cpuFor, supportsFormat } from './games/formats.js';
 import { LEVELS } from './engine/scoring.js';
 import { supportsSanma, supportsYonma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
@@ -435,12 +435,15 @@ function showReviewTable(controls) {
     return () => { el.inert = inert; };
   });
   setScreen('table');
+  const owner = new AbortController();
+  const update = prepareReviewStage(owner.signal);
   table.dataset.review = '';
   table.append(controls);
   controls.focus();
   return {
     draw(view, last, openHands) {
       updateRail(prefs, view.rules.sanma);
+      update(view);
       $('.table-type').textContent = (view.rules.sanma ? '三麻 ' : '') + lengths[view.rules.length];
       $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
       syncDoraLight($('#felt'));
@@ -448,6 +451,7 @@ function showReviewTable(controls) {
       $('#rack').innerHTML = rackHTML(view,{showHints:false});
     },
     stop() {
+      owner.abort();
       controls.remove();
       delete table.dataset.review;
       restore.forEach(fn=>fn());
@@ -618,6 +622,14 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
   if (name === 'table-menu') {
     const menu = dialog.querySelector('.salon-menu');
     handMenu(menu, assists);
+    if (practice?.inspect && state.phase === 'playing') {
+      const button = document.createElement('button');
+      button.className = 'rail-tool';
+      button.dataset.cmd = 'practice-wall';
+      button.textContent = state.actions.length ? '牌山を見る' : '牌山（選択時のみ）';
+      button.disabled = !state.actions.length;
+      menu.querySelector('.menu-grid').prepend(button);
+    }
     if (recording && !practice && state.phase === 'playing')
       menu.querySelector('.menu-grid').insertAdjacentHTML('beforeend',
         '<button class="rail-tool" data-cmd="snapshot">局面を保存</button>');
@@ -1057,6 +1069,7 @@ async function start(resume) {
       if (exercise) {
         record.scenario = exercise.scenario;
         if (exercise.estimated) record.estimated = true;
+        if (resume.round.knownWall) record.hands[0].round.knownWall = [...resume.round.knownWall];
         // A branch has its own identity, even when retried from the same deal.
         delete meta.id;
       }
@@ -1191,7 +1204,7 @@ document.addEventListener('visibilitychange', () => {
 // The target may have been detached or moved by its own handler. Dispatch
 // only along the path captured before the mode or tool changed the DOM.
 function authorEvent(event) {
-  return event.composedPath().some(el => el.matches?.('.bm-room, .bm-review-bar, .mode-shell, [data-target="table.tools"]'));
+  return event.composedPath().some(el => el.matches?.('.bm-room, .bm-review-bar, .bm-wall, .mode-shell, [data-target="table.tools"]'));
 }
 document.addEventListener('pointerup', () => sound.unlock(), { passive: true });
 document.addEventListener('keydown', (e) => {
@@ -1502,6 +1515,11 @@ document.addEventListener('click', (e) => {
       return handCommand(cmd, dialogName === 'table-menu' && $('#dialog').contains(b));
     if (cmd === 'replay') return void openLibrary(b.dataset.record ||
       (dialogName==='final' ? (state || completedMatch())?.record?.id : undefined));
+    if (cmd === 'practice-wall' && practice?.inspect && dialogName === 'table-menu' &&
+        $('#dialog').open && state?.phase === 'playing' && state.actions.length) {
+      // Leave the table menu open underneath so play stays paused.
+      return practice.inspect(state, tableSession.signal);
+    }
     if (cmd === 'snapshot' && library && recording && !practice) {
       b.disabled = true;
       void match.snapshot().then(async record => {

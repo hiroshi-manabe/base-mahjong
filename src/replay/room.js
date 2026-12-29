@@ -4,6 +4,8 @@ import { settings, region, registrations } from '../games/extensions.js'
 import { snapshots, runExtension } from '../games/extension-host.js'
 import { escape } from '../table.js'
 import { mountEditor, goalYaku } from './editor.js'
+import { wallPanel, practicePanel } from './wall-panel.js'
+import { inspectWall, replacementCount } from './wall.js'
 import { example } from './example.js'
 import { checkpoint, composeMove, exportReplay, frames, goalText, importReplay, maxBytes, verdict } from './records.js'
 import { authorForm, caption, eventTitle, localCast, projectedFrame, roundTitle, studyHTML } from './view.js'
@@ -128,7 +130,7 @@ export function openRoom(config) {
     let hand=focus?.hand??0, seat=focus?.seat??0, steps=frames(record,hand)
     let index=focus?.event??0
     let speed=speeds.includes(1)?1:speeds[0], all=opt.reveal!==false && opt.defaultView==='all'
-    let timer, board
+    let timer, board, inspector
     const frame=()=>steps[index]
     const bookmark=()=>({...record,focus:{hand,event:index,seat}})
     const cpu=cpuFor(game,!!record.rules.sanma)
@@ -136,12 +138,13 @@ export function openRoom(config) {
     const nextChoice=dir=>{
       for(let i=index+dir;steps[i];i+=dir) if (steps[i].choices[seat]) return i
     }
+    const wallButton=opt.wall?button('wall','牌山'):''
     const tools=`<div class="bm-tools">
       <div class="bm-actions">
         <select data-hand aria-label="局">${options(record.hands.map(roundTitle),hand)}</select>
         <select data-seat aria-label="視点"></select>
         ${opt.reveal!==false?button('reveal','全員の手牌'):''}
-        ${button('board','卓で見る')}
+        ${wallButton}${button('board','卓で見る')}
       </div>
       <div class="bm-play">
         ${button('prev','前へ')}${button('play','再生','bm-main')}${button('next','次へ')}
@@ -196,16 +199,16 @@ export function openRoom(config) {
     const bar=document.createElement('div')
     bar.className='bm-review-bar'
     bar.tabIndex=-1
-    bar.innerHTML=button('study','一覧表示')+'<small></small>'+button('prev','前へ')+button('play','再生')+button('next','次へ')+(opt.reveal!==false?button('reveal','全員'):'')
+    bar.innerHTML=button('study','一覧表示')+'<small></small>'+button('prev','前へ')+button('play','再生')+button('next','次へ')+(opt.reveal!==false?button('reveal','全員'):'')+wallButton
 
     const feed=snapshots()
-    function draw() {
+    function draw(controlsOnly=false) {
       const f=frame()
       const text=index+' / '+(steps.length-1)+'　'+eventTitle(f,seat,all)
       find('[data-step]').max=steps.length-1
       find('[data-step]').value=index
       find('[data-event]').value=index
-      find('.bm-position').innerHTML=studyHTML(f,seat,all)
+      if (!controlsOnly) find('.bm-position').innerHTML=studyHTML(f,seat,all)
       for (const parent of [room,bar]) {
         parent.querySelector('[data-r=prev]').disabled=!index && !hand
         parent.querySelector('[data-r=next]').disabled=index===steps.length-1 && hand===record.hands.length-1
@@ -218,12 +221,20 @@ export function openRoom(config) {
         find('[data-r=branch]').disabled=!f.choices[seat]
         find('.bm-tip').textContent=f.choices[seat]?'この局だけを練習します。中断中の対局や成績には影響しません。':'視点を切り替えるか、この席の選択がある手順に移動してください。'
       }
-      if (opt.editor!==false) find('.bm-write').innerHTML=authorForm(f)
+      if (!controlsOnly && opt.editor!==false) find('.bm-write').innerHTML=authorForm(f)
       if (board) {
         bar.querySelector('small').textContent=text
-        board.draw(...projectedFrame(f,seat,localCast(record,seat),all))
+        if (!controlsOnly) {
+          const [view,last,open]=projectedFrame(f,seat,localCast(record,seat),all)
+          view.replacements=replacementCount(steps,index)
+          board.draw(view,last,open)
+        }
       }
-      feed.update(Object.freeze({hand,event:index,seat,all,title:text,round:roundTitle(record.hands[hand]),
+      const round=roundTitle(record.hands[hand])
+      const wall=inspector && inspectWall({round:record.hands[hand].round,table:f.table,seat,steps,index,estimated:record.estimated})
+      inspector?.update({snapshot:wall,table:f.table,text:round+'　'+text,index,max:steps.length-1,
+        prev:!!(hand || index),next:index<steps.length-1 || hand<record.hands.length-1,playing:!!timer})
+      feed.update(Object.freeze({hand,event:index,seat,all,title:text,round,...(wall && {wall}),
         scores:Object.freeze(f.table.players.map(p=>p.score)),hands:Object.freeze(f.racks.map(({tiles,drawn},i)=>
           all || i===seat ? Object.freeze(drawn?[...tiles,drawn]:[...tiles]) : null))}))
     }
@@ -274,6 +285,24 @@ export function openRoom(config) {
       if (!room.open) room.showModal()
       draw()
     }
+    function inspect() {
+      if (!opt.wall || inspector) return
+      inspector=wallPanel({signal,board:!!board,layout:opt.wallLayout,panel:find('.bm-panel'),
+        onClose() {
+          inspector=null
+          stop()
+          draw(true)
+        },
+        playback(cmd,value) {
+          if (cmd==='play' && !timer) return play()
+          stop()
+          if (cmd==='seek') return seek(hand,value)
+          if (cmd==='prev' || cmd==='next') return move(cmd==='prev'?-1:1)
+          if (cmd==='seat') { seat=value;menus() }
+          draw()
+        }})
+      draw(true)
+    }
     function branch() {
       if (opt.takeover===false || !frame().choices[seat]) return
       const resume=checkpoint(record,hand,frame(),seat)
@@ -287,6 +316,7 @@ export function openRoom(config) {
       const back=bookmark()
       close()
       onPlay(resume,{scenario:record.scenario??{title:'打ち直し',goal:'practice',points:8000,yaku:'立直'},
+        inspect:opt.practiceWall ? (table,signal)=>practicePanel(resume.round,record.estimated,table,signal,opt.wallLayout) : null,
         estimated:record.estimated,verdict:r=>verdict(record.scenario,r),back:()=>openRoom({...config,initial:back})})
     }
     async function click(e) {
@@ -304,6 +334,7 @@ export function openRoom(config) {
         case 'next':return move(1)
         case 'before':return seek(hand,nextChoice(-1))
         case 'after':return seek(hand,nextChoice(1))
+        case 'wall':return inspect()
         case 'board':boardMode();break
         case 'study':return studyMode()
         case 'reveal':all=!all;break
@@ -339,6 +370,7 @@ export function openRoom(config) {
       if (t.matches('[data-speed]')) {speed=speeds[+t.value];if(timer) play()}
     },{signal})
     document.addEventListener('keydown',e=>{
+      if (inspector) return
       if (board && e.key==='Escape') {e.preventDefault();stop();return studyMode()}
       if (e.target.closest('input,select,button,summary,[contenteditable]')) return
       if (e.key==='ArrowLeft' || e.key==='ArrowRight') {

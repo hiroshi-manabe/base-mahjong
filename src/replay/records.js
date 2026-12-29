@@ -54,6 +54,11 @@ function readRound(r, rules, pool) {
   check(pool.every((t,i)=>t===sorted[i]))
   const extra = rules.sanma ? {sequence:r.sequence ?? 0} : {maxHand:r.maxHand ?? 0}
   check(number(extra.sequence ?? extra.maxHand,1000000))
+  if ('knownWall' in r) {
+    check(row(r.knownWall,wall.length))
+    extra.knownWall = [...r.knownWall]
+    check(extra.knownWall.every(value => typeof value === 'boolean'))
+  }
   return {zhuangfeng,jushu,changbang,lizhibang,defen:[...defen],wall:[...wall],...extra}
 }
 
@@ -63,7 +68,9 @@ export function frames(record, h) {
 
 export function checkpoint(record, h, frame, seat) {
   check(frame.choices[seat])
-  return (record.rules.sanma ? threeBranch : fourBranch)(record,h,frame.cursor,seat)
+  const resume = (record.rules.sanma ? threeBranch : fourBranch)(record,h,frame.cursor,seat)
+  if (resume.round.knownWall) resume.round.knownWall = [...resume.round.knownWall]
+  return resume
 }
 
 // Decode into a freshly constructed allow-list. Exercise every response
@@ -87,7 +94,7 @@ export function readRecord(data, counts=[3,4]) {
     gameId:typeof data.gameId==='string' && /^[a-z0-9_-]{1,48}$/.test(data.gameId) ? data.gameId : 'base',
   }
   if (data.scenario) record.scenario = readScenario(data.scenario)
-  if (data.estimated === true) record.estimated = true
+  if (data.estimated === true || hands.some(h => h.round.knownWall?.includes(false))) record.estimated = true
   if (row(data.lineup,n) && data.lineup.every(s=>label(s))) record.lineup = [...data.lineup]
   if (data.focus != null) {
     const {hand,event,seat} = data.focus
@@ -165,7 +172,10 @@ function importedPaipu(data) {
     }
     const defen = Array(4)
     q.defen.forEach((v,i)=>{defen[(data.qijia+q.jushu+i)%4]=v})
-    const round = readRound({...q,defen,wall:wall.map(p=>p ?? unused.pop()),maxHand:rules.length==='single'?0:7},rules,pool)
+    // Record observations by slot before filling gaps. Multiple copies of
+    // the same tile can have different provenance.
+    const round = readRound({...q,defen,knownWall:wall.map(p=>p!==null),
+      wall:wall.map(p=>p ?? unused.pop()),maxHand:rules.length==='single'?0:7},rules,pool)
     return {round,moves:[]}
   })
   const record={format:'base-mahjong',version:1,gameId:'base',rules,names:data.player,firstDealer:data.qijia,hands,estimated:true}
