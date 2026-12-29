@@ -46,7 +46,7 @@ test('full plans partition the game inventory once and keep built-site consumers
   assert.deepEqual(jobs(p), full);
   checkAssignments(p);
   const [site, formats, controls, flow] = p.matrix;
-  for (const name of ['game-smoke','gallery','references','loading','player-name','sanma-ui',
+  for (const name of ['game-smoke','replay','gallery','references','loading','player-name','sanma-ui',
     'orientation','browser-smoke','presentation','statistics','table-pacing','tsukikage','tsukikage-media'])
     assert.ok(site.checks.includes(name), name + ' requires dist/');
   assert.ok(formats.checks.includes('sanma-wall-layout'));

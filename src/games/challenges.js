@@ -96,7 +96,7 @@ export function validateChallenges(stages,game,mode) {
   stages.forEach(s=>visit(s.id));
 }
 
-function hasYaku(rows, name) {
+export function hasYaku(rows, name) {
   if (name === '役牌') return rows.some(y=>/^(役牌|場風|自風) /.test(y.name));
   if (name.startsWith('ダブ') && name.length === 3)
     return ['場風 ','自風 '].every(prefix=>rows.some(y=>y.name === prefix + name.at(-1)));

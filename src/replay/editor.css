@@ -1,0 +1,163 @@
+.bm-editor {
+  max-width: 1030px;
+  margin: 0 auto;
+  width: 100%;
+  container-type: inline-size;
+  font: 14px/1.5 var(--sans);
+  color: var(--paper);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+
+  & [hidden], & .bm-notice:empty { display: none; }
+  & :is(p, h2, h3) { margin: 0; }
+  & h2 { font: 600 23px/1.3 var(--serif); letter-spacing: .1em; }
+  & h3 { font-size: 15px; color: var(--gold); }
+  & small, & p { font-size: 12px; color: var(--muted); font-weight: 400; }
+  & h3 small { margin-left: .55em; }
+  & header, & .bm-line { display: flex; align-items: center; gap: 9px; }
+  & header { padding: 10px 0 14px; }
+  & button, & input, & select {
+    font: inherit;
+    min-width: 0;
+    min-height: 37px;
+    border-radius: 6px;
+    padding: 5px 11px;
+    border: 1px solid #475851;
+    background: #243333;
+    color: var(--paper);
+  }
+  & button { touch-action: manipulation; }
+  & button:disabled { opacity: .43; }
+  & button:not(:disabled):hover { border-color: var(--gold); }
+  & button[type=submit] {
+    background: var(--gold);
+    color: #1e211e;
+    border-color: transparent;
+    font-weight: 700;
+    margin-left: auto;
+  }
+  & button[type=submit]:hover { background: #f5daa6; }
+  & :is(input, select) { background: #101c20; padding-inline: 8px; }
+  & .bm-notice, & .bm-error { color: #ffc49a; }
+  & .bm-notice { margin-bottom: 10px; font-size: 14px; }
+  & .bm-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  & section {
+    min-width: 0;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #3c5150;
+    background: var(--panel);
+  }
+  & .bm-deal {
+    container-type: inline-size;
+    background: linear-gradient(160deg, #153c38, #172b2e 61%);
+  }
+  & .bm-line button { min-height: 32px; padding: 4px 9px; font-size: 12px; }
+  & .bm-line > :last-child { margin-left: auto; }
+  & .bm-line > select { min-height: 32px; font-size: 13px; }
+  & .bm-seats { display: flex; margin: 12px 0 16px; gap: 5px; }
+  & .bm-seats button {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    text-align: start;
+    padding: 5px 7px;
+    column-gap: 6px;
+    font-size: 13px;
+    background: #0b1c2180;
+    border-color: #54716b;
+  }
+  & .bm-seats b { grid-row: span 2; color: var(--gold); font: 600 19px var(--serif); }
+  & .bm-seats span, & label > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  & .bm-seats small { font-size: 11px; }
+  & .bm-seats [aria-pressed=true] { background: #335450; border-color: var(--mint); }
+  & .bm-seats [aria-pressed=true] small { color: #beeee2; }
+  & :is(.bm-rack, .bm-draws, .bm-next) { display: grid; gap: 3px; }
+  & .bm-rack { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+  & .bm-next {
+    grid-template-columns: minmax(0, 12fr) minmax(4em, 1fr);
+    gap: 10px;
+    margin: 17px 0;
+    align-items: end;
+  }
+  & .bm-next h3 { font-size: 13px; margin-bottom: 7px; }
+  & .bm-next > div + div { text-align: center; }
+  & .bm-draws { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  & [data-slot] {
+    --tile-w: min(39px, calc(7.6cqi - 3px));
+    display: grid;
+    place-content: center;
+    width: 100%;
+    height: calc(1.48 * var(--tile-w) + 2px);
+    padding: 0;
+    color: #a5bfb9;
+    font-size: 12px;
+    background: #0b201f95;
+    border: 1px dashed #96cfc665;
+    border-radius: 4px;
+  }
+  & .bm-next [data-slot] { --tile-w: min(37px, calc(8.333cqi - 8.25px)); }
+  & .bm-indicator button { width: calc(var(--tile-w) + 4px); margin: 0 auto; }
+  & [data-slot]:has(.mj-tile) { border-color: transparent; }
+  & [data-slot][aria-pressed=true] {
+    outline: 2px solid var(--gold);
+    border-color: transparent;
+    background: #675e3c;
+    color: #fff4d6;
+    transform: translateY(-3px);
+    z-index: 1;
+  }
+  & .bm-pick { padding-top: 12px; border-top: 1px solid #7ab4a647; }
+  & .bm-pick strong { margin-right: auto; font-size: 13px; color: var(--gold); }
+  & .bm-pick > :last-child { margin-left: 0; }
+  & .bm-palette { margin: 6px 0; }
+  & .bm-palette > div { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  & [data-tile] {
+    --tile-w: min(37px, 8.7cqi);
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 2px 0 0;
+    background: none;
+    border: 1px solid transparent;
+  }
+  & [data-tile]:not(:disabled):hover { background: #a1c1ab1c; }
+  & [data-tile] small { font-size: 11px; color: #c1d9d4; }
+  & .bm-source { margin-top: 6px; color: var(--mint); }
+  & .bm-options, & .bm-fields { display: grid; gap: 10px; }
+  & .bm-options h3:not(:first-child) { padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }
+  & .bm-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & .bm-round { grid-template-columns: 1fr 1fr 1.6fr; }
+  & label { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: #becdc9; }
+  & label :is(input, select) { width: 100%; font-size: 15px; }
+  & [data-balance] { font-size: 13px; color: var(--mint); overflow-wrap: anywhere; }
+  @container (max-width: 765px) {
+    & .bm-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    & header { position: sticky; top: 0; z-index: 2; background: var(--page); }
+    & :is(input, select), & .bm-notice { scroll-margin-top: 70px; }
+    & section { padding: 12px; }
+    & label :is(input, select) { font-size: 16px; }
+  }
+  @container (max-width: 440px) {
+    & header { gap: 7px; padding: 8px 0 10px; }
+    & h2 { font-size: 18px; }
+    & .bm-deal { padding: 11px 7px; }
+    & .bm-seats { gap: 3px; }
+    & .bm-seats button { column-gap: 4px; padding: 4px; font-size: 12px; }
+    & .bm-seats b { font-size: 15px; }
+    & .bm-line { gap: 4px; }
+    & .bm-line button { padding: 4px 6px; }
+    & .bm-pick strong { font-size: 12px; }
+    & .bm-next { grid-template-columns: minmax(0, 1fr) 3.2em; gap: 6px; }
+    & :is(.bm-draws, .bm-rack) { gap: 1px; }
+    & [data-slot] { --tile-w: calc(7.69cqi - 1px); }
+    & .bm-next [data-slot] { --tile-w: calc(8.333cqi - 5.2px); }
+    & [data-tile] { --tile-w: 9cqi; }
+  }
+}

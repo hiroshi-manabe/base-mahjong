@@ -46,6 +46,7 @@ import { renderWaitData } from './wait-preview.js';
 import { icon } from './icons.js';
 import { tableSeat, renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { modeLinks } from './games/mode-links.js';
+import { replayLibrary } from './replay/library.js';
 import { records, recordsFor, mountStats } from './statistics/view.js';
 import { dialogBody, dialogTitles, readRules, syncScoring } from './dialogs.js';
 
@@ -163,6 +164,9 @@ function syncScene() {
 const speedMs = [380, 195, 55];
 const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
 let rules = rulesForMatch(game.rules);
+const library = game.replay?.enabled && replayLibrary(prefix, game.replay.limit);
+let practice;
+let recording = false;
 let match;
 let state;
 // Retry a write interrupted by a reload during IDB commit.
@@ -190,6 +194,7 @@ let autoplay = false;
 const tenpaiAuto = new TenpaiAuto();
 const sortKey = () => 'handOrder.' + (modeTable ? 'mode.' + modeTable.id : 'free');
 function choices(s) {
+  if (practice && !autoplay && !autoTsumogiri && !tenpaiAuto.active) return { manual:s.actions, automatic:null };
   const automatic = tenpaiAuto.action(s);
   // Keep tiles available to the player during the brief discard countdown.
   if (automatic) return { manual: automatic.type === 'discard' ? s.actions : [], automatic };
@@ -213,6 +218,7 @@ let draftRounds;
 let leaving = false;
 
 function completedMatch() {
+  if (practice) return null;
   const final = modeTable ? modeTable.active?.final : store.read('final');
   const count = final?.rules?.sanma ? 3 : 4;
   if (!supportsFormat(game, count === 3, modeTable?.id)) return null;
@@ -319,7 +325,7 @@ async function leaveTable(destination = 'title') {
   closeDialog();
   clearEffects();
   setDisplay('auto');
-  if (state && assists?.manualSort)
+  if (state && !practice && assists?.manualSort)
     store.write(sortKey(), state.phase === 'playing' ? order.tiles : null);
   order.reset();
   tenpaiAuto.reset();
@@ -331,6 +337,15 @@ async function leaveTable(destination = 'title') {
   sound.clear();
   sound.setLineup(null);
   leaving = false;
+  if (practice) {
+    const {back} = practice;
+    practice = null;
+    journal = store.read('log') || [];
+    rules = rulesForMatch(game.rules);
+    showTitle();
+    back();
+    return;
+  }
   if (modeTable) {
     modeTable = null;
     themeReady = applyPreset();
@@ -382,6 +397,65 @@ function openModeTable(session, label) {
   lastDiscard = null;
   renderTable();
   showDialog('final', undefined, undefined, false);
+}
+
+// Practice uses the ordinary worker and renderer, with no write path to
+// free play, unlocks, mode sessions, statistics, or a suspended table.
+async function openLibrary(id) {
+  if (!library || practice || modeTable || state && state.phase !== 'finished') return;
+  closeDialog();
+  if (state) await leaveTable();
+  try {
+    const { openRoom } = await import('./replay/room.js');
+    if (document.body.dataset.screen !== 'title' || document.querySelector('.bm-room')) return;
+    openRoom({
+      library, id,
+      counts:[...(supportsYonma ? [4] : []), ...(supportsSanma ? [3] : [])],
+      onPlay(resume, context) {
+        practice = context;
+        journal = [];
+        start(resume);
+      },
+      onTable: showReviewTable,
+    });
+  } catch (error) {
+    console.error(error);
+    showDialog('error');
+  }
+}
+
+// Reuse the native projected table in read-only mode. Seeking must never
+// enqueue a live decision, a sound, a result receipt or a hand animation.
+function showReviewTable(controls) {
+  const table = $('#table');
+  const rail = $('#game-rail');
+  const restore = [rail,$('#felt'),$('#rack')].map(el => {
+    const inert = el.inert;
+    el.inert = true;
+    return () => { el.inert = inert; };
+  });
+  setScreen('table');
+  table.dataset.review = '';
+  table.append(controls);
+  controls.focus();
+  return {
+    draw(view, last, openHands) {
+      updateRail(prefs, view.rules.sanma);
+      $('.table-type').textContent = (view.rules.sanma ? '三麻 ' : '') + lengths[view.rules.length];
+      $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
+      syncDoraLight($('#felt'));
+      renderFelt($('#felt'),view,last,{ announced:0, showCalledDiscards:prefs.showCalledDiscards, openHands });
+      $('#rack').innerHTML = rackHTML(view,{showHints:false});
+    },
+    stop() {
+      controls.remove();
+      delete table.dataset.review;
+      restore.forEach(fn=>fn());
+      $('#felt').replaceChildren();
+      $('#rack').replaceChildren();
+      setScreen('title');
+    },
+  };
 }
 
 function sitDown(quickFormat) {
@@ -502,12 +576,33 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
       });
   if (name === 'final') {
     const controls = dialog.querySelector('.score-controls');
-    if (modeTable) {
+    if (practice) {
+      const back = controls.querySelector('[data-cmd=title]');
+      back.textContent = '牌譜に戻る';
+      controls.replaceChildren(back);
+      const verdict = practice.verdict(dialogState.result);
+      if (verdict) {
+        const summary = document.createElement('strong');
+        summary.textContent = verdict;
+        controls.prepend(summary);
+      }
+    } else if (modeTable) {
       const back = controls.querySelector('[data-cmd=title]');
       back.textContent = modeLabel + 'に戻る';
       back.classList.add('score-primary');
       controls.replaceChildren(back);
-    } else controls.insertAdjacentHTML('beforeend',modeLinks('final'));
+    } else {
+      controls.insertAdjacentHTML('beforeend',modeLinks('final'));
+      if (library && dialogState.record && (state ? recording : dialogState.hasReplay))
+        controls.insertAdjacentHTML('beforeend','<button data-cmd="replay">牌譜を見る</button>');
+    }
+  }
+  if (practice && ['table-menu','error'].includes(name)) {
+    const back = dialog.querySelector('.table-exit,[data-cmd=choose]');
+    if (back) {
+      back.dataset.cmd = 'title';
+      back.textContent = '練習を終了して牌譜に戻る';
+    }
   }
   if (modeTable && ['table-menu','error'].includes(name)) {
     const back = dialog.querySelector('.table-exit,[data-cmd=choose]');
@@ -523,6 +618,9 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
   if (name === 'table-menu') {
     const menu = dialog.querySelector('.salon-menu');
     handMenu(menu, assists);
+    if (recording && !practice && state.phase === 'playing')
+      menu.querySelector('.menu-grid').insertAdjacentHTML('beforeend',
+        '<button class="rail-tool" data-cmd="snapshot">局面を保存</button>');
     syncHandControls(menu, handStatus());
     showTableNotices(tableSession?.signal, menu);
     placeTableMenu(menu, game.screens?.menu);
@@ -631,7 +729,7 @@ function reportEvent(s, resume, note, previous, announced) {
   if (text && !resume) {
     journal.push({ round: roundName(s), text });
     journal = journal.slice(-160);
-    if (!modeTable) store.write('log', journal);
+    if (!modeTable && !practice) store.write('log', journal);
   }
   if (!resume) {
     if (e.type === 'ron' || e.type === 'tsumo') {
@@ -650,14 +748,14 @@ function tableReceiver(signal, session) {
   let tail = Promise.resolve();
   return next => {
     // The worker retires the checkpoint as soon as it hands us the standings.
-    if (next.phase === 'finished') {
+    if (next.phase === 'finished' && !practice) {
       if (session) {
         modes.persist(() => {
           if (session.finish(next,journal) && session.active.statistics === 'separate')
             recordsFor(session.id).save(session.recent);
         });
       } else {
-        store.write('final', next);
+        store.write('final', recording ? { ...next, hasReplay:true } : next);
         if (next.record) records.save(next.record);
       }
     }
@@ -797,7 +895,7 @@ async function receive(next, signal) {
   // and the discard. It republishes the same hand and consumes no slot.
   if (type !== 'dora') {
     if (assists?.manualSort) {
-      if (continued) order.restore(store.read(sortKey()), next.hand);
+      if (continued && !practice) order.restore(store.read(sortKey()), next.hand);
       order.update(next);
     } else order.discarded = null;
   }
@@ -876,6 +974,8 @@ async function start(resume) {
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
   const session = modeTable;
+  const exercise = practice;
+  recording = !!library && !session && (!resume || !!exercise || Array.isArray(resume.replayHands));
   const challenge = activeChallenge();
   if (session?.active.scenario || challenge)
     specialShortcut($('#game-rail'), !!session.active.scenario, request.signal);
@@ -916,18 +1016,19 @@ async function start(resume) {
   const stageReady = prepareTableStage(request.signal, tableIdentity(game.id,cast,rules.sanma,session),
     display, closeDialog, tableCommands());
   const retry = () => start(session?.active.checkpoint || resume);
-  $('#table-loading [data-cmd=title]').textContent = session ? modeLabel + 'に戻る' : 'タイトルに戻る';
+  $('#table-loading [data-cmd=title]').textContent = exercise ? '牌譜に戻る' : session ? modeLabel + 'に戻る' : 'タイトルに戻る';
   showTableLoading(!!resume, retry, () => {
     if (prefs.music) changePref('music');
     retry();
   });
   $('#rack').innerHTML = '';
   match = createMatch(
-    { gameId, rules, opponentTedashi: game.table?.opponentTedashi, names: rules.sanma ? [names[0], names[1], names[3]] : names, playerName: prefs.playerName, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume,
+    { gameId, rules, recordReplay:recording, opponentTedashi: game.table?.opponentTedashi, names: rules.sanma ? [names[0], names[1], names[3]] : names, playerName: prefs.playerName, lineup: cast, speedMs: speedMs[prefs.speed], presentation: true, resume,
       ...(session && {firstDealer:session.active.firstDealer, requireResume:true,
         modeId:session.id, cpu:session.active.cpu, scenario:session.active.scenario}) },
     tableReceiver(request.signal, session),
     (save) => {
+      if (exercise) return;
       if (session) {
         if (save) modes.persist(() => session.checkpoint(save,journal));
         return;
@@ -951,6 +1052,16 @@ async function start(resume) {
       else tableLoadFailed();
     },
     () => engineReady(!!resume),
+    (record, meta) => {
+      if (!recording || session || request.signal.aborted) return;
+      if (exercise) {
+        record.scenario = exercise.scenario;
+        if (exercise.estimated) record.estimated = true;
+        // A branch has its own identity, even when retried from the same deal.
+        delete meta.id;
+      }
+      void library.save(record, {...meta,auto:true});
+    },
   );
   $('#table').focus({ preventScroll: true });
   try {
@@ -1080,7 +1191,7 @@ document.addEventListener('visibilitychange', () => {
 // The target may have been detached or moved by its own handler. Dispatch
 // only along the path captured before the mode or tool changed the DOM.
 function authorEvent(event) {
-  return event.composedPath().some(el => el.matches?.('.mode-shell, [data-target="table.tools"]'));
+  return event.composedPath().some(el => el.matches?.('.bm-room, .bm-review-bar, .mode-shell, [data-target="table.tools"]'));
 }
 document.addEventListener('pointerup', () => sound.unlock(), { passive: true });
 document.addEventListener('keydown', (e) => {
@@ -1090,6 +1201,7 @@ document.addEventListener('keydown', (e) => {
         e.target.closest('.mode-shell') && !$('#dialog').open) modes.back();
     return;
   }
+  if ($('#table').hasAttribute('data-review')) return;
   if (!$('#dialog').open && !e.altKey && !e.ctrlKey && !e.metaKey) {
     const screen = document.body.dataset.screen;
     if (screen === 'mode') {
@@ -1388,6 +1500,21 @@ document.addEventListener('click', (e) => {
     const cmd = b.dataset.cmd;
     if (['suspend','manualSort','resetOrder','autoTsumogiri','autoplay','tenpaiAuto'].includes(cmd))
       return handCommand(cmd, dialogName === 'table-menu' && $('#dialog').contains(b));
+    if (cmd === 'replay') return void openLibrary(b.dataset.record ||
+      (dialogName==='final' ? (state || completedMatch())?.record?.id : undefined));
+    if (cmd === 'snapshot' && library && recording && !practice) {
+      b.disabled = true;
+      void match.snapshot().then(async record => {
+        if (!record) { b.textContent = '保存できません'; return; }
+        const { frames } = await import('./replay/records.js');
+        const hand = record.hands.length - 1;
+        record.focus = {hand, event:frames(record,hand).length - 1, seat:0};
+        record.lineup = state.players.map(p=>p.characterId);
+        const ok = await library.save(record);
+        b.textContent = ok ? '牌譜に保存済み' : '一時保存のみ';
+      }).catch(() => { b.textContent = '保存できません'; });
+      return;
+    }
     if (cmd === 'match-info') return showDialog('table-menu', undefined, b);
     if (cmd === 'mode') {
       if (!modes || modeTable || state && state.phase !== 'finished') return;

@@ -32,9 +32,9 @@ const targets = {
   'table.stage': 'augment', 'table.phase': 'augment', 'table.renderer': 'augment', 'table.geometry': 'replace',
   'table.discardHand': 'augment',
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
-  'table.riichi': 'replace', 'table.waitPreview': 'replace', 'stats.screen': 'replace', 'profile.chart': 'replace',
+  'table.riichi': 'replace', 'table.waitPreview': 'replace', 'replay.panel': 'augment', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
-const top = new Set(['switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','credits','nameInput',
+const top = new Set(['replay', 'switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','credits','nameInput',
   'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies']);
 
 const validId = id => typeof id === 'string' && safeId.test(id) && !Object.hasOwn(Object.prototype,id);
@@ -58,6 +58,19 @@ export function validateGame(g, folder = g?.id) {
   if (!validId(g.id) || g.id !== folder) fail('id');
   if (!plain(g.title)) fail('title');
   if ('switcher' in g && typeof g.switcher !== 'boolean') fail('switcher');
+  if ('replay' in g) {
+    const r = g.replay;
+    const flags = ['enabled','reveal','takeover','editor','exchange'];
+    fields(r,'replay',[...flags,'speeds','position','defaultView','limit','density','screen']);
+    for (const flag of flags) if (flag in r && typeof r[flag] !== 'boolean') fail('replay.'+flag);
+    if ('speeds' in r && (!Array.isArray(r.speeds) || !r.speeds.length || r.speeds.length > 8 ||
+        new Set(r.speeds).size !== r.speeds.length || r.speeds.some(n=>!Number.isFinite(n) || n<.25 || n>8))) fail('replay.speeds');
+    if ('limit' in r && (!Number.isInteger(r.limit) || r.limit<1 || r.limit>200)) fail('replay.limit');
+    if ('density' in r && !['normal','compact'].includes(r.density)) fail('replay.density');
+    if ('screen' in r && !['study','table'].includes(r.screen)) fail('replay.screen');
+    if ('position' in r && !['top','bottom'].includes(r.position)) fail('replay.position');
+    if ('defaultView' in r && !['seat','all'].includes(r.defaultView)) fail('replay.defaultView');
+  }
   if ('nameInput' in g) {
     fields(g.nameInput,'nameInput',['mode','layout','kanji']);
     const { mode, layout, kanji } = g.nameInput;

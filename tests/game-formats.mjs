@@ -234,6 +234,78 @@ async function checkWallResume(browser, url, players, width, height) {
   } finally { await page.close(); }
 }
 
+// The single-seat view applies to the study screen and its subscriber,
+// including when the panel seeks directly to a hidden opponent draw.
+async function checkReplayPanel(browser, url) {
+  const page = await browser.newPage({reducedMotion:'reduce'});
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('pageerror', e=>errors.push(e.message));
+  const room = page.locator('.bm-room');
+  const cmd = name=>room.locator('[data-r="'+name+'"]');
+  const panel = room.locator('[data-extension="study"][data-target="replay.panel"]');
+  const snapshot = ()=>page.evaluate(()=>window.replayPanels.at(-1).frames.at(-1));
+  try {
+    await page.goto(url+'?game=plain-plus');
+    await page.locator('#foyer [data-cmd=choose]').first().waitFor();
+    assert.equal(await page.locator('#foyer [data-cmd=replay]').count(),0);
+    await page.goto(url+'?game=plain-table');
+    await page.locator('#foyer [data-cmd=replay]').click();
+    await cmd('example').waitFor();
+    assert.equal(await cmd('example').getAttribute('data-count'),'3');
+    assert.equal(await room.locator('[data-r=new],[data-r=import],input[type=file]').count(),0);
+    await cmd('example').click();
+    await panel.locator('output').waitFor();
+    assert.equal(await room.locator('[data-r=reveal],[data-r=branch],[data-r=edit],[data-r=download],.bm-write,.bm-task').count(),0);
+    assert.deepEqual(await room.locator('[data-speed] option').allTextContents(),['0.25倍','3倍']);
+    assert.equal(await room.locator('.bm-position ~ .bm-tools').count(),1);
+    const start = await snapshot();
+    assert.deepEqual(Object.keys(start).sort(),['all','event','hand','hands','round','scores','seat','title']);
+    assert.deepEqual([start.hand,start.event,start.seat,start.all],[0,1,0,false]);
+    assert.deepEqual(start.hands.map(row=>row?.length ?? null),[14,null,null]);
+    assert.deepEqual(start.scores,[35000,35000,35000]);
+    assert(await page.evaluate(()=>{
+      const f = window.replayPanels[0].frames[0];
+      return [f,f.scores,f.hands,f.hands[0]].every(Object.isFrozen);
+    }));
+    await panel.getByText('下家のツモへ').click();
+    assert.equal(await room.locator('[data-step]').inputValue(),'3');
+    const hidden = await snapshot();
+    assert.deepEqual(hidden.hands.map(row=>row?.length ?? null),[13,null,null]);
+    assert.equal(hidden.title,'3 / 5　南家　ツモ');
+    await room.locator('select[data-seat]').selectOption('1');
+    const shown = await snapshot();
+    assert.deepEqual(shown.hands.map(row=>row?.length ?? null),[null,14,null]);
+    assert.equal(shown.hands[1].at(-1),'z1');
+    assert.equal(shown.title,'3 / 5　南家　ツモ 東');
+    await room.locator('[data-speed]').selectOption({label:'3倍'});
+    await page.evaluate(()=>window.replayPanels[0].play(1));
+    assert.equal(await cmd('play').textContent(),'再生');
+    await panel.getByText('ゆっくり見る').click();
+    assert.equal(await room.locator('[data-speed] option:checked').textContent(),'0.25倍');
+    assert.equal(await cmd('play').textContent(),'停止');
+    await panel.getByText('一時停止').click();
+    assert.equal(await cmd('play').textContent(),'再生');
+    await cmd('list').click();
+    const previous = await page.evaluate(()=>{
+      const {signal,layer,frames} = window.replayPanels[0];
+      return {aborted:signal.aborted,connected:layer.isConnected,updates:frames.length};
+    });
+    assert(previous.aborted && !previous.connected);
+    await cmd('example').click();
+    await panel.locator('output').waitFor();
+    await page.evaluate(()=>window.replayPanels[0].seek(0,4));
+    assert.deepEqual(await snapshot(),start);
+    assert.equal(await room.locator('[data-step]').inputValue(),'1');
+    await cmd('next').click();
+    assert.equal((await snapshot()).event,2);
+    await cmd('close').click();
+    assert.equal(await page.evaluate(()=>window.replayPanels[0].frames.length),previous.updates);
+    assert(await page.evaluate(()=>window.replayPanels[1].signal.aborted));
+    assert.deepEqual(errors,[]);
+  } finally { await page.close(); }
+}
+
 const walls = { 'plain-table':'parallel', 'plain-plus':'perspective' };
 await withGames(async url=>{
   for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
@@ -242,6 +314,8 @@ await withGames(async url=>{
       for (const [id,projection] of Object.entries(walls)) await checkWall(browser,url,id,projection);
       await checkWallResume(browser,url,3,1209,656);
       await checkWallResume(browser,url,4,1259,617);
+      await checkReplayPanel(browser,url);
+      console.log(name+' restricted replay controls, panel subscription, seat visibility and cleanup passed');
       console.log(name+' sanma rule labels, both ends of the wall and same-size physical wall resume passed');
     } finally { await browser.close(); }
   }
@@ -255,6 +329,10 @@ await withGames(async url=>{
   const physical = registry.games['plain-plus'];
   physical.formats.yonma = {};
   physical.table.rendering = {mode:'physical'};
+  const study = registry.games['plain-table'];
+  study.replay = {enabled:true, defaultView:'all', reveal:false, takeover:false, editor:false,
+    exchange:false, speeds:[.25,3], position:'bottom'};
+  study.extensions = [{id:'study',apiVersion:1,target:'replay.panel',mode:'augment',module:'./replay-panel.js'}];
   return registry;
 });
 

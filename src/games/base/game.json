@@ -1,5 +1,6 @@
 {
   "formatVersion": 1,
+  "replay": { "enabled": true },
   "formats": {
     "yonma": { "cpu": { "engine": "default", "characterStyles": true, "strengthSelection": true } },
     "sanma": { "cpu": { "engine": "sanma-default", "characterStyles": false, "strengthSelection": false } }

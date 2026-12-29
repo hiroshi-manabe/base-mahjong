@@ -338,3 +338,8 @@ h1 {
     transition: none !important;
   }
 }
+
+@media (max-width: 580px) {
+  #foyer footer nav:has([data-cmd="replay"]) { gap: 6px; flex-wrap: wrap; justify-content: center; }
+  #foyer footer nav:has([data-cmd="replay"]) button .icon { display: none; }
+}

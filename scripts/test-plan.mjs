@@ -12,6 +12,7 @@ const all = ['chromium', 'firefox', 'webkit'];
 const gameJobs = {
   site: {
     'game-smoke': ['chromium'],
+    replay: ['chromium','webkit'],
     'game-deployment': ['chromium'],
     'sanma-ui': ['chromium', 'webkit'],
     gallery: ['chromium', 'webkit'],

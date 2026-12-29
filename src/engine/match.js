@@ -2,7 +2,7 @@ import { handRecord } from './records.js'
 import Majiang from './core.js'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { MatchPlayer } from './cpu/player.js'
-import { createPolicySeat, standardProfile, validPolicyLog } from './cpu/policy.js'
+import { command, createPolicySeat, standardProfile, validPolicyLog } from './cpu/policy.js'
 import { seatPolicies } from './cpu-options.js'
 import { policyStatus } from './cpu/policy-client.js'
 import { fallbackByPolicy, formatGames } from '../games/lineups.js'
@@ -79,13 +79,25 @@ function readCheckpoint(saved, gameId, byCharacter) {
   return [...r.wall].sort().join() === [...wall._pai].sort().join() ? { ...saved, rules } : null
 }
 
-function restoreRound(game, wall, saved) {
+export function restoreRound(game, wall, saved) {
   const { zhuangfeng, jushu, changbang, lizhibang, defen } = saved
   Object.assign(game.model, { zhuangfeng, jushu, changbang, lizhibang, defen: [...defen] })
   game._max_jushu = saved.maxHand
   wall._pai = [...saved.wall]
   wall._baopai = [wall._pai[4]]
   wall._fubaopai = game._rule['裏ドラあり'] ? [wall._pai[9]] : null
+}
+
+// Save simultaneous replies together in player-ID order. An empty row is an
+// automatic step or unanimous pass. Record only when the referee advances,
+// so a pending response is never treated as an already played move.
+function moveRow(status, replies) {
+  const selfDraw = status === 'zimo' || status === 'gangzimo'
+  return replies.flatMap((reply, id) => {
+    const type = reply.hule ? (selfDraw ? 'tsumo' : 'ron') : reply.daopai ? 'abort' : null
+    const key = command({ type, reply })
+    return key ? [id + key] : []
+  })
 }
 
 export class TableGame extends Majiang.Game {
@@ -125,6 +137,8 @@ export class TableGame extends Majiang.Game {
   }
 
   call_players(type, messages, timeout) {
+    if (this.moves && ['zimo', 'gangzimo', 'fulou', 'gang', 'dapai'].includes(this._status))
+      this.moves.push(moveRow(this._status, this._reply))
     if (type === 'zimo' && this.onAbility) {
       // The core has already drawn and masked the four messages. Finish the
       // intervention before *any* player sees the draw or computes legality.
@@ -170,6 +184,69 @@ export class TableGame extends Majiang.Game {
   }
 }
 
+export function automaticDiscard(game, choices, id) {
+  return choices.length === 1 && choices[0].type === 'discard'
+    && game.model.shoupai[game.model.player_id.indexOf(id)].lizhi
+}
+
+// The live table and the offline referee use the same treatment of riichi
+// deposits, identical drawn tiles and successive ron results.
+export function handView(game, rules, opponentTedashi) {
+  let unpaidRiichi = null
+  let result = null
+  const wins = []
+  let handIndex
+  const implicitDraws = []
+  game.beforeDiscard = code => {
+    handIndex = undefined
+    if (code.includes('_')) return
+    const { lunban, player_id, shoupai, he } = game.model
+    const id = player_id[lunban]
+    const hand = shoupai[lunban]
+    const tile = code.slice(0, 2)
+    const actual = id !== 0 && opponentTedashi === 'actual'
+    if (!actual && hand._zimo !== tile) return
+    // Keep identical copies in the standing hand distinct from the draw.
+    // CPU decisions name a face, so use the first exact match among equals.
+    const index = handTiles(hand).tiles.indexOf(tile)
+    if (index >= 0) {
+      if (actual) handIndex = index
+    } else if (hand._zimo === tile) {
+      // The core can offer both 'p5' and 'p5_' for a drawn five when the
+      // only other five is red. Correct the display without changing the
+      // command, CPU observations or decision indexes in existing saves.
+      implicitDraws.push([id, he[lunban]._pai.length])
+    }
+  }
+
+  function update(msg, seq, intervention) {
+    const event = { seq, ...(intervention ? {type:'scenario', player:0, intervention} : eventFor(game.model, msg)) }
+    // The hand's lizhi flag precedes the ron check. Show the sideways tile
+    // immediately, but only show a riichi marker once the core takes the stick.
+    // A rejected declaration stays unpaid across both ron results and replay.
+    if (event.type === 'riichi') unpaidRiichi = { player: event.player, sticks: game.model.lizhibang }
+    else if (unpaidRiichi && game.model.lizhibang > unpaidRiichi.sticks) unpaidRiichi = null
+    if (msg.hule || msg.pingju) result = roundResult(game.model, msg)
+    if (msg.pingju) result.dealerRepeats = rules.length !== 'single' && game._lianzhuang
+    if (msg.hule && result.kind === 'ron') {
+      // Earlier winners have already been paid by the time a second ron is
+      // published. Keep the original breakdowns even across checkpoint replay.
+      const win = result
+      result = { ...win, previousWins: [...wins], moreWinners: game._hule.length > 0 }
+      wins.push(win)
+    }
+    if (msg.dapai && handIndex !== undefined) event.handIndex = handIndex
+    return { event, result }
+  }
+  function table(round) {
+    const state = visibleTable(game, round)
+    for (const [id, index] of implicitDraws) state.players[id].discards[index].tsumogiri = true
+    if (unpaidRiichi) state.players[unpaidRiichi.player].riichi = false
+    return state
+  }
+  return { update, table }
+}
+
 export function createLocalMatch(options = {}, publish = () => {}, save = () => {}) {
   if ((options.resume?.rules ?? options.rules)?.sanma === true)
     return createSanmaMatch(options, publish, save)
@@ -207,11 +284,13 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       !Array.isArray(previous.cpu) || !Array.isArray(previous.cpuLog) || previous.cpuLog.length !== 3 ||
       ![...previous.cpuLog].every((log,i) => validPolicyLog(log, !!spec?.abilities?.[i+1]))))
     throw Error('Invalid saved mode or CPU log')
-  // Pin policy choices before the first deal. V1/V2 retain their historical
-  // players even if a later game definition assigns a policy to a character.
+  // New recordings use the V3 command log even for the built-in CPU. On
+  // resume these commands reproduce the current hand without a new search.
+  // V1/V2 retain their historical players regardless of later policy changes.
+  const recording = options.recordReplay === true && modeId == null && !spec
   const policies = fallbackByPolicy[gameId]
   const cpu = (!previous || advanced) && seatPolicies(profiles,rules.level,policyIds(definition),
-    advanced ? previous.cpu : options.cpu ?? (spec ? [null,null,null] : undefined))
+    advanced ? previous.cpu : options.cpu ?? (spec || recording ? [null,null,null] : undefined))
   const policiesInPlay = policyStatus(cpu, false, options.inspectCPU)
   const version = previous?.version ?? (cpu ? SAVE_VERSION : 2)
   const scenario = spec && createScenario(spec, rules)
@@ -232,6 +311,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       : crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
     partial: !!previous, hands: [],
   }
+  const replayHands = recording && Array.isArray(previous?.replayHands) ? [...previous.replayHands] : []
   const history = []
   const replay = [...(previous?.decisions || [])]
   let round = null
@@ -246,9 +326,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let sequence = 0
   let speed = options.speedMs ?? 210
   let restoring = Boolean(previous)
-  let unpaidRiichi = null
-  let result = null
-  const wins = []
+  let view
   let standings = null
 
   const human = { action: receive }
@@ -267,29 +345,6 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   game.presentation = !!options.presentation
   game.scenario = scenario
   game.model.player = names
-  let handIndex
-  const implicitDraws = []
-  game.beforeDiscard = code => {
-    handIndex = undefined
-    if (code.includes('_')) return
-    const { lunban, player_id, shoupai, he } = game.model
-    const id = player_id[lunban]
-    const hand = shoupai[lunban]
-    const tile = code.slice(0, 2)
-    const actual = id !== 0 && options.opponentTedashi === 'actual'
-    if (!actual && hand._zimo !== tile) return
-    // Keep identical copies in the standing hand distinct from the draw.
-    // CPU decisions name a face, so use the first exact match among equals.
-    const index = handTiles(hand).tiles.indexOf(tile)
-    if (index >= 0) {
-      if (actual) handIndex = index
-    } else if (hand._zimo === tile) {
-      // The core can offer both 'p5' and 'p5_' for a drawn five when the
-      // only other five is red. Correct the display without changing the
-      // command, CPU observations or decision indexes in existing saves.
-      implicitDraws.push([id, he[lunban]._pai.length])
-    }
-  }
   if (spec?.abilities) game.onAbility = msg => {
     const id = game.model.player_id[msg.zimo.l]
     if (!id || !spec.abilities[id]) return
@@ -305,6 +360,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   }
   game.onDeal = wall => {
     if (round) record.hands.push(handRecord(game.model, game._paipu.log.at(-1)))
+    if (round && recording) replayHands.push({ round, moves: game.moves })
     const resumeDeal = !round && !!previous
     if (resumeDeal) restoreRound(game, wall, previous.round)
     else if (cpuReplay.some(row=>row.length)) throw Error('Unused CPU decisions')
@@ -313,10 +369,8 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     round = snapshotRound(game, wall)
     if (favorPlan) round.favorPlan = favorPlan
     history.length = 0
-    implicitDraws.length = 0
-    wins.length = 0
-    unpaidRiichi = null
-    result = null
+    view = handView(game, rules, options.opponentTedashi)
+    if (recording) game.moves = []
     standings = null
     if (!restoring) checkpoint()
   }
@@ -324,6 +378,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   function checkpoint() {
     if (disposed || !round) return
     save({ version, gameId, rules, names, ...(lineup && { lineup }), firstDealer, round, decisions: [...history],
+      ...(recording && { replayHands: [...replayHands] }),
       ...(cpu && {cpu, cpuLog:cpuLog.map((row,i)=>row.concat(cpuReplay[i])), ...(modeId && {modeId}), ...(spec && {scenario:spec})}),
       ...(!previous || previous.record || record.hands.length ? { record: { ...record, hands: [...record.hands] } } : {}) })
   }
@@ -352,17 +407,12 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   function receive(msg, done, intervention, spent) {
     if (disposed) return
     if (msg.kaiju) return done()
-    const event = { seq: ++sequence, ...(intervention ? {type:'scenario', player:0, intervention} : eventFor(game.model, msg)) }
+    const { event, result } = view.update(msg, ++sequence, intervention)
     if (spent) event.spent = spent
     if (!intervention && msg.zimo) {
       if (game.refilled) event.refilled = game.refilled
       if (game.intervention) Object.assign(event, game.intervention)
     }
-    // The hand's lizhi flag precedes the ron check. Show the sideways tile
-    // immediately, but only show a riichi marker once the core takes the stick.
-    // A rejected declaration stays unpaid across both ron results and replay.
-    if (event.type === 'riichi') unpaidRiichi = { player: event.player, sticks: game.model.lizhibang }
-    else if (unpaidRiichi && game.model.lizhibang > unpaidRiichi.sticks) unpaidRiichi = null
     // The core sends a dora notice without a reply, immediately followed by a
     // draw, discard or kan. Its mutable model can already include that action.
     // Reveal just the new indicator on the table the player last saw.
@@ -374,15 +424,6 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       }
       return
     }
-    if (msg.hule || msg.pingju) result = roundResult(game.model, msg)
-    if (msg.pingju) result.dealerRepeats = rules.length !== 'single' && game._lianzhuang
-    if (msg.hule && result.kind === 'ron') {
-      // Earlier winners have already been paid by the time a second ron is
-      // published. Keep the original breakdowns even across checkpoint replay.
-      const win = result
-      result = { ...win, previousWins: [...wins], moreWinners: game._hule.length > 0 }
-      wins.push(win)
-    }
     if (msg.jieju) {
       standings = msg.jieju.rank.map((rank, id) => ({
         id, rank, score: msg.jieju.defen[id], points: Number(msg.jieju.point[id]),
@@ -390,8 +431,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     }
     const choices = done ? legalActions(game, msg) : []
     if (scenario && done) choices.push(...scenario.actions(game,msg))
-    const forcedDiscard = choices.length === 1 && choices[0].type === 'discard'
-      && game.model.shoupai[game.model.player_id.indexOf(0)].lizhi
+    const forcedDiscard = automaticDiscard(game, choices, 0)
     if (done) {
       callback = null
       pending = []
@@ -418,11 +458,8 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
     const automatic = forcedDiscard ? () => done(choices[0].reply) : choices.length ? null : done
     if (hold) presentation = { seq: event.seq, automatic }
     if (!restoring) {
-      const table = visibleTable(game, round)
-      for (const [id, index] of implicitDraws) table.players[id].discards[index].tsumogiri = true
-      if (msg.dapai && handIndex !== undefined) event.handIndex = handIndex
+      const table = view.table(round)
       if (lineup) for (const player of table.players) player.characterId = lineup[player.id]
-      if (unpaidRiichi) table.players[unpaidRiichi.player].riichi = false
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         legacyCPU: version === 1,
@@ -441,6 +478,11 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   }
 
   return {
+    replay() {
+      if (!recording || !round) return null
+      return structuredClone({ format: 'base-mahjong', version: 1, gameId, rules, names, firstDealer,
+        hands: [...replayHands, { round, moves: game.moves }] })
+    },
     start() {
       if (started || disposed) return
       started = true

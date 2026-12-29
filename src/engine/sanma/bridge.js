@@ -12,7 +12,7 @@ import { createPolicyClient, policyFallback, policyStatus } from '../cpu/policy-
 import { policyContext } from './policy.js'
 import { SanmaMatch, chooseAction } from './index.js'
 import { openingWall, shuffleWall } from './wall.js'
-import { handRecord, publicActions, sanmaTable, scoreSheets } from './presentation.js'
+import { handRecord, publicActions, sanmaTable, scoreSheets, visibleHand } from './presentation.js'
 
 const VERSION = 3
 const defaultNames = ['あなた', '下家', '上家']
@@ -32,8 +32,12 @@ function restore(saved, gameId, modeId, scenario) {
     || !Array.isArray(saved.record?.hands) || typeof saved.record.id !== 'string')
     throw Error('Invalid suspended sanma match')
 
+  return roundStart(saved)
+}
+
+function roundStart({ round: r, firstDealer }) {
   const hand = r.zhuangfeng * 3 + r.jushu
-  const scores = [0, 1, 2].map(seat => r.defen[(saved.firstDealer + hand + seat) % 3])
+  const scores = [0, 1, 2].map(seat => r.defen[(firstDealer + hand + seat) % 3])
   return { hand, scores, sticks: r.lizhibang, honba: r.changbang }
 }
 
@@ -47,6 +51,175 @@ function snapshot(game, view, wall, sequence) {
   return {
     zhuangfeng: view.roundWind, jushu: game.hand % 3, changbang: view.honba,
     lizhibang: view.sticks, defen: game.scores, wall, sequence,
+  }
+}
+
+// One event stream for play and review. The referee may resolve several
+// screen events together, including a kan, its indicator and the next draw.
+function* handEvents(game, view, playMoves, nextRon) {
+  yield { view, event: { type: 'deal' }, beforeDraw: true }
+
+  let played = {}
+  while (!view.result) {
+    const player = view.players[view.turn]
+    const event = view.pending ? { type: view.pending.type, tile: view.pending.tile, player }
+      : { type: played.call?.type === 'pon' ? 'pon' : 'draw', player }
+    if (played.handIndex !== undefined) event.handIndex = played.handIndex
+    const choice = yield { view, event, actions: choices(view) }
+    const previous = view
+    played = yield* playMoves(view, choice)
+    view = game.view(0)
+    if (view.result) break
+    if (played.call?.kind === 'daiminkan') {
+      yield { view, event: { type: 'kan', player: view.players[view.turn], tile: played.call.tile }, beforeDraw: true }
+    }
+    for (let i = previous.indicators.length; i < view.indicators.length; i++) {
+      // A deferred kan dora precedes the discard. An immediate reveal
+      // follows the confirmed kan but still precedes the replacement.
+      const drawing = view.phase === 'turn'
+      yield { view: { ...(drawing ? view : previous), indicators: view.indicators.slice(0, i + 1) },
+        event: { type: 'dora', tile: view.indicators[i] }, beforeDraw: drawing }
+    }
+  }
+
+  const sheets = scoreSheets(view)
+  let result
+  for (const [i, sheet] of sheets.entries()) {
+    const draw = sheet.kind === 'draw'
+    result = sheet.kind === 'ron' ? { ...sheet, previousWins: sheets.slice(0, i),
+      moreWinners: i + 1 < sheets.length } : sheet
+    const event = draw ? { type: 'drawGame' } : { type: sheet.kind, player: sheet.winner }
+    yield { view, event, result, owed: sheets.slice(i), actions: [{ type: 'next' }] }
+    if (i + 1 < sheets.length) nextRon()
+  }
+  return { view, sheets, result }
+}
+
+function packetTable(packet, names, lineup) {
+  const { view, event, actions = [], standings, beforeDraw } = packet
+  const table = sanmaTable(view, names, lineup, actions, beforeDraw)
+  if (event.type === 'deal' || standings) table.turn = null
+  if (event.type === 'draw' && event.player === 0) event.tile = table.drawn
+  if (packet.owed) {
+    for (const { deltas } of packet.owed) {
+      for (const p of table.players) p.score -= deltas[p.id]
+      table.riichiSticks += deltas.reduce((sum, d) => sum + d, 0) / 1000
+    }
+  }
+  if (standings) {
+    table.riichiSticks = 0
+    for (const { id, score } of standings) table.players[id].score = score
+  }
+  return table
+}
+
+function commitMoves(game, moves, decisions) {
+  const played = {}
+  for (const { id, actions, index, hand } of moves) {
+    const action = actions[index]
+    if (!action) throw Error('Invalid saved sanma decision')
+    if (action.type === 'pon' || action.kind === 'daiminkan') played.call = action
+    // Derive this only in the screen bridge. Putting it in the referee's
+    // pending action would also send it to both responding CPU policies.
+    if (hand && !action.drawn && (action.type === 'discard' || action.type === 'riichi')) {
+      const slot = handTiles(Majiang.Shoupai.fromString(hand)).tiles.indexOf(action.tile)
+      if (slot >= 0) played.handIndex = slot
+    }
+    decisions.push(index)
+    game.act(id, action.id)
+  }
+  return played
+}
+
+function newRecord() {
+  return {
+    id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+    partial: false, hands: [],
+  }
+}
+
+// A move is one legal option index per actor, in the referee's wind order.
+// Keep the pair of replies to a declaration atomic, even when both must pass.
+// Never fall through to the CPU when a recording stops at a choice.
+function review(record, handIndex, visit) {
+  const hand = record.hands[handIndex]
+  if (!Number.isInteger(handIndex) || handIndex < 0 || !Array.isArray(hand?.moves)
+      || hand.moves.length > 256 || !hand.moves.every(n => Number.isInteger(n) && n >= 0))
+    throw Error('Invalid sanma replay hand')
+  const { round, moves } = hand
+  const game = new SanmaMatch({ length: record.rules.length, first: record.firstDealer, wall: round.wall,
+    ...roundStart({ round, firstDealer: record.firstDealer }), singleRound: true })
+  const decisions = []
+  let views
+  function* playRecorded() {
+    const batch = game.actors.map((id, i) => ({
+      id, actions: views[id].actions, index: moves[decisions.length + i],
+    }))
+    return commitMoves(game, batch, decisions)
+  }
+  function nextRon() {
+    // Two wins have already been adjudicated together. A save made after
+    // advancing the first score sheet also contains its acknowledgement.
+    if (decisions.length < moves.length) {
+      if (moves[decisions.length] !== 0) throw Error('Invalid sanma replay ron step')
+      decisions.push(0)
+    }
+  }
+  let cursor = 0
+  for (const packet of handEvents(game, game.view(0), playRecorded, nextRon)) {
+    const acting = !!packet.actions && !packet.result
+    views = [packet.view, game.view(1), game.view(2)]
+    visit(packet, views, acting ? game.actors : [], cursor++, decisions.length)
+    if (acting && decisions.length === moves.length) break
+  }
+  if (decisions.length !== moves.length) throw Error('Extra sanma replay moves')
+}
+
+export function threeFrames(record, handIndex) {
+  const frames = []
+  review(record, handIndex, (packet, views, actors, cursor, offset) => {
+    const { event, result = null, beforeDraw } = packet
+    event.seq = record.hands[handIndex].round.sequence + cursor + 1
+    const table = { ...packetTable(packet, record.names), event, result, rules: record.rules,
+      phase: result ? 'result' : 'playing', actions: [], standings: null, awaitingPresentation: false }
+    // Deferred dora is displayed over the previous draw. The referee has
+    // already discarded, so its current opponent views would be one step ahead.
+    const racks = event.type === 'dora' && !beforeDraw ? frames.at(-1).racks
+      : views.map(view => handTiles(visibleHand(view, beforeDraw)))
+    const frame = { table, racks, cursor,
+      choices: views.map((view, id) => actors.includes(id) && choices(view).length > 0) }
+    if (actors.length) {
+      frame.author = { offset, actors: actors.map(id => {
+        const legal = views[id].actions
+        const actions = publicActions(legal, event.seq, id).map(({ id: _, ...action }, key) => {
+          const { meld } = legal[key]
+          return { ...action, ...(meld && { meld }), key }
+        })
+        return { id, actions }
+      }) }
+    }
+    frames.push(frame)
+  })
+  return frames
+}
+
+export function threeBranch(record, handIndex, cursor, seat) {
+  if (!Number.isInteger(cursor) || cursor < 0 || ![0, 1, 2].includes(seat))
+    throw Error('Invalid sanma replay cursor or seat')
+  let count
+  review(record, handIndex, (packet, views, actors, step, offset) => {
+    if (cursor === step && actors.includes(seat) && choices(views[seat]).length) count = offset
+  })
+  if (count === undefined) throw Error('No decision at sanma replay cursor')
+  // Rotate fixed IDs only. The wall, legal options and replies are already
+  // wind-relative and therefore independent of which player is human.
+  const rotate = items => items.slice(seat).concat(items.slice(0, seat))
+  const { round, moves } = record.hands[handIndex]
+  return {
+    version: VERSION, gameId: record.gameId, singleRound: true, rules: { ...record.rules, length: 'single' },
+    firstDealer: (record.firstDealer + 3 - seat) % 3, names: rotate(record.names),
+    round: { ...round, defen: rotate(round.defen), wall: [...round.wall] },
+    decisions: moves.slice(0, count), record: newRecord(),
   }
 }
 
@@ -87,10 +260,10 @@ export function createSanmaMatch(options, publish, save) {
   if (names.length !== 3 || !names.every(name => typeof name === 'string')) throw Error('Invalid sanma names')
   if (lineup || options.playerName !== undefined)
     names[0] = saved?.names[0] ?? (normalizePlayerName(options.playerName) || defaultNames[0])
-  const record = saved ? { ...saved.record, hands: [...saved.record.hands] } : {
-    id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
-    partial: false, hands: [],
-  }
+  const record = saved ? { ...saved.record, hands: [...saved.record.hands] } : newRecord()
+  const recording = options.recordReplay === true && modeId == null
+  const replayHands = recording && Array.isArray(saved?.replayHands) ? [...saved.replayHands] : []
+  const singleRound = saved?.singleRound === true && rules.length === 'single'
   let first = saved?.firstDealer ?? options.firstDealer
   let wall = saved?.round.wall
   if (scenario && (!start || start.hand === 0 && start.honba === 0)) {
@@ -98,9 +271,9 @@ export function createSanmaMatch(options, publish, save) {
     wall = openingWall(scenario.hands, first, wall)
   }
   wall ??= shuffleWall()
-  const game = new SanmaMatch({ length: rules.length, first, wall, ...start })
+  const game = new SanmaMatch({ length: rules.length, first, wall, singleRound, ...start })
   const metadata = { version: VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer: game.first,
-    ...(cpu && { cpu }), ...(modeId && { modeId }), ...(scenario && { scenario }) }
+    ...(singleRound && { singleRound }), ...(cpu && { cpu }), ...(modeId && { modeId }), ...(scenario && { scenario }) }
   let sequence = saved?.round.sequence ?? 0
   let restoring = !!saved
   let round
@@ -110,7 +283,8 @@ export function createSanmaMatch(options, publish, save) {
   function checkpoint() {
     if (savedCount === decisions.length) return
     savedCount = decisions.length
-    save({ ...metadata, round, decisions: [...decisions], record: { ...record, hands: [...record.hands] } })
+    save({ ...metadata, round, decisions: [...decisions], record: { ...record, hands: [...record.hands] },
+      ...(recording && { replayHands: [...replayHands] }) })
   }
 
   // Store the chosen option of every actor in referee order, including CPU
@@ -145,67 +319,19 @@ export function createSanmaMatch(options, publish, save) {
       let remaining = requests.length
       for (const request of requests) request(() => { if (--remaining === 0) resume() })
     } }
-    const played = {}
-    for (const { id, actions, index, hand } of moves) {
-      const action = actions[index]
-      if (!action) throw Error('Invalid saved sanma decision')
-      if (action.type === 'pon' || action.kind === 'daiminkan') played.call = action
-      // Derive this only in the screen bridge. Putting it in the referee's
-      // pending action would also send it to both responding CPU policies.
-      if (hand && !action.drawn && (action.type === 'discard' || action.type === 'riichi')) {
-        const slot = handTiles(Majiang.Shoupai.fromString(hand)).tiles.indexOf(action.tile)
-        if (slot >= 0) played.handIndex = slot
-      }
-      decisions.push(index)
-      game.act(id, action.id)
-    }
-    return played
+    return commitMoves(game, moves, decisions)
   }
 
   function* events() {
     for (;;) {
-      let view = game.view(0)
-      round = snapshot(game, view, wall, sequence)
+      const initial = game.view(0)
+      round = snapshot(game, initial, wall, sequence)
       decisions.length = 0
       savedCount = -1
-      yield { view, event: { type: 'deal' }, beforeDraw: true }
-
-      let played = {}
-      while (!view.result) {
-        const player = view.players[view.turn]
-        const event = view.pending ? { type: view.pending.type, tile: view.pending.tile, player }
-          : { type: played.call?.type === 'pon' ? 'pon' : 'draw', player }
-        if (played.handIndex !== undefined) event.handIndex = played.handIndex
-        const choice = yield { view, event, actions: choices(view) }
-        const previous = view
-        played = yield* playMoves(view, choice)
-        view = game.view(0)
-        if (view.result) break
-        if (played.call?.kind === 'daiminkan') {
-          yield { view, event: { type: 'kan', player: view.players[view.turn], tile: played.call.tile }, beforeDraw: true }
-        }
-        for (let i = previous.indicators.length; i < view.indicators.length; i++) {
-          // A deferred kan dora precedes the discard. An immediate reveal
-          // follows the confirmed kan but still precedes the replacement.
-          const drawing = view.phase === 'turn'
-          yield { view: { ...(drawing ? view : previous), indicators: view.indicators.slice(0, i + 1) },
-            event: { type: 'dora', tile: view.indicators[i] }, beforeDraw: drawing }
-        }
-      }
-
-      const sheets = scoreSheets(view)
-      let result
-      for (const [i, sheet] of sheets.entries()) {
-        const draw = sheet.kind === 'draw'
-        result = sheet.kind === 'ron' ? { ...sheet, previousWins: sheets.slice(0, i),
-          moreWinners: i + 1 < sheets.length } : sheet
-        const event = draw ? { type: 'drawGame' } : { type: sheet.kind, player: sheet.winner }
-        yield { view, event, result, owed: sheets.slice(i), actions: [{ type: 'next' }] }
-        if (i + 1 < sheets.length) {
-          if (restoring && saved.decisions[decisions.length] !== 0) throw Error('Invalid saved ron step')
-          decisions.push(0)
-        }
-      }
+      const { view, sheets, result } = yield* handEvents(game, initial, playMoves, () => {
+        if (restoring && saved.decisions[decisions.length] !== 0) throw Error('Invalid saved ron step')
+        decisions.push(0)
+      })
       if (restoring) throw Error('Extra saved sanma decisions')
       record.hands.push(handRecord(view, sheets, round.defen[0]))
       if (view.final) {
@@ -215,6 +341,7 @@ export function createSanmaMatch(options, publish, save) {
         yield { view, event: { type: 'end' }, result, standings }
         return
       }
+      if (recording) replayHands.push({ round, moves: [...decisions] })
       wall = shuffleWall()
       game.advance(wall)
     }
@@ -227,19 +354,9 @@ export function createSanmaMatch(options, publish, save) {
 
   function display(packet) {
     if (disposed) return
-    const { view, event, actions = [], result = null, standings = null, beforeDraw, resumed } = packet
-    const table = sanmaTable(view, names, lineup, actions, beforeDraw)
-    if (event.type === 'deal' || standings) table.turn = null
-    if (event.type === 'draw' && event.player === 0) event.tile = table.drawn
-    if (packet.owed) {
-      for (const { deltas } of packet.owed) {
-        for (const p of table.players) p.score -= deltas[p.id]
-        table.riichiSticks += deltas.reduce((sum, d) => sum + d, 0) / 1000
-      }
-    }
+    const { event, actions = [], result = null, standings = null, resumed } = packet
+    const table = packetTable(packet, names, lineup)
     if (standings) {
-      table.riichiSticks = 0
-      for (const { id, score } of standings) table.players[id].score = score
       table.record = { ...record, gameId, ...(modeId && { modeId }), rules, names, lineup: lineup ?? [], standings, date: Date.now(), legacy: false }
       save(null)
     }
@@ -284,6 +401,11 @@ export function createSanmaMatch(options, publish, save) {
   }
 
   return {
+    replay() {
+      if (!recording || !round) return null
+      return structuredClone({ format: 'base-mahjong', version: 1, gameId, rules, names, firstDealer: game.first,
+        hands: [...replayHands, { round, moves: decisions }] })
+    },
     start() {
       if (started || disposed) return
       started = true

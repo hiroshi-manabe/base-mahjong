@@ -12,6 +12,8 @@
 
 **三人打ち**では二〜八萬を使わず、チーはできません。北を引いたら、手に残す、捨てる、「北抜き」で抜いて補充する、のいずれかを選べます。鳴無でも北抜きとロンは可能です。「ベース」「月影」の三人打ちでは、どの対戦相手も共通の打ち方を使います。成績は対局人数で切り替えられます。[三人打ちのルール](docs/sanma-rules.md)
 
+**牌譜**では、「ベース」「月影」のフリー対局を一手ずつ確認し、選んだ席から一局を打ち直せます。タイトルの「牌譜」から三人打ちと四人打ちの例題を試せます。「局面を作る」で配牌や点数、手順と練習目標を指定できます。対局中の「局面を保存」は通常の中断データと別に残ります。[使い方・ファイル形式・作品設定](docs/replay.md)・[既存の牌譜機能の調査](docs/research/replay.md)
+
 **プレイヤー名**は「環境設定」またはフリー対局の自分の席にある「名前変更」から、8文字まで入力できます。文字盤でかな・カナ・英字・数字・記号・漢字を選ぶか、「直接入力」で端末のキーボードを使います。空欄で保存すると「あなた」に戻ります。同じブラウザで作品ごとに保存し、次に始める対局から使います。中断した対局と過去の成績には当時の名前が残ります。成績を書き出すと、その名前も含まれます。[作品ごとの設定方法](docs/game-screens.md#アバターと名前入力)
 
 | 作品 | 対局者 | 卓のテーマ |
@@ -189,6 +191,8 @@ Start with the [v1.7.1 source ZIP](https://github.com/hiroshi-manabe/base-mahjon
 Base Mahjong is an independent, playable reference implementation of three- and four-player riichi mahjong built on [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) and [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
 
 The [loading screen](index.html) selects a game by URL or the last title opened, and the [catalog](src/games/catalog.js) supplies its name and storage keys. The interface and worker use the same [roster selection](src/games/players.js). See [Tsukikage](docs/tsukikage.md), the [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) in Japanese.
+
+Both games offer [local replays and position editing](docs/replay.md) for three and four players. Open **牌譜** on the title screen, select a recorded match or an example, and choose **この席で打つ** at a decision to practice that hand. Practice leaves suspended matches and statistics intact. JSON exports can include the entire wall and every concealed hand.
 
 The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and two or three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
 

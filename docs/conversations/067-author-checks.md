@@ -1,6 +1,6 @@
 # 第67章　リーグ戦、能力対局、独自CPUの3作品で再検証
 
-2026年12月29日（日本時間）　·　[← 前章](066-new-author-trials.md)　·　[会話の目次](README.md)
+2026年12月29日（日本時間）　·　[← 前章](066-new-author-trials.md)　·　[会話の目次](README.md)　·　[次章 →](068-replay.md)
 
 [前回の試作](066-new-author-trials.md#turn-463)を受けて作品単位の検査と文書を改めた。今回は別の3作品を作り、文書だけで実装できるか、作品が意図どおりに動いたことをどこまで検査できるかを確認した。各作品はローカルでの試作である。
 
@@ -63,4 +63,4 @@ Everything remains local. The main repository is unchanged, and nothing has been
 
 ---
 
-[← 前章](066-new-author-trials.md)　·　[会話の目次](README.md)
+[← 前章](066-new-author-trials.md)　·　[会話の目次](README.md)　·　[次章 →](068-replay.md)

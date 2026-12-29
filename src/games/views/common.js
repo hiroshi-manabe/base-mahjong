@@ -48,5 +48,6 @@ export function footer({ bookLink }) {
       <button data-cmd="yaku">${icon('book-open')}役一覧</button>
       ${bookLink ? `<button data-guest-book>${icon('users')}${escape(game.rosterTitle)}</button>` : ''}
       <button data-cmd="stats">${icon('history')}成績</button>
+      ${game.replay?.enabled ? `<button data-cmd="replay">${icon('circle-play')}牌譜</button>` : ''}
     </nav><button data-cmd="credits">クレジット</button></footer>`;
 }

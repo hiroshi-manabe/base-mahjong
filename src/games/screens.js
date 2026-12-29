@@ -2,7 +2,7 @@ import { assertSetupLayouts } from './setup-layout.js';
 
 // Checked in the build and by author-facing tests. Keep the rule set finite:
 // commands invoke existing handlers, never source code from the manifest.
-const titleCommands = new Set(['choose', 'quick', 'resume', 'book', 'stats', 'help', 'yaku', 'credits', 'theme', 'mode', 'page']);
+const titleCommands = new Set(['choose', 'quick', 'resume', 'book', 'stats', 'replay', 'help', 'yaku', 'credits', 'theme', 'mode', 'page']);
 const states = ['normal', 'pressed', 'disabled', 'selected'];
 const templates = ['classic', 'illustrated'];
 const properties = {
@@ -126,6 +126,7 @@ export function assertScreens(game) {
       view.controls.forEach((control, i) => {
         const at = loc + '.controls[' + i + ']';
         check(isObject(control) && titleCommands.has(control.command), at + '.command');
+        if (control.command==='replay') check(game.replay?.enabled,at+'.command');
         fields(control, at, ['command','rect','label','theme','images','format','modeId','entry','target','paint','enter']);
         checkMotion(control,at);
         const { command, theme, rect, label, images = {}, modeId, entry } = control;

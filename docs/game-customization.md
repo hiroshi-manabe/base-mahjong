@@ -10,6 +10,8 @@
 
 [部品名による卓の装飾](game-table-parts.md)、[手牌欄の行構成](game-rack.md)、[選択肢の個別配置と局名・持ち点表示](game-action-layout.md)、[打牌候補・待ちの情報と配置](game-wait-panel.md)はレベル 1 で指定できる。卓の内部要素を探す処理は不要。作品固有の進行や応答だけを拡張に分けられる。
 
+[牌譜と局面作成](replay.md)を使う場合は作品定義に `"replay": { "enabled": true }` を加える。再生操作と打ち直しをレベル1で選び、レベル2で履歴に応じた補足表示を加えられる。
+
 [対局人数と CPU](game-formats.md)は作品の定義で決める。作者は作品ごとに `"switcher": false` でタイトルの作品選択欄を隠せる。公開物に含める作品を絞る場合は、別途[単独配信・作品集の設定](game-deployment.md)を使う。
 
 初めての作品には [v1.7.1 のソース一式](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip)と[同じ版の一局戦の手順](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md)を使う。展開後は[同梱の手順](first-game.md)を参照できる。JavaScript で卓上への情報の引き継ぎや順位の保存を追加する例は[灯台の卓](game-author-example.md)、版ごとの扱いは[配布版と更新手順](framework-release.md)を参照。

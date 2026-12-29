@@ -5,7 +5,7 @@ import { modeAction, modeLinks, statusHTML, titleStatus } from '../mode-links.js
 import { title, image, toolbar } from './common.js';
 
 // The toolbar stays accessible even on pages whose illustration fills the screen.
-const nav = { book: game.rosterTitle, stats: '成績', help: '遊び方', yaku: '役一覧', credits: 'クレジット' };
+const nav = { ...(game.replay?.enabled && {replay:'牌譜'}), book: game.rosterTitle, stats: '成績', help: '遊び方', yaku: '役一覧', credits: 'クレジット' };
 const placement = (rect, canvas) => ['left','top','width','height'].map((prop,i) =>
   `${prop}:${rect[i] * 100 / canvas[i%2]}%`).join(';');
 

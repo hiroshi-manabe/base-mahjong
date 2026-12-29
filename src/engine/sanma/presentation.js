@@ -87,13 +87,19 @@ function hints(view, table, hand, actions) {
 // The referee deals with East's first draw already in hand, and resolves a
 // direct kan together with the replacement. Split those public events without
 // exposing the draw, even in a hint, before the presentation is acknowledged.
-export function sanmaTable(view, names, lineup, actions, beforeDraw = false) {
-  const { players, pending, turn, result } = view
+export function visibleHand(view, beforeDraw = false) {
+  const { pending, turn } = view
   const hand = handOf(view.hand)
   if (beforeDraw && view.seat === turn) hand.dapai(hand._zimo)
   // The declaration tile is shown separately until both opponents pass.
   // It must not also occupy a slot in the standing hand.
   if (view.seat === turn && ['nuki', 'kan'].includes(pending?.type)) hand.dapai(pending.tile)
+  return hand
+}
+
+export function sanmaTable(view, names, lineup, actions, beforeDraw = false) {
+  const { players, pending, turn, result } = view
+  const hand = visibleHand(view, beforeDraw)
   const { tiles, drawn } = handTiles(hand)
   const table = {
     roundWind: WINDS[view.roundWind], handNumber: view.handIndex % 3 + 1,

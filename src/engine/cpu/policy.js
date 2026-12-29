@@ -9,7 +9,7 @@ import { rulesForMatch } from '../rules.js'
 // Log the command itself. An index in a policy's sorted list need not correspond
 // to the same move after a code update. A separate queue per seat also handles
 // several asynchronous replies to the same discard arriving in either order.
-function command({ type, reply }) {
+export function command({ type, reply }) {
   return reply.dapai ?? reply.gang ?? reply.fulou ?? type
 }
 

@@ -201,7 +201,7 @@ function opponent(s, p, current, declaration, revealed, bonuses) {
   const backs = Array.from({ length: Math.max(0, Math.min(14, p.concealedCount)) }, () =>
     tile('_', { size: 'back' }),
   ).join('');
-  const lowered = Boolean(declaration);
+  const lowered = Boolean(declaration || revealed);
   const laid = lowered
     ? (revealed?.hand ?? Array(p.concealedCount).fill('_')).map(code => tilePiece(code, 'river', bonuses)).join('')
     : backs;
@@ -319,7 +319,7 @@ function northRow(s, player, bonuses) {
   </div>`;
 }
 
-function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, showCalledDiscards = false } = {}) {
+function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, openHands, showCalledDiscards = false } = {}) {
   prepareRivers(!!s.rules?.sanma);
   const turn = s.result?.title === '流局' ? null : s.turn;
   const players = drawSettled && s.result?.title === '流局'
@@ -341,7 +341,7 @@ function piecesHTML(s, last, { announced = 0, drawSettled = false, drawSpeaker, 
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSpeaker);
-        return opponent(s, p, turn === p.id, declaration, revealed, bonuses);
+        return opponent(s, p, turn === p.id, declaration, openHands?.[p.id] || revealed, bonuses);
       })
       .join('')}
     ${s.rules?.sanma ? players.map(p => northRow(s, p, bonuses)).join('') : ''}

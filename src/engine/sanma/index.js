@@ -13,9 +13,11 @@ export class SanmaMatch {
   #serial = 0
 
   constructor({ length = 'east', random = Math.random, first = Math.floor(random() * 3), wall,
-    hand = 0, scores, honba, sticks } = {}) {
+    hand = 0, scores, honba, sticks, singleRound = false } = {}) {
+    // A practice hand may start at a later wind. Its original dealer and
+    // round wind still govern turn order and scoring, even in single play.
     if (!['single', 'east', 'south'].includes(length) || ![0, 1, 2].includes(first)
-        || !Number.isInteger(hand) || hand < 0 || hand > { single: 0, east: 5, south: 8 }[length])
+        || !Number.isInteger(hand) || hand < 0 || hand > { single: singleRound ? 8 : 0, east: 5, south: 8 }[length])
       throw new Error('Invalid sanma match')
     this.length = length
     this.first = first

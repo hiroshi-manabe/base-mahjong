@@ -190,3 +190,13 @@ test('work policies combine independently and presentation cannot suppress legal
     {announcements:{call:{anchor:'seat',durationMs:0}}}, {standings:'custom'}, {payments:'manual'},
   ]) assert.throws(() => valid(table), /invalid table/);
 });
+
+test('replay controls are optional with independent viewer, storage and practice settings', () => {
+  const check = replay => validateGame({formatVersion:1,id:'study',title:'卓',players:['a','b','c'].map(id=>({id,name:id})),replay});
+  check({enabled:false});
+  check({enabled:true, editor:false, exchange:false, reveal:false, takeover:false, position:'bottom',
+    density:'compact', screen:'table', defaultView:'seat', speeds:[0.25, 1, 8], limit:200});
+  for (const bad of [null,[], {enabled:1},{editor:0},{speeds:[]},{speeds:[1,1]}, {speeds:[NaN]},
+    {speeds:[.24]},{speeds:[9]}, {limit:0},{limit:201},{position:'center'},{defaultView:'hidden'},
+    {screen:'custom'},{density:'large'},{load:'game.js'}]) assert.throws(()=>check(bad),/replay/);
+});
