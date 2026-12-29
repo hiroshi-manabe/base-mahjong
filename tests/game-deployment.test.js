@@ -33,6 +33,21 @@ test('bundled notices link to files available in a standalone subdirectory', () 
   }
 });
 
+test('tile credits and deployment guides link to the bundled artwork license', () => {
+  const root = new URL('https://example.org/play/');
+  const path = 'third_party/mahjong-tiles-LICENSE.txt';
+  const notice = readFileSync(path,'utf8');
+  assert.match(notice,/^MIT License\s+Copyright \(c\) 2026 Hiroshi Manabe/);
+  assert.match(notice,/The above copyright notice and this permission notice shall be included/);
+  for (const file of ['third_party/tiles.md','README.md','docs/game-deployment.md']) {
+    const links = [];
+    marked.walkTokens(marked.lexer(readFileSync(file,'utf8')), token => {
+      if (token.type === 'link') links.push(new URL(token.href, new URL(file,root)).href);
+    });
+    assert(links.includes(new URL(path,root).href), file+' must link to '+path);
+  }
+});
+
 test('a release includes only selected production games and their declared media', () => {
   const base = readDeployment({games:['base']});
   assert.deepEqual(Object.keys(base.games),['base']);

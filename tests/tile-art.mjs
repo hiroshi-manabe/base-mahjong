@@ -90,7 +90,11 @@ try {
         const label = name + ' ' + size + ' ' + code;
         if (code === 'z5') assert.equal(ink, 0, label + ' blank surface');
         else assert.ok(ink >= 4, label + ' visible inscription');
-        if (code.endsWith('0')) assert.ok(red >= 4 && red >= ink * .45, label + ' red five');
+        if (code.endsWith('0') || code === 'z7') assert.ok(red >= 4 && red >= ink * .45, label + ' red tile');
+        // Check the painted grooves rather than an unlit SVG fill value.
+        if (size === 'hand' && /^m[1-9]$/.test(code)) {
+          assert.ok(red >= ink * .15 && ink - red >= ink * .1, label + ' red 萬 and dark numeral');
+        }
       }
       console.log(name + ' painted all 37 tile faces at hand, river, indicator and miniature sizes');
     } finally {

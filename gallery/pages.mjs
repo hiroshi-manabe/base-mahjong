@@ -6,7 +6,7 @@ const escape = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 const book = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>';
 const play = id => './play/?game='+id;
-const create = `<a class="create" href="https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md">麻雀ゲームを作る ${arrow}</a>`;
+const create = `<a class="create" href="https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md">麻雀ゲームを作る ${arrow}</a>`;
 
 function shell(body, guide=false) {
   const title = guide?'実装ノート':'デモギャラリー';

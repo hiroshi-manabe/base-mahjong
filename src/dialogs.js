@@ -259,7 +259,7 @@ export function dialogBody(name, { state, rules, prefs, group, quick, guideSanma
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">ベース麻雀 <span lang="en">Base Mahjong</span></p>
-    <p>作品　${game.creditsTitle || game.title}<br>対局エンジン・思考ルーチンの基盤　@kobalab/majiang-core・@kobalab/majiang-ai / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / hiroshi-manabe</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p>
+    <p>作品　${game.creditsTitle || game.title}<br>対局エンジン・思考ルーチンの基盤　@kobalab/majiang-core・@kobalab/majiang-ai / Satoshi Kobayashi<br>打牌探索・順位評価　ベース麻雀<br>「強い」の学習用対戦相手　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a><br>牌画　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">麻雀牌 SVG / Hiroshi Manabe（MIT）</a><br>アイコン　Lucide<br>対局演出の原画　ImageGen<br>書体　Yuji Syuku・Yuji Boku・Kaisei Tokumin</p>
     ${hasSpeech ? '<p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>' : ''}
     ${musicCredits()}
     <div class="credit-links"><a href="https://github.com/hiroshi-manabe/base-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;

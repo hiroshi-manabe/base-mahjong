@@ -29,7 +29,9 @@ jobs:
           path: tile-source
           # Compare the pinned revision to this snapshot, including across many commits.
           fetch-depth: 0
-          sparse-checkout: /engraved/*.svg
+          sparse-checkout: |
+            /LICENSE
+            /engraved/*.svg
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@v6

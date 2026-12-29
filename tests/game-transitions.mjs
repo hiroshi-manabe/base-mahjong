@@ -68,6 +68,8 @@ function observe() {
 
 async function check(browser,url) {
   const page = await browser.newPage({viewport:{width:1024,height:768}});
+  // Observe the end of the deal before a CPU can end the hand or offer a call.
+  await humanDealer(page);
   page.setDefaultTimeout(16000);
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
@@ -108,6 +110,7 @@ async function check(browser,url) {
     assert.equal(await slate.locator('.deal-continue').count(),0,'Continue must advance the deal immediately');
     await page.clock.resume();
     const full = await settled(slate);
+    assert.equal(full.dealer,0);
     assert.match(full.background,/^url\("https?:\/\/[^"]+\/slate\/tide\.svg"\)$/);
     assert.deepEqual(full.phases,['seats','round','deal']);
     assert.deepEqual(full.seats,[0,1,2,3]);
@@ -146,7 +149,7 @@ async function check(browser,url) {
     const restored = await settled(quick);
     assert.deepEqual(restored.phases,['seats']);
     assert.equal(restored.routes.at(-1),'resume.in');
-    assert(before.length >= 13);
+    assert.equal(before.length,14);
     assert.deepEqual(await rack(),before);
     const next = await visit('voltage','win','&next=1');
     await next.locator('.call-btn.win').click();

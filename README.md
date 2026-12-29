@@ -4,7 +4,7 @@
 
 ベース麻雀（Base Mahjong）は、ブラウザで遊べる四人打ち・三人打ちリーチ麻雀のリファレンス実装で、独自の作品を作るためのフレームワークでもあります。[電脳麻将](https://github.com/kobalab/Majiang)でも使われている [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) と [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai)を基盤に、[点数状況を考慮するCPU](docs/base-cpu.md)、画面と操作、音声、演出を実装しています。二人または三人のCPUと対局でき、アカウント登録は不要です。
 
-**初めて作品を作る方へ**　[v1.7.0 のソース一式（ZIP）](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip)と[同じ版の手順](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md)で、一局戦の順位によって結末が変わる物語を作れます。[収録内容と更新時の注意](docs/framework-release.md)
+**初めて作品を作る方へ**　[v1.7.1 のソース一式（ZIP）](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip)と[同じ版の手順](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md)で、一局戦の順位によって結末が変わる物語を作れます。[収録内容と更新時の注意](docs/framework-release.md)
 
 [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/) · [開発者と Codex の対話](docs/conversations/README.md)
 
@@ -180,7 +180,7 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 
 ## Development
 
-Start with the [v1.7.0 source ZIP](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip) and the [matching first-game walkthrough](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md) (Japanese). The [sample](examples/first-game/lantern/) uses a game definition and a story script to branch on the final rank. See [release and upgrade notes](docs/framework-release.md) before updating an existing game.
+Start with the [v1.7.1 source ZIP](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip) and the [matching first-game walkthrough](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md) (Japanese). The [sample](examples/first-game/lantern/) uses a game definition and a story script to branch on the final rank. See [release and upgrade notes](docs/framework-release.md) before updating an existing game.
 
 Base Mahjong is an independent, playable reference implementation of three- and four-player riichi mahjong built on [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) and [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
 
@@ -260,7 +260,9 @@ The Actions summary shows the plan and suite timings. The first rollout and push
 
 ## 牌画
 
-手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の彫りあり版を使っています。リンク先で赤五を含む全37種の原画を見られます。牌の丸みや側面は立体で描いた画像と比較して調整しました。[対面の副露](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁)と[和了牌の光](docs/mahjong-game-design.md#和了演出の視点)に比較画像があります。
+手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の標準の彫りあり版（`engraved/`）から絵柄を取り込んでいます。リンク先でポッチなしの赤五を含む全37種の原画を見られます。[牌画の MIT ライセンス](third_party/mahjong-tiles-LICENSE.txt)
+
+牌の本体はゲーム側で描き、背の色はテーマや設定に合わせています。丸みや側面は立体で描いた画像と比較して調整しました。[対面の副露](docs/mahjong-game-design.md#デスクトップの河と副露牌の縁)と[和了牌の光](docs/mahjong-game-design.md#和了演出の視点)に比較画像があります。
 
 [牌画の自動更新](https://github.com/hiroshi-manabe/base-mahjong/actions/workflows/sync-tiles.yml)は6時間ごとに変更を確認します。更新時には手牌と河のサイズで新旧を並べた比較画像を保存し、描画と対局のテストに合格した版を公開します。画像の形式が変わった場合や、牌の欠落などが見つかった場合は公開を止めます。[採用中の版と手動更新の手順](third_party/tiles.md)
 
@@ -272,7 +274,7 @@ The Actions summary shows the plan and suite timings. The first rollout and push
 
 - Base Mahjong uses two libraries from Satoshi Kobayashi’s [電脳麻将 (Majiang)](https://github.com/kobalab/Majiang) project, [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Strong uses a small local model fitted to choices from our simulations with [haor/Mortal-S42](https://huggingface.co/haor/Mortal-S42). The browser uses only our [search and fitted coefficients](src/engine/cpu). See the [training and evaluation procedure](scripts/cpu-lab/README.md).
-- Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
+- The engraved tile markings come from Hiroshi Manabe’s [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) under the [MIT License](third_party/mahjong-tiles-LICENSE.txt). [Tile credits and import instructions](third_party/tiles.md)
 - The four Base seat voices, the 16 Tsukikage character profiles and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Music uses “Oboro”, “Shizima”, “Sakuya3”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The numbered avatars use SVG. Each of four original action illustrations is paired with the selected player’s number. Tsukikage has five illustrations for each guest. [Artwork details](docs/artwork.md) · [Tsukikage art prompts](docs/tsukikage-art.md)

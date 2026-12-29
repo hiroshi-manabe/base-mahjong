@@ -49,7 +49,7 @@ async function compare(svg) {
     const section = document.createElement('section');
     section.innerHTML = '<header><span>Tile</span><span>Before</span><span>After</span></header>';
     for (const code of shown.slice(start, start + rows)) {
-      const pair = `<div class="pair"><span class="hand">${tile(code)}</span><span class="river-anchor seat-0">
+      const pair = `<div class="pair"><span class="hand"><span class="hand-tile">${tile(code)}</span></span><span class="river-anchor seat-0">
         <span class="river">${tile(code, { size: 'river' })}</span></span></div>`;
       const before = pair.replaceAll(`href="#${code}"`, `href="#old-${code}"`);
       section.insertAdjacentHTML('beforeend', `<div class="row">
@@ -73,6 +73,31 @@ async function compare(svg) {
   return changed;
 }
 
+// The SVG can paint successfully over bare felt when the test page is
+// missing the rack or discard dimensions. Inspect both sizes in the PNG.
+async function checkBodies(png) {
+  const sheet = document.querySelector('#comparison');
+  const origin = sheet.getBoundingClientRect();
+  const image = new Image();
+  image.src = 'data:image/png;base64,' + png;
+  await image.decode();
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently:true });
+  for (const face of sheet.querySelectorAll('.mj-tile__face')) {
+    const { x, y, width, height } = face.getBoundingClientRect();
+    const size = face.closest('.river') ? 28 : 76;
+    const label = face.parentElement.dataset.face + ' at ' + size + 'px';
+    if (width !== size || height < width) throw Error('Invalid tile dimensions for ' + label);
+    const d = devicePixelRatio;
+    ctx.drawImage(image, (x-origin.x)*d, (y-origin.y)*d, width*d, height*d, 0, 0, 24, 32);
+    const pixels = ctx.getImageData(0, 0, 24, 32).data;
+    let ivory = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (Math.min(pixels[i],pixels[i+1],pixels[i+2]) > 175) ivory++;
+    }
+    if (ivory < 24 * 32 * .1) throw Error('Missing tile body for ' + label);
+  }
+}
+
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 try {
   await server.listen();
@@ -93,11 +118,19 @@ try {
       #comparison .row + .row { border-top:1px solid #f1deb533; }
       #comparison small { display:block; color:#adcac6; margin-top:5px; font:14px monospace; }
       #comparison .pair { display:flex; justify-content:center; align-items:end; gap:12px; }
-      #comparison .hand { --tile-w:76px; }
-      #comparison .river-anchor { position:static; width:auto; height:auto; --tile-w:28px; }
+      #comparison .hand { --tile-w:76px; pointer-events:none; }
+      /* Reproduce the parallel river's 24-degree projection outside the live layout. */
+      #comparison .river-anchor {
+        position:static; width:auto; height:auto; --tile-w:28px;
+        --discard-height:round(var(--tile-w) * 1.34, 1px);
+        --river-rim:calc(var(--tile-w) * .72 * tan(24deg));
+        transform:scaleY(cos(24deg)); transform-origin:bottom;
+      }
+      #comparison .river { display:flex; padding-bottom:var(--river-rim); }
     ` });
     const changed = await page.evaluate(compare, oldAtlas);
-    await page.locator('#comparison').screenshot({ path: output, type: 'png' });
+    const png = await page.locator('#comparison').screenshot({ path: output, type: 'png' });
+    await page.evaluate(checkBodies, png.toString('base64'));
     console.log(changed.length ? 'Compared ' + changed.join(', ') : 'No changed tiles. Showing all 37.');
   } finally { await browser.close(); }
 } finally { await server.close(); }

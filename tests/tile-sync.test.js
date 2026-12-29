@@ -20,6 +20,9 @@ test('sync compares committed engraved SVGs and leaves the game untouched on a f
     return git('rev-parse', 'HEAD');
   };
   git('init', '-q');
+  const license = join(repo, 'LICENSE');
+  const notice = 'Test notice\n';
+  writeFileSync(license, notice);
   for (const suit of 'mpsz') {
     for (const rank of suit === 'z' ? '1234567' : '0123456789') {
       writeFileSync(join(art, rank + suit + '.svg'), '<svg/>');
@@ -28,6 +31,7 @@ test('sync compares committed engraved SVGs and leaves the game untouched on a f
   const pin = commit();
   const credits = `[engraved designs at revision ${pin.slice(0, 7)}](https://github.com/hiroshi-manabe/mahjong-tiles/tree/${pin}/engraved)`;
   mkdirSync(join(root, 'third_party'));
+  writeFileSync(join(root, 'third_party/mahjong-tiles-LICENSE.txt'), notice);
   mkdirSync(join(root, 'public/tiles'), { recursive: true });
   const creditFile = join(root, 'third_party/tiles.md');
   const atlasFile = join(root, 'public/tiles/faces.svg');
@@ -35,6 +39,15 @@ test('sync compares committed engraved SVGs and leaves the game untouched on a f
   writeFileSync(atlasFile, 'original');
 
   assert.equal(await syncTiles(repo, { root }), null);
+  writeFileSync(license, 'Changed notice\n');
+  assert.equal(await syncTiles(repo, { root, check: true }), null, 'ignore uncommitted changes');
+  commit();
+  await assert.rejects(syncTiles(repo, { root, check: true }), /LICENSE differs/);
+  await assert.rejects(syncTiles(repo, { root }), /LICENSE differs/);
+  rmSync(license);
+  commit();
+  await assert.rejects(syncTiles(repo, { root }), /regular upstream LICENSE/);
+  writeFileSync(license, notice);
   writeFileSync(join(art, 'README.md'), 'Docs only');
   mkdirSync(join(repo, 'flat'));
   writeFileSync(join(repo, 'flat/1m.svg'), 'Other finish');

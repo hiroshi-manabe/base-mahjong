@@ -1,10 +1,14 @@
 ## Tile faces
 
-The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) by hiroshi-manabe. We use the [engraved designs at revision 159098d](https://github.com/hiroshi-manabe/mahjong-tiles/tree/159098de443658cc7c53e2a9b2386d7e489eeadf/engraved), including the standard undotted red fives. The white dragon is blank. The game renders the tile bodies and backs in CSS.
+The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) by Hiroshi Manabe (hiroshi-manabe). Copyright (c) 2026 Hiroshi Manabe. The [MIT License](mahjong-tiles-LICENSE.txt) accompanies the artwork in the game, gallery and standalone distributions. Keep the notice with any copy of the atlas or HTML containing it.
+
+We use the [engraved designs at revision f61767e](https://github.com/hiroshi-manabe/mahjong-tiles/tree/f61767eaa9000c1c6a86047d36fd704f64f34dc0/engraved), including the standard undotted red fives. The white dragon is blank. The import preserves each design's red paint, shadows and highlights. The game draws its own tile bodies and backs to support different back colors and table projections. The upstream upright and laid-down SVGs and [3D models](https://github.com/hiroshi-manabe/mahjong-tiles/tree/main/3d) stay outside the game download.
 
 ## Automatic updates
 
 [Sync engraved tiles](https://github.com/hiroshi-manabe/base-mahjong/actions/workflows/sync-tiles.yml) checks the tile repository's `main` branch every six hours. To check immediately, select **Run workflow** on `main`. It compares the committed SVG files in `engraved/` with the revision linked above. Changes to documentation, previews or other finishes alone do not start a release.
+
+The job checks the committed upstream `LICENSE` against the bundled notice even when the artwork is unchanged. A missing or changed notice stops the sync for review. When updating the notice, review the terms and the distribution checklist before copying it from the chosen revision.
 
 The job validates the 37 sources, renders changed markings and saves a **tile-comparison** artifact showing the old and new faces at hand and discard sizes. Only after the game and browser tests pass does it commit the atlas and this revision link to `main` and publish the tested site. The renderer and XML parser come from the game's lockfile. No upstream build scripts run.
 

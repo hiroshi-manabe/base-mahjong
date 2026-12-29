@@ -1,6 +1,6 @@
 {
   "name": "base-mahjong",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "Base Mahjong (ベース麻雀) is a browser framework and playable reference for three- and four-player riichi mahjong with CPU opponents.",
   "type": "module",

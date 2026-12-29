@@ -32,6 +32,13 @@ export async function syncTiles(repo, { root = base, check = false } = {}) {
   assert(pin && pin[2].startsWith(pin[1]), 'Missing or inconsistent revision in third_party/tiles.md');
   const revision = git(repo, 'rev-parse', 'HEAD').trim();
   assert.match(revision, /^[0-9a-f]{40}$/);
+  // A license-only update still needs review. Never silently replace the
+  // distribution notice, or resolve a symlink in the artwork checkout.
+  const license = /^100644 blob ([0-9a-f]{40})\tLICENSE\n$/.exec(git(repo, 'ls-tree', revision, '--', 'LICENSE'));
+  assert(license, 'Expected a regular upstream LICENSE file. Review the tile license.');
+  const notice = readFileSync(join(root, 'third_party/mahjong-tiles-LICENSE.txt'), 'utf8');
+  assert(git(repo, 'cat-file', 'blob', license[1]) === notice,
+    'Upstream LICENSE differs from the bundled notice. Review the tile license before publishing.');
   const old = sources(repo, pin[2]);
   const current = sources(repo, revision);
   const changed = new Set([...current.keys()].filter(code => old.get(code) !== current.get(code)));

@@ -4,7 +4,7 @@
 
 ## 1. 作品を追加する
 
-Node.js 24 を用意し、[v1.7.0 のソース一式](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip)を展開する。[収録内容と更新時の注意](./framework-release.md)も参照。以下は macOS または Linux の例。展開したフォルダーの中で、`package.json` がある場所をターミナルで開く。
+Node.js 24 を用意し、[v1.7.1 のソース一式](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip)を展開する。[収録内容と更新時の注意](./framework-release.md)も参照。以下は macOS または Linux の例。展開したフォルダーの中で、`package.json` がある場所をターミナルで開く。
 
 初回だけ、[作例](../examples/first-game/)を次のようにコピーする。既にコピー先がある場合は上書きしない。
 

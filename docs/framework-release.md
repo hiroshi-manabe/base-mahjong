@@ -1,10 +1,12 @@
-# ベース麻雀 v1.7.0　作品制作のための配布版
+# ベース麻雀 v1.7.1　作品制作のための配布版
 
-初めて作品を作るときは [v1.7.0 のソース一式（ZIP）](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.0.zip)を展開し、同梱の [docs/first-game.md](first-game.md) を開く。[同じ版の手順をブラウザで読む](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.0/docs/first-game.md)こともできる。Node.js 24 と `npm ci` を使う。文書、作例、依存関係の固定ファイルを同じ版でそろえる。
+初めて作品を作るときは [v1.7.1 のソース一式（ZIP）](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip)を展開し、同梱の [docs/first-game.md](first-game.md) を開く。[同じ版の手順をブラウザで読む](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md)こともできる。Node.js 24 と `npm ci` を使う。文書、作例、依存関係の固定ファイルを同じ版でそろえる。
 
 ## 収録内容
 
-[v1.6.0](https://github.com/hiroshi-manabe/base-mahjong/releases/tag/v1.6.0) は作品制作の仕組みを導入する前のゲームの配布版として残している。v1.7.0 は四人打ち・三人打ちの本編「ベース」「月影」と、独自作品向けのフレームワークをまとめた版である。
+v1.7.1 では [麻雀牌 v1.3.0](https://github.com/hiroshi-manabe/mahjong-tiles/releases/tag/v1.3.0) の彫りあり版から 26 種の絵柄を更新し、[牌画の MIT ライセンス](../third_party/mahjong-tiles-LICENSE.txt)を同梱した。赤五は従来どおりポッチなしの SVG を使う。v1.7.0 から移行する場合は、作品定義や保存データの変更は不要。新版で再ビルドし、配信先に `dist/third_party/` の内容も反映する。
+
+[v1.6.0](https://github.com/hiroshi-manabe/base-mahjong/releases/tag/v1.6.0) は作品制作の仕組みを導入する前のゲームの配布版として残している。v1.7.1 は四人打ち・三人打ちの本編「ベース」「月影」と、独自作品向けのフレームワークをまとめた版である。
 
 - [宵待ち麻雀](../examples/first-game/)で、作品定義と台本から一局戦を起動し、順位で二つの結末に分岐する。作例はコピーしたときだけ作品一覧に加わる。
 - [灯台の卓](game-author-example.md)で、JavaScript による卓上の表示と進行の保存を試せる。作品の登録試験では名前入力の指定を省略できる。ベースと月影については引き続き併用方式を確認する。

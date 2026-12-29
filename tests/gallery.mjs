@@ -188,7 +188,8 @@ try {
     await buildGallery(site);
   }
   const demo = join(site,'demo');
-  for (const file of ['LICENSE','third_party/SourceHan-OFL.txt','third_party/notices.md','index.html','guide.html'])
+  for (const file of ['LICENSE','third_party/SourceHan-OFL.txt','third_party/mahjong-tiles-LICENSE.txt',
+    'third_party/notices.md','index.html','guide.html'])
     assert(existsSync(join(demo,file)),file);
   assert(!existsSync(join(demo,'play/tests')));
   assert.deepEqual(readdirSync(join(demo,'play/games')).sort(),[...ids].sort());
