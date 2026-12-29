@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
+import { readGames } from '../scripts/game-files.mjs';
 import { finishHand, withGames } from './framework-server.mjs';
 
 const key = 'base-mahjong.journey.v1.';
@@ -48,6 +49,15 @@ async function exercise(browser,url,stage,touch) {
     assert.equal(await frame.locator('#rack [data-cmd=result]:enabled').count(),0);
     await frame.evaluate(()=>window.releaseNext());
     await frame.locator('.score-final .standings').waitFor();
+  }
+  async function receipt(status,earned,total) {
+    const reward = frame.locator('[data-challenge-result='+status+'] .challenge-reward');
+    const text = await reward.textContent();
+    assert(text.endsWith('今回 '+(earned ? '＋'+earned : '0')+' pt　累計 '+total+' pt'),text);
+    assert.doesNotMatch(text,/初クリア時|再クリア時/);
+    const progress = (await saved()).progress;
+    assert.equal(progress.recent.earned ?? 0,earned);
+    assert.equal(progress.points ?? 0,total);
   }
   async function abandonRetry() {
     if (touch) {
@@ -102,7 +112,7 @@ async function exercise(browser,url,stage,touch) {
     await ask();
     await click('[data-challenge-confirm-abandon]');
     await frame.locator('[data-challenge-id=signal]').waitFor();
-    const expected = {...before,active:null,progress:{records:before.progress.records}};
+    const expected = {...before,active:null,progress:{records:before.progress.records,points:12}};
     assert.deepEqual(await saved(),expected);
     assert(await frame.locator('[data-challenge-id=express]').isEnabled());
     await click('[data-challenge-id=signal]');
@@ -122,6 +132,7 @@ async function exercise(browser,url,stage,touch) {
     await shot(touch?'phone-menu':'menu');
     await click('[data-challenge-id='+stage+']');
     await frame.locator('.challenge-scenario').waitFor();
+    if (stage!=='transfer') assert.match(await frame.locator('.challenge-reward').innerText(),/初クリア時 10 pt/);
     await shot(stage+'-overview');
     await click('[data-challenge-play]');
     await open();
@@ -136,10 +147,15 @@ async function exercise(browser,url,stage,touch) {
       assert.equal((await saved()).active.final.record.standings.find(p=>p.id===0).rank,1);
       await load();
       await click('.score-final [data-cmd=title]');
-      await frame.locator('[data-challenge-result=clear]').waitFor();
+      await receipt('clear',10,10);
       const result = (await saved()).progress.records.crossing;
       assert.deepEqual(result,{attempts:1,clear:true,stars:[true,true,true]});
       await shot('clear');
+      await click('[data-challenge-retry]');
+      await ready();
+      await finishCrossing();
+      await click('.score-final [data-cmd=title]');
+      await receipt('clear',2,12);
       await abandonRetry();
       await click('[data-cmd=table-menu]');
       await click('.table-exit');
@@ -161,7 +177,7 @@ async function exercise(browser,url,stage,touch) {
       const {hands} = (await saved()).active.final.record;
       assert(hands[0].wins.some(win=>win.winner===2 && win.loser===0));
       await click('.score-final [data-cmd=title]');
-      await frame.locator('[data-challenge-result=miss]').waitFor();
+      await receipt('miss',0,0);
     } else {
       assert.equal((await faces())[0][0],'z6');
       await click('[data-exchange=z3]');
@@ -263,4 +279,13 @@ await withGames(async url=>{
       console.log(type.name()+': challenge completion, abandonment, ron, disclosures, exchange and redeal passed');
     } finally { await browser.close(); }
   }
+},()=>{
+  // Isolate the reward checks from the published demo's progress data.
+  const registry = readGames(true);
+  const stages = registry.games.journey.modes.find(m=>m.id==='stations').challenges;
+  for (const s of stages.filter(s=>['crossing','signal'].includes(s.id))) {
+    s.reward = {...s.reward,points:10};
+    s.repeatReward = {points:2};
+  }
+  return registry;
 });

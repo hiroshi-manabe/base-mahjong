@@ -148,7 +148,6 @@ export function assertScreens(game) {
           !view.controls.slice(0,i).some(c => overlap(c.rect, rect)), at + '.rect');
         check(isObject(images) && Object.entries(images).every(([s,p]) => states.includes(s) && isImage(p)), at + '.images');
       });
-      check([...seen].some(id=>id!=='resume' && !id.startsWith('mode:')), loc + '.controls');
     }
     for (const [key,view] of views)
       checkPage(view, key === 'home' ? loc : loc+'.pages.'+key, key);
@@ -162,7 +161,11 @@ export function assertScreens(game) {
       }
       return seen.size === views.size;
     }
+    if (![...views.values()].some(v=>v.controls.some(c=>c.command==='choose')))
+      throw Error(`${game.id}.screens${loc}.controls.choose: この向きのタイトルまたはそのページに、フリー対局の対局準備（command: "choose"）が1か所以上必要です`);
     check(reach(false) && reach(true), loc + '.pages');
-    check([...views.values()].some(v=>v.controls.some(c=>c.command==='choose')),loc+'.controls.choose');
+    for (const [key,view] of views)
+      check(view.controls.some(c=>c.command!=='resume' && c.command!=='mode'),
+        (key === 'home' ? loc : loc+'.pages.'+key) + '.controls');
   }
 }

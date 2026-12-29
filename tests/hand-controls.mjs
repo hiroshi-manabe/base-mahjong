@@ -9,7 +9,10 @@ const registry = readGames(true);
 const demo = registry.games.senpu;
 demo.table.assists = { autoTsumogiri: true, manualSort: true, autoplay:true, discard: 'button',
   tenpaiAuto:true, showCalledDiscards:true };
-demo.table.controlLayout = { slots: { left:['manualSort','autoTsumogiri','autoplay','suspend'], topRight:['menu'],right:['tenpaiAuto'] } };
+const shortcuts = ['manualSort','autoTsumogiri','autoplay','suspend','tenpaiAuto','menu'];
+demo.table.controlLayout = {
+  slots:{topRight:shortcuts}, portrait:{slots:{top:{buttons:shortcuts,y:84}}},
+};
 demo.extensions[0].module = '../../fixtures/hand-commands.js';
 
 async function check(url, engine, touch, mode = 'ordinary') {

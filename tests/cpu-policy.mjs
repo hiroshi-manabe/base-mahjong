@@ -19,29 +19,34 @@ await withGames(async url=>{
       await page.route('**/cpu-test',route=>route.fulfill({contentType:'text/html',body:'<title>CPU</title>'}))
       await page.goto(url+'cpu-test')
       let requests = 0
-      async function play(resume) {
-        return page.evaluate(async ({wall,resume})=>{
+      async function play(resume,inspectCPU = false) {
+        return page.evaluate(async ({wall,resume,inspectCPU})=>{
           const {createMatch} = await import('/src/engine/index.js')
+          const {publicDiscard,publicScores} = await import('/src/games/extension-host.js')
           const options = {
-            gameId:'journey', modeId:'story', rules:{length:'single'}, speedMs:0,
+            gameId:'journey', modeId:'story', rules:{length:'single'}, speedMs:0,inspectCPU,
             firstDealer:3, lineup:['minato','mio','hotaru','saku'],
             cpu:[null,null,{engine:'practice'}], scenario:{wall}, resume,
           }
           return new Promise((resolve,reject)=>{
-            let save
+            let save, discard
             const timeout = setTimeout(()=>reject(Error('CPU match stalled')),12000)
             const match = createMatch(options,s=>{
+              if (s.event.type === 'discard') discard = publicDiscard(s.event,s.cpu)
               if (!s.actions.length) return
               clearTimeout(timeout)
               match.dispose()
-              resolve({save,cpu:s.cpu,players:s.players,drawn:s.drawn,result:s.result,actions:s.actions})
+              resolve({save,cpu:s.cpu,players:s.players,drawn:s.drawn,result:s.result,actions:s.actions,
+                ...(s.cpuDiagnostics && {diagnostics:s.cpuDiagnostics,discard,scores:publicScores(s.players,s.cpu)})})
             },s=>{save = s},reject)
             match.start()
           })
-        },{wall:round.wall,resume})
+        },{wall:round.wall,resume,inspectCPU})
       }
 
       const first = await play()
+      assert(!('diagnostics' in first))
+      assert.equal(first.cpu[2].engine,'practice','the starting policy fell back before replay')
       assert.equal(first.drawn,'p1')
       assert.deepEqual(first.save.cpuLog,[[],[],['p2_']])
       const path = '**/tests/games/journey/practice.js*'
@@ -52,26 +57,46 @@ await withGames(async url=>{
       })
       assert.deepEqual(await play(first.save),first)
       assert.equal(requests,0,'replay must not re-run the policy')
-      const custom = await play()
+      const custom = await play(undefined,true)
+      const inspected = {player:3,engine:'practice',calls:1,invalid:0,failure:null}
+      assert.deepEqual(custom.diagnostics,[inspected])
       assert.equal(requests,1)
       assert.equal(custom.result.winner,3)
       assert.deepEqual(custom.save.cpuLog,[[],[],['tsumo']])
-      for (const failure of ['timeout','unavailable']) {
+      for (const [failure,body] of Object.entries({
+        timeout:'export function decide() { for (;;) {} }',
+        load:null,
+        export:'export function choose(c) { return c.defaultAction }',
+        exception:'export function decide(c) { throw Error(JSON.stringify(c)) }',
+        invalid:'export default function () { return "illegal" }',
+      })) {
         await page.unroute(path)
         const before = requests
         await page.route(path,route=>{
           requests++
-          return failure === 'unavailable' ? route.abort()
-            : route.fulfill({contentType:'text/javascript',body:'export function decide() { for (;;) {} }'})
+          return body ? route.fulfill({contentType:'text/javascript',body}) : route.abort()
         })
-        const fallback = await play()
+        const fallback = await play(undefined,true)
         assert.equal(requests,before+1)
         assert.equal(fallback.drawn,first.drawn)
-        assert.equal(fallback.cpu[2].engine,'default')
-        assert.equal(fallback.cpu[2].fallback,'tsumogiri')
-        assert.equal(fallback.cpu[2].characterStyles,false)
+        const permanent = failure !== 'invalid'
+        assert.deepEqual(fallback.diagnostics,[{...inspected,...(permanent ? {failure} : {invalid:1})}])
+        assert.equal(fallback.discard.cpuFallback,permanent)
+        assert.deepEqual(fallback.scores.map(p=>p.cpuFallback),[false,false,false,permanent])
+        assert.equal(fallback.cpu[2].engine,permanent ? 'default' : 'practice')
+        if (permanent) {
+          assert.equal(fallback.cpu[2].fallback,'tsumogiri')
+          assert.equal(fallback.cpu[2].characterStyles,false)
+        }
         assert.equal(fallback.save.cpu[2].engine,'practice')
+        assert(!('cpuDiagnostics' in fallback.save))
         assert.deepEqual(fallback.save.cpuLog,first.save.cpuLog)
+        if (failure === 'export') {
+          const restored = await play(fallback.save,true)
+          assert.deepEqual(restored.diagnostics,[{...inspected,calls:0}])
+          assert.equal(restored.scores[3].cpuFallback,false)
+          assert.equal(requests,before+1)
+        }
       }
       // A North can be robbed either way. Keep the hand fixed and change
       // only the dealer's sanma profile, using the actual registered module.

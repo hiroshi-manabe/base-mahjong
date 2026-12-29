@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { openingData, publicAbilities, publicDiscard, publicScores, runExtension, snapshots } from '../src/games/extension-host.js'
+import { policyStatus } from '../src/engine/cpu/policy-client.js'
 
 const entry = load => ({ id: 'temporary', target: 'table.riichi', load })
 const finishTasks = () => sleep(0)
@@ -13,14 +14,45 @@ test('only discards and published scores are observable, including a sideways de
   const event = {seq:99, player:1, tile:'p0'}
   for (const type of ['riichi','discard']) {
     const data = publicDiscard({...event, type, actions:['pon'], hand:['p1'], draw:'s5'})
-    assert.deepEqual(data, {...event, riichi:type==='riichi'})
+    assert.deepEqual(data, {...event, riichi:type==='riichi',cpuFallback:false})
     assert.ok(Object.isFrozen(data))
   }
   const publicSeat = {id:0,name:'A',wind:'西',score:26000}
   const data = publicScores([{...publicSeat,hand:['s0'], waits:['m2'], furiten:true}])
-  assert.deepEqual(data, [publicSeat])
+  assert.deepEqual(data, [{...publicSeat,cpuFallback:false}])
   assert.throws(() => {data[0].score = 0})
   assert.throws(() => {data.length = 0})
+})
+
+test('public commentary sees a persistent switch at the correct seat, never the diagnostic reason or private choices', () => {
+  // Older checkpoints have no policy list, even if the game now registers one.
+  assert.deepEqual(policyStatus(false,false,true).view(),{})
+  for (const sanma of [true,false]) {
+    const players = [...(sanma ? '東南西' : '東南西北')].map((wind,id)=>({id,name:wind,wind,score:25000}))
+    const cpu = players.slice(1).map(()=>({engine:'practice',strength:'strong'}))
+    const policies = policyStatus(cpu,sanma,true)
+    const player = cpu.length
+    const event = {seq:4,type:'discard',player,tile:'s4'}
+    const observe = expected => {
+      const {cpu:active} = policies.view()
+      assert.deepEqual(publicScores(players,active),players.map(p=>({...p,cpuFallback:p.id === player && expected})))
+      assert.deepEqual(publicDiscard(event,active),{seq:4,player,tile:'s4',riichi:false,cpuFallback:expected})
+    }
+    const initial = policies.view()
+    observe(false)
+    policies.record(player-1,{valid:false,failure:null},'default')
+    observe(false)
+    policies.record(player-1,{valid:true,failure:null},'default')
+    observe(false)
+    const before = policies.view()
+    policies.record(player-1,{valid:false,failure:'exception'},'default')
+    observe(true)
+    assert.equal(initial.cpuDiagnostics.at(-1).calls,0)
+    assert.deepEqual(before.cpuDiagnostics.at(-1),{player,engine:'practice',calls:2,invalid:1,failure:null})
+    assert.deepEqual(policies.view().cpuDiagnostics.at(-1),{player,engine:'practice',calls:3,invalid:1,failure:'exception'})
+    assert.equal(publicDiscard(event,before.cpu).cpuFallback,false)
+    assert.equal(publicDiscard(event,policyStatus(cpu,sanma).view().cpu).cpuFallback,false)
+  }
 })
 
 test('opening is per winning hand, including multiple and counted yakuman', () => {

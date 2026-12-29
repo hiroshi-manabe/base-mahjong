@@ -8,7 +8,7 @@ import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import { readDeployment } from '../scripts/game-deployment.mjs';
 import { readDefinitions, root } from '../scripts/game-files.mjs';
-import { checkTurn } from '../scripts/check-game.mjs';
+import { checkTurn, resume } from '../scripts/check-game.mjs';
 import { withGames } from './framework-server.mjs';
 import { touchViewport } from './touch-viewport.mjs';
 
@@ -28,6 +28,14 @@ async function creator(browser,dir) {
         : {assists:{discard:'repeat'}},
     };
     await mkdir(join(dir,id));
+    if (sanma) {
+      // Resume is supplied by the common toolbar inside a closed drawer.
+      game.screens.title = {template:'artwork',landscape:{
+        canvas:[1280,720],background:'./title.svg',tools:[1150,20,80,80],
+        controls:[{command:'choose',label:'対局準備',rect:[640,320,320,90]}],
+      }};
+      await writeFile(join(dir,id,'title.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"/>');
+    }
     await writeFile(join(dir,id,'game.json'),JSON.stringify(game));
     const registry = readDefinitions([relative(root,dir)],{ids:[id]});
     const entry = sanma ? {} : {
@@ -35,6 +43,31 @@ async function creator(browser,dir) {
     };
     await withGames(url=>checkTurn(browser,url,registry.games[id],format,entry),()=>registry);
   }
+}
+
+async function authorDiagnostics(browser) {
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<div id="foyer"><button data-cmd="choose">準備</button></div>');
+    await assert.rejects(resume({frame:page.mainFrame()}),/No enabled resume control.*--entry/);
+  } finally { await page.close(); }
+
+  const registry = readDefinitions(['tests/games'],{ids:['journey']});
+  const game = registry.games.journey;
+  game.formats = {yonma:{cpu:{engine:'practice'}}};
+  await withGames(async url=>{
+    const entry = {
+      async start({page,frame}) {
+        await page.route('**/tests/games/journey/practice.js*',route=>route.fulfill({
+          contentType:'text/javascript',body:'export function choose(c) { return c.defaultAction }',
+        }));
+        await frame.locator('#foyer [data-cmd=choose]').click();
+        await frame.locator('#foyer [data-cmd=sit]').click();
+      },
+    };
+    await assert.rejects(checkTurn(browser,url,game,'yonma',entry),/CPU practice \(player [1-3]\) fell back: expected a decide/);
+    await checkTurn(browser,url,game,'yonma');
+  },()=>registry);
 }
 
 async function standalone(browser,dir) {
@@ -123,6 +156,7 @@ const browser = await chromium.launch();
 try {
   await standalone(browser,dir);
   await creator(browser,dir);
+  await authorDiagnostics(browser);
   for (const enabled of [false,true]) await collection(browser,enabled);
   console.log('Standalone title, installed icons, mobile gameplay and collection navigation passed');
 } finally {

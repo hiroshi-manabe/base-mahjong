@@ -47,3 +47,25 @@ test('portrait override changes slots together and preserves the menu when space
   assert.equal(compact[0].w,70);
   assert.equal(compact[0].h,70);
 });
+
+test('only blocked shortcuts fold, and the menu stays on its edge if possible', () => {
+  const slots = {left:['manualSort','autoWin','suspend'],topRight:['menu']};
+  const positions = obstacles => controlPositions({slots},available,375,502,97,0,obstacles);
+  const original = positions([]);
+  const obstacles = [
+    {left:2,top:190,right:24,bottom:210}, // middle shortcut only
+    {left:253,top:4,right:372,bottom:30}, // counters at the top
+    {left:74,top:34,right:330,bottom:58}, // far rack
+  ];
+  const [menu,...shortcuts] = positions(obstacles);
+  assert.deepEqual(shortcuts,original.filter(p=>['manualSort','suspend'].includes(p.name)));
+  assert.equal(menu.x,original[0].x);
+  assert(menu.y>=58 && menu.y+menu.h<=405);
+  assert.deepEqual(positions([]),original);
+  // A mast covering the whole edge forces the menu to move inwards.
+  const [moved] = positions([{left:300,top:0,right:375,bottom:405}]);
+  assert.equal(moved.y,original[0].y);
+  assert(moved.x+moved.w<=300);
+  const [only] = positions([{left:0,top:0,right:375,bottom:405}]);
+  assert.equal(only.name,'menu');
+});

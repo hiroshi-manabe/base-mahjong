@@ -165,9 +165,13 @@ export function challengeMode(stages) {
       if (ids.length) prizes.push(record?.clear
         ? ids.map(player).join('・')+(report?.first ? ' を解放しました' : ' 解放済み')
         : '初クリアで雀士を解放');
-      if (report?.earned) prizes.push('今回 ＋'+report.earned+' pt　累計 '+points+' pt');
-      else if (!record?.clear && s.reward?.points) prizes.push('初クリア ＋'+s.reward.points+' pt');
-      if (s.repeatReward) prizes.push('再クリア ＋'+s.repeatReward.points+' pt');
+      if (report) {
+        if (report.earned || s.reward?.points || s.repeatReward)
+          prizes.push('今回 '+(report.earned ? '＋'+report.earned : '0')+' pt　累計 '+(points ?? 0)+' pt');
+      } else {
+        if (!record?.clear && s.reward?.points) prizes.push('初クリア時 '+s.reward.points+' pt');
+        if (s.repeatReward) prizes.push('再クリア時 '+s.repeatReward.points+' pt');
+      }
       if (prizes.length) goals.append(node('p','challenge-reward',prizes.join('　')));
       const buttons = node('div','challenge-buttons');
       if (matches.suspended) {

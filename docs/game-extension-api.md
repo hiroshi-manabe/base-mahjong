@@ -77,8 +77,8 @@ export default function ({ layer, art }) {
 | `result.win`、`result.settlement`、`result.final`　`replace` | [和了形、役、点棒移動、最終順位](game-results.md)の確定値を使って本文を置き換える | [碧岸](../tests/games/slate/result.js)・[雷閃](../tests/games/voltage/result.js) |
 | `win.yaku`　`augment` | 読み上げる役ごとに和了者の絵の上、見出しの下に装飾を追加する。操作は受け付けない | [朝日](../tests/games/slate/reading.js)・[放電](../tests/games/voltage/reading.js) |
 | `win.yakuman.opening`　`augment` | `data.kind` は `ron` または `tsumo`。`winner` は席番号、`yakuman` は倍数、`counted` は数え役満のとき真。冒頭の絵に入力を受けない領域を重ねる | [光を重ねる](../tests/games/plain-plus/halo.js) |
-| `table.discard`　`observe` | `data` に対局内の通し番号 `seq`、捨てた席 `player`、牌 `tile`、宣言牌かどうか `riichi` が入る。`tileName(code)` で牌名を取得し、`caption(text)` で短い字幕を出せる | [文字実況](../tests/games/kyokuten/commentary.js) |
-| `table.tools`　`augment` | 対局操作欄に領域を追加する。`subscribe` で全席の `id`、`name`、`wind`、`score` を受ける。`id` は 0 が自分、1 が下家、四人打ちでは 2 が対面、3 が上家。三人打ちでは 2 が上家 | [点差](../tests/games/senpu/scores.js)・[挨拶](../tests/games/hanakari/stickers.js) |
+| `table.discard`　`observe` | `data` に対局内の通し番号 `seq`、捨てた席 `player`、牌 `tile`、宣言牌かどうか `riichi`、その席で[代替の判断](#対局中の通知)を継続中かどうか `cpuFallback` が入る。`tileName(code)` で牌名を取得し、`caption(text)` で短い字幕を出せる | [文字実況](../tests/games/kyokuten/commentary.js) |
+| `table.tools`　`augment` | 対局操作欄に領域を追加する。`subscribe` で全席の `id`、`name`、`wind`、`score`、`cpuFallback` を受ける。`id` は 0 が自分、1 が下家、四人打ちでは 2 が対面、3 が上家。三人打ちでは 2 が上家 | [点差](../tests/games/senpu/scores.js)・[挨拶](../tests/games/hanakari/stickers.js) |
 | `table.waitPreview`　`replace` | 自分が確認中の打牌候補または現在の待ち。作品とプレイヤーが有効にした項目だけを `data` に渡す。牌名は `tileName` で取得する。操作と配置は共通側が管理する | [項目一覧と例](game-wait-panel.md#レベル-2-で内容を差し替える) |
 | `table.riichi`　`replace` | `data` に `player`、`wind`、`name`、小型表示のとき真となる `compact` が入る。宣言牌を避けて確保した領域の中だけを差し替える | [テーマ色を使った立直表示](../tests/games/yako/riichi.js) |
 | `stats.screen`　`replace` | 成績画面の本文を置換する。`subscribe` で集計値を受け、`actions` で共通操作を呼ぶ。閉じる操作は共通側に残る | [成績の見出しと絞り込み](../tests/games/plain-plus/stats.js) |
@@ -114,6 +114,8 @@ export default function ({match, hud, subscribe}) {
 [灯台の卓の表示切替](../tests/games/port/log.js)は `table.stage` の例。この場合は `subscribe(({players, remaining, event, resume, reducedMotion}) => { … })` のように、局面から席の配列を取り出す。`resume` は保存局面の復元時や文書が非表示のときに真になる。点数や残量の表示は更新し、以前の音や効果は再生しない。`reducedMotion` はゲームの簡易演出または OS の動き軽減が有効な場合に真になる。
 
 ### 対局中の通知
+
+`table.stage` と `table.tools` では各席の `players[id].cpuFallback`、`table.discard` では打牌者の `data.cpuFallback` を確認する。独自 CPU が停止し、その対局で[代替の判断](game-cpu.md#実行と中断再開)に切り替わった席では真になる。例えば、その人物の独自戦術を前提とした解説を止めることができる。自分の席、通常の動作中、候補 ID の不一致で一手だけ代替した場合は偽。中断から再開すると登録済みの CPU を再び使うため、以前の通知を保持せず購読値から判定し直す。呼び出し回数、失敗の理由、例外の内容は渡さない。
 
 同じ打牌の再描画、立直棒の確定、中断局の再開で過去の打牌を重ねて通知しない。通常の字幕は次の打牌や宣言、画面を隠したとき、または1.45秒の経過で消す。宣言牌を通知するときは字幕を抑制する。通知には他家のツモ、手牌、待ち、操作候補、牌山を渡さない。
 
@@ -226,7 +228,7 @@ export default function ({match, hud, subscribe}) {
 
 | 項目 | 読み方 |
 | --- | --- |
-| `players`、`turn` | 各席の `id, name, wind, score` と現在の手番。手番がないときは `null`。 |
+| `players`、`turn` | 各席の `id, name, wind, score, cpuFallback` と現在の手番。手番がないときは `null`。 |
 | `roundWind, handNumber, honba, riichiSticks, phase` | 場風、局、本場、供託本数、局面の段階。 |
 | `remaining, replacements, dora` | 残り枚数、補充の回数（三麻の北抜きを含む）、公開中のドラ表示牌。 |
 | `event.seq, event.type, event.player` | 通知の連番、種類、該当者がいれば席番号。自分の `0` と該当者なしを区別する。 |

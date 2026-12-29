@@ -8,12 +8,13 @@ import { checkpoint } from './fixtures/pacing.mjs'
 
 // Seat 2 receives a known hand. As East it wins by drawing p2. As South
 // it can chi East's p2 and cannot immediately discard p5 (kuikae).
-function table(t, { engine = 'sample', fallback, south = false, replay = [], unavailable = false } = {}) {
+function table(t, { engine = 'sample', fallback, south = false, replay = [], unavailable = false, red = false } = {}) {
   const rules = rulesForMatch({length:'single'})
   const hands = ['m123456789p34s22','m678p3789s1289z37','m234p678s35668z11','m234p22s3466z4555']
-  if (south) hands.splice(0, 2, hands[1], 'm12345699p345s22')
-  const {round} = checkpoint(hands, ['p2'])
-  const run = {requests:[], log:[], saves:0, terminated:false}
+  if (south) hands.splice(0, 2, hands[1], red ? 'm12345699p55s223' : 'm12345699p345s22')
+  const draw = red ? 'p0' : 'p2'
+  const {round} = checkpoint(hands, [draw])
+  const run = {requests:[], results:[], log:[], saves:0, terminated:false}
   const worker = {
     postMessage(msg) { run.requests.push(structuredClone(msg)) },
     terminate() { run.terminated = true },
@@ -27,6 +28,7 @@ function table(t, { engine = 'sample', fallback, south = false, replay = [], una
     id:2, gameId:'base', profile:{id:'08',stats:[2,5,1,4,3]}, engine, fallback, strength:'strong',
     rules: {...rules, hiddenSetting: 'private'}, getGame:()=>game,
     getLog:()=>run.log, getReplay:()=>replay,
+    onResult(result) { run.results.push(result) },
     onChoice() { run.saves++ },
     workerFactory() {
       if (unavailable) throw Error('No nested worker')
@@ -35,7 +37,7 @@ function table(t, { engine = 'sample', fallback, south = false, replay = [], una
   })
   const seats = Array.from({length:4},(_,i)=>i===2 ? bot : {
     action(msg,done) {
-      done?.(msg.zimo?.p==='p2' ? {dapai:'p2_'} : {})
+      done?.(msg.zimo?.p===draw ? {dapai:draw+'_'} : {})
     },
   })
   game = new TableGame(seats,()=>{},Majiang.rule(coreRuleOptions(rules)),'private')
@@ -104,6 +106,7 @@ test('an illegal decision uses the legal default even if the policy changes its 
   run.requests[0].context.defaultAction.type = 'discard'
   run.respond(0,'made-up-action')
   assert.deepEqual(run.log,['tsumo'])
+  assert.deepEqual(run.results,[{valid:false,failure:null}])
   assert.equal(run.saves,1)
 })
 
@@ -114,6 +117,7 @@ test('timeout stops a hung policy and ignores its late answer', t=>{
   t.mock.timers.tick(1)
   assert.equal(run.terminated,true)
   run.respond(0,'0-0')
+  assert.deepEqual(run.results,[{valid:false,failure:'timeout'}])
   assert.deepEqual(run.log,['tsumo'])
   assert.equal(run.saves,1)
 })
@@ -129,8 +133,20 @@ test('suspending a seat cancels pending replies without spending the turn', t=>{
 
 test('no nested worker falls back without blocking the table',t=>{
   const run = table(t,{unavailable:true})
+  assert.deepEqual(run.results,[{valid:false,failure:'worker'}])
   assert.deepEqual(run.log,['tsumo'])
   assert.equal(run.saves,1)
+})
+
+test('a red five called by the rotated South appears in the policy river and pon',t=>{
+  const run = table(t,{south:true,red:true})
+  const {context:c} = run.requests[0]
+  assert.equal(c.id,2)
+  run.respond(0,c.legalActions.find(a=>a.type==='pon').id)
+  t.mock.timers.tick(0)
+  const { players } = run.requests[1].context
+  assert.deepEqual(players[1].discards,[{tile:'p0',called:true,tsumogiri:true,riichi:false}])
+  assert.deepEqual(players[2].melds,[{kind:'pon',tiles:['p5','p5','p0'],calledIndex:2,from:1,concealed:false,added:false}])
 })
 
 test('a practice policy can still use the standard CPU decision while its worker is responsive',t=>{

@@ -1,14 +1,11 @@
 # 手動理牌・自動ツモ切り・聴牌オート・代走・卓上操作
 
-作品で次の設定を有効にすると、卓上メニューに手動理牌・自動ツモ切り・代走が加わる。必要な項目だけを指定できる。設定の既定値はすべて `false`。以下は左辺に三つの操作と中断を置く例。
+作品で次の設定を有効にすると、卓上メニューに手動理牌・自動ツモ切り・代走が加わる。必要な項目だけを指定できる。設定の既定値はすべて `false`。この例では標準の操作帯を使い、中断も卓上メニューから行う。
 
 ```json
 {
   "table": {
-    "assists": { "manualSort": true, "autoTsumogiri": true, "autoplay": true },
-    "controlLayout": {
-      "slots": { "left": ["manualSort", "autoTsumogiri", "autoplay", "suspend"], "topRight": ["menu"] }
-    }
+    "assists": { "manualSort": true, "autoTsumogiri": true, "autoplay": true }
   }
 }
 ```
@@ -29,13 +26,12 @@
 
 ## 聴牌オートを使う
 
-次の例では、右辺に「鳴有」と「オート」を置き、卓上メニューに「聴牌オート」と「立直成立時に聴牌オートを開始」を追加する。常設のボタンを置かなくても卓上メニューから操作できる。
+次の例では、卓上メニューに「聴牌オート」と「立直成立時に聴牌オートを開始」を追加する。常設する場合は[卓上の操作配置](game-control-layout.md)で `tenpaiAuto` を指定する。名札や手牌と重なるときはメニューから操作する。
 
 ```json
 {
   "table": {
-    "assists": { "tenpaiAuto": true, "showCalledDiscards": true },
-    "controlLayout": { "slots": { "right": ["noCalls", "tenpaiAuto"] } }
+    "assists": { "tenpaiAuto": true, "showCalledDiscards": true }
   }
 }
 ```

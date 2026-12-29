@@ -24,6 +24,14 @@ test('screen templates can be selected independently', () => {
   assert.throws(() => assertScreens({players:[{id:'a'}],screens:{title:{featured:['b']}}}), /title.featured/);
 });
 
+test('a missing setup command names the affected artwork orientation and the required action',()=>{
+  for (const side of ['landscape','portrait']) {
+    const game = artwork((_,s)=>{ s.title[side].controls = []; });
+    assert.throws(()=>assertScreens(game),new RegExp('artwork.screens.title.'+side+'.controls.choose.*対局準備.*1か所'));
+  }
+  assert.throws(()=>assertScreens(pages(h=>h.pages[0].controls.shift())),/landscape.controls.choose.*フリー対局/);
+});
+
 test('title regions require known commands, accessible labels, and a starting action', () => {
   const invalid = edit => assert.throws(() => assertScreens(artwork(edit)), /artwork.screens.title.landscape/);
   invalid(spec => { spec.controls.shift(); });

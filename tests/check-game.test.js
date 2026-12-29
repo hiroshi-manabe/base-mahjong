@@ -4,7 +4,20 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { readDefinitions, root } from '../scripts/game-files.mjs';
-import { checkSource } from '../scripts/check-game.mjs';
+import { checkPolicies, checkSource } from '../scripts/check-game.mjs';
+
+test('CPU checks preserve the first failure across reload and mark untested policies',()=>{
+  const idle = {player:1,engine:'coach',calls:0,invalid:0,failure:null};
+  const used = {...idle,calls:2};
+  assert.deepEqual(checkPolicies(['coach','extra'],[used,idle,{...idle,player:2}]),[
+    'CPU coach (player 1) checked','CPU coach (player 2) unverified (no decisions)',
+    'CPU extra unverified (not seated)',
+  ]);
+  for (const [failure,reason] of Object.entries({
+    load:'load the module',export:'function export',exception:'exception',timeout:'timed out',worker:'communication',
+  })) assert.throws(()=>checkPolicies(['coach'],[{...used,failure},idle]),new RegExp('coach .*fell back: .*'+reason));
+  assert.throws(()=>checkPolicies(['coach'],[{...used,invalid:1},idle]),/fallback action.*legal action ID/);
+});
 
 test('the author check compiles the edited copy and reports its filename, line and bad match', async t=>{
   const dir = await mkdtemp(join(tmpdir(),'mahjong-author-'));

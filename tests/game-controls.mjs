@@ -6,6 +6,12 @@ import { touchViewport } from './touch-viewport.mjs';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
 
 const registry = readGames(true);
+const crowded = registry.games['plain-plus'];
+crowded.extensions = [{id:'commands',target:'table.tools',mode:'augment',apiVersion:1,module:'../../fixtures/hand-commands.js'}];
+crowded.table = {
+  assists:{manualSort:true,autoTsumogiri:true,autoplay:true},
+  controlLayout:{slots:{left:['manualSort','autoTsumogiri','autoplay','suspend'],topRight:['menu']}},
+};
 registry.games.triad.credits = [
   {label:'作画', text:'A & B', url:'https://example.org/art?one=1&two=2'},
   {label:'詳細', text:'音声の出典', url:'third_party/audio.md'},
@@ -16,10 +22,11 @@ work.table = {
   assists: {autoTsumogiri:true,manualSort:true,safeTiles:true},
   waitPanel: {compact:true,gap:6,anchors:['discard','center'],portrait:{anchors:['left']}},
   controlLayout: {
-    slots: { topRight:['settings','menu'], left:['rules','yaku','autoWin','safeTiles','readyTiles'], right:['noCalls','autoTsumogiri','manualSort'],
-      bottomLeft:['suspend'],menu:['dora'] },
+    slots: { topRight:['settings','menu'], topLeft:{buttons:['rules','yaku','autoWin'],axis:'y',y:66},
+      right:{buttons:['noCalls'],y:175}, bottomRight:['autoTsumogiri','manualSort'],
+      bottomLeft:['suspend','safeTiles','readyTiles'],menu:['dora'] },
     size:44, inset:10, single:{align:'stagger',x:-73,y:-22}, multiple:'center',
-    portrait:{slots:{topRight:['menu'],bottomLeft:['noCalls']},single:'rack'},
+    portrait:{slots:{topRight:['menu'],bottomLeft:{buttons:['noCalls'],x:30}},single:'rack'},
   },
 };
 // Use the same original hand for each author's wait-display policy.
@@ -38,6 +45,60 @@ for (const [id,waitPanel] of Object.entries(variants)) {
 
 const save = {...presentationCheckpoint(),gameId:work.id,version:2,decisions:[],
   names:['あなた','二','三','四'],lineup:['a','b','c','d']};
+
+// The former hand-control example put suspend and autoplay on the same
+// point as the left opponent's river button at different viewport sizes.
+async function checkCrowded(browser,url,touch) {
+  const sizes = touch ? [[375,502],[390,844],[375,502]] : [[1024,768],[1280,720],[1024,768]];
+  const page = await browser.newPage({hasTouch:touch,reducedMotion:'reduce',
+    viewport:{width:sizes[0][0],height:sizes[0][1]}});
+  page.setDefaultTimeout(8000);
+  try {
+    await page.addInitScript(([key,save])=>{
+      localStorage.setItem(key+'checkpoint',JSON.stringify(save));
+      localStorage.setItem(key+'prefs',JSON.stringify({muted:true,music:false}));
+    },[crowded.prefix,{...save,gameId:crowded.id}]);
+    await page.goto(url+'?game='+crowded.id);
+    const game = touch ? await touchViewport(page) : page;
+    const press = selector => touch ? game.locator(selector).tap() : game.locator(selector).click();
+    await press('#foyer [data-cmd=resume]');
+    await game.locator('#rack [data-cmd=riichi]').waitFor();
+    for (const [width,height] of sizes) {
+      await page.setViewportSize({width,height});
+      await game.waitForFunction(([w,h])=>innerWidth===w && innerHeight===h,[width,height]);
+      await game.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      const blocked = await game.locator('#game-rail [data-control]:visible button').evaluateAll(buttons=>{
+        const targets = document.querySelectorAll('.nameplate,.opponent-hand .tile-solid,.table-counters');
+        return buttons.filter(button=>{
+          const a = button.getBoundingClientRect();
+          return [...targets].some(target=>{
+            const b = target.getBoundingClientRect();
+            return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          });
+        }).map(button=>button.parentElement.dataset.control);
+      });
+      assert.deepEqual(blocked,[],width+'x'+height);
+      const plate = await game.locator('.nameplate.seat-3').boundingBox();
+      const x = plate.x + plate.width/2, y = plate.y + plate.height/2;
+      if (touch) await page.touchscreen.tap(x,y);
+      else await page.mouse.click(x,y);
+      await game.locator('dialog[open] .river-tabs [data-seat="3"][aria-pressed=true]').waitFor();
+      await press('dialog [data-cmd=close]');
+      assert.equal(await game.locator('#game-rail [data-cmd=autoplay]').getAttribute('aria-checked'),'false');
+    }
+    assert(!await game.locator('#game-rail [data-cmd=autoplay]').isVisible());
+    // A work's own toolbar still reaches the same action even when folded.
+    assert.deepEqual(await game.evaluate(()=>{
+      const tools = window.tableCommands[0];
+      return [tools.autoplay(),tools.status().autoplay,tools.autoplay(),tools.status().autoplay];
+    }),[true,true,true,false]);
+    await press('#game-rail [data-cmd=table-menu]');
+    for (const cmd of ['manualSort','autoTsumogiri','autoplay','title'])
+      assert(await game.locator('dialog[open] [data-cmd="'+cmd+'"]').isVisible(),cmd);
+    await press('dialog[open] [data-cmd=manualSort]');
+    await game.locator('#rack [data-arrange="0"]').waitFor();
+  } finally { await page.close(); }
+}
 
 async function checkRail(browser,url,id) {
   const page = await browser.newPage({hasTouch:true,reducedMotion:'reduce',viewport:{width:375,height:502}});
@@ -177,7 +238,7 @@ async function check(browser,url) {
   await close();
   await riichi.tap();
   await page.setViewportSize({width:667,height:375});
-  await game.waitForFunction(()=>innerWidth===667 && document.querySelector('[data-control="settings"]:not([hidden])'));
+  await game.waitForFunction(()=>innerWidth===667 && document.querySelector('[data-control="readyTiles"]:not([hidden])'));
   assert.equal((await rect('#rack')).width,667);
   assert.equal((await rect('#game-rail')).width,667);
   assert.equal((await rect('[data-control="menu"] button')).right,657);
@@ -363,6 +424,7 @@ await withGames(async url=>{
     const browser=await ({chromium,webkit})[name].launch();
     try {
       for (const id of ['triad','base']) await checkRail(browser,url,id);
+      for (const touch of [true,false]) await checkCrowded(browser,url,touch);
       await check(browser,url);
       for (const id of Object.keys(variants)) await checkWaitPolicy(browser,url,id);
       console.log(name,'control layout and wait previews passed');

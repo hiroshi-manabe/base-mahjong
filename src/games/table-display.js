@@ -3,12 +3,13 @@ import { badgePlane, badgePosition, displayFor } from './display-options.js';
 
 const seats = ['self', 'right', 'far', 'left'];
 const active = new WeakMap();
-const occupied = [
+const fixed = [
   '.river-anchor .mj-tile', '.rack-anchor .meld-piece', '.rack-anchor .concealed .tile-solid',
   '.nuki-row .mj-tile', '.tiles-wall [data-run] > div', '.hand-tile', '.compass',
   '[data-display-hub-projection="table"] .compass-face',
-  '.call-btn', '[data-control]', '.rail-notice', '.table-type', '.table-summary', '.dora', '.rack-pieces .meld-piece',
+  '.rail-notice', '.table-type', '.table-summary', '.dora', '.rack-pieces .meld-piece',
 ].join(',');
+const occupied = fixed + ',.call-btn,[data-control]';
 
 function boxes(table, nodes) {
   const area = table.getBoundingClientRect();
@@ -17,6 +18,13 @@ function boxes(table, nodes) {
       const r = node.getBoundingClientRect();
       return {left:r.left-area.left, top:r.top-area.top, right:r.right-area.left, bottom:r.bottom-area.top};
     });
+}
+
+// Read the rendered targets, including the separate counter strip on phones.
+// A fixed-resolution work is measured inside its own logical viewport.
+export function controlObstacles(table) {
+  const selectors = fixed + ',.nameplate,.table-counters,.opponent-hand .tile-crown,.rack-anchor .meld-piece > .mj-tile,[data-readout]';
+  return boxes(table, table.querySelectorAll(selectors)).filter(r=>r.left<r.right && r.top<r.bottom);
 }
 
 // Re-evaluate badges as a group, including the player's header. No badges

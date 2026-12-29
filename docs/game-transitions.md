@@ -78,7 +78,7 @@
 - [拡張 API](game-extension-api.md) の `layer` に描く。操作を受けない。`signal` の中断で領域を破棄する。区間切り替え、スキップ、タブ非表示で処理を終える。初期化が間に合わなくても進行を待たせない。
 - `data.name` は表の項目名、`data.part` は `out` または `in`。開局中は `name` が `seats`、`round`、`deal` のいずれか、`part` は `hold`。呼び出しは区間ごとに一回で、牌を配るたびには呼ばない。
 - `data.durationMs` は設定時間。関数の引数の `durationMs` はモジュール読み込み後に残った時間。後者に合わせて描画する。
-- 開局中のみ `first`（初回）、`round`（本場を含む局名）、`note`（補足）、`format`（対局形式）、`players`（各家の `id`、`name`、`wind`、`score`）を `data` に加える。山の中身、他家の手牌、操作候補は渡さない。
+- 開局中のみ `first`（初回）、`round`（本場を含む局名）、`note`（補足）、`format`（対局形式）、`players`（各家の `id`、`name`、`wind`、`score`、[`cpuFallback`](game-extension-api.md#対局中の通知)）を `data` に加える。山の中身、他家の手牌、操作候補は渡さない。
 
 ## 確認
 

@@ -1,6 +1,6 @@
 # 第66章　開発の経緯を知らない作者が作った三麻、物語、アーケードの3作品
 
-2026年12月29日（日本時間）　·　[← 前章](065-screen-flow.md)　·　[会話の目次](README.md)
+2026年12月29日（日本時間）　·　[← 前章](065-screen-flow.md)　·　[会話の目次](README.md)　·　[次章 →](067-author-checks.md)
 
 [第60章の6作品](060-author-trials.md#turn-426)に続き、今回は3つのサブエージェントにそれぞれ異なる制作課題を渡し、使う機能は任せた。公開文書から着手し、作例や共通コードを読まないと分からなかった箇所を記録した。3作品とも手元での試作である。
 
@@ -118,4 +118,4 @@ Everything remains local. Nothing was committed or published. If the gallery ser
 
 ---
 
-[← 前章](065-screen-flow.md)　·　[会話の目次](README.md)
+[← 前章](065-screen-flow.md)　·　[会話の目次](README.md)　·　[次章 →](067-author-checks.md)

@@ -181,7 +181,7 @@ export async function openHand(intro, s, note, first, session, entrance) {
   const mask = dealMs ? dealMask(s) : null;
   const active = document.activeElement;
   const protectedParts = [...table.children].filter(child => child !== intro && !child.inert);
-  const data = { first, round:openingTitle(s), note, format:s.rules.length, players:publicScores(s.players) };
+  const data = { first, round:openingTitle(s), note, format:s.rules.length, players:publicScores(s.players, s.cpu) };
   function step(name, durationMs, html) {
     const beat = new AbortController();
     intro.dataset.step = name;

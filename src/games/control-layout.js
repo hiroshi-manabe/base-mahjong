@@ -1,3 +1,5 @@
+import { controlObstacles } from './table-display.js';
+
 // Named buttons keep their original command handlers, preference state and
 // accessibility text. A layout may move them, never create a game action.
 const edges = ['topLeft','top','topRight','left','right','bottomLeft','bottom','bottomRight'];
@@ -72,10 +74,38 @@ export function markerControls(table, menu = false) {
   return html;
 }
 
+function intersects({x,y,w,h}, r) {
+  return x < r.right && x+w > r.left && y < r.bottom && y+h > r.top;
+}
+
+// All shortcuts have a second entrance. The menu itself must stay reachable.
+// If blocked, slide it to the nearest clear position on the same edge first.
+function rescueMenu(menu, width, bottom, obstacles) {
+  if (!obstacles.some(r=>intersects(menu,r))) return;
+  const {x,y,w,h} = menu;
+  const vertical = /left|right/i.test(menu.edge);
+  const xs = new Set([x]);
+  const ys = new Set([y]);
+  for (const r of obstacles) {
+    xs.add(Math.floor(r.left-w-2)).add(Math.ceil(r.right+2));
+    ys.add(Math.floor(r.top-h-2)).add(Math.ceil(r.bottom+2));
+  }
+  const candidates = (values,origin,max) => [...values].filter(n=>n>=0 && n<=max)
+    .sort((a,b)=>Math.abs(a-origin)-Math.abs(b-origin));
+  const across = candidates(xs,x,width-w), down = candidates(ys,y,bottom-h);
+  for (const a of vertical ? across : down) {
+    const strip = obstacles.filter(r=>vertical ? a<r.right && a+w>r.left : a<r.bottom && a+h>r.top);
+    for (const b of vertical ? down : across) {
+      const point = vertical ? {x:a,y:b,w,h} : {x:b,y:a,w,h};
+      if (!strip.some(r=>intersects(point,r))) return Object.assign(menu,point);
+    }
+  }
+}
+
 // Positions are logical table pixels, independent of the containing frame's scale.
 // Only controls which really exist take up space. Keep the menu accessible in
 // cramped viewports, folding any colliding or offscreen shortcuts into it.
-export function controlPositions(config, available, width, height, rack, hit = 0) {
+export function controlPositions(config, available, width, height, rack, hit = 0, obstacles = []) {
   const {slots, inset = 8} = config;
   const list = [];
   const bottom = config.bottom === 'table' ? height : height - rack;
@@ -98,9 +128,11 @@ export function controlPositions(config, available, width, height, rack, hit = 0
   const accepted = [menu];
   menu.x = Math.max(0,Math.min(width-menu.w,menu.x));
   menu.y = Math.max(0,Math.min(bottom-menu.h,menu.y));
+  rescueMenu(menu,width,bottom,obstacles);
   for (const item of list) {
     const {x,y,w,h} = item;
     if (x<0 || y<0 || x+w>width || y+h>bottom) continue;
+    if (obstacles.some(r=>intersects(item,r))) continue;
     if (!accepted.some(b => x<b.x+b.w && x+w>b.x && y<b.y+b.h && y+h>b.y)) accepted.push(item);
   }
   return accepted;
@@ -184,10 +216,10 @@ export function layoutControls(rail, {controlLayout: config, wall}) {
     positions = [];
     if (active.slots) {
       const hit = parseFloat(getComputedStyle(table).getPropertyValue('--touch-tool')) || 0;
-      positions = controlPositions(active, available, width, height, rack.offsetHeight, hit);
+      positions = controlPositions(active, available, width, height, rack.offsetHeight, hit, controlObstacles(table));
       for (const [key,slot] of buttons) {
         const pos = positions.find(item => item.name === key);
-        slot.hidden = !pos;
+        slot.toggleAttribute('hidden', !pos);
         if (pos) {
           slot.dataset.edge = pos.edge;
           slot.style.cssText = 'left:'+pos.x+'px;top:'+pos.y+'px;width:'+pos.w+'px;height:'+pos.h+'px';
@@ -201,8 +233,14 @@ export function layoutControls(rail, {controlLayout: config, wall}) {
   const size = new ResizeObserver(update);
   size.observe(table);
   size.observe(rack);
-  if (buttons) new MutationObserver(update).observe(document.documentElement, {attributeFilter:['data-scaled-touch','style']});
+  if (buttons) {
+    const changes = new MutationObserver(update);
+    changes.observe(document.documentElement, {attributeFilter:['data-scaled-touch','style']});
+    changes.observe(table, {attributeFilter:['data-show-seats']});
+    changes.observe(table.querySelector('#felt'), {subtree:true, childList:true,
+      attributeFilter:['data-badge-placement','data-rack-layout','data-side-seats','data-seat-strip','data-docked']});
+  }
   // A hover preview must follow the current decision, never reposition it.
-  new MutationObserver(decision).observe(rack, {childList:true});
+  new MutationObserver(buttons ? update : decision).observe(rack, {childList:true});
   update();
 }

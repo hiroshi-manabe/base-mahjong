@@ -212,7 +212,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   const policies = fallbackByPolicy[gameId]
   const cpu = (!previous || advanced) && seatPolicies(profiles,rules.level,policyIds(definition),
     advanced ? previous.cpu : options.cpu ?? (spec ? [null,null,null] : undefined))
-  const policiesInPlay = policyStatus(cpu)
+  const policiesInPlay = policyStatus(cpu, false, options.inspectCPU)
   const version = previous?.version ?? (cpu ? SAVE_VERSION : 2)
   const scenario = spec && createScenario(spec, rules)
   const cpuReplay = advanced ? previous.cpuLog.map(row => [...row]) : [[],[],[]]
@@ -258,7 +258,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       profile:profileFor(definition, people[i], false, cpu[i]) ?? {characterStyles:false},
       standardAxes:settings.axes === defaultAxes,
       ...cpu[i], fallback:policies[cpu[i].engine], getGame:()=>game, getLog:()=>cpuLog[i], getReplay:()=>cpuReplay[i],
-      onFailure(fallback, styled) { policiesInPlay.fail(i, fallback, styled) },
+      onResult(result, fallback, styled) { policiesInPlay.record(i, result, fallback, styled) },
       onChoice() { if (!restoring) checkpoint() }})
     return new MatchPlayer(standardProfile(profile), rules.level)
   })
@@ -426,7 +426,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       current = {
         ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         legacyCPU: version === 1,
-        ...(cpu && {cpu:policiesInPlay.active}), ...(scenario && {scenario:scenario.view(game)}),
+        ...policiesInPlay.view(), ...(scenario && {scenario:scenario.view(game)}),
         ...(standings ? { record: { ...record, hands: [...record.hands, handRecord(game.model, game._paipu.log.at(-1))],
           gameId, ...(modeId && { modeId }), rules, lineup: lineup || [], standings, names, date: Date.now(), legacy: version === 1 } } : {}),
         phase: standings ? 'finished' : result ? 'result' : 'playing',

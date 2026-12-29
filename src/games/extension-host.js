@@ -51,11 +51,15 @@ export function runExtension(entry, owner, setup, { durationMs, onFailure, start
   return stop;
 }
 
+// Only a lasting switch is public. Reporting one bad answer, even without
+// its content, could reveal that an opponent had a chance to call.
+const cpuFallback = (cpu, id) => id > 0 && Boolean(cpu?.[id - 1]?.fallback);
+
 // Deliver only the current public fields. Never retain an engine snapshot in
 // a callback, forward a draw, or expose a discard candidate list.
-export function publicDiscard({ type, player, tile, seq }) {
+export function publicDiscard({ type, player, tile, seq }, cpu) {
   if (type !== 'discard' && type !== 'riichi') return;
-  return Object.freeze({ seq, player, tile, riichi: type === 'riichi' });
+  return Object.freeze({ seq, player, tile, riichi: type === 'riichi', cpuFallback: cpuFallback(cpu, player) });
 }
 
 // Derive eligibility from the same referee commands as the inspector, but
@@ -83,9 +87,9 @@ export function publicAbilities({scenario,event,actions = []}, resume = false) {
   return Object.freeze(data);
 }
 
-export function publicScores(players) {
+export function publicScores(players, cpu) {
   return Object.freeze(players.map(({ id, name, wind, score }) =>
-    Object.freeze({ id, name, wind, score })));
+    Object.freeze({ id, name, wind, score, cpuFallback: cpuFallback(cpu, id) })));
 }
 
 export function openingData({ kind, winner, yakuman, han }) {

@@ -51,6 +51,72 @@ save.round.lizhibang = 1;
 const wall = save.round.wall, draw = wall.length - 53, wait = wall.indexOf('p2');
 [wall[draw],wall[wait]] = [wall[wait],wall[draw]];
 
+const meters = registry.games.atelier;
+meters.table = {display:{badgeMeter:'power'}};
+const abilities = [4,99,0,1].map((initial,i)=>({initial,capacity:i===1 ? 99 : 5,exchange:1}));
+meters.modes = [{
+  id:'meters', label:'能力対局', apiVersion:1, entries:['start'], links:[{screen:'title',entry:'start'}],
+  challenges:[{id:'test',title:'残量',description:'残量を表示する',objectives:[{type:'rank',max:2}],
+    match:{format:'single',firstDealer:0,player:'a',opponents:['b','c','d'],
+      scenario:{abilities:{...abilities},hands:{0:['m1','m2','m3','s4','s5','s6','s8','p4','p6','p8','p9','z1','z1']}}}}],
+}];
+
+async function checkMeters(browser,url) {
+  const page = await browser.newPage({viewport:landscape,reducedMotion:'reduce'});
+  const scores = [25400,-11800,-22200,108600];
+  const checkpoint = {...presentationCheckpoint(),version:2,decisions:[],gameId:meters.id,lineup:save.lineup};
+  checkpoint.round.defen = scores;
+  await page.addInitScript(([prefix,checkpoint])=>{
+    localStorage.setItem(prefix+'prefs',JSON.stringify({muted:true,music:false}));
+    localStorage.setItem(prefix+'checkpoint',JSON.stringify(checkpoint));
+  },[meters.prefix,checkpoint]);
+  for (const power of [false,true]) {
+    await page.goto(url+'?game='+meters.id,{timeout:60000});
+    if (power) {
+      await page.locator('[data-mode-id=meters]').click();
+      await page.locator('[data-challenge-id=test]').click();
+      await page.locator('[data-challenge-play]').click();
+    } else await page.locator('[data-cmd=resume]:visible').click();
+    await page.locator('.hand-tile[data-action]').first().waitFor();
+    for (const [width,height] of [[375,502],[390,844],[430,502],[502,375],[820,1024],[1280,720]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      const badges = await page.locator('.nameplate').evaluateAll(nodes=>nodes.map(node=>{
+        const seat = +node.dataset.riverOwner;
+        const meter = node.querySelector('.badge-meter');
+        const track = meter.querySelector('i');
+        const box = node.getBoundingClientRect();
+        const inside = [...meter.querySelectorAll('small,strong,i'),meter].every(el=>{
+          const r = el.getBoundingClientRect();
+          return !r.width || (r.left>=Math.max(0,box.left)-.5 && r.top>=Math.max(0,box.top)-.5 &&
+            r.right<=Math.min(innerWidth,box.right)+.5 && r.bottom<=Math.min(innerHeight,box.bottom)+.5 &&
+            el.scrollWidth<=el.clientWidth+1);
+        });
+        return {seat,inside,value:meter.querySelector('strong').textContent,visible:!!meter.clientWidth,
+          points:document.querySelector('.center-seat.seat-'+seat+' .table-score').textContent,
+          track:track?.getBoundingClientRect().width,fill:track?.querySelector('b').getBoundingClientRect().width};
+      }));
+      assert.equal(badges.length,4);
+      for (const badge of badges) {
+        const {seat,inside,value,visible,points,track,fill} = badge;
+        const message = JSON.stringify({width,height,badge});
+        assert(inside,message);
+        if (power) {
+          const {initial,capacity} = abilities[seat];
+          assert.equal(value,initial+'/'+capacity,message);
+          assert(visible && track>=12 && Math.abs(fill-track*initial/capacity)<.1,message);
+        } else {
+          assert.equal(points,scores[seat].toLocaleString('ja-JP'),message);
+          assert.equal(value,points,message);
+          if (width===1280 || seat===0) assert(visible,message);
+        }
+      }
+    }
+  }
+  await page.close();
+  console.log(browser.browserType().name(),'badge scores, power readings and proportional fills');
+}
+
 async function openHand(browser,url,work) {
   const page = await browser.newPage({viewport:landscape,reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
@@ -332,6 +398,6 @@ async function checkProjection(browser,url) {
 await withGames(async url=>{
   for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser = await ({chromium,firefox,webkit})[name].launch();
-    try { await check(browser,url); await checkProjection(browser,url); } finally { await browser.close(); }
+    try { await checkMeters(browser,url); await check(browser,url); await checkProjection(browser,url); } finally { await browser.close(); }
   }
 },()=>registry);

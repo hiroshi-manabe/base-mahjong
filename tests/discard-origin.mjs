@@ -14,7 +14,7 @@ for (const policy of ['default','random','center','actual','physical']) {
         : policy !== 'default' && { opponentTedashi:policy }),
       projection: policy === 'random' ? 'parallel' : 'perspective',
       assists: { manualSort:true, discard:'button' },
-      controlLayout: { slots: { left:['manualSort'], topRight:['menu'] } },
+      controlLayout: { slots: { topRight:['manualSort','menu'] } },
     },
   };
 }

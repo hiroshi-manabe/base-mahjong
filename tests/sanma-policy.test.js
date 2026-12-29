@@ -85,6 +85,21 @@ test('the rotated CPU receives only its own hand, public North counter and legal
   assert.equal(g.state.result.north, 1)
   assert.deepEqual(g.saved.cpu, start.cpu)
   assert.deepEqual(g.state.cpu, start.cpu)
+  assert(!('cpuDiagnostics' in g.state))
+})
+
+test('a red five called by South keeps its source and relative orientation in sanma policy input', t => {
+  const g = setup(t, checkpoint({hands:['p12346789s1289z3','p55s12346789z112','p2277s3399z33666'],draws:'p0'},1))
+  const first = g.requests[0]
+  assert.equal(first.c.id,1)
+  first.reply(first.c.legalActions.find(a=>a.type==='discard' && a.drawn).id)
+  const second = g.requests[1]
+  assert.equal(second.c.id,2)
+  second.reply(second.c.legalActions.find(a=>a.type==='pon').id)
+  const { players } = g.requests[2].c
+  assert.equal(players[2].north,0)
+  assert.deepEqual(players[1].discards,[{tile:'p0',called:true,tsumogiri:true,riichi:false}])
+  assert.deepEqual(players[2].melds,[{kind:'pon',tiles:['p5','p5','p0'],calledIndex:2,from:1,concealed:false,added:false,relative:3}])
 })
 
 test('concurrent answers to a North extraction commit in referee order, then replay without workers', t => {
@@ -122,7 +137,7 @@ test('concurrent answers to a North extraction commit in referee order, then rep
 })
 
 test('a stalled sanma policy uses the registered fallback once and cancels stale replies', t => {
-  const g = setup(t, checkpoint({hands:['p123456s123567z1', 'p112244s336688z4'],draws:'z4'},2))
+  const g = setup(t, checkpoint({hands:['p123456s123567z1', 'p112244s336688z4'],draws:'z4'},2),{inspectCPU:true})
   const {c, worker, reply} = g.requests[0]
   g.tick(999)
   assert.equal(g.state, undefined)
@@ -132,9 +147,18 @@ test('a stalled sanma policy uses the registered fallback once and cancels stale
   assert.deepEqual(g.state.pending, { type:'discard', tile:'z4', player:2 })
   assert.deepEqual(g.state.cpu[1], { engine:'sanma-default', strength:'strong', fallback:'tsumogiri', characterStyles:false })
   assert.deepEqual(g.saved.cpu[1], { engine:'north', strength:'strong' })
+  const fresh = [1,2].map(player=>({player,engine:'north',calls:0,invalid:0,failure:null}))
+  assert.deepEqual(g.state.cpuDiagnostics, [fresh[0], {...fresh[1],calls:1,failure:'timeout'}])
+  assert(!('cpuDiagnostics' in g.saved))
   const before = g.state
   reply(c.defaultAction.id)
   assert.equal(g.state, before)
+  let restored
+  const replay = createLocalMatch({resume:g.saved,inspectCPU:true}, state=>{restored=state})
+  t.after(()=>replay.dispose())
+  replay.start()
+  assert.deepEqual(restored.cpuDiagnostics,fresh)
+  assert.deepEqual(restored.cpu,g.saved.cpu)
 })
 
 test('a suspended worker cannot change the last checkpoint',t=>{

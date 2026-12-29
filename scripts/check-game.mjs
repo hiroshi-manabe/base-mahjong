@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { chromium, firefox, webkit } from 'playwright';
 import { build, preview } from 'vite';
 import { configFor } from '../vite.config.js';
-import { formatsFor } from '../src/games/formats.js';
+import { formatsFor, policyIds } from '../src/games/formats.js';
 import { modeKey } from '../src/games/roster.js';
 import { readDeployment } from './game-deployment.mjs';
 import { root } from './game-files.mjs';
@@ -38,8 +38,54 @@ async function start({frame,format}) {
   await sit.click();
 }
 
-async function resume({frame}) {
-  await frame.locator('#foyer [data-cmd=resume]:visible').first().click();
+export async function resume({frame}) {
+  const home = frame.locator('#foyer');
+  await home.locator('button:visible').first().waitFor();
+  const direct = home.locator('[data-cmd=resume]:enabled:visible').first();
+  if (await direct.count()) return direct.click();
+  const toggle = home.locator('[aria-controls=art-drawer][aria-expanded=false]:visible');
+  const nested = home.locator('#art-drawer [data-cmd=resume]:enabled');
+  if (await nested.count() && await toggle.count()) {
+    await toggle.click();
+    return nested.click();
+  }
+  throw Error('No enabled resume control on the title or in its menu. Supply a resume function with --entry <file.mjs>.');
+}
+
+// Request diagnostics only in the isolated browser. Do not copy hands,
+// checkpoints or legal choices into the report. Each worker starts a new
+// set of counters, so keep the last snapshot on each side of the reload.
+function inspectCPU() {
+  const send = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function(message,...args) {
+    if (message?.method === 'start' && message.options) {
+      message = {...message,options:{...message.options,inspectCPU:true}};
+      this.addEventListener('message',({data})=>{
+        if (data?.state?.cpuDiagnostics) window.checkGameCPU = data.state.cpuDiagnostics;
+      });
+    }
+    return send.call(this,message,...args);
+  };
+}
+
+export function checkPolicies(ids,rows) {
+  const reasons = {
+    load:'could not load the module', export:'expected a decide or default function export',
+    exception:'policy threw an exception', worker:'worker communication failed', timeout:'timed out',
+  };
+  const errors = new Set(), seats = new Map(), unused = new Set(ids);
+  for (const {player,engine,calls,invalid,failure} of rows) {
+    const seat = 'CPU '+engine+' (player '+player+')';
+    unused.delete(engine);
+    seats.set(seat,calls>0 || seats.get(seat));
+    if (failure) errors.add(seat+' fell back: '+(reasons[failure] ?? failure));
+    if (invalid) errors.add(seat+' used a fallback action: expected a legal action ID');
+  }
+  if (errors.size) throw Error([...errors].join('\n'));
+  return [
+    ...Array.from(seats,([seat,called])=>seat+(called ? ' checked' : ' unverified (no decisions)')),
+    ...Array.from(unused,id=>'CPU '+id+' unverified (not seated)'),
+  ];
 }
 
 const draw = '.hand-tile.drawn[data-action]:enabled';
@@ -75,7 +121,7 @@ async function turn(frame,keys) {
   },{keys,river});
 }
 
-async function play(browser,url,game,format,{start:enter=start,resume:reload=resume}) {
+async function play(browser,url,game,format,{start:enter=start,resume:reload=resume},audit) {
   const keys = [game.prefix+'checkpoint',...(game.modes ?? []).map(mode=>modeKey(game,mode.id))];
   // Keep a called discard visible in its original river. Never supply a
   // checkpoint, roster, deck, player count or discard confirmation policy.
@@ -86,6 +132,10 @@ async function play(browser,url,game,format,{start:enter=start,resume:reload=res
       localStorage:[{name:game.prefix+'prefs',value:JSON.stringify(prefs)}]}]},
   });
   page.setDefaultNavigationTimeout(60000);
+  if (audit) await page.addInitScript(inspectCPU);
+  async function readCPU(frame) {
+    if (audit) audit.rows.push(...await frame.evaluate(()=>window.checkGameCPU ?? []));
+  }
   const errors = [];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',res=>{if (res.status()>=400) errors.push(res.status()+' '+res.url());});
@@ -102,6 +152,7 @@ async function play(browser,url,game,format,{start:enter=start,resume:reload=res
     assert.equal(await frame.locator('.work-switch').count(),0);
     await enter({page,frame,format});
     const first = await turn(frame,keys);
+    await readCPU(frame);
     if (!first) return false;
     assert.equal(first.game,game.id);
     assert.equal(first.sanma,format==='sanma');
@@ -118,16 +169,22 @@ async function play(browser,url,game,format,{start:enter=start,resume:reload=res
     }
     await frame.locator(river).first().waitFor({state:'attached'});
     const next = await turn(frame,keys);
+    await readCPU(frame);
     if (!next) return false;
     assert.deepEqual(next.river,[first.hand.at(-1)]);
     assert(next.decisions > first.decisions,'The first discard was not saved');
     await page.reload();
     frame = await documentFrame();
     await reload({page,frame,format});
-    assert.deepEqual(await turn(frame,keys),next,'Reload changed the saved turn');
+    const restored = await turn(frame,keys);
+    await readCPU(frame);
+    assert.deepEqual(restored,next,'Reload changed the saved turn');
     return true;
   } finally {
     await page.close();
+    // A failed module request can also produce a generic HTTP error.
+    // Prefer the engine and player diagnosis if both are available.
+    if (audit) audit.report = checkPolicies(audit.ids,audit.rows);
     assert.deepEqual(errors,[],'Browser errors or missing assets: '+errors.join(', '));
   }
 }
@@ -135,7 +192,14 @@ async function play(browser,url,game,format,{start:enter=start,resume:reload=res
 export async function checkTurn(browser,url,game,format,entry={}) {
   // An actual win or abortive draw can end a random hand before our second
   // draw. Retry only that case. Never retry a browser or assertion failure.
-  for (let i=0;i<3;i++) if (await play(browser,url,game,format,entry)) return;
+  const policies = policyIds(game,format==='sanma');
+  const audit = policies.length ? {ids:policies,rows:[]} : null;
+  for (let i=0;i<3;i++) {
+    if (await play(browser,url,game,format,entry,audit)) {
+      for (const line of audit?.report ?? []) console.log('  '+line);
+      return;
+    }
+  }
   throw Error('Three hands ended before the second draw');
 }
 
@@ -144,7 +208,10 @@ async function checkGame(id,{source,entry,format}) {
   const game = registry.games[id];
   const scripts = await checkSource(registry);
   console.log(id+' registered, declared assets checked, '+scripts+' .story file(s) compiled');
-  if (source) return;
+  if (source) {
+    if (game.cpuPolicies?.length) console.log('CPU modules were not run. Omit --source to check policies during play.');
+    return;
+  }
   if (format && !formatsFor(game).includes(format)) throw Error('Unsupported format '+format);
   const route = entry ? await import(pathToFileURL(resolve(entry))) : {};
   if (entry && typeof route.start !== 'function') throw Error('Expected an exported start function in '+entry);

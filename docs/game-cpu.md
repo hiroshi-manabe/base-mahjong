@@ -149,6 +149,28 @@ export function decide({ legalActions, defaultAction }) {
 - 三人打ちでは `chi` は提示されない。`nuki` は北抜きの選択肢で、対象牌は `z4`。北抜きの宣言に対する応答では `event.type` が `nuki`、`event.player` が宣言者の席番号になる。この時点では宣言中の北を `players[event.player].north` に加えない。ロンされずに抜きが成立すると、枚数が増え、補充牌のツモで `event.replacement` が `true` になる。
 - `defaultAction` は四人打ちでは `default`、三人打ちでは `sanma-default` の判断。独自のグラフ項目を持つモジュールでは、その数値を四人打ち標準の 5 項目に読み替えず、標準 CPU の計算には全項目 3 を使う。
 
+### 河と副露の読み方
+
+席番号 1 の東家がツモった赤五筒をそのまま切り、席番号 2 の南家が通常の五筒 2 枚でポンした例。南家が打牌を選ぶとき、`players[1].discards[0]` は四人打ち・三人打ちとも次の値になる。
+
+```json
+{ "tile": "p0", "called": true, "tsumogiri": true, "riichi": false }
+```
+
+`tile` は赤五を区別した牌種、`called` は鳴かれたか、`tsumogiri` はツモ切りか、`riichi` は立直宣言時の打牌かを示す。鳴かれた牌を画面の河から取り除く設定でも配列には残る。見えている枚数を河と副露の両方から数えるときは、河の `called` が真の牌を除いて二重計上を避ける。
+
+四人打ちの `players[2].melds[0]` は次の値になる。
+
+```json
+{ "kind": "pon", "tiles": ["p5", "p5", "p0"], "calledIndex": 2, "from": 1, "concealed": false, "added": false }
+```
+
+- `kind` は `chi`、`pon`、`kan`。鳴いた牌は `tiles[calledIndex]` で参照する。ここでは `"p0"`。表示上の並びから位置を推測しない。`from` はその牌を切った人の席番号。
+- 暗槓は `concealed: true`、`calledIndex: -1`、`from: null`。加槓は `added: true` で、`calledIndex` は元のポンで鳴いた牌を指す。大明槓は `concealed` と `added` がともに偽。
+- 三人打ちの同じポンでは、上の副露に `"relative": 3` が加わる。`relative` は鳴いた人から見た牌の出所で、下家なら 1、上家なら 3、暗槓なら `null`。席番号とは別の値になる。抜き北は副露に含めず、`players[2].north` に枚数を示す。この例では 0。
+
+この局面を[四人打ち](../tests/cpu-policy.test.js)と[三人打ち](../tests/sanma-policy.test.js)で作り、思考関数に送る値を照合している。
+
 ## 実行と中断再開
 
 [対局ワーカー](../src/engine/worker.js)の中から、独自 CPU の各席に専用の [Worker](../src/engine/cpu/policy-worker.js) を起動する。[四人打ち](../src/engine/cpu/policy.js)と[三人打ち](../src/engine/sanma/policy.js)は、各席へ配信した情報から上記の値だけをコピーする。未公開の他家の手牌、牌山、シナリオ定義、人が入力した名前は渡さない。モジュールは他の作品用 JavaScript と同様に公開前に内容を確認する。Worker による分離は処理の停止と状態の分離が目的で、任意の外部コードを安全に実行する仕組みではない。
@@ -160,7 +182,11 @@ export function decide({ legalActions, defaultAction }) {
 - 復元時は記録済みの選択を再計算せずに合法手と照合する。各席には途中の通知を再送し、手牌や河の状態を更新する。再開後に初めて選ぶ手はその時点の実装に従う。独自モジュール内の変数や乱数状態は保存しない。再開後も必要な判断材料は引数から求める。中断中の作品では登録済みのポリシー ID を維持する。
 - 第 1 版・第 2 版の中断局はそれぞれ従来の CPU で復元する。
 
+作品の実況では [`cpuFallback`](game-extension-api.md#対局中の通知) を参照できる。その席で代替の判断を継続する間だけ真になる。一度だけ不正な候補を返した場合や、そもそも選択肢が一つで関数を呼ばなかった場合は偽のまま。人物の打ち方がその手に反映されたことを保証する値ではない。
+
 ## 検証
+
+`npm run check-game -- 作品ID` で[実際の対局と再開](first-game.md)を検査する。検査中の独自 CPU の読み込み失敗、関数の指定漏れ（例として `decide` を `choose` と書いた場合）、実行時例外、応答期限超過、Worker の通信障害、不正な候補 ID は席番号とエンジン ID を添えてエラーになる。対局自体は通常どおり代替の判断で進む。今回着席しなかったエンジンや、選ぶ機会のなかった席は未検証。別のモードにだけ登場する相手は `--entry` でその対局を開始する。`--source` のみでは独自 CPU は実行されない。
 
 [座席別テスト](../tests/cpu-policy.test.js) は起家を変えた副露、食い替えの禁止、応答遅延と中断、代替の判断、過去の操作の照合を確認する。[三人打ちのテスト](../tests/sanma-policy.test.js)は抜き北への同時応答、席番号、補充牌、形式の不一致、代替処理に入った席の表示用情報を確認する。`node --test tests/cpu-policy.test.js tests/sanma-policy.test.js` で実行する。
 

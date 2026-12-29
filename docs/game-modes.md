@@ -30,6 +30,8 @@
 
 ## 登録と入口
 
+画像タイトル（`artwork`）では独自モードを主な入口にしても、横向きと、指定した場合は縦向きのそれぞれにフリー対局の対局準備（`"command": "choose"`）を1か所以上置く。[タイトルから往復できる別ページ](game-screens.md)に置いてもよい。`quick` と `mode` だけでは対局準備に進めない。
+
 `game.json` に `modes` を追加する。配列を同じ作品内の JSON ファイルに移し、`"modes": "./modes.json"` としてもよい。以下は [星待麻雀の登録](../tests/games/journey/game.json)の抜粋。
 
 ```json

@@ -73,12 +73,12 @@ export function createSanmaMatch(options, publish, save) {
   const people = [1,2].map(id => lineup && byId.get(lineup[id]))
   const cpu = seatPolicies(people.map(p => profileFor(definition, p, true)), rules.level ?? settings.strength,
     policyIds(definition, true), saved ? saved.cpu : options.cpu, true)
-  const policiesInPlay = policyStatus(cpu, true)
+  const policiesInPlay = policyStatus(cpu, true, options.inspectCPU)
   const clients = cpu?.map(({ engine, strength }, i) => {
     if (engine === 'sanma-default') return null
     const fallback = fallbackByPolicy[gameId][engine]
     return {
-      ...createPolicyClient({ gameId, engine, onFailure: () => policiesInPlay.fail(i, fallback) }),
+      ...createPolicyClient({ gameId, engine, onResult: result => policiesInPlay.record(i, result, fallback) }),
       strength, fallback, profile: profileFor(definition, people[i], true, cpu[i]) ?? { characterStyles:false },
     }
   })
@@ -244,7 +244,7 @@ export function createSanmaMatch(options, publish, save) {
       save(null)
     }
     held = !!options.presentation && !resumed && !result && event.type !== 'dora'
-    current = { ...table, event, result, standings, rules, ...(cpu && { cpu: policiesInPlay.active }), legacyCPU: false, awaitingPresentation: held,
+    current = { ...table, event, result, standings, rules, ...policiesInPlay.view(), legacyCPU: false, awaitingPresentation: held,
       phase: standings ? 'finished' : result ? 'result' : 'playing', actions: publicActions(actions, event.seq) }
 
     // Animation and CPU dwell run in parallel. Acknowledgements cannot

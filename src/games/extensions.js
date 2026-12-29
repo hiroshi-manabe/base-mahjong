@@ -255,7 +255,7 @@ export function prepareTableStage(signal, match, display, closeMenu, commands = 
 export function discardHand(signal, state, origin, dwell) {
   const {event,players} = state;
   return tables.get(signal)?.hand?.({
-    ...publicDiscard(event), seat:origin.seat, tsumogiri:origin.drawn,
+    ...publicDiscard(event, state.cpu), seat:origin.seat, tsumogiri:origin.drawn,
     characterId:players[event.player].characterId,
   }, origin, dwell);
 }
@@ -306,7 +306,7 @@ function observeDiscard(entry, owner, data, surface) {
 export function presentTableExtensions(state, signal, resume, concise) {
   const table = tables.get(signal);
   if (signal.aborted || !table) return;
-  const scores = publicScores(state.players);
+  const scores = publicScores(state.players, state.cpu);
   table.scores.update(scores);
   table.readouts?.(state);
   const onWinSource = table.stage?.(state, scores, resume, concise);
@@ -315,7 +315,7 @@ export function presentTableExtensions(state, signal, resume, concise) {
   table.seq = event.seq;
   if (event.type !== 'draw') table.dismiss();
   if (resume || document.hidden) return;
-  const data = publicDiscard(event);
+  const data = publicDiscard(event, state.cpu);
   if (!data) return onWinSource;
   for (const entry of registrations('table.discard')) {
     table.stopComments.push(observeDiscard(entry, signal, data, document.querySelector('.table-surface')));

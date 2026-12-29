@@ -80,7 +80,7 @@ export function standardProfile(profile) {
 
 export function createPolicySeat({
   gameId, id, profile, engine = 'default', fallback = 'default', strength, rules = rulesForMatch(),
-  getGame, getLog, getReplay, onChoice, onFailure, workerFactory, standardAxes = true,
+  getGame, getLog, getReplay, onChoice, onResult, workerFactory, standardAxes = true,
 }) {
   // A custom chart can use different axes. Never reinterpret those values
   // as the built-in player's five tendencies when falling back.
@@ -88,7 +88,7 @@ export function createPolicySeat({
   const bot = engine === 'stock' ? new ComputerPlayer() : new MatchPlayer(standard, strength)
   const client = engine !== 'default' && engine !== 'stock'
     ? createPolicyClient({ gameId, engine, workerFactory,
-      onFailure: () => onFailure?.(fallback, standard === profile) }) : null
+      onResult: result => onResult?.(result, fallback, standard === profile) }) : null
   let disposed = false
 
   return {
