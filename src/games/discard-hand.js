@@ -94,7 +94,11 @@ function overlay(table, owner, origin, dwell, angle, draw, custom) {
     endPhase?.();
   }
   owner.addEventListener('abort',stop,{signal});
-  window.addEventListener('resize',stop,{signal});
+  window.addEventListener('resize',() => {
+    const rect = table.getBoundingClientRect();
+    if (rect.width !== root.width || rect.height !== root.height ||
+        rect.left !== root.left || rect.top !== root.top) stop();
+  },{signal});
   document.addEventListener('visibilitychange',stop,{signal});
   canvas.addEventListener('contextlost',stop,{signal});
 
@@ -134,15 +138,19 @@ function overlay(table, owner, origin, dwell, angle, draw, custom) {
         resolve();
       }
       endPhase = finish;
-      const timeout = setTimeout(stop,ms+100);
-      function step() {
-        const t = frame === undefined ? 0 : Math.min(1,(performance.now()-start)/ms);
+      // A busy, visible tab can miss the whole reach. Paint its endpoint
+      // and hand off to the tile clock. Only an actual abort removes it.
+      const timeout = setTimeout(() => step(1),ms+100);
+      function tick() {
+        step(Math.min(1,(performance.now()-start)/ms));
+      }
+      function step(t) {
         render(phase,t);
         if (signal.aborted) return;
-        if (t < 1) frame = requestAnimationFrame(step);
+        if (t < 1) frame = requestAnimationFrame(tick);
         else finish();
       }
-      step();
+      step(0);
     });
   }
   return {

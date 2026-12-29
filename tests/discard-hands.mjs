@@ -67,7 +67,7 @@ async function check(browser,url,id) {
     if (id==='paw') {
       await page.locator('[data-cmd=resume]:visible').waitFor();
       const result = await page.evaluate(lifecycle);
-      assert.deepEqual(result,{ visible:true, concise:false, cleared:true, impacts:['discard'], ended:true, cancelled:true });
+      assert.deepEqual(result,{ visible:true, concise:false, cleared:true, resized:true, delayed:true, impacts:['discard'], ended:true, cancelled:true });
       await page.reload();
     }
     await page.locator('[data-cmd=resume]:visible').click();
@@ -146,7 +146,25 @@ async function lifecycle() {
   await pending;
   const cleared = !hasHand();
   const concise = !!reach(true) || hasHand();
-  const hand = await reach();
+  const table = document.querySelector('#table');
+  const resizing = reach();
+  table.style.translate = '12px 0';
+  window.dispatchEvent(new Event('resize'));
+  const resized = !hasHand();
+  table.style.removeProperty('translate');
+  await resizing;
+  // Drop the first animation callback of a visible reach, even on a fast
+  // browser. The deadline must finish the phase, not cancel the throw.
+  const schedule = window.requestAnimationFrame;
+  try {
+    window.requestAnimationFrame = () => 0;
+    pending = reach();
+  } finally {
+    window.requestAnimationFrame = schedule;
+  }
+  window.dispatchEvent(new Event('resize')); // Unchanged geometry.
+  const hand = await pending;
+  const delayed = hasHand() && !hand.stopped;
   show();
   const impacts = [];
   await playTableEvent(state,origin,165,false,k=>impacts.push(k),signal,{hand});
@@ -155,7 +173,7 @@ async function lifecycle() {
   const mounted = hasHand();
   controller.abort();
   await last;
-  return {visible,concise,cleared,impacts,ended,cancelled:mounted&&!hasHand()};
+  return {visible,concise,cleared,resized,delayed,impacts,ended,cancelled:mounted&&!hasHand()};
 }
 
 await withGames(async url=>{
