@@ -36,6 +36,33 @@
 - `replace` では別の領域に描き終わるまで標準表示を保つ。`layer.append(renderDefault())` とすれば、置換確定時にその場所へ共通部品が入る。元の操作やイベント処理は残る。挿入先は一つで、何度呼んでも同じ要素を返す。
 - 読み込み失敗、初期化中の例外、期限超過があっても共通の操作と対局進行は続く。遅れて完了した置換を適用しない。失敗時は作品ID、登録ID、対象、処理段階を開発者コンソールに記録し、例外に含まれる局面や保存内容を出力しない。同期処理が長時間実行される場合や、拡張が独自に保持した参照による副作用までは防げない。
 
+## 登録済みの画像
+
+描画用の拡張（`table.geometry` を除く）、[独自モード](game-modes.md)、[台本の描画](game-scripting.md#作品に登録済みの画像)に渡す `art` は、現在の作品の画像 URL を返す。未登録の画像・人物・ポーズは `null` になる。URL は画像要素の `src` にそのまま渡せる。配信先のサブディレクトリや作品 ID を追加する必要はない。
+
+| 呼び出し | 対象 |
+| --- | --- |
+| `art.standing(id)` | テーマの立ち絵、指定がなければ `art.standing`。人物 ID は `art.ids` の別名を適用する前の値 |
+| `art.portrait(id, pose)` | `art.portraits`。ポーズは `face`（省略時）、`happy`、`sad`、`rest`、`call`、`riichi`、`win`、`yakuman`。番号を合成する肖像には画像 URL がない |
+| `art.result` | 作品の `art.result` に指定した画像 |
+| `art.image('./beacon.svg')` | この作品で登録済みの画像の相対パス。`game.json` があるフォルダーを起点にする。別作品のパス、未登録のファイル、外部 URL は対象外 |
+
+例えばタイトルのレイヤーに `"image": "./art/logo.svg"` を指定し、同じロゴを `table.stage` にも描く場合は次のように書く。実際の配置では、文字や手牌と重ならない位置を選ぶ。
+
+```js
+export default function ({ layer, art }) {
+  const src = art.image('./art/logo.svg');
+  if (!src) return;
+  const image = new Image();
+  image.src = src;
+  image.alt = '';
+  image.style.width = '10%';
+  layer.append(image);
+}
+```
+
+[灯台の卓の定義](../tests/games/port/game.json)と[モード](../tests/games/port/trip.js)も同じ灯台の絵を参照している。作品定義と Vite の `import` や `new URL(..., import.meta.url)` の両方から同じ素材を指定すると、ビルドで別のファイルや埋め込み画像が作られる場合がある。モジュール専用の素材は従来通り `import` できる。
+
 ## API 版1で登録できる対象
 
 | 対象と方法 | 入力と用途 | サンプル |
@@ -194,6 +221,19 @@ export default function ({match, hud, subscribe}) {
 ### 卓上の常設領域
 
 [table.stage の実装](../src/games/table-stage.js)は対局中、入力を受けない描画領域を用意する。`subscribe` に渡すのは全席の公開点数、局・本場、残り枚数、嶺上ツモの回数、表の表示牌、直近の出来事など。打牌と立直のときだけ出来事に牌種を含める。ツモ牌の種類、牌山の配列、他家の手牌、操作候補は渡さない。再開時は山の状態を復元し、以前の発声や発光は繰り返さない。山は[作品の設定](game-customization.md#山牌と情報の開示)だけで使用できる。
+
+`subscribe` は購読時の最新状態と以後の更新を渡す。読み込み中に通過した全イベントの再送はない。残り枚数や点棒は通知のたびに値を読み直す。`resume` が真なら最初から発声させず、表示だけを合わせる。通常対局、モード内の対局とも復元した手番で確認する。
+
+| 項目 | 読み方 |
+| --- | --- |
+| `players`、`turn` | 各席の `id, name, wind, score` と現在の手番。手番がないときは `null`。 |
+| `roundWind, handNumber, honba, riichiSticks, phase` | 場風、局、本場、供託本数、局面の段階。 |
+| `remaining, replacements, dora` | 残り枚数、補充の回数（三麻の北抜きを含む）、公開中のドラ表示牌。 |
+| `event.seq, event.type, event.player` | 通知の連番、種類、該当者がいれば席番号。自分の `0` と該当者なしを区別する。 |
+| `deal, draw, discard, riichi` | 配牌、ツモ、打牌、立直宣言。`event.tile` があるのは `discard` と `riichi` だけ。立直宣言牌を二度数えない。 |
+| `chi, pon, kan, nuki, dora` | 鳴き、槓、北抜き、ドラ表示牌の追加。`chi` は四麻、`nuki` は三麻のみ。 |
+| `ron, tsumo, drawGame, end` | ロン、ツモ和了、流局、対局終了。和了の演出時は `win` に `kind, winner, loser, tier, durationMs` が入る。復元時などは `null`。 |
+| `resume, reducedMotion` | 復元中または文書が非表示のときに前者が真。簡略演出または端末の視差効果軽減が有効なら後者が真。 |
 
 - [特殊対局](game-scenario.md#残量と演出の購読)では、自分の残り回数を `abilities.exchange` と `abilities.redeal`、その局面での使用可否を `abilities.available.exchange` と `abilities.available.redeal` で取得する。成立した操作名は `abilities.used`（自分は `scenario`、CPU は `draw` の通知）、対象席は `event.player`。未使用時と `resume` 時の `used` は `null`。残量制の席には `abilities.charges[番号]` があり、今回の増減は `abilities.refilled` と `abilities.spent`。交換牌、他家の待ち、ツモ予告、抽選結果は含めない。通常対局には `abilities` はない。
 - `locate(part, seat)` は `seat`、`discard`、`win` を指定して名札、直近の捨て牌、和了牌の位置を取得する。結果は領域内の中心 `x, y` と `width, height`。位置を取得できない場合や領域外なら `null`。

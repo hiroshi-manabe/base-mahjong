@@ -135,6 +135,18 @@
   }
 }
 
+/* Allow the rank change its own line without taking width from short names. */
+.score-scene:not([data-payments="seats"]) .delta:not([data-frame-slot]) > span:has(.payment-rank) {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr) max-content;
+  text-align: center;
+  font-size: .92em;
+  line-height: 1.06;
+}
+.score-scene:not([data-payments="seats"]) .delta:not([data-frame-slot]) .payment-rank {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: center;
+}
 .score-scene .payment-rank {
   display:inline-block;
   font-size:.82em;

@@ -25,7 +25,25 @@ export const { validSeats, drawSeats, canPick, pickSeat } = seating(roster,avail
 export const character = id => roster.find(p => p.id === id);
 export const poses = { rest: '通常', riichi: '立直', call: '鳴き', win: '和了', yakuman: '役満' };
 const { standing: stand, numbered, portraits } = game.art || {};
-const image = (path,id,pose) => import.meta.env.BASE_URL + path.replace('{id}',game.art.ids?.[id] || id).replace('{pose}',pose);
+const image = (path,id,pose) => import.meta.env.BASE_URL + path.replace('{id}',game.art?.ids?.[id] || id).replace('{pose}',pose);
+
+// Share the exact same ID aliases, active theme and deployment base as the
+// built-in views. Only files selected by this game's registry are addressable.
+const localImages = new Set(game.localImages);
+const portraitPoses = new Set(['face','happy','sad',...Object.keys(poses)]);
+export const art = Object.freeze({
+  image(path) {
+    return localImages.has(path) ? import.meta.env.BASE_URL+'games/'+game.id+'/'+path.slice(2) : null;
+  },
+  standing(id) {
+    const path = game.themeOptions?.[document.body.dataset.cloth]?.standing || stand;
+    return path && character(id) ? image(path,id,'standing') : null;
+  },
+  portrait(id,pose = 'face') {
+    return portraits && character(id) && portraitPoses.has(pose) ? image(portraits,id,pose) : null;
+  },
+  get result() { return game.art?.result ? import.meta.env.BASE_URL+game.art.result : null; },
+});
 
 export function avatar(id, cls = 'portrait', mood = 'normal') {
   if (!character(id)) return '';
@@ -35,9 +53,9 @@ export function avatar(id, cls = 'portrait', mood = 'normal') {
   return `<img class="${cls} guest-face" src="${image(portraits,id,face)}" width="216" height="${face === 'face' ? 144 : 216}" draggable="false" alt="">`;
 }
 export function standing(id) {
-  const path = game.themeOptions?.[document.body.dataset.cloth]?.standing || stand;
-  if (!path || !character(id)) return '';
-  return `<img class="standing-art" src="${image(path,id,'standing')}" width="400" height="800" draggable="false" alt="">`;
+  const src = art.standing(id);
+  if (!src) return '';
+  return `<img class="standing-art" src="${src}" width="400" height="800" draggable="false" alt="">`;
 }
 export function illustration(id, sceneClass, variant, seat) {
   if (!character(id)) return '';

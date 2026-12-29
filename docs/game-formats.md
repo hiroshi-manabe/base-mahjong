@@ -73,11 +73,11 @@
 }
 ```
 
-JavaScript モードと台本の JavaScript 部分では `ctx.formats` から対応形式を取得する。三人打ちでは四人打ち用のルール変更、配牌の指定や牌の交換を行う `scenario` は使えない。作品やモードの範囲外の形式を要求した場合は開始前に拒否する。
+JavaScript モードと台本の JavaScript 部分では `ctx.formats` から対応形式を取得する。三人打ちの特殊対局では[初局の配牌を指定する `scenario.hands`](game-scenario.md#三人打ちの北抜き練習) だけを使える。四人打ち用のルール変更、ツモ順の指定や牌の交換には対応しない。作品やモードの範囲外の形式を要求した場合は開始前に拒否する。
 
 ## 動作確認
 
 1. `npm run dev -- --mode framework` で起動し、表示された URL の末尾に `?game=triad` を付ける。[北の二人](../tests/games/triad/game.json)は開発用の三人打ち専用作品。通常の公開物には含まれない。
 2. 雀士一覧で「山」と「海」を切り替える。[グラフ](../tests/games/triad/chart.js)の「北抜き」と「守備」が入れ替わる。[思考エンジン](../tests/games/triad/north.js)は前者を抜くか切るかの判断に、後者を立直に対する安全牌の選択に使う。
-3. フリー対局の強さを変更する。課題「北の一局」を始め、ページを再読み込みして続行する。終了後、モードの成績に三席分の結果が残る。
+3. フリー対局の強さを変更する。タイトルの「北の一局」から「海と山に挑戦」を始め、初手で「北抜き」を選ぶ。抜いた北が1枚、残り53枚であることを確認し、ページを再読み込みして続行する。終了後、モードの成績にだけ三席分の結果が残る。
 4. 定義と制約は `node --test tests/game-formats.test.js tests/sanma-policy.test.js`、画面と再開は `node tests/game-formats.mjs`、実際の CPU の選択と障害時の動作は `node tests/cpu-policy.mjs` で検査できる。単独配信の確認手順は[配信の設定](game-deployment.md)を参照。

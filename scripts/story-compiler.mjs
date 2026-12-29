@@ -1,4 +1,6 @@
-import { parseSync } from 'vite';
+import { readFile } from 'node:fs/promises';
+import { dirname, join, relative } from 'node:path';
+import { normalizePath, parseSync } from 'vite';
 import { matchFormats } from '../src/games/mode-session.js';
 
 const namePattern = /^[\p{L}\p{M}\p{N}_-]+$/u;
@@ -6,6 +8,28 @@ const nameOK = name => namePattern.test(name) && !Object.hasOwn(Object.prototype
 const arities = {bg:1, bgm:1, se:1, face:2, hide:1, fade:1, match:1, mode:2, end:0,
   reveal:1, recruit:1, dismiss:1};
 const bindings = 'progress,result,rank,params,players,roster,entry,signal,view,statistics,layer';
+
+// A script can serve several entries or modes. Use the same declarations
+// and source locations in the author's check and Vite's module loader.
+export function registeredStories({games,files}, root) {
+  const scripts = new Map();
+  for (const [id,game] of Object.entries(games)) {
+    for (const mode of game.modes ?? []) {
+      if (!mode.module?.endsWith('.story')) continue;
+      const file = normalizePath(join(dirname(files[id]),mode.module));
+      if (!scripts.has(file)) {
+        const name = normalizePath(relative(root,file));
+        const entries = [], matches = [];
+        scripts.set(file,{entries,matches,compile:async ()=>
+          compileStory(await readFile(file,'utf8'),name,entries,game.players,matches)});
+      }
+      const script = scripts.get(file);
+      script.entries.push(...mode.entries);
+      script.matches.push(...Object.keys(mode.matches ?? {}));
+    }
+  }
+  return scripts;
+}
 
 // Parse each possible closing line with the build's JS parser. A } inside
 // an object, regular expression, template string or comment cannot end a mix-in.

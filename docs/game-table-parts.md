@@ -34,6 +34,21 @@ peek:pressed { background: #305849; }
 
 配置に使う場所を確保するときは各部品の設定を先に指定する。手牌と操作欄は `rack`、鳴きや和了の操作は `actionLayout`、プレビューは `waitPanel`、局名・ポイントと開閉操作は `readouts` を使う。画像や余白、枠線などを `parts` で補う。スタイルだけで位置や寸法を上書きすると、配置時の予約範囲を越えたり、操作同士が重なる場合がある。牌の投影、入力判定、状態遷移の制御には使わない。
 
+## 横長の名札
+
+[左右に 174 × 82 の枠を置く例](game-table-display.md#横画面に固定する例)では、`display.badges` で外枠を変えても、左右の名前や席の表記は縦書きのままになる。短い名前も途中で省略される場合は、内側の文字方向と各欄の幅を指定する。`:placed` を付けて作品指定の位置に置けた名札だけに適用する。
+
+```css
+badge:placed { display: grid; grid-template-columns: 66px 1fr; grid-template-rows: 43px 21px; gap: 2px 6px; padding: 5px; }
+portrait:placed { width: 64px; height: 64px; grid-column: 1; grid-row: 1 / 3; }
+identity:placed { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; width: 84px; height: 43px; }
+role:placed { writing-mode: horizontal-tb; height: 18px; display: flex; flex-direction: row; font-size: 12px; }
+name:placed { writing-mode: horizontal-tb; height: 22px; font-size: 15px; flex: none; line-height: 22px; }
+style:placed { display: none; }
+meter:placed { grid-column: 2; grid-row: 2; display: flex; justify-content: center; align-items: center; }
+meterValue:placed { font-size: 16px; }
+```
+
 ## 公開部品
 
 | 用途 | 指定できる名前 |

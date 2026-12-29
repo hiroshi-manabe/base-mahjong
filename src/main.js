@@ -21,7 +21,7 @@ import { arrive, depart, lockDeparture, openHand } from './games/transitions.js'
 import { revealPhase, resultPhase } from './games/phases.js';
 import { layDownHand } from './reveal.js';
 import { challengeNotice, scenarioHTML, specialShortcut } from './games/scenario-panel.js';
-import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
+import { menuTitles, menuHTML, railHTML, updateRail, watchRail } from './match-menu.js';
 import { callChoices, handAction } from './call-controls.js';
 import { discardMode, discardModes } from './games/assist-options.js';
 import { placeTableMenu } from './games/menu-frame.js';
@@ -398,6 +398,7 @@ function header() {
   updateRail(prefs, rules.sanma);
   updateMute();
   layoutControls($('#game-rail'), game.table || {});
+  watchRail($('#game-rail'));
 }
 
 function updateMute() {
@@ -450,7 +451,8 @@ function renderRack() {
 
 function renderTable() {
   if (!state) return;
-  $('.table-type').textContent = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
+  const label = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
+  if ($('.table-type').textContent !== label) $('.table-type').textContent = label;
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   syncDoraLight($('#felt'));
   renderFelt($('#felt'), state, lastDiscard, {
@@ -869,6 +871,8 @@ async function start(resume) {
   resetDialogue();
   tableSession?.abort();
   const request = tableSession = new AbortController();
+  // The live region lives outside the table and survives screen changes.
+  request.signal.addEventListener('abort', () => { $('#announce').textContent = ''; }, {once:true});
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
   const session = modeTable;

@@ -15,11 +15,11 @@ test('display settings inherit common values and keep orientation overrides loca
     turn:'edge', winds:'corners', dealer:'pin', hubFrame:'recessed', hub:[540,300],
     dice:true, remaining:true, doraAt:'aboveHub', doraBack:'tile', counters:'hub',
     badgeMeter:'power', portraits:'event', safeMark:'triangle', ranks:true, resultActions:'nextFirst',
-    hubProjection:'table',
+    hubProjection:'table', rails:'off',
     stickInset:18, header:24, footer:96, notice:[0,4096,30,360], formatBadge:[4096,0,480,18],
     badges:{self:badge,right:{...badge,projection:'table'},far:badge,left:badge},
   };
-  const portrait = {dice:false, portraits:'turn', hub:[100,44], hubProjection:'screen', doraAt:'farRight', stickInset:0};
+  const portrait = {rails:'wood', dice:false, portraits:'turn', hub:[100,44], hubProjection:'screen', doraAt:'farRight', stickInset:0};
   const landscape = {turn:'seat', winds:'score', dealer:'wind', hubFrame:'default', doraAt:'rail',
     doraBack:'slot', counters:'dora', portraits:'always', safeMark:'wind', resultActions:'default', footer:0};
   const config = {...shared,portrait,landscape};
@@ -31,7 +31,7 @@ test('display settings inherit common values and keep orientation overrides loca
 
 test('registration rejects unsupported placements, units and invalid orientation overrides',()=>{
   for (const display of [
-    null, [], {unknown:'ignored'}, {turn:'timer'}, {dealer:'hide'}, {doraBack:'front'},
+    null, [], {unknown:'ignored'}, {turn:'timer'}, {rails:true}, {dealer:'hide'}, {doraBack:'front'},
     {badgeMeter:'skill'}, {remaining:1}, {ranks:'true'}, {dice:2}, {hub:[100,43]}, {hub:[541,300]},
     {stickInset:19}, {footer:-1}, {header:97}, {notice:[30,40]}, {formatBadge:[-1,0,30,18]},
     {notice:[0,0,481,18]}, {formatBadge:[2,3,33,17]}, {portrait:{badgeMeter:'score'}},

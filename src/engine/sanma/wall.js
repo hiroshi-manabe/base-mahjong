@@ -8,8 +8,7 @@ export function tileSet() {
   return kinds.flatMap(p => [p, p, p, p === 'p5' || p === 's5' ? p[0] + '0' : p])
 }
 
-export function shuffleWall(random = Math.random) {
-  const tiles = tileSet()
+function shuffle(tiles, random) {
   for (let i = tiles.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
     const tmp = tiles[i]
@@ -17,6 +16,30 @@ export function shuffleWall(random = Math.random) {
     tiles[j] = tmp
   }
   return tiles
+}
+
+export function shuffleWall(random = Math.random) {
+  return shuffle(tileSet(), random)
+}
+
+// Only the opening deal of a mode may reserve tiles. Keep the other
+// positions, including the replacement draws, uniformly shuffled.
+export function openingWall(hands, first, saved) {
+  const pool = tileSet()
+  const slots = Array(pool.length).fill(null)
+  for (const [id, hand] of Object.entries(hands)) {
+    const seat = (Number(id) + 3 - first) % 3
+    for (const [index, tile] of hand.entries()) {
+      const position = seat * 13 + index
+      if (saved && saved[position] !== tile) throw Error('Mismatched scenario wall')
+      const copy = pool.indexOf(tile)
+      if (copy < 0) throw Error('Scenario tile unavailable')
+      slots[position] = pool.splice(copy, 1)[0]
+    }
+  }
+  if (saved) return saved
+  shuffle(pool, Math.random)
+  return slots.map(tile => tile ?? pool.pop())
 }
 
 const inventory = tileSet().sort().join(',')

@@ -1,9 +1,11 @@
 import { formatDefinition } from '../src/games/formats.js';
+import { isImage } from '../src/games/screens.js';
 import { dirname, join, relative } from 'node:path';
 import { normalizePath } from 'vite';
 import { createReadStream } from 'node:fs';
 import { root } from './game-files.mjs';
 import { deploymentHTML } from './game-deployment.mjs';
+import { registeredStories } from './story-compiler.mjs';
 import { policyFallbacks } from '../src/engine/cpu-options.js';
 
 const select = (games, fn) => Object.fromEntries(Object.entries(games).map(([id,g]) => [id,fn(g)]));
@@ -28,16 +30,7 @@ export function gamePlugin(read) {
       if (file.endsWith('.story') && !path.includes('?raw')) {
         // Keep the actual file as the module ID, so relative imports and
         // diagnostics resolve to the author's scenario, even under a subpath.
-        const {games,files} = registry();
-        const modes = Object.entries(games).flatMap(([id,g]) => (g.modes ?? [])
-          .filter(m => m.module && normalizePath(join(dirname(files[id]),m.module)) === file)
-          .map(m => ({entries:m.entries,players:g.players,matches:m.matches})));
-        if (!modes.length) return;
-        return import('./story-compiler.mjs').then(async ({compileStory}) => {
-          const {readFile} = await import('node:fs/promises');
-          return compileStory(await readFile(file,'utf8'),normalizePath(relative(root,file)),
-            modes.flatMap(m=>m.entries),modes[0].players,modes.flatMap(m=>Object.keys(m.matches ?? {})));
-        });
+        return registeredStories(registry(),root).get(file)?.compile();
       }
       if (path === normalizePath(join(root,'src/games/lineups.js'))) {
         const rosters = select(registry().games, g=>g.players.map(({id,name,stats,tactic,style,cpu,profiles,avatarOnly})=>({id,name,stats,tactic,style,cpu,profiles,avatarOnly})));
@@ -68,6 +61,13 @@ export function gamePlugin(read) {
         const id = path.slice(prefix.length+1);
         const {games,files} = registry();
         const {extensions=[], modes=[], ...definition} = games[id];
+        // Only a work with script hooks needs a lookup for its emitted images.
+        // Never turn a file name supplied at runtime into an import or glob.
+        if (extensions.length || modes.some(m=>!m.challenges)) {
+          const dir = 'games/'+id+'/';
+          definition.localImages = [...registry().assets.keys()]
+            .filter(name=>name.startsWith(dir) && isImage(name)).map(name=>'./'+name.slice(dir.length));
+        }
         const registration = e=>{
           if (e.challenges) return `((m)=>({...m,load:async()=>({
             default:(await import('/src/games/challenge-view.js')).challengeMode(m.challenges)

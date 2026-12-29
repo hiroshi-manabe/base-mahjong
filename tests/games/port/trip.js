@@ -1,6 +1,6 @@
 import './trip.css';
 
-export default function trip({layer,entry,matches,progress}) {
+export default function trip({layer,entry,matches,progress,art}) {
   const saved = progress.read();
   if (matches.result) {
     saved.arrived = true;
@@ -11,7 +11,7 @@ export default function trip({layer,entry,matches,progress}) {
   const card = document.createElement('section');
   card.className = 'port-trip';
   const beacon = new Image();
-  beacon.src = new URL('./beacon.svg',import.meta.url).href;
+  beacon.src = art.image('./beacon.svg');
   beacon.alt = '';
   const title = document.createElement('h2');
   title.textContent = entry === 'harbor' ? '灯台の港' : '出航桟橋';

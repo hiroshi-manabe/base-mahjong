@@ -20,7 +20,13 @@
     "id": "trial", "label": "北の一局", "formats": ["sanma"], "entries": ["start"], "apiVersion": 1,
     "links": [{ "screen": "title", "entry": "start" }],
     "challenges": [{ "id": "first", "title": "海と山に挑戦",
-      "match": { "format": "single", "player": "east", "opponents": ["west","east"] },
+      "description": "自分が親。最初のツモで「北抜き」を選び、補充牌を引いてみよう。",
+      "match": { "format": "single", "firstDealer": 0, "player": "east", "opponents": ["west","east"],
+        "scenario": { "hands": {
+          "0": ["z4","p3","p7","s3","s7","z3","z5","z7","m1"],
+          "1": ["m1","p2","p6","s2","s6","z1","z5"],
+          "2": ["m9","p4","p8","s4","s8","z2","z6"]
+        } } },
       "objectives": [{ "type": "rank", "max": 2 }] }]
   }],
   "extensions": [{ "id":"gauge", "apiVersion":1, "target":"profile.chart", "mode":"replace", "module":"./chart.js" }]

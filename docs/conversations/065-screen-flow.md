@@ -1,6 +1,6 @@
 # 第65章　タイトルから対局を終えて戻るまでの配置と遷移
 
-2026年12月28日（日本時間）　·　[← 前章](064-panel-outlines.md)　·　[会話の目次](README.md)
+2026年12月28日（日本時間）　·　[← 前章](064-panel-outlines.md)　·　[会話の目次](README.md)　·　[次章 →](066-new-author-trials.md)
 
 卓上での配置の検証を、作品を開いて対局し、結果を見て戻るまでの操作に広げた。差が残った12項目は、共通機能の不足、作品側での配置、測定方法の問題に分けた。設定を増やす前に、同じ縦横比で比べているかも確認した。
 
@@ -133,4 +133,4 @@ The framework documentation and regression tests are updated. All 687 unit tests
 
 ---
 
-[← 前章](064-panel-outlines.md)　·　[会話の目次](README.md)
+[← 前章](064-panel-outlines.md)　·　[会話の目次](README.md)　·　[次章 →](066-new-author-trials.md)

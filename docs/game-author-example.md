@@ -4,7 +4,7 @@
 
 ## 起動と確認
 
-[v1.7.1 の配布版](framework-release.md)を展開し、リポジトリのルートで次のコマンドを実行する。まず作品定義と台本だけで試したい場合は[一局戦と二つの結末](first-game.md)を参照。
+この手順と同じ版のソースを用意し、リポジトリのルートで次のコマンドを実行する。[v1.7.1 の配布版](framework-release.md)には `art.image` がないため、その版では同梱の作例と手順を一緒に使う。まず作品定義と台本だけで試したい場合は[一局戦と二つの結末](first-game.md)を参照。
 
 ```sh
 npm ci
@@ -24,7 +24,7 @@ npm run dev -- --mode framework
 | [game.json](../tests/games/port/game.json) | 作品、4 人の人物、モードと卓上拡張を登録する。`links[].label` は起動ボタン、`modes[].label` は「船旅に戻る」などのモード名に使う |
 | [trip.js](../tests/games/port/trip.js) | `matches.play` の `format`、配席、卓上の見出し、保存する進行を決める。戻ってきたときは `matches.result` の順位と航海数を `progress.applyResult` で同時に確定する |
 | [trip.css](../tests/games/port/trip.css) | モードから `import './trip.css'` で読み込む。スタイルの対象は作品の領域内に絞る |
-| [beacon.svg](../tests/games/port/beacon.svg) | 定義内では `"./beacon.svg"`、モジュールでは `new URL('./beacon.svg', import.meta.url).href` で参照する |
+| [beacon.svg](../tests/games/port/beacon.svg) | タイトルの `titleStatus` に `"./beacon.svg"` を登録し、モジュールで [`art.image('./beacon.svg')`](game-extension-api.md#登録済みの画像) を呼び、同じ画像を使う |
 | [log.js](../tests/games/port/log.js) | 卓上の公開状態を購読し、目標または首位の名前を表示する。席番号 0 は自分。人物の ID は `match.lineup[席番号]` で取得する |
 
 配色を変える場合、次の二項目を `game.json` の最上位に加える。人物画像は例えば `"art":{"standing":"./people/{id}.webp"}` と指定し、4 人分の画像を用意する。[素材とテーマの指定](game-customization.md)を参照。

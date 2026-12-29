@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { readGames } from '../scripts/game-files.mjs';
-import { withGames } from './framework-server.mjs';
+import { humanDealer, withGames } from './framework-server.mjs';
 import { touchViewport } from './touch-viewport.mjs';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
 
 const registry = readGames(true);
+registry.games.triad.credits = [
+  {label:'作画', text:'A & B', url:'https://example.org/art?one=1&two=2'},
+  {label:'詳細', text:'音声の出典', url:'third_party/audio.md'},
+];
 const work = registry.games['plain-table'];
 work.table = {
   layout: {surface:'continuous'}, skin: {panel:'#072838'},
@@ -34,6 +38,60 @@ for (const [id,waitPanel] of Object.entries(variants)) {
 
 const save = {...presentationCheckpoint(),gameId:work.id,version:2,decisions:[],
   names:['あなた','二','三','四'],lineup:['a','b','c','d']};
+
+async function checkRail(browser,url,id) {
+  const page = await browser.newPage({hasTouch:true,reducedMotion:'reduce',viewport:{width:375,height:502}});
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  await humanDealer(page);
+  await page.addInitScript(prefix=>{
+    localStorage.setItem(prefix+'prefs',JSON.stringify({muted:true,music:false,concise:true}));
+  },registry.games[id].prefix);
+  await page.goto(url+'?game='+id,{timeout:60000});
+  const game = await touchViewport(page);
+  const tap = cmd=>game.locator('[data-cmd="'+cmd+'"]:visible').first().tap();
+  if (id === 'triad') {
+    await tap('credits');
+    const dialog = game.locator('dialog[open]');
+    assert.match(await dialog.innerText(),/VOICEVOX Nemo/);
+    assert.doesNotMatch(await dialog.innerText(),/Mortal-S42|ImageGen/);
+    assert.equal(await dialog.getByText('A & B').getAttribute('href'),registry.games.triad.credits[0].url);
+    assert.equal(await dialog.getByText('音声の出典').getAttribute('href'),'third_party/audio.md');
+    await tap('close');
+  }
+  await tap('choose');
+  await tap('sit');
+  const ready = () => game.locator('.hand-tile[data-action]:enabled').first().waitFor();
+  await ready();
+  const menu = game.locator('#game-rail [data-cmd=table-menu]');
+  for (const width of [320,359,360,364,365,375,390,391,392,393,400,412,430,365]) {
+    await page.setViewportSize({width,height:502});
+    await game.waitForFunction(w=>innerWidth===w,width);
+    await game.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    // Inspect before Playwright can scroll a clipped control into view.
+    const r = await menu.boundingBox();
+    assert(r && r.width>=44 && r.x>=0 && r.x+r.width<=width+.5, JSON.stringify({id,width,r}));
+    if (width===430) assert(await game.locator('.table-type').isVisible());
+    if (![365,375].includes(width)) continue;
+    await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
+    await game.locator('dialog[open] [data-cmd=title]').waitFor();
+    if (width===375) {
+      const live = game.locator('#announce');
+      const turn = await live.textContent();
+      assert(turn);
+      await game.locator('dialog [data-cmd=title]').tap();
+      await game.locator('body[data-screen=title] [data-cmd=resume]').waitFor();
+      assert.equal(await live.textContent(),'');
+      assert(!(await game.locator('body').ariaSnapshot()).includes(turn));
+      await tap('resume');
+      await ready();
+      await game.waitForFunction(text=>document.querySelector('#announce').textContent===text,turn);
+    } else await tap('close');
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
 
 async function check(browser,url) {
   const page = await browser.newPage({hasTouch:true,reducedMotion:'reduce',viewport:{width:1200,height:720}});
@@ -304,6 +362,7 @@ await withGames(async url=>{
   for (const name of (process.env.BROWSERS||'chromium,webkit').split(',')) {
     const browser=await ({chromium,webkit})[name].launch();
     try {
+      for (const id of ['triad','base']) await checkRail(browser,url,id);
       await check(browser,url);
       for (const id of Object.keys(variants)) await checkWaitPolicy(browser,url,id);
       console.log(name,'control layout and wait previews passed');

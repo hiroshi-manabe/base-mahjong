@@ -87,7 +87,8 @@ test('framework builds exercise game folders, new hooks and screen checks outsid
   assert(checks(['tests/table-layout.mjs']).includes('game-table'));
   for (const suite of ['level1-assists','level1-effects','stage-effects'])
     assert(checks(['tests/games/atelier/game.json']).includes(suite));
-  assert(checks(['tests/games/triad/buttons/nuki.svg']).includes('level1-assists'));
+  for (const suite of ['level1-assists','game-controls'])
+    assert(checks(['tests/games/triad/buttons/nuki.svg']).includes(suite));
   for (const path of ['tests/level2.html','tests/level2-viewer.frame.js','tests/games/voltage/stage.js','tests/games/slate/porcelain.svg'])
     for (const name of ['level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'])
       assert(checks([path]).includes(name));

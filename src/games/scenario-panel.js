@@ -61,7 +61,7 @@ export function scenarioHTML(state, spec, stage, players) {
       '<button class="btn" data-action="'+redeal.id+'" data-redeal>13枚を配り直す</button></details>');
     if (!redeal && power?.redeal) body.push('<p>配り直し　'+power.redeal+'消費、鳴きのない最初のツモ時に1回まで</p>');
     if (!redeal && spec.redeal) body.push('<p>配り直し　'+(data.redeal?'鳴きのない最初のツモ時のみ':'使用済み')+'</p>');
-    body.push('<p class="scenario-conditions">'+escape(scenarioDescription(spec))+'</p>');
   }
+  if (spec) body.push('<p class="scenario-conditions">'+escape(scenarioDescription(spec))+'</p>');
   return '<div class="scenario-panel">'+body.join('')+'<button class="btn" data-cmd="rivers">捨て牌を見る</button></div>';
 }

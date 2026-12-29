@@ -34,7 +34,7 @@ const targets = {
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
   'table.riichi': 'replace', 'table.waitPreview': 'replace', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
-const top = new Set(['switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','nameInput',
+const top = new Set(['switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','credits','nameInput',
   'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies']);
 
 const validId = id => typeof id === 'string' && safeId.test(id) && !Object.hasOwn(Object.prototype,id);
@@ -67,6 +67,22 @@ export function validateGame(g, folder = g?.id) {
         new Set(kanji).size !== [...kanji].length)) fail('nameInput.kanji');
   }
   for (const k of ['label','rosterTitle','creditsTitle']) if (k in g && !plain(g[k])) fail(k);
+  if ('credits' in g) {
+    if (!Array.isArray(g.credits)) fail('credits');
+    for (const [i,row] of g.credits.entries()) {
+      const path = 'credits.'+i;
+      fields(row,path,['label','text','url']);
+      for (const key of ['label','text']) {
+        if (typeof row[key] !== 'string' || !row[key].trim() || /[<>\u0000-\u001f]/.test(row[key])) fail(path+'.'+key);
+      }
+      if ('url' in row) {
+        const url = row.url;
+        if (typeof url !== 'string' || /[\s<>]/.test(url)) fail(path+'.url');
+        if (url.startsWith('third_party/') && safePath.test(url)) continue;
+        if (!url.startsWith('https://') || !URL.canParse(url) || new URL(url).username || new URL(url).password) fail(path+'.url');
+      }
+    }
+  }
   if ('design' in g && !['classic','illustrated'].includes(g.design)) fail('design');
   if ('disclosure' in g && g.disclosure !== 'standard') fail('disclosure');
   if ('cpuPolicies' in g && !Array.isArray(g.cpuPolicies)) fail('cpuPolicies');
@@ -204,7 +220,7 @@ export function validateGame(g, folder = g?.id) {
   const modeIds = new Set();
   for (const [i,m] of (g.modes || []).entries()) {
     const path = `modes[${i}]`;
-    fields(m,path,['id','label','apiVersion','module','entries','links','challenges','matches','formats','allowAbandon','titleStatus']);
+    fields(m,path,['id','label','apiVersion','module','entries','links','challenges','matches','formats','allowAbandon','titleStatus','chapterStyle','backgrounds']);
     if ('formats' in m) formatList(m.formats,path+'.formats',enabled);
     if (!validId(m.id) || modeIds.has(m.id)) fail(path+'.id');
     modeIds.add(m.id);
@@ -215,6 +231,20 @@ export function validateGame(g, folder = g?.id) {
       try { validateChallenges(m.challenges,g,m); }
       catch (error) { fail(path+'.challenges ('+error.message+')'); }
     } else if (!validModule(m.module,true)) fail(path+'.module');
+    if ('chapterStyle' in m) {
+      const style = m.chapterStyle, at = path+'.chapterStyle';
+      if (!m.module?.endsWith('.story')) fail(at);
+      fields(style,at,['tone','headingPanel','circle']);
+      if ('tone' in style && !['light','dark'].includes(style.tone)) fail(at+'.tone');
+      for (const key of ['headingPanel','circle'])
+        if (key in style && typeof style[key] !== 'boolean') fail(at+'.'+key);
+    }
+    if ('backgrounds' in m) {
+      const at = path+'.backgrounds';
+      if (!m.module?.endsWith('.story') || !object(m.backgrounds)) fail(at);
+      for (const [key,file] of Object.entries(m.backgrounds))
+        if (!validId(key) || !isImage(file)) fail(at+'.'+key);
+    }
     if ('matches' in m) {
       if (!m.module?.endsWith('.story') || !object(m.matches)) fail(path+'.matches');
       for (const [name,spec] of Object.entries(m.matches)) {
@@ -366,7 +396,7 @@ function definition(file, assets, includePublic) {
     if (!path.startsWith('./') || !safePath.test(path.slice(2))) throw Error(`${id}: invalid local path ${path}`);
     return join(dir,path);
   }
-  for (const key of ['players','screens','ui','dialogue','music','art','scoreArt','transitions','themes','finishes','modes']) {
+  for (const key of ['players','screens','ui','dialogue','credits','music','art','scoreArt','transitions','themes','finishes','modes']) {
     if (typeof g[key] === 'string') g[key] = read(local(g[key]));
   }
   for (const key of ['sprites','icons']) {
@@ -392,8 +422,11 @@ function definition(file, assets, includePublic) {
     if (data && typeof data === 'object') for (const key of Object.keys(data)) data[key] = images(data[key]);
     return data;
   }
-  for (const mode of g.modes ?? []) for (const status of mode.titleStatus?.states ?? [])
-    if (status.image) status.image = asset(status.image);
+  for (const mode of g.modes ?? []) {
+    images(mode.backgrounds);
+    for (const status of mode.titleStatus?.states ?? [])
+      if (status.image) status.image = asset(status.image);
+  }
   g.mark = asset((g.mark || 'base').replace(/\.svg$/,'')+'.svg').slice(0,-4);
   for (const [key,path] of Object.entries(g.sounds || {})) g.sounds[key] = asset(path,true);
   if (g.ui) {

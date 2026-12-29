@@ -507,7 +507,7 @@ body.table-expanded #game-rail .rail-name img {
   border-color: transparent;
   box-shadow: none;
 }
-#felt[data-perspective]::after {
+:where(#table:not([data-hide-rails])) #felt[data-perspective]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -551,8 +551,11 @@ body.table-expanded #game-rail .rail-name img {
 @media (max-width: 415px), (min-width: 761px) and (max-width: 890px) {
   #game-rail:has([data-cmd="orient"]) .rail-name { display: none; }
 }
-@media (max-width: 359px) {
-  #game-rail:has([data-cmd="orient"]) .table-type { display: none; }
+@media (orientation: portrait) {
+  #game-rail[data-fold] .rail-name,
+  #game-rail[data-fold]:not([data-fold="brand"]) .table-type,
+  #game-rail:is([data-fold="rivers"],[data-fold="orient"]) [data-cmd="rivers"],
+  #game-rail[data-fold="orient"] [data-cmd="orient"] { display: none; }
 }
 @media (min-width: 560px) and (min-aspect-ratio: 17/10) and (max-height: 420px) {
   #game-rail:has([data-cmd="orient"]) .rail-tool { grid-column: auto; }

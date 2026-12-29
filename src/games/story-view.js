@@ -58,10 +58,14 @@ export function renderStory(ctx, {text = '', choices, resume}) {
     </div>`;
   const scenery = stage.querySelector('.story-scenery');
   if (view.chapter) {
+    const style = ctx.chapterStyle ?? {};
     stage.dataset.chapter = '';
+    stage.toggleAttribute('data-dark',style.tone === 'dark');
+    stage.toggleAttribute('data-heading-panel',style.headingPanel === true);
+    stage.toggleAttribute('data-no-circle',style.circle === false);
     const heading = document.createElement('div');
-    heading.className = 'story-heading';
-    heading.innerHTML = '<strong></strong><h2></h2><p></p>';
+    heading.className = 'story-intro';
+    heading.innerHTML = '<div class="story-heading"><strong></strong><h2></h2><p></p></div>';
     heading.querySelector('strong').textContent = view.chapter.number;
     heading.querySelector('h2').textContent = view.chapter.title;
     heading.querySelector('p').textContent = view.chapter.goal;

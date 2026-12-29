@@ -102,7 +102,7 @@ export function planMatch(game, spec = {}, random = Math.random, access = freeRo
       !Object.hasOwn(LEVELS,spec.strength))) throw Error('Invalid match strength');
   const length = 'format' in spec ? spec.format : (!sanma && game.rules?.length) || 'east';
   const level = spec.strength ?? settings.strength;
-  if (sanma && ('scenario' in spec || Object.keys(rules).length)) throw Error('Unsupported sanma rules or scenario');
+  if (sanma && Object.keys(rules).length) throw Error('Unsupported sanma rules');
   const checked = sanma ? {sanma:true, length, ...(settings.strengthSelection && {level})}
     : rulesForMatch({...game.rules, ...rules, length, level});
   if (!matchFormats.includes(length) || Object.keys(rules).some(k=>!Object.hasOwn(defaults,k) ||

@@ -64,14 +64,38 @@ end
 | 記述例 | 動作 |
 | --- | --- |
 | `chapter "第二章" "挑戦者" "一局戦　2位以内で17を解放"` | 章番号、見出し、目標を指定する。目標を省略すると前の目標を消す。入力待ちは発生しない |
-| `bg station` | 背景を替える |
-| `show mio left` | 人物を通常の表情で置く。位置は `left`、`center`（省略時）、`right` |
+| `bg station` | モードの `backgrounds` または台本の `assets.backgrounds` から背景を選ぶ |
+| `show mio left` | 人物を通常の表情で置く。位置は `left`、`center`（省略時）、`right`。台本専用の肖像がない場合、作品の立ち絵を使うには `chapter` が必要。章もなければ名前か ID を表示する |
 | `face mio happy`、`hide mio` | 表示中の人物の表情を替える、または人物を消す |
 | `bgm night`、`bgm off` | 曲を繰り返し再生する、または止める。対局開始時やモードを離れるときも停止する |
 | `se bell` | 効果音を一度再生する |
 | `fade 350` | 次の画面を350ミリ秒かけて表示する。簡略演出や視差効果の軽減を選択した場合は省略する |
 
 画像は次の本文または選択肢で反映する。未指定の表情は `normal`、立ち絵がなければ人物名または ID を表示する。音声は作品側で登録した素材を使う。再読込後、ブラウザによっては次の操作まで再生が保留される。
+
+### 章の背景と配色
+
+夜景の明るい部分に章題が重なる場合は、次の例のように `game.json` の該当モードに背景と配色を追加する。JavaScript は不要。画像は作品のフォルダーを起点にして指定する。
+
+```json
+{
+  "backgrounds": { "station": "./art/station.svg" },
+  "chapterStyle": { "tone": "dark", "headingPanel": true, "circle": false }
+}
+```
+
+```text
+*start
+chapter "第一章" "終列車" "駅で車掌に会う"
+bg station
+show mio center
+澪「次は海の見える駅です」@
+end
+```
+
+- `backgrounds` のキーは英小文字か数字から始まる48文字以内の英小文字・数字・`_`・`-`。章のない場面でも使える。画像の縦横比を保って画面を覆うため、縦画面では左右、横画面では上下が切れる場合がある。
+- `chapterStyle` は標準の章画面にだけ適用する。`tone` は `light`（既定）か `dark`。背景画像を読み込めない場合の地色、見出しの文字色、会話と選択肢の配色が変わる。`headingPanel` で章番号・題・目標の下地を付ける（既定 `false`）。`circle` で人物の後ろの円を表示する（既定 `true`）。三項目は個別に変更できる。
+- `show` は台本の `assets.portraits.mio` があれば、その表情、`normal`、人物名または ID の順で表示を試みる。専用の肖像を登録していないときだけ、章画面でテーマの立ち絵または作品の `art.standing` を使う。立ち絵の取得に失敗した場合も人物名または ID を表示する。発言欄の肖像と立ち絵は別に確認する。[人物画の比率と切り取り](game-customization.md#人物画と卓布の縦横比)も参照。
 
 ## 名前を付けた対局
 
@@ -183,7 +207,7 @@ end
 | `entry`、`params`、`players` | 入口 ID、入口の引数、人物の ID と名前。雀士一覧からの挑戦なら `params.characterId` が対象 |
 | `roster` | [人物の公開・解放と仲間の操作](game-modes.md#雀士の登場と解放)。`ctx.roster` と同じオブジェクト |
 | `statistics`、`layer`、`signal` | モードの成績、描画先、終了の通知。非同期処理後に `signal.aborted` を確認する |
-| `ctx` | 上記の値と `helpers`、`assets`、`navigation`、`prefs`、`effects` を持つ。台本の外の関数にはこのオブジェクトを渡す |
+| `ctx` | 上記の値と `helpers`、`assets`、`art`、`chapterStyle`、`navigation`、`prefs`、`effects` を持つ。台本の外の関数にはこのオブジェクトを渡す |
 
 ### 共通処理と素材を別ファイルに置く
 
@@ -236,6 +260,18 @@ export default {
 - `commands` は `(ctx, ...args)` で呼ぶ。引数は数値に見えても文字列。独自命令を追加でき、`bg` などの演出命令も同名の関数で差し替えられる。関数が返した Promise の完了後に次の行を実行する。
 - `render(ctx, {text, choices, resume})` を指定すると画面を作品側で描ける。本文と各 `choice.text` は文字列として扱い、選択時に `choice.choose()` を呼ぶ。`resume` は中断局の再開画面で真。描画時の `ctx.signal` はその画面の選択確定時にも中断される。イベント登録に `{signal: ctx.signal}` を渡す。画面の初期化は入力を待たずに完了させる。
 - 台本も通常の JavaScript と同じ権限で動く。作品のソースとしてレビューし、ビルドに含める。保存データやプレイヤーの入力をコードとして実行する機能はない。
+
+### 作品に登録済みの画像を使う
+
+モードの `backgrounds` は標準表示と独自の `render` のどちらでも `ctx.assets.backgrounds` から引ける。`options.js` にも `assets.backgrounds` や `chapterStyle` を指定すると、キーが重なる項目だけ JavaScript 側が優先される。例えば結果画面と同じ絵を駅の背景にする場合は、上の `backgrounds` を省き、作品で `"art": {"result":"./art/station.svg"}` を登録して次のように書ける。
+
+```js
+export default {
+  assets: ({art}) => ({ backgrounds: { station: art.result } }),
+};
+```
+
+`assets` の関数はモードを開くときと復元するときに同期で呼ぶ。独自の `render(ctx, frame)` でも `ctx.art.standing('mio')` で立ち絵、`ctx.art.portrait('mio','happy')` で表情の URL を取得できる。[卓上拡張と共通の画像 API](game-extension-api.md#登録済みの画像)を使うと、同じファイルをもう一度 Vite に取り込まずに済む。
 
 ## 保存と更新
 

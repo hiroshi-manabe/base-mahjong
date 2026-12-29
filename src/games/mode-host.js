@@ -1,4 +1,5 @@
 import { formatsFor } from './formats.js';
+import { art } from './content.js';
 import './mode-host.css';
 import { scenarioDescription } from './scenario-info.js';
 import { runExtension } from './extension-host.js';
@@ -161,6 +162,9 @@ export function createModeHost(game, { screen, restore, table, stats, preference
         }),
       });
       const context = {layer,formats:Object.freeze([...formatsFor(game,mode.id)]),entry:route.entry,params:copyData(route.params),players,roster:session.roster,
+        art, chapterStyle:mode.chapterStyle && Object.freeze({...mode.chapterStyle}),
+        backgrounds:mode.backgrounds && Object.freeze(Object.fromEntries(Object.entries(mode.backgrounds)
+          .map(([id,path])=>[id,import.meta.env.BASE_URL+path]))),
         prefs:Object.freeze(preferences?.() ?? {}), navigation,progress,matches,statistics:modeStatistics(mode.id,local),
         onError:guard(error=>{
           if (import.meta.env.DEV) console.error(error);

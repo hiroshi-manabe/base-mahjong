@@ -22,11 +22,12 @@ function players(values, path, first) {
 }
 
 export function validateScenario(spec, rules = {}) {
-  record(spec, fields, '')
-  const red = rules.redFives !== false
+  record(spec, rules.sanma ? ['hands'] : fields, '')
+  const red = rules.sanma || rules.redFives !== false
   const used = new Map()
   function tile(code, path, reserve = true) {
     if (typeof code !== 'string' || !/^(?:[mps][0-9]|z[1-7])$/.test(code)) invalid(path)
+    if (rules.sanma && code[0] === 'm' && code !== 'm1' && code !== 'm9') invalid(path + ' (' + code + ')')
     const count = code[1] === '0' ? Number(red) : red && /^[mps]5$/.test(code) ? 3 : 4
     const next = reserve ? (used.get(code) ?? 0) + 1 : 1
     if (next > count) invalid(path + ' (' + code + ')')
@@ -38,7 +39,7 @@ export function validateScenario(spec, rules = {}) {
     for (const code of spec.wall) tile(code, 'wall')
   }
   if ('hands' in spec) {
-    record(spec.hands, ['0','1','2','3'], 'hands')
+    record(spec.hands, rules.sanma ? ['0','1','2'] : ['0','1','2','3'], 'hands')
     for (const [id, hand] of Object.entries(spec.hands)) {
       const path = 'hands.' + id
       for (const code of list(hand, 13, path)) tile(code, path)

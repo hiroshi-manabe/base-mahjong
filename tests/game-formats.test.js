@@ -104,6 +104,30 @@ test('modes constrain authored and runtime tables, seating, rules and seat polic
   assert.throws(()=>validateGame(game),/formats/);
 });
 
+test('sanma modes reserve opening hands from one 108-tile stock and reject other interventions',()=>{
+  const game = triad(), mode = game.modes[0];
+  const match = mode.challenges[0].match;
+  const launch = (scenario,statistics)=>planMatch(game,{...match,scenario,statistics},()=>0,undefined,mode);
+  const scenario = {hands:{0:['z4','p0','m1'],1:['p5','m9'],2:['p5','p5','s0']}};
+  assert.deepEqual(launch(scenario).scenario,scenario);
+  assert.equal(launch(scenario).statistics,'separate');
+  assert.equal(launch(scenario,'none').statistics,'none');
+  assert.throws(()=>launch(scenario,'free'),/statistics/);
+  for (const invalid of [
+    {hands:{}},{hands:{3:['z4']}},{hands:{0:[]}},{hands:{1:Array(14).fill('z4')}},
+    ...['m0','m2','m5','m8','z8','s10',null].map(tile=>({hands:{0:[tile]}})),
+    {hands:{0:['p0'],1:['p0']}},{hands:{0:['s5','s5'],2:['s5','s5']}},
+    {hands:{0:['z4','z4','z4'],1:['z4'],2:['z4']}},
+    ...[{draws:['p1']},{wall:[]},{indicator:'p3'},{favor:{player:0,tiles:['s4'],uses:1}},
+      {ippatsu:[0]},{exchange:1},{redeal:1},{abilities:{0:{capacity:1,exchange:1}}},{reveal:{next:1}}]
+      .map(extra=>({...scenario,...extra})),
+  ]) {
+    assert.throws(()=>launch(invalid),/scenario/);
+    match.scenario = invalid;
+    assert.throws(()=>validateGame(game),/scenario/);
+  }
+});
+
 test('sanma goals count extracted North and use actual self-draw payments for limit hands',()=>{
   const game = triad(), stage = game.modes[0].challenges[0];
   const goal = {type:'all',conditions:[{type:'win',minLimit:'満貫',minDora:1}]};

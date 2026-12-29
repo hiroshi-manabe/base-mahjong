@@ -12,6 +12,16 @@ import { presentationCheckpoint } from './fixtures/presentation.mjs';
 import { checkpoint } from './fixtures/pacing.mjs';
 
 const examples = readGames(true).games;
+test('work credits accept named text and links without injecting HTML or navigating out of the notices', () => {
+  const check = credits => validateGame({formatVersion:1,id:'credits',title:'卓',players:['a','b','c'].map(id=>({id,name:id})),credits});
+  const row = {label:'作画',text:"A & B's studio"};
+  check([row,{...row,url:'https://example.org/art?a=1&b=2'},{...row,url:'third_party/audio.md'}]);
+  for (const bad of [null, {}, [null], [{...row,label:''}], [{...row,text:'<a>link</a>'}], [{...row,html:'test'}],
+    ...[null, 1, 'data:,a', 'javascript:void(0)', 'http://example.org', 'https://u:p@example.org',
+      'third_party/../private', '/third_party/audio.md'].map(url=>[{...row,url}])])
+    assert.throws(()=>check(bad),/credits/);
+});
+
 test('games select an input method separately from their keyboard layout and optional kanji', () => {
   const players = ['a','b','c'].map(id=>({id,name:id}));
   const check = nameInput => validateGame({formatVersion:1,id:'sample',title:'卓',players,nameInput});
@@ -37,6 +47,29 @@ test('an author can register the port example with any input mode or omit nameIn
     const { games: { voyage } } = readDefinitions([relative(root,dir)]);
     assert.deepEqual(voyage.nameInput,copy.nameInput);
   }
+});
+
+test('story chapters validate styling and reuse the same registered image as other screens', t => {
+  const dir = mkdtempSync(join(tmpdir(),'mahjong-story-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  cpSync('tests/games/port',join(dir,'port'),{recursive:true});
+  const file = join(dir,'port','game.json');
+  const g = JSON.parse(readFileSync(file,'utf8'));
+  const mode = {id:'story',apiVersion:1,label:'夜の港',entries:['start'],module:'./port.story',
+    chapterStyle:{tone:'dark',headingPanel:true,circle:false},backgrounds:{dock:'./beacon.svg'}};
+  const check = entry=>validateGame({...g,modes:[entry]});
+  check({...mode,chapterStyle:{tone:'light'}});
+  for (const chapterStyle of [null,{tone:'blue'},{headingPanel:1},{circle:'off'},{overlay:true}])
+    assert.throws(()=>check({...mode,chapterStyle}),/chapterStyle/);
+  assert.throws(()=>check({...mode,module:'./trip.js'}),/chapterStyle/);
+  for (const backgrounds of [[],null,{constructor:'./beacon.svg'},{dock:'../beacon.svg'},{dock:'./trip.js'}])
+    assert.throws(()=>check({...mode,backgrounds}),/backgrounds/);
+  writeFileSync(join(dir,'port','port.story'),'*start\nbg dock\nend');
+  g.modes.push(mode);
+  writeFileSync(file,JSON.stringify(g));
+  const {games,assets} = readDefinitions([relative(root,dir)]);
+  assert.equal(games.port.modes.at(-1).backgrounds.dock,'games/port/beacon.svg');
+  assert.deepEqual([...assets.keys()],['games/port/beacon.svg']);
 });
 
 test('both standard games use static definitions, with legacy storage keys and no dependencies on trial games', () => {

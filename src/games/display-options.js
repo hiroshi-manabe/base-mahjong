@@ -2,7 +2,7 @@
 const choices = {
   turn: ['seat', 'edge'], winds: ['score', 'corners'], dealer: ['wind', 'pin'],
   hubFrame: ['default', 'recessed'], doraBack: ['slot', 'tile'],
-  hubProjection: ['screen', 'table'],
+  hubProjection: ['screen', 'table'], rails: ['wood', 'off'],
   doraAt: ['rail', 'aboveHub', 'farRight'], counters: ['dora', 'hub'],
   portraits: ['always', 'event', 'turn'], safeMark: ['wind', 'triangle'],
   resultActions: ['default','nextFirst'],

@@ -110,7 +110,7 @@ export default function ({ layer, signal, progress, matches }) {
 | `player`、`opponents` | アバターの人物 ID と相手の配列。四人打ちは下家・対面・上家の順の3要素、三人打ちは下家・上家の順の2要素。省略時は先頭の使用可能なアバターと抽選の相手。`null` の席は抽選する。相手の ID は互いに異なる必要がある。アバターは相手の一人と同じ ID にできる |
 | `firstDealer` | 起家の席。自分を 0 として相手の配列順に 1〜3。三人打ちでは上家が 2。省略時は抽選 |
 | `cpu` | 相手の配列順に[思考エンジンと強さ](game-cpu.md)を指定する。省略時と `null` の席では人物と卓の指定を引き継ぐ |
-| `scenario` | 四人打ち専用。[特殊対局の条件](game-scenario.md)。配牌やツモの指定、手牌や待ちの開示、交換や配り直しを指定する。課題の詳細または対局前の確認画面に条件が出る。省略時は通常の対局 |
+| `scenario` | [特殊対局の条件](game-scenario.md)。両形式で初局の配牌を指定できる。四人打ちはツモの指定、手牌や待ちの開示、交換や配り直しにも対応。課題の詳細または対局前の確認画面に条件が出る。省略時は通常の対局 |
 | `format`、`strength` | 長さは `single`（一局戦）、`east`（東風戦）、`south`（半荘戦）。強さは `easy`、`normal`、`strong`。強さの選択に対応しない形式では `strength` を省く |
 | `rules` | 四人打ち専用。[ルール一覧](#四人打ちで指定できるルール)から変更する項目だけ指定する。例は `{ openTanyao: false }` |
 | `theme` | 作品内の卓のテーマ ID。省略時は先頭のテーマ。フリー対局の好みは上書きしない |
@@ -128,7 +128,7 @@ export default function ({ layer, signal, progress, matches }) {
 | `format` | 全3種。省略時は作品の `rules.length`、未指定なら `east` | 全3種。省略時は `east` |
 | 牌と操作 | 136枚。チーあり、北抜きなし | 108枚。二〜八萬・チーなし、北抜きあり |
 | `rules` | 下表の13項目 | 省略する。[固定ルール](sanma-rules.md#卓の選択)で35,000点持ち、40,000点返し、ツモ損あり |
-| [特殊対局](game-scenario.md)の `scenario` | 配牌、ツモ、開示、交換、配り直し、席ごとの能力 | 指定不可 |
+| [特殊対局](game-scenario.md)の `scenario` | 配牌、ツモ、開示、交換、配り直し、席ごとの能力 | [初局の配牌](game-scenario.md#三人打ちの北抜き練習) `hands` のみ |
 | [CPU](game-cpu.md) | `default`（強さを選択可）、`stock`（固定）、作品独自 | `sanma-default`（固定）、作品独自 |
 | [課題](game-challenges.md) | 順位は1〜4位。抜きドラは指定不可 | 順位は1〜3位。抜きドラを指定可。三色同順は指定不可 |
 

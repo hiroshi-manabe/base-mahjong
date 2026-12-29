@@ -7,6 +7,8 @@ import { presentationCheckpoint } from './fixtures/presentation.mjs';
 const registry = readGames(true);
 const demo = registry.games.senpu;
 demo.art = registry.games.atelier.art;
+const settlementNames = ['あなた','ベガ','アルタ','コメット'];
+demo.players.forEach((p,i)=>{ p.name = settlementNames[i]; });
 const landscape = {width:1200,height:740};
 const portrait = {width:506,height:900};
 demo.table = {
@@ -30,7 +32,7 @@ for (const work of [baseline,projected]) {
     projection:'auto', rendering:{mode:'physical',camera:{pitch:30,verticalScale:.85}},
     layout:{scores:'seat',hub:[250,155]},
     display:{
-      hubProjection:projection, winds:'corners', badgeMeter:'score',
+      rails: work === projected ? 'off' : undefined, hubProjection:projection, winds:'corners', badgeMeter:'score',
       badges:{
         self:{at:[430,490],size:[132,62],projection:projection ?? 'screen'},
         right:{at:[1130,308],size:[150,72],angle:-90,projection},
@@ -42,16 +44,18 @@ for (const work of [baseline,projected]) {
     },
   };
 }
-const save = {...presentationCheckpoint(), version:2, decisions:[], lineup:['a','b','c','d']};
+const save = {...presentationCheckpoint(), version:2, names:settlementNames, decisions:[], lineup:['a','b','c','d']};
 // Let the fourth-ranked dealer draw a winning two of circles on the first turn.
-save.round.defen = [24000,25000,25000,26000];
+save.round.defen = [23000,25000,25000,26000];
+save.round.lizhibang = 1;
 const wall = save.round.wall, draw = wall.length - 53, wait = wall.indexOf('p2');
 [wall[draw],wall[wait]] = [wall[wait],wall[draw]];
 
 async function openHand(browser,url,work) {
   const page = await browser.newPage({viewport:landscape,reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
-  const errors = [];
+  const errors = [], rails = [];
+  page.on('request',r=>{ if (/rail-(?:left|right)\.webp/.test(r.url())) rails.push(r.url()); });
   page.on('pageerror',e => errors.push(e.message));
   await page.addInitScript(([prefix,save])=>{
     localStorage.setItem(prefix+'prefs',JSON.stringify({muted:true,music:false}));
@@ -63,7 +67,7 @@ async function openHand(browser,url,work) {
   const $ = s => page.locator(s);
   await $('[data-cmd=resume]:visible').click();
   await $('.call-btn.win').waitFor();
-  return {page,$,errors};
+  return {page,$,errors,rails};
 }
 
 async function check(browser,url) {
@@ -152,6 +156,16 @@ async function check(browser,url) {
   await $('dialog[open] .score-controls > .score-primary:first-child').waitFor({state:'attached'});
   assert.equal(await $('.score-pay .payment-rank').count(),4);
   assert.equal(await $('.score-pay .winner .payment-rank').textContent(),'4→1位');
+  for (const viewport of [{width:1280,height:720},portrait]) {
+    await page.setViewportSize(viewport);
+    const names = $('.score-pay .delta bdi');
+    await names.first().waitFor();
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    assert.deepEqual(await names.allTextContents(),settlementNames);
+    assert.match(await $('.score-pay').textContent(),/供託 1,000点/);
+    const cut = await names.evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent));
+    assert.deepEqual(cut,[],JSON.stringify({viewport,cut}));
+  }
   assert.deepEqual(errors,[]);
   await page.close();
   console.log(browser.browserType().name(),'table display, rotation and ranks');
@@ -262,13 +276,15 @@ function checkCorners(label, points, {at:[x,y],size:[w,h],angle=0}, vanishing, f
 async function checkProjection(browser,url) {
   const controls = [];
   for (const work of [baseline,projected]) {
-    const {page,$,errors} = await openHand(browser,url,work);
+    const {page,$,errors,rails:requests} = await openHand(browser,url,work);
     const win = await $('.call-btn.win').getAttribute('data-action');
     for (const [index,viewport] of [landscape,{width:1260,height:775},portrait,landscape].entries()) {
       await page.setViewportSize(viewport);
       const {face,hub,seats,vanishing,clipped,controls:buttons} = await page.evaluate(measureDisplay);
       const wide = viewport !== portrait;
       assert.equal(!!vanishing,wide);
+      const rails = await $('#felt').evaluate(el=>getComputedStyle(el,'::after').backgroundImage);
+      assert.equal(rails!=='none',wide && work===baseline, work.id+' '+rails.slice(0,72));
       const display = work.table.display;
       const plane = work === projected && vanishing;
       const legacy = wide && !plane;
@@ -303,6 +319,10 @@ async function checkProjection(browser,url) {
         }
       }
     }
+    await $('#game-rail [data-cmd=table-menu]').click();
+    await $('dialog [data-cmd=title]').click();
+    await $('body[data-screen=title] [data-cmd=resume]').waitFor();
+    assert.equal(requests.length>0,work===baseline,'Rail requests in '+work.id+': '+requests);
     assert.deepEqual(errors,[]);
     await page.close();
   }

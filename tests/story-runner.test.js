@@ -2,41 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { validateGame } from '../scripts/game-files.mjs';
-import { compileStory } from '../scripts/story-compiler.mjs';
+import { program, reader } from './fixtures/story-reader.mjs';
 import { storyMode } from '../src/games/story-runner.js';
 import { copyData } from '../src/games/mode-session.js';
-
-// Load the real compiled mix-ins without importing the browser's DOM renderer.
-async function program(source, {module='rail.story',entries=['start'],matches}={}, players) {
-  const code = compileStory(source,module,entries,players,matches && Object.keys(matches))
-    .replace('"/src/games/story.js"', '"data:text/javascript,export function defineStory(p){return p}"');
-  return (await import('data:text/javascript,' + encodeURIComponent(code))).default;
-}
-
-function reader(script, options = {}) {
-  const state = {saved:{},writes:0,plays:[],frames:[]};
-  function save(next) {
-    state.saved = copyData(next);
-    state.writes++;
-    return true;
-  }
-  const run = storyMode(script,{
-    render(ctx,frame) { state.frames.push({...frame,view:copyData(ctx.view),signal:ctx.signal}); },
-    ...options,
-  });
-  state.mount = async ({params={},matches={},applyResult}={})=>{
-    state.controller?.abort();
-    state.controller = new AbortController();
-    await run({entry:'start',params,signal:state.controller.signal,
-      progress:{read:()=>copyData(state.saved),save,applyResult},
-      matches:{play(spec,next) { state.plays.push(spec); return save(next); },...matches},
-      navigation:{canOpen:id=>id==='notebook',open(...args) { state.child = args; return true; },
-        close() { state.closed = true; }},
-    });
-    return state.frames.at(-1);
-  };
-  return state;
-}
 
 test('the first-game sample resumes one hand and returns the correct ending for every rank', async()=>{
   const sample = new URL('../examples/first-game/',import.meta.url);
@@ -61,13 +29,7 @@ test('the first-game sample resumes one hand and returns the correct ending for 
     assert.equal(held.choices[0].text,'対局を再開');
     await held.choices[0].choose();
     assert(resumed);
-    const player = {id:0,rank};
-    const result = {matchId:'festival',player,standings:[player]};
-    const ending = await book.mount({matches:{...matches,result},applyResult(id,next) {
-      assert.equal(id,result.matchId);
-      book.saved = copyData(next);
-      return true;
-    }});
+    const ending = await book.finish(mode,rank);
     assert(ending.text.includes(rank+'位'));
     assert.match(ending.text,rank===1 ? /ばち/ : /提灯/);
     const restored = await book.mount({matches});
@@ -138,6 +100,21 @@ bg platform
   await again.choices[0].choose();
   assert.equal(book.frames.at(-1).view.bg,'platform3');
   assert.equal(book.saved.level,3);
+});
+
+test('custom story renderers share registered art and can override individual backgrounds and chapter settings',async()=>{
+  const script = await program('*start\nchapter "終章" "夜の駅"\nbg station\n到着です。@');
+  const art = {result:'station.svg',standing:id=>id+'.svg'};
+  let rendered;
+  const run = storyMode(script,{
+    assets:({art})=>({backgrounds:{station:art.result}}),
+    chapterStyle:{circle:false},
+    render(ctx) { rendered = [ctx.art.standing('mio'),ctx.assets.backgrounds,ctx.chapterStyle]; },
+  });
+  await run({art,entry:'start',params:{},signal:new AbortController().signal,matches:{},
+    progress:{read:()=>({}),save:()=>true},backgrounds:{station:'old.svg',night:'night.svg'},
+    chapterStyle:{tone:'dark',circle:true}});
+  assert.deepEqual(rendered,['mio.svg',{station:'station.svg',night:'night.svg'},{tone:'dark',circle:false}]);
 });
 
 test('chapter details and literal flags persist through a named table and its confirmed result',async()=>{

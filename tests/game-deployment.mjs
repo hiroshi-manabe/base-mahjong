@@ -1,16 +1,42 @@
 // Real standalone build under a subdirectory, then switcher policy checks
 // against the two production games. Do not replace a prepared release.
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build, preview } from 'vite';
 import { chromium } from 'playwright';
 import { readDeployment } from '../scripts/game-deployment.mjs';
+import { readDefinitions, root } from '../scripts/game-files.mjs';
+import { checkTurn } from '../scripts/check-game.mjs';
 import { withGames } from './framework-server.mjs';
 import { touchViewport } from './touch-viewport.mjs';
 
 const key = 'base-mahjong.game';
+
+async function creator(browser,dir) {
+  // Neither game has a count selector or a work switcher. Exercise both
+  // documents and both confirmation steps with actual Playwright clicks.
+  for (const format of ['sanma','yonma']) {
+    const sanma = format==='sanma';
+    const id = 'only-'+format;
+    const game = {
+      id,formatVersion:1,title:'試作',formats:{[format]:{}},
+      players:(sanma ? ['a','b'] : ['a','b','c']).map(id=>({id,name:id})),
+      screens:{title:{quick:'single'}},
+      table:sanma ? {assists:{discard:'button'},resolution:{landscape:[1280,720]},orientation:'landscape'}
+        : {assists:{discard:'repeat'}},
+    };
+    await mkdir(join(dir,id));
+    await writeFile(join(dir,id,'game.json'),JSON.stringify(game));
+    const registry = readDefinitions([relative(root,dir)],{ids:[id]});
+    const entry = sanma ? {} : {
+      async start({frame}) { await frame.locator('#foyer [data-cmd=quick]').click(); },
+    };
+    await withGames(url=>checkTurn(browser,url,registry.games[id],format,entry),()=>registry);
+  }
+}
+
 async function standalone(browser,dir) {
   const outDir = join(dir,'play');
   const config = {build:{outDir},logLevel:'error'};
@@ -27,6 +53,8 @@ async function standalone(browser,dir) {
   }
   const paths = await readdir(outDir,{recursive:true});
   assert(!paths.some(path=>/^(?:base\.svg|art\/base|audio\/music\/lounge|games\/base|assets\/base-|assets\/number-17|demo\/|conversations\/)/.test(path)));
+  for (const file of ['audio/draw-calls.mp3','audio/yaku-ja.mp3']) assert(paths.includes(file));
+  assert(paths.some(path=>path.startsWith('audio/yaku/') && path.endsWith('.mp3')));
   const html = await readFile(join(outDir,'index.html'),'utf8');
   assert(!html.includes('ベースと月影'));
   assert(html.includes('準備中…') && html.includes('湖の宿'));
@@ -54,6 +82,11 @@ async function standalone(browser,dir) {
     assert.match(await f.locator('#table-loading .loading-logo').getAttribute('style'),/room-single\.webp/);
     const manifest = await page.evaluate(async()=>await (await fetch('./manifest.webmanifest')).json());
     assert.equal(manifest.short_name,site.shortName);
+    await f.locator('#foyer [data-cmd=credits]').click();
+    const credits = await f.locator('dialog[open]').innerText();
+    assert.match(credits,/VOICEVOX Nemo/);
+    assert.match(credits,/月影麻雀（Tsukikage）[\s\S]*ImageGen[\s\S]*共通基盤/);
+    await f.locator('dialog [data-cmd=close]').click();
     await f.locator('#foyer [data-cmd=choose]').click();
     await f.locator('#foyer [data-cmd=sit]').click();
     await f.locator('.opponent-hand').first().waitFor();
@@ -89,6 +122,7 @@ const dir = await mkdtemp(join(tmpdir(),'mahjong-deployment-'));
 const browser = await chromium.launch();
 try {
   await standalone(browser,dir);
+  await creator(browser,dir);
   for (const enabled of [false,true]) await collection(browser,enabled);
   console.log('Standalone title, installed icons, mobile gameplay and collection navigation passed');
 } finally {

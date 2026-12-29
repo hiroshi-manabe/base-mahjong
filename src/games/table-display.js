@@ -124,7 +124,11 @@ function placeDora(table, config) {
 
 export function mountDisplay(table, display, signal, slots = false) {
   active.get(table)?.abort();
-  if ((!display && !slots) || signal?.aborted) return;
+  if (signal?.aborted) return;
+  if (!display && !slots) {
+    table.toggleAttribute('data-hide-rails',false);
+    return;
+  }
   display ??= {};
   const owner = new AbortController();
   active.set(table,owner);
@@ -140,6 +144,9 @@ export function mountDisplay(table, display, signal, slots = false) {
   };
   const update = () => {
     config = displayFor(display,media.matches);
+    // Like the wall, keep this decoration policy until the next mount. Removing
+    // it during teardown fetches both rail images before the screen is hidden.
+    table.toggleAttribute('data-hide-rails', config.rails === 'off');
     for (const name of ['turn','winds','dealer','hubFrame','hubProjection','doraAt','doraBack','counters','portraits','safeMark','badgeMeter']) {
       const attr = 'data-display-' + name.replace(/[A-Z]/g,l => '-'+l.toLowerCase());
       if (config[name]) table.setAttribute(attr,config[name]);

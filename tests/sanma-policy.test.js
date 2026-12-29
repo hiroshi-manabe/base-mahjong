@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { fixedWall } from './sanma-fixture.js'
 import { policyIdentity } from '../src/engine/cpu/policy-client.js'
 import { publicActions } from '../src/engine/sanma/presentation.js'
+import { tileSet } from '../src/engine/sanma/wall.js'
 import { seatPolicies } from '../src/engine/cpu-options.js'
 
 process.env.BM_TEST_GAMES = '1'
@@ -145,6 +146,63 @@ test('a suspended worker cannot change the last checkpoint',t=>{
   assert.equal(worker.stopped, true)
   assert.equal(g.state, undefined)
   assert.equal(g.saved, undefined)
+})
+
+test('sanma opening hands belong to fixed players at every starting dealer, only in a registered mode', () => {
+  const scenario = { hands:{0:['z4','s0'],1:['m9','p0'],2:['z1','p5']} }
+  const options = { gameId:'triad', modeId:'trial', rules, lineup, scenario }
+  for (const change of [{modeId:undefined},{modeId:'unknown'},{scenario:{hands:{3:['z4']}}},
+    {scenario:{hands:{1:['m4']}}},{scenario:{...scenario,draws:['s1']}}])
+    assert.throws(()=>createLocalMatch({...options,...change}),/Invalid/)
+  for (const firstDealer of [0,1,2]) {
+    let state, saved
+    const match = createLocalMatch({...options,firstDealer}, s=>{state=s}, v=>{saved=structuredClone(v)})
+    match.start()
+    match.dispose()
+    assert.deepEqual(saved.scenario,scenario)
+    assert.deepEqual(saved.round.wall.toSorted(),tileSet().sort())
+    for (const [id, hand] of Object.entries(scenario.hands)) {
+      const start = (Number(id) + 3 - firstDealer) % 3 * 13
+      assert.deepEqual(saved.round.wall.slice(start,start+hand.length),hand)
+    }
+    assert(state.hand.includes('z4') && state.hand.includes('s0'))
+    assert(!('scenario' in state) && !('wall' in state))
+    assert(state.players.every(p=>!('hand' in p)))
+  }
+})
+
+test('a practice North draws from the original wall, replays without a shuffle and checks saved reservations', t => {
+  const scenario = { hands:{0:['z4'],1:['m1','p2','p6','s2','s6','z1','z5'],2:['m9','p4','p8','s4','s8','z2','z6']} }
+  const options = { gameId:'triad', modeId:'trial', firstDealer:0, rules, lineup, scenario }
+  const g = setup(t,undefined,options)
+  assert.equal(g.state.remaining,54)
+  g.game.act(g.state.actions.find(a=>a.type==='nuki').id)
+  g.tick()
+  assert.equal(g.state.remaining,53)
+  assert.equal(g.state.players[0].north,1)
+  const resume = g.saved
+  assert.equal(g.state.drawn,resume.round.wall.at(-1))
+  t.mock.method(Math,'random',()=>{ throw Error('unexpected shuffle on replay') })
+  let state
+  const replay = createLocalMatch({...options,resume}, s=>{state=s})
+  replay.start()
+  replay.dispose()
+  assert.deepEqual(state,g.state)
+  for (const change of [{firstDealer:1},{scenario:undefined},{scenario:{hands:{0:['s1']}}},{modeId:undefined,scenario:undefined}])
+    assert.throws(()=>createLocalMatch({...options,resume,...change}),/Invalid/)
+  const wall = resume.round.wall
+  const i = wall.findIndex(tile=>tile!=='z4')
+  ;[wall[0],wall[i]] = [wall[i],wall[0]]
+  assert.throws(()=>createLocalMatch({...options,resume}),/Mismatched scenario wall/)
+  // The dealer's repeat is a new, ordinary deal even in the same mode.
+  resume.round.changbang = 1
+  resume.rules = { ...rules, length:'east' }
+  resume.decisions = []
+  const repeat = createLocalMatch({...options,resume}, s=>{state=s})
+  repeat.start()
+  repeat.dispose()
+  assert.equal(state.honba,1)
+  assert.deepEqual(state.hand.toSorted(),wall.slice(0,13).sort())
 })
 
 test('format, mode and seat engine validation applies before the first deal and on resume', () => {

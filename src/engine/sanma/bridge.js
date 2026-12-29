@@ -4,23 +4,24 @@ import { normalizePlayerName } from '../../player-name.js'
 import { fallbackByPolicy, formatGames } from '../../games/lineups.js'
 import { cpuFor, policyIds, profileFor, supportsFormat } from '../../games/formats.js'
 import { seatPolicies } from '../cpu-options.js'
+import { validateScenario } from '../scenario-options.js'
 import { LEVELS } from '../scoring.js'
 import Majiang from '../core.js'
 import { handTiles } from '../presentation.js'
 import { createPolicyClient, policyFallback, policyStatus } from '../cpu/policy-client.js'
 import { policyContext } from './policy.js'
 import { SanmaMatch, chooseAction } from './index.js'
-import { shuffleWall } from './wall.js'
+import { openingWall, shuffleWall } from './wall.js'
 import { handRecord, publicActions, sanmaTable, scoreSheets } from './presentation.js'
 
 const VERSION = 3
 const defaultNames = ['あなた', '下家', '上家']
 
-function restore(saved, gameId, modeId) {
+function restore(saved, gameId, modeId, scenario) {
   const r = saved.round
   if (saved.version !== VERSION || saved.gameId !== gameId || saved.rules?.sanma !== true
     || !['single', 'east', 'south'].includes(saved.rules.length) || ![0, 1, 2].includes(saved.firstDealer)
-    || saved.modeId !== modeId || saved.scenario !== undefined
+    || saved.modeId !== modeId || JSON.stringify(saved.scenario) !== JSON.stringify(scenario)
     || saved.rules.level !== undefined && (typeof saved.rules.level !== 'string' || !Object.hasOwn(LEVELS, saved.rules.level))
     || !Array.isArray(saved.names) || saved.names.length !== 3
     || !saved.names.every(n => typeof n === 'string') || !Array.isArray(saved.decisions)
@@ -56,13 +57,17 @@ export function createSanmaMatch(options, publish, save) {
   const lineup = saved ? saved.lineup : options.lineup
   const { modeId } = options
   const definition = formatGames[gameId]
-  if (!supportsFormat(definition, true, modeId) || options.scenario !== undefined
+  if (!supportsFormat(definition, true, modeId)
       || (lineup != null || gameId !== 'base') && !validLineup(lineup, id => byId.get(id), 3))
     throw Error('Invalid game or lineup')
-  const start = saved && restore(saved, gameId, modeId)
   const requested = saved?.rules ?? options.rules
   const settings = cpuFor(definition, true)
   const rules = { sanma: true, length: requested?.length ?? 'east' }
+  if (options.scenario !== undefined && !modeId) throw Error('Invalid scenario mode')
+  const scenario = options.scenario === undefined ? undefined : structuredClone(validateScenario(options.scenario, rules))
+  const start = saved && restore(saved, gameId, modeId, scenario)
+  if (start && scenario && options.firstDealer !== undefined && saved.firstDealer !== options.firstDealer)
+    throw Error('Invalid saved scenario dealer')
   if (settings.strengthSelection) rules.level = typeof requested?.level === 'string' && Object.hasOwn(LEVELS, requested.level)
     ? requested.level : settings.strength
   const people = [1,2].map(id => lineup && byId.get(lineup[id]))
@@ -86,10 +91,16 @@ export function createSanmaMatch(options, publish, save) {
     id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
     partial: false, hands: [],
   }
-  let wall = saved?.round.wall ?? shuffleWall()
-  const game = new SanmaMatch({ length: rules.length, first: saved?.firstDealer ?? options.firstDealer, wall, ...start })
+  let first = saved?.firstDealer ?? options.firstDealer
+  let wall = saved?.round.wall
+  if (scenario && (!start || start.hand === 0 && start.honba === 0)) {
+    first ??= Math.floor(Math.random() * 3)
+    wall = openingWall(scenario.hands, first, wall)
+  }
+  wall ??= shuffleWall()
+  const game = new SanmaMatch({ length: rules.length, first, wall, ...start })
   const metadata = { version: VERSION, gameId, rules, names, ...(lineup && { lineup }), firstDealer: game.first,
-    ...(cpu && { cpu }), ...(modeId && { modeId }) }
+    ...(cpu && { cpu }), ...(modeId && { modeId }), ...(scenario && { scenario }) }
   let sequence = saved?.round.sequence ?? 0
   let restoring = !!saved
   let round

@@ -1,7 +1,7 @@
 // Use the production worker and URL rewriting, with trial games built only
 // into a temporary directory. The main game selector never lists these.
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
@@ -161,17 +161,35 @@ async function checkMaterials(browser, url) {
   } finally { await page.close(); }
 }
 
+// The mode and titleStatus must share the registry URL, even for a picture
+// small enough that a second Vite import would normally inline a data URL.
+async function checkArt(browser,url) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url+'?game=port');
+    await page.locator('[data-mode-id=trip]').click();
+    const img = page.locator('.port-trip img');
+    assert.equal(await img.evaluate(async img=>{ await img.decode(); return img.src; }),url+'games/port/beacon.svg');
+  } finally { await page.close(); }
+}
+
 const outDir = await mkdtemp(join(tmpdir(),'mahjong-registration-'));
 let server;
 try {
   const config = { mode:'framework', build:{outDir}, logLevel:'error' };
   await build(config);
+  const beacon = await readFile('tests/games/port/beacon.svg');
+  assert.deepEqual(await readFile(join(outDir,'games/port/beacon.svg')),beacon);
+  for (const file of await readdir(join(outDir,'assets'))) {
+    if (file.endsWith('.svg')) assert(!(await readFile(join(outDir,'assets',file))).equals(beacon),file);
+  }
   server = await preview({...config,base:'/base-mahjong/',preview:{host:'127.0.0.1',port:0}});
   const url = server.resolvedUrls.local[0];
   for (const engine of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser=await ({chromium,webkit})[engine].launch();
     try {
       await checkMaterials(browser,url);
+      await checkArt(browser,url);
       await check(browser,url,'plain-table',engine==='webkit');
       if (engine==='chromium') {
         const queue=['journey','senpu','hanakari','yako','kyokuten','sumire'];

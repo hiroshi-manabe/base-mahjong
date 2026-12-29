@@ -35,6 +35,8 @@
 
 ## 実装を参照するには
 
+開発版の `main` では `npm run check-game -- 作品ID` で[自分の作品を検査](docs/first-game.md#自分の作品を検査する)できます。台本と素材の検査に続き、その作品だけをビルドし、対応する対局人数ごとに打牌と再開を確認します。
+
 [一局戦と二つの結末](docs/first-game.md)では、作品定義と台本を書き換えて、他の作品を含まない配信用サイトを作れます。JavaScript で卓上の表示や順位の保存を変える場合は[灯台の卓の拡張例](docs/game-author-example.md)を参照してください。
 
 [デモギャラリー](https://hiroshi-manabe.github.io/base-mahjong/demo/)で星待麻雀、碧岸麻雀、雷閃麻雀、彩光麻雀、藍の卓を試せます。各作品の「実装を見る」から、対応する設定の抜粋を確認できます。プレイヤー名、中断局、成績は本編と分けて保存します。[収録作品とローカルでの起動方法](docs/demo-gallery.md)
@@ -179,6 +181,8 @@ iPhone でアドレスバーを消して遊ぶ場合は、Safari の共有メニ
 タイトルから対局までの手順、練習卓の選び方、中断した局への戻り方を、各作品の公式ガイドや掲載画面から比較しました。[商用・アーケード作品の調査](docs/research-commercial.md)・[ブラウザ・家庭用などの調査](docs/research-other.md)
 
 ## Development
+
+On `main`, run `npm run check-game -- GAME_ID` to [check your own game](docs/first-game.md#自分の作品を検査する). It compiles the registered stories, checks declared assets, builds the game on its own and verifies a discard and reload for each supported player count. Use `--source` for the first two checks.
 
 Start with the [v1.7.1 source ZIP](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip) and the [matching first-game walkthrough](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md) (Japanese). The [sample](examples/first-game/lantern/) uses a game definition and a story script to branch on the final rank. See [release and upgrade notes](docs/framework-release.md) before updating an existing game.
 

@@ -30,6 +30,31 @@ function hasSlots() {
   return layout?.slots || layout?.portrait?.slots;
 }
 
+// Keep full-size buttons on the standard top rail. Text, optional shortcuts
+// and safe insets all vary between games, even at the same viewport width.
+export function watchRail(rail) {
+  const table = rail.closest('#table');
+  const menu = rail.querySelector('[data-cmd="table-menu"]');
+  function fit() {
+    if (!rail.clientWidth) return;
+    delete rail.dataset.fold;
+    if (table.hasAttribute('data-control-slots') || innerWidth > innerHeight) return;
+    const right = rail.getBoundingClientRect().right - parseFloat(getComputedStyle(rail).paddingRight);
+    // Rivers and orientation also have entries in the table menu.
+    for (const step of ['brand','format','rivers','orient']) {
+      if (menu.getBoundingClientRect().right <= right + .5) break;
+      rail.dataset.fold = step;
+    }
+  }
+  const size = new ResizeObserver(fit);
+  size.observe(rail);
+  const contents = new MutationObserver(fit);
+  contents.observe(rail, { childList: true });
+  contents.observe(rail.querySelector('.table-type'), { childList: true });
+  contents.observe(table, { attributes: true, attributeFilter: ['data-control-slots'] });
+  document.fonts.addEventListener('loadingdone', fit);
+}
+
 // Keep each command in the host's normal event path, including on the
 // menu when the user has rotated a crowded table or folded a shortcut.
 function shortcutMenu() {

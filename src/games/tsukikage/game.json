@@ -7,6 +7,7 @@
   "id": "tsukikage",
   "title": "月影麻雀",
   "creditsTitle": "月影麻雀（Tsukikage）",
+  "credits": [{ "label": "人物画・背景・対局演出の原画", "text": "ImageGen" }],
   "label": "月影",
   "mark": "moon",
   "rosterTitle": "雀士帖",

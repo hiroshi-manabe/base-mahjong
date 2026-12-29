@@ -77,12 +77,16 @@ export function storyMode(program, options) {
     const route = JSON.stringify([entry,params]);
     const saved = lookup(_story,route);
     const view = saved?.view ?? {actors:{}};
-    const assets = options.assets ?? {};
+    const art = host.art;
+    const chapterStyle = {...host.chapterStyle,...options.chapterStyle};
+    const custom = typeof options.assets === 'function' ? options.assets({art}) : options.assets;
+    const assets = host.backgrounds
+      ? {...custom,backgrounds:{...host.backgrounds,...custom?.backgrounds}} : custom ?? {};
     const effects = options.effects?.({layer,signal,assets,prefs});
     let pending = matches.result;
     const result = pending ?? (saved?.result ? restoreModeResult(saved.result) : null);
     const ctx = { entry,params,signal,layer,players,roster,prefs,navigation,statistics,progress,view,assets,formats:host.formats,
-      helpers:options.helpers ?? {},
+      helpers:options.helpers ?? {},art,chapterStyle,
       result,rank:result?.player.rank ?? null,effects };
     let pc = saved ? stops.get(saved.point) : lookup(labels,entry);
     let page, fade, text = saved?.text ?? '';

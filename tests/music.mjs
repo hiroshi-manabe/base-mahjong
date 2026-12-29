@@ -136,7 +136,8 @@ async function checkOptionalAudio(context, url) {
       const speech = id === 'base' || id === 'tsukikage';
       assert(info.credits.includes('作品　' + title));
       assert(info.credits.includes('麻雀牌 SVG / Hiroshi Manabe（MIT）'));
-      assert.equal(info.credits.includes('VOICEVOX Nemo'), speech);
+      assert(info.credits.includes('VOICEVOX Nemo'));
+      assert.equal(info.credits.includes('ImageGen'), speech);
       assert.equal(info.settings.includes('日本語の発声'), speech);
       assert.equal(info.settings.includes('セリフの音声'), id === 'tsukikage');
       assert.equal(info.settings.includes('対局BGM'), id !== 'plain-table');

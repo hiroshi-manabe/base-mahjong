@@ -29,7 +29,9 @@ function table() {
 }
 
 async function check(browser, url) {
-  const ids = ['base', ...Object.keys(games).filter(id => id !== 'base')];
+  // This fixture checks the two shipped games' Strong yonma compatibility.
+  // A creator's own formats and entry screens are covered by check-game.
+  const ids = ['base', 'tsukikage'];
   const saves = new Map(ids.map(id => [id, opening(id)]));
   const prefs = { muted: true, music: false, speed: 2, confirm: false, noCalls: true };
   const localStorage = ids.flatMap(id => [

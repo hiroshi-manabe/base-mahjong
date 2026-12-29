@@ -61,7 +61,38 @@
 - `badgeMeter` は `none`、`score`、`power`。公開されている能力残量と上限がある席では `power` が残量と目盛りを表示する。通常卓など残量がなければ持ち点を使う。
 - [卓上操作の配置](game-control-layout.md)で常設操作を分散したとき、`notice` は拡張の通知、`formatBadge` は対局形式を置く矩形。左上 x、y、幅、高さの順で、他の常設操作や牌から離して指定する。`header`、`footer` はそれぞれ上端、下端に空ける高さ（0〜96）。操作の高さに合わせる。
 - `safeMark` は `wind` または `triangle`。現物に三角を添えても、対象の立直者の風は残す。現物の判定範囲には影響しない。
-- `ranks` は局の精算前後の順位を表示する。`resultActions` の `nextFirst` は次に進む操作を先に置く。`default` は既定の順序。独自表示でも[精算値](game-results.md#公開データ)を使用する。
+- `rails` は遠近卓の左右の木枠。既定の `wood` と、木枠を描かない `off` を選べる。卓布、パネルの枠、牌の投影や位置は変わらない。平行表示ではどちらも描かない。
+- `ranks` は局の精算前後の順位を表示する。標準の一覧では順位変化と名前を二行に分ける。`resultActions` の `nextFirst` は次に進む操作を先に置く。`default` は既定の順序。独自表示でも[精算値](game-results.md#公開データ)を使用する。
+
+## 横画面に固定する例
+
+`game.json` の抜粋。横 1280 × 720 で山を表示し、左右の枠は作品の背景に任せる。右上と左右下に[操作を配置](game-control-layout.md)する。左右の人物欄は横に長いので、`table.parts.css` に[名前を横書きにする指定](game-table-parts.md#横長の名札)を加える。
+
+```json
+{
+  "table": {
+    "orientation": "landscape", "resolution": { "landscape": [1280, 720] },
+    "projection": "perspective", "wall": "tiles",
+    "rendering": { "mode": "physical" }, "parts": "./table.parts.css",
+    "display": {
+      "rails": "off", "ranks": true, "badgeMeter": "score",
+      "badges": {
+        "left": { "at": [118, 294], "size": [174, 82] },
+        "right": { "at": [1162, 294], "size": [174, 82] }
+      }
+    },
+    "controlLayout": {
+      "size": 52, "inset": 16, "gap": 6,
+      "slots": {
+        "topRight": { "buttons": ["mute", "menu"], "width": 58 },
+        "bottomLeft": { "buttons": ["noCalls", "autoWin"], "width": 88 }
+      }
+    }
+  }
+}
+```
+
+位置は拡大縮小前の論理座標。着席直後と中断局の再開後に、名札の退避、名前の省略、操作の当たり判定、山と手牌の間隔を確認する。[卓上演出の通知項目](game-extension-api.md#卓上の常設領域)も参照。
 
 ## 計器と名札の投影
 

@@ -9,11 +9,12 @@ import { mountWall } from './wall.js';
 import { configureTable } from './table-layout.js';
 import { prepareStageArt } from './stage-effects.js';
 import { game } from './catalog.js';
+import { art } from './content.js';
 import { cpuFor, profileFor } from './formats.js';
 import { tileName } from '../tiles.js';
 import { openingData, publicDiscard, publicScores, runExtension, snapshots } from './extension-host.js';
 
-const extensions = (game.extensions ?? []).map(entry => ({ ...entry, gameId: game.id }));
+const extensions = (game.extensions ?? []).map(entry => ({ ...entry, gameId: game.id, art }));
 export const registrations = target => extensions.filter(entry => entry.target === target);
 export const settings = () => Object.freeze({
   title: game.title, design: game.design,

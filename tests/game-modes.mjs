@@ -150,10 +150,15 @@ async function exercise(browser, url, touch) {
     assert.equal(resumed.attemptId,started.attemptId);
     assert.deepEqual(resumed.checkpoint,before);
     await click('[data-cmd=table-menu]');
+    const notice = await f.locator('#announce').textContent();
+    assert(notice);
     await click('.table-exit');
+    await f.locator('[data-journey=resume]').waitFor();
+    assert.equal(await f.locator('#announce').textContent(),'');
     await click('[data-journey=resume]');
     await ready();
     assert.equal((await story()).active.checkpoint.record.id,before.record.id);
+    assert.equal(await f.locator('#announce').textContent(),notice);
     await finishHand(f);
     const result = (await story()).active.final.record;
     assert.equal(result.id,before.record.id);
@@ -220,6 +225,7 @@ async function exercise(browser, url, touch) {
     await finishHand(f);
     await click('.score-final [data-cmd=title]');
     await f.locator('[data-scene=cleared],[data-scene=retry]').waitFor();
+    assert.equal(await f.locator('#announce').textContent(),'');
     const ended = await story();
     assert.equal(ended.receipt.matchId,chapter.checkpoint.record.id);
     assert.equal(ended.progress.scene,ended.recent.standings[0].id===0?'cleared':'retry');
@@ -245,11 +251,27 @@ async function checkSimpleStory(browser,url) {
     await right.waitFor();
     assert.equal(await page.locator('[data-story-speaker]').textContent(),'澪');
     assert.equal(await page.locator('[data-story-actor=mio]').getAttribute('data-position'),'left');
+    assert.equal(await page.locator('[data-story-actor=mio]').textContent(),'澪');
+    assert.equal(await page.locator('.story-heading').count(),0);
     if (process.env.MODE_SHOTS) await page.screenshot({path:process.env.MODE_SHOTS+'/simple.png'});
     await right.click();
     await page.locator('[data-story-actor=mio][data-face=happy]').waitFor();
     await page.reload();
     await page.locator('[data-story-actor=mio][data-face=happy]').waitFor();
+    const bg = page.locator('.story-scenery > img');
+    await bg.evaluate(img=>img.decode());
+    assert.equal(await bg.getAttribute('src'),'/games/journey/star.svg');
+    for (const viewport of [{width:375,height:515},{width:1152,height:720}]) {
+      await page.setViewportSize(viewport);
+      assert(await page.locator('.story-stage').evaluate(stage=>{
+        const heading = stage.querySelector('.story-heading');
+        const title = getComputedStyle(heading.querySelector('h2'));
+        const circle = getComputedStyle(stage.querySelector('.story-scenery'),'::before');
+        return title.color === 'rgb(243, 247, 255)' && getComputedStyle(heading).backgroundColor.startsWith('rgba(16, 31, 53,') &&
+          circle.content === 'none' && heading.scrollWidth <= heading.clientWidth + 1 &&
+          stage.querySelector('.story-choices button').getBoundingClientRect().bottom <= innerHeight;
+      }), 'dark chapter, heading panel, hidden circle and visible action');
+    }
     await page.setViewportSize({width:502,height:375});
     const first = page.locator('[data-story-choice="0"]');
     await first.focus();
@@ -259,6 +281,54 @@ async function checkSimpleStory(browser,url) {
     await first.click();
     await page.locator('#foyer [data-cmd=choose]').waitFor();
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key+'mode.story'),null);
+  } finally { await page.close(); }
+}
+
+async function checkPortraits(browser,url) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url+'?game=yako');
+    await page.locator('#foyer [data-cmd=choose]').first().waitFor();
+    const result = await page.evaluate(async()=>{
+      const {art} = await import('/src/games/content.js');
+      const {renderStory} = await import('/src/games/story-view.js');
+      const layer = document.createElement('div');
+      document.body.append(layer);
+      const view = {actors:{a:{face:'happy'}}};
+      const ctx = {view,layer,players:[{id:'a',name:'杏'}],signal:new AbortController().signal};
+      const frame = {text:'杏「出発します」',choices:[]};
+      const actor = () => layer.querySelector('[data-story-actor]');
+      renderStory(ctx,frame);
+      const name = actor().textContent;
+      view.chapter = {number:'第一章',title:'夜行',goal:''};
+      renderStory(ctx,frame);
+      const image = actor().querySelector('img');
+      await image.decode();
+      const defaults = getComputedStyle(layer.querySelector('.story-scenery'),'::before').content !== 'none' &&
+        getComputedStyle(layer.querySelector('.story-heading')).backgroundColor === 'rgba(0, 0, 0, 0)';
+      const standing = image.getAttribute('src');
+      const reaction = layer.querySelector('.story-avatar').getAttribute('src');
+      image.dispatchEvent(new Event('error'));
+      const fallback = actor().textContent;
+      document.body.dataset.cloth = 'vine';
+      const themed = art.standing('a');
+      const portraits = {a:{normal:art.portrait('a')}};
+      renderStory({...ctx,assets:{portraits}},frame);
+      const custom = actor().querySelector('img').getAttribute('src');
+      view.actors = {a:{position:'left'},b:{position:'right'}};
+      renderStory({...ctx,chapterStyle:{headingPanel:true}},frame);
+      const clear = [375,640,1280].every(width=>{
+        layer.style.cssText = 'width:'+width+'px;height:450px';
+        const intro = layer.querySelector('.story-heading').getBoundingClientRect();
+        const actors = [...layer.querySelectorAll('[data-story-actor] img')];
+        return actors.length===2 && actors.every(img=>img.getBoundingClientRect().left >= intro.right);
+      });
+      return {name,defaults,standing,reaction,fallback,themed,custom,clear,
+        missing:[art.portrait('a','../face'),art.standing('missing'),art.image('./../port/beacon.svg'),art.result]};
+    });
+    assert.deepEqual(result,{name:'杏',defaults:true,standing:'/art/tsukikage/fox-standing.webp',
+      reaction:'/art/tsukikage/fox-happy.webp',fallback:'杏',themed:'/art/tsukikage/fox-rest.webp',
+      custom:'/art/tsukikage/fox-face.webp',clear:true,missing:[null,null,null,null]});
   } finally { await page.close(); }
 }
 
@@ -432,6 +502,17 @@ async function checkPort(browser,url,touch) {
       if (top === window) localStorage.setItem('base-mahjong.port.v1.prefs',
         JSON.stringify({speed:2,noCalls:true,muted:true,concise:true}));
     });
+    await page.route('**/tests/games/port/log.js',route=>route.fulfill({
+      contentType:'text/javascript',
+      body:`import log from './log.js?original';
+        export default ctx=>{
+          const {art} = ctx;
+          if (!Object.isFrozen(art) || art.image('./beacon.svg') !== '/games/port/beacon.svg' ||
+            art.image('./unknown.svg') || art.image('/games/journey/star.svg') || art.image('./trip.js'))
+            throw Error('unexpected table artwork');
+          log(ctx);
+        }`,
+    }));
     await page.goto(url+'?game=port');
     await ready();
     await click(button('一局の旅に出る'));
@@ -508,6 +589,7 @@ await withGames(async url=>{
       if (name==='chromium') await checkFailure(browser,url);
       await checkUnlocks(browser,url,name==='webkit');
       await checkSimpleStory(browser,url);
+      await checkPortraits(browser,url);
       await exercise(browser,url,name==='webkit');
     }
     finally { await browser.close(); }
@@ -515,6 +597,7 @@ await withGames(async url=>{
 },()=>{
   const registry=readGames(true);
   registry.games.journey.modes.push({id:'short',label:'小話',apiVersion:1,module:'./short.story',
+    chapterStyle:{tone:'dark',headingPanel:true,circle:false},backgrounds:{station:'games/journey/star.svg'},
     entries:['start'],links:[{screen:'title',entry:'start'}]});
   return registry;
 });

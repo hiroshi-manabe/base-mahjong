@@ -117,12 +117,41 @@
   }
 }
 
-/* A chapter uses the game's standing art on a lighter, two-column page.
+/* A chapter uses the game's standing art on a two-column page.
    Keep dialogue and the heading in a single scroll area for larger type. */
 .story-stage[data-chapter] {
   color: #183c34;
   --story-accent: #086550;
   --story-width: min(100%, 950px);
+  &[data-dark] {
+    color:#f3f7ff;
+    --story-accent:#9de5db;
+    --story-muted:#ccdaec;
+    --story-panel:#101f35f2;
+    --story-edge:#456282;
+    --story-button:#203955;
+    --story-ink:#e2f1ff;
+    --story-primary-ink:#0e2b35;
+    & .story-scenery {
+      background:radial-gradient(ellipse at 70% 42%,#264663,transparent 60%),#101e34;
+      &::before { background:linear-gradient(140deg,#396784,#1b3451); outline-color:#92c5da66; }
+    }
+  }
+  &[data-no-circle] .story-scenery::before { content:none; }
+  &[data-heading-panel] .story-heading {
+    background:var(--story-panel,#fffffff2);
+    padding:clamp(10px,3cqmin,26px);
+    border-radius:14px;
+    box-shadow:0 8px 32px #07172820;
+  }
+  /* Keep the opaque heading out of the cast's half of the page. */
+  &[data-heading-panel] .story-scenery [data-story-actor] {
+    left:calc(50% + min(24cqw,240px));
+    & img { max-width:min(46cqw,460px); }
+    &[data-position=left] { left:calc(50% + min(12cqw,120px)); }
+    &[data-position=right] { left:calc(50% + min(36cqw,360px)); }
+    &:not([data-position=center]) img { max-width:min(24cqw,240px); }
+  }
   & .story-scenery {
     background:
       radial-gradient(circle at 70% 42%, #ffffffb0, transparent 46%),
@@ -157,10 +186,13 @@
     padding:4cqh 5cqw 6cqh;
     gap:16px;
   }
-  & .story-heading {
+  & .story-intro {
     width:var(--story-width);
     margin:auto;
     padding-right:min(53%,490px);
+  }
+  & .story-heading {
+    overflow-wrap:anywhere;
     & strong {
       color:var(--story-accent);
       font-size:clamp(14px,2.5cqmin,19px);
@@ -178,7 +210,7 @@
     }
     & p {
       margin:0;
-      color:#43625b;
+      color:var(--story-muted,#43625b);
       font:600 clamp(14px,2.45cqmin,18px)/1.8 var(--sans);
       line-break:strict;
     }
@@ -189,9 +221,9 @@
     grid-template-columns:auto 1fr;
     gap:14px 0;
     padding:clamp(16px,3.6cqmin,32px);
-    border-color:#bfcfc7;
+    border-color:var(--story-edge,#bfcfc7);
     border-radius:14px;
-    background:#fff;
+    background:var(--story-panel,#fff);
     box-shadow:0 12px 38px #10392d17;
     & .story-reaction {
       width:clamp(50px,11cqmin,88px);
@@ -219,13 +251,13 @@
     grid-column:1/-1;
     &:empty { display:none; }
     & button {
-      color:#16493e;
-      background:#f3f8f5;
-      border-color:#bed1c8;
+      color:var(--story-ink,#16493e);
+      background:var(--story-button,#f3f8f5);
+      border-color:var(--story-edge,#bed1c8);
       border-radius:8px;
       min-height:44px;
-      &:first-child { color:white; background:var(--story-accent); border-color:var(--story-accent); }
-      &:hover { background:#16493e; color:white; }
+      &:first-child { color:var(--story-primary-ink,white); background:var(--story-accent); border-color:var(--story-accent); }
+      &:hover { background:var(--story-ink,#16493e); color:var(--story-primary-ink,white); }
       &:focus-visible { outline:2px solid var(--story-accent); outline-offset:3px; }
     }
   }
@@ -233,8 +265,8 @@
 @container story (width < 640px) {
   .story-stage[data-chapter] {
     & .story-scroll { padding:3cqh 4cqw 4cqh; gap:12px; }
+    &:not([data-heading-panel]) .story-intro { padding-right:44%; }
     & .story-heading {
-      padding-right:44%;
       & h2 { font-size:clamp(21px,6.35cqw,32px); }
     }
     & .story-scenery [data-story-actor] {

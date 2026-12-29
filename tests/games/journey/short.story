@@ -16,6 +16,8 @@ face mio happy
 goto *finish
 
 *train
+chapter "第一章" "終列車" "夜の駅で列車を待つ"
+bg station
 face mio happy
 澪「ほら、向こうの橋に明かりが見えるよ」@
 
