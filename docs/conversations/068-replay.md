@@ -1,8 +1,8 @@
 # 第68章　牌譜を巻き戻し、同じ局面から打ち直す
 
-2026年12月29日（日本時間）　·　[← 前章](067-author-checks.md)　·　[会話の目次](README.md)
+2026年12月29日（日本時間）　·　[← 前章](067-author-checks.md)　·　[会話の目次](README.md)　·　[次章 →](069-tile-materials.md)
 
-同じ南四局で、CPUの強さや打ち筋を変えると、捨てる牌はどう変わるか。ある一打を後から調べる場合を例に、実戦の手順をたどる機能と、途中の席を引き継いで打つ機能を検討した。465のコードは構想時の例。466で牌譜機能を公開した後、鳴きでツモ番が変わる場合と、上下二段の山を開くと卓の配置が変わる場合を検討した。
+同じ南四局で、CPUの強さや打ち筋を変えると、捨てる牌はどう変わるか。ある一打を後から調べる場合を例に、実戦の手順をたどる機能と、途中の席を引き継いで打つ機能を検討した。465のコードは構想時の例。466で牌譜機能を公開した後、鳴きでツモ番が変わる場合と、上下二段の山を開くと卓の配置が変わる場合を検討した。469では、牌譜と練習で卓と山を並べる機能を公開した。
 
 関連資料　[牌譜と局面の再現](../mahjong-game-design.md#牌譜と局面の再現)・[山の開示と残り枚数の比較](../research/replay-wall.md)・[同じ局面を使った画面比較](062-matched-play.md#turn-443)・[電脳麻将との関係](035-base-mahjong.md#turn-240)・[電脳麻将（Majiang）](https://github.com/kobalab/Majiang)・[対局ライブラリ majiang-core](https://github.com/kobalab/majiang-core)
 
@@ -311,6 +311,38 @@ For works with physical walls, I would also consider highlighting the correspond
 
 </details>
 
+<a name="turn-469"></a>
+
+## 469　牌譜と練習で元の卓と牌山を並べる
+
+**開発者**
+
+> じゃあ、その感じで実装して、公開までお願い。
+
+**Codex の回答要旨**
+
+「ベース」と「月影」の三麻と四麻で、牌譜の再生中と練習中に山を開けるようにした。「卓と並べる」で卓の配置を保ったまま、ツモの順序、残り枚数、嶺上牌、ドラと裏ドラの表示牌を確認できる。読み込んだ牌譜で不明な牌は「?」で示す。通常の対局とCPUが参照できる情報の範囲は変えていない。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and published the open-wall inspector in both [Base Mahjong](https://hiroshi-manabe.github.io/base-mahjong/?game=base) and [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage).
+
+- **牌山** shows the draw sequence, remaining tile counts, replacement tiles, and dora and ura-dora indicators.
+- **卓と並べる** displays the wall alongside the original table while preserving its geometry.
+- Replay and practice support both three- and four-player games. Ordinary matches and CPU access remain unchanged.
+- Unknown tiles in imported records appear as `?`.
+
+The feature is also available to game authors through Level 1 configuration and Level 2 extensions.
+
+All 792 unit tests and seven GitHub Actions jobs passed. I verified both published games in Chromium and WebKit.
+
+[Documentation](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/replay.md) · [Release commit](https://github.com/hiroshi-manabe/base-mahjong/commit/f95bc0651b3ea1f5d15a7eb4d19c154eb9fe3b09)
+
+</details>
+
+関連資料　[牌譜で山を開くときの表示と情報の範囲](../mahjong-game-design.md#牌譜で山を開くときの表示と情報の範囲)
+
 ---
 
-[← 前章](067-author-checks.md)　·　[会話の目次](README.md)
+[← 前章](067-author-checks.md)　·　[会話の目次](README.md)　·　[次章 →](069-tile-materials.md)

@@ -24,7 +24,7 @@
 
 [ゲームCの副露](research/sources.md#s077) や [ゲームBの手牌](research/sources.md#s076) を参考に、隣の牌との隙間には影を残し、一枚の牌の角は光の変化で表す。四家の手牌と副露、河、ドラ表示牌には、角を丸めた立体を各視点から描き出した画像を使う。対面の牌は背と上面、自分の牌は絵柄と上面が見える。河では立直の横向きの牌を含め、どの向きでも厚みが画面の下側に見えるようにする。
 
-牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で[正面と卓上の牌](../src/art/table-tiles.png)、[斜めの牌](../src/art/side-tiles.png)、[遠近表示の河と対面](../src/art/desktop-tiles.png)、[副露牌](../src/art/desktop-melds.png)、[自分の手牌](../src/art/desktop-hand.png)、[縮小表示](../src/art/reading-tiles.png)、[和了演出用の牌](../src/art/winning-tiles.png)を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。[和了演出](mahjong-game-design.md#和了演出の視点)では牌幅の0.85倍の厚みで、正面から20度傾けた牌を使う。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
+牌の寸法や投影を変えたときは `node scripts/render-tiles.mjs` で[正面と卓上の牌](../src/art/table-tiles.png)、[斜めの牌](../src/art/side-tiles.png)、[遠近表示の河と対面](../src/art/desktop-tiles.png)、[副露牌](../src/art/desktop-melds.png)、[自分の手牌](../src/art/desktop-hand.png)、[縮小表示](../src/art/reading-tiles.png)、[和了演出用の牌](../src/art/winning-tiles.png)を再生成する。画像は CSS に埋め込み、絵柄は従来の SVG を重ねる。[和了演出](mahjong-game-design.md#和了演出の視点)では牌幅の16/21の厚みで、正面から20度傾けた牌を使う。自分の手牌が流局で倒れる間だけは、角度に合わせて表と側面を別々に動かす。
 
 手牌は傾きを付ける前に牌の幅と間隔を CSS ピクセル単位の整数に揃える。余白は列の両端に分け、ツモ牌と副露の区切りだけを広く取る。他家の手牌にはツモ牌の位置を常に確保し、[ツモや打牌で手牌と副露の大きさが変わらないようにする](mahjong-game-design.md#対局中の牌の大きさ)。河も縦横の寸法と間隔を先に決め、横向きの立直宣言牌は同じ寸法の縦横を入れ替える。
 
@@ -34,11 +34,21 @@
 
 配牌時に立直の横向きの牌と長引いた局のための場所も確保し、その範囲で四席共通の牌をできるだけ大きくする。画面の寸法と表示設定が変わらない限り、ツモ、鳴き、立直、折り返しで既存の牌の位置や大きさは変わらない。宣言牌を鳴かれたときは、初期設定では次に河に残る牌を横向きにする。[鳴かれた牌を河に残す設定](research/called-discards.md)では元の宣言牌だけを横向きにする。各席の点数を押すと、鳴かれた牌も含めた打牌の順番を確認できる。
 
-荒牌流局では、東家から順に発声する。各席の手牌は発声の順番が来るまで立てておく。[牌の下端を支点](mahjong-game-design.md#流局時に牌を倒す支点)に、テンパイなら卓の中央へ、ノーテンなら持ち主の側へ倒す。倒す間と倒した後も自分の手牌の幅は維持し、副露と暗槓はそのまま残す。立っている牌と卓上に寝かせた牌の厚みは、卓上の立体表示で同じ比率を使う。[日本プロ麻雀協会 競技規定](https://npm2001.com/about/regulations/)・[ゲームC 対局画面](research/sources.md#s027)
+荒牌流局では、東家から順に発声する。各席の手牌は発声の順番が来るまで立てておく。[牌の中心を支点](mahjong-game-design.md#流局時に牌を倒す支点)に、テンパイなら卓の中央へ、ノーテンなら持ち主の側へ倒す。倒す間と倒した後も自分の手牌の幅は維持し、副露と暗槓はそのまま残す。立っている牌と卓上に寝かせた牌の厚みは、卓上の立体表示で同じ比率を使う。[日本プロ麻雀協会 競技規定](https://npm2001.com/about/regulations/)・[ゲームC 対局画面](research/sources.md#s027)
 
 [麻雀ゲームの比較調査](research/README.md)・[リーチ麻雀ゲームの設計と検証](mahjong-game-design.md)
 
 
+### 牌の材質を変更したときの画像生成
+
+[色と反射](../src/physical/resin.js)や[立体の形](../scripts/tile-blank.mjs)を変えた場合は、Node.js と Python 3（Pillow）を使い、リポジトリのルートで次の3つを実行する。順に通常の牌と和了演出、遠近表示の河、流局時の倒牌を更新する。生成した画像はまとめて更新する。[材質と照明の比較方法](mahjong-game-design.md#牌の材質と照明)も参照。
+
+```sh
+node scripts/render-tiles.mjs
+node scripts/render-river.mjs
+node scripts/render-reveal.mjs
+```
+
 ### 流局時の回転画像の生成
 
-[投影の定義](../src/reveal-geometry.js)を変更した場合は、C++17 コンパイラと Pillow を導入した Python 3 がある環境で、リポジトリのルートから `node scripts/render-reveal.mjs` を実行する。生成した `src/art/reveal.webp` をコードと一緒に更新する。各行は視点と表裏の組み合わせ、列は回転と着地後の姿勢に対応する。牌の模様だけを更新するときは再生成しない。
+[投影の定義](../src/reveal-geometry.js)を変更した場合は、Node.js と Pillow を導入した Python 3 がある環境で、リポジトリのルートから `node scripts/render-reveal.mjs` を実行する。生成した `src/art/reveal.webp` をコードと一緒に更新する。各行は視点と表裏の組み合わせ、列は回転と着地後の姿勢に対応する。牌の模様だけを更新するときは再生成しない。

@@ -2,6 +2,7 @@
 // dimensions change. The game only needs the pre-rendered bodies.
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
+import { createBlank, shape } from './tile-blank.mjs';
 import { farLift, sideLift, sideWall, thickness as THICK } from '../src/desktop-layout.js';
 
 // Dimensions in tile widths, material orientation and projection of a unit
@@ -32,246 +33,77 @@ const straight = [
   ),
 ];
 
-// The body has two separate radii. The first rounds the four corners
-// of its footprint. The smaller one rolls the flat face into the wall.
-// These lengths use the short edge of the tile as the unit.
-const R = 0.083,
-  shoulder = 0.066,
-  band = 0.216;
-const { min, max, abs, sqrt, exp, round, pow } = Math;
-const clamp = v => min(1, max(0, v));
-const bell = x => exp(-x * x);
-const ramp = (lo, hi, t) => {
-  const a = clamp((t - lo) / (hi - lo));
-  return a * a * (3 - 2 * a);
-};
 const views = Array.from({ length: 7 }, (_, i) => 0.04 * i);
 const desktop = [
-  [1, 1.34, 0.72, 'up'],
-  [1.34, 1, 0.72, 'up'],
-  [1, 1.34, 0.72, 'down'],
+  [1, 1.34, 'meld'],
+  [1.34, 1, 'meld'],
+  [1, 1.34, 'down'],
 ].flatMap(pose => views.map(dx => [...pose, dx]));
-const offset = (v, h) => v - max(-h, min(h, v));
-const liner = [224, 225, 212],
-  lip = [139, 139, 131],
-  bamboo = [0.545, 0.270, 0.070];
 
-// Same linear pigment and polished finish as rack-study/light.h. Coordinates
-// follow the tile, never its identity. A turned back reverses the long axis.
-// Keep reflected light off the thin cut edge visible beneath the ivory.
-function bambooFinish(u, v, facing, light, specular, reflection) {
-  const wash = bell((v + 0.54 - 0.12 * u) / 0.54);
-  const joint = bell((1 - abs(u)) / 0.09);
-  const value = light * (1 - facing * (0.06 * v + 0.12 * joint));
-  const glaze = facing * (0.031 * wash + 0.12 * reflection * bell((facing - 0.89) / 0.09));
-  const glint = bell((facing - 0.915) / 0.068) * reflection * ramp(1, 0.72, abs(u));
-  const sweep = bell((v + 0.64 - 0.05 * u) / 0.26) * facing ** 4;
-  const side = bell((u + 0.91) / 0.052) * bell((v + 0.53) / 0.55) * facing ** 3;
-  const extra = 0.65 * glint + 0.047 * sweep + 0.068 * side;
-  return bamboo.map((c, i) =>
-    round(255 * pow(clamp(c * value * (1 - 0.096 * facing) + [1, 0.925, 0.79][i] * (glaze + specular) + extra), 1 / 2.2)),
-  );
-}
-
-// Sample the same fixed overhead strip light as the reference. A wall
-// beyond the rounded shoulder gets diffuse fill only. Keep the material
-// in linear light until the last step, including the thin bamboo layer.
-function laidFinish(x, y, W, D, nx, ny, nz, t, back, view, fill) {
-  const { vx, vy, vz } = view;
-  const rise = 1 - t,
-    z = clamp(nz),
-    edge = abs(nx),
-    front = clamp(ny);
-  const bottom = ramp(0, 0.16, rise);
-  const corner = pow(abs((x * y) / (W * D)), 8);
-  const flat = (1.016 - 0.007 * (x / W) ** 2 - 0.003 * (y / D) ** 2) * (1 - 0.13 * corner * (1 - z));
-  const ambient = 0.253 + 0.042 * front - 0.003 * edge;
-  const diffuse = (ambient + 0.575 * pow(z, 1.85)) * (0.93 + 0.07 * bottom) * (1 + 0.013 * front * (1 - z));
-  const backing = (0.695 + 0.076 * rise + 0.09 * z) * (1 - 0.112 * (1 - bottom));
-  const bevel =
-    Math.sign(y) * (0.695 * abs(ny) + 0.086 * bell((((D - abs(y)) * 0.083) / shoulder - 0.079) / 0.031));
-  const len = sqrt(nx * nx + bevel * bevel + z * z) || 1;
-  const by = bevel / len;
-  const twice = (2 * (nx * vx + bevel * vy + z * vz)) / (len * len);
-  const rx = nx * twice - vx,
-    ry = bevel * twice - vy,
-    rz = z * twice - vz;
-  const strip =
-    bell((ry - 0.082) / 0.444) * bell(rx / 0.97) * ramp(0.4, 0.84, rz) * ramp(0, 0.185, by) * ramp(0.48, 0.86, z);
-  const rear = bell((by + 0.315) / 0.23) * bell(nx / 0.32) * ramp(0.62, 0.84, z) * ramp(0, 0.24, -by);
-  const rim = bell((edge - 0.53) / 0.24) * bell(ny / 0.34) * ramp(0.56, 0.84, z);
-  const reflection = 0.331 * strip + 0.168 * rear + 0.066 * rim;
-  if (back) return bambooFinish(x / W, -y / D, z, backing * flat, reflection * 0.42, front);
-  return [0.9, 0.908, 0.789].map(c =>
-    min(255, round(255 * pow(clamp(c * diffuse * flat + reflection), 1 / 2.2) + fill * (1 - z))),
-  );
-}
-function sight(x, y) {
-  return { vx: x, vy: y, vz: sqrt(1 - x * x - y * y) };
-}
-
-// This is an offline sampler. The runtime only paints an RGBA body,
-// a separate engraving and the shadow of the assembled group.
-function profile(w, d, kind, height, dx, dy, sx, sy, fill = 0, view = null) {
-  const rack = kind === 'far' || kind === 'own' || kind === 'end';
-  const held = kind === 'own',
-    standing = rack && kind !== 'end';
-  const W = w / 2,
-    D = d / 2,
-    H = height / 2;
-  const x0 = sx - W,
-    y0 = sy - D;
-  let t = 0;
-  // Follow the local viewing direction from the face to the first
-  // rounded contour. The crown on an upright tile is its short side.
-  for (let i = 0; i < 18 && t <= 1.00001; i++) {
-    const x = x0 - t * dx,
-      y = y0 - t * dy,
-      z = H - t * height;
-    let a = offset(x, W - R),
-      b = offset(y, D - R),
-      c = offset(z, H - shoulder);
-    const f = max(0, 1 - (R - shoulder) / max(1e-12, sqrt(a * a + b * b)));
-    a *= f;
-    b *= f;
-    const dist = sqrt(a * a + b * b + c * c);
-    if (dist > shoulder + 0.000001) {
-      const toward = a * dx + b * dy + c * height;
-      if (toward <= 0) return;
-      t += (dist * (dist - shoulder)) / toward;
-      continue;
-    }
-    const nx = a / dist,
-      ny = b / dist,
-      nz = c / dist;
-    const top = clamp(nz),
-      front = clamp(ny),
-      side = abs(nx);
-    const reverse = kind === 'down';
-    const back =
-      kind === 'end'
-        ? x + W < band
-        : standing
-          ? D - (held ? -y : y) < band
-          : (reverse ? t : 1 - t) * height < band;
-    if (view) return laidFinish(x, y, W, D, nx, ny, nz, t, back, view, fill);
-    const foot = ramp(0.15, 0, 1 - t);
-    const vertical = pow(top, 1.72);
-    const faceShade = 1 - 0.004 * (x / W) ** 2 - 0.004 * (y / D) ** 2;
-    const edgeTone = 1 - 0.067 * pow(abs((x / W) * (y / D)), 8) * (1 - top);
-    // An extended strip above the face leaves a narrow reflection
-    // which attenuates at the corners and does not continue on the wall.
-    const gap = D - abs(y);
-    const gloss = bell((gap - 0.059) / 0.023) * ramp(0.3, 0.9, top) * ramp(0.92, 0.18, side);
-    const light = kind === 'far' || kind === 'own' || kind === 'end' ? 0 : 1;
-    const highlight = (y > 0 ? 34 : 11) * gloss + 10 * bell((side - 0.51) / 0.23) * top * bell(ny / 0.39);
-    const ambient = (1 - 0.065 * side) * edgeTone * faceShade;
-    const sideFade = 1 - 0.13 * foot - 0.1 * max(0, -nz);
-    const blend = vertical;
-    const brightness = rack ? 1.075 : 1;
-    let rgb;
-    if (back) {
-      const end = kind === 'end';
-      const facing = reverse ? top : end ? clamp(-nx) : held ? 0 : front;
-      const u = end ? y / D : x / W;
-      const v = reverse ? -y / D : 2 * t - 1;
-      const light = rack ? 0.94 - 0.32 * t : 0.77 - 0.075 * t;
-      const falloff = (1 - 0.11 * foot - 0.06 * side) * edgeTone;
-      const strip = reverse ? 0.003 * highlight : 0.064 * bell((ny - 0.48) / 0.29) * top;
-      const finish = bambooFinish(u, v, facing, (light + 0.09 * top) * falloff, strip, reverse ? front : top);
-      // Keep the standing rack's contact bevel symmetric. At 1× Linux
-      // WebKit blends the two sides of a joint with different weights.
-      // Fade in the reflection only beyond the shared rounded edge.
-      const joint = W - abs(x);
-      if (kind !== 'far' || joint >= R) return finish;
-      const shade = (1 - 0.19 * t) * (1 - 0.07 * side - 0.09 * foot - 0.165 * bell(joint / 0.061)) * edgeTone;
-      const sheen = 9 * bell((ny - 0.395) / 0.24) * top + 0.18 * highlight;
-      const polish = ramp(shoulder, R, joint);
-      // Retain the previous bevel's peak red level with the new pigment.
-      return finish.map((c, i) => {
-        const bevel = 196 * pow(bamboo[i] / bamboo[0], 1 / 2.2) * shade + sheen;
-        return round(c * polish + bevel * (1 - polish));
-      });
-    } else if (held) {
-      const transition = ramp(0.3, 0.92, front);
-      const gleam = 10 * bell((ny - 0.53) / 0.28) + 6 * bell((gap - 0.033) / 0.033);
-      const end = 1 - 0.41 * bell((W - abs(x)) / 0.043) - 0.05 * foot;
-      rgb = [241, 241, 227].map(
-        (c, i) => (([209, 209, 197][i] - 3 * t) * transition + c * (1 - transition) + gleam) * end * faceShade,
-      );
-    } else {
-      rgb = liner.map((c, i) => {
-        const shade = (lip[i] + fill) * sideFade * (1 - 0.018 * side);
-        const l = shade + (c * brightness - shade) * blend;
-        return l * ambient + highlight * (0.35 + 0.65 * light);
-      });
-    }
-    return rgb.map(c => round(min(255, c)));
+// Fit the rounded outline into the existing tile box. Projecting an
+// elliptical shoulder trims the nearer and farther extremities by
+// different amounts. The end-on rack shows the corner of the long face.
+function contour(slope, angle, kind) {
+  const trim = (r, h) => r + slope * h - Math.hypot(r, slope * h);
+  const { end, endDrop, side, sideDrop, backRoll, backDrop, corner } = shape;
+  if (kind === 'back' && angle === -90) return Array(2).fill(trim(corner, corner));
+  if (kind === 'hand' || kind === 'back') {
+    const edges = [trim(endDrop, end), trim(backDrop, backRoll)];
+    return kind === 'hand' ? edges.reverse() : edges;
   }
+  const edges = [angle ? trim(side, sideDrop) : trim(end, endDrop), trim(backRoll, backDrop)];
+  return kind === 'down' ? edges.reverse() : edges;
 }
 
-// Fit the same solid to each pre-reserved tile box. Preserve the game
-// plane and touch area when a smaller viewport needs a steeper view.
-function fit(w, d, kind, shift, rim, u, v, fill = 0, view = null) {
-  const depth = kind === 'end' ? THICK : w;
-  const h = kind === 'end' || kind === 'far' || kind === 'own' ? 1.345 : THICK;
-  const length = kind === 'far' || kind === 'own' ? THICK : d;
-  const trim = shoulder * (1 + rim / h - sqrt(1 + (rim / h) ** 2));
-  return profile(
-    depth,
-    length,
-    kind,
-    h,
-    shift,
-    rim,
-    u * (depth + abs(shift)) + min(0, shift),
-    trim + v * (length + rim - 2 * trim),
-    fill,
-    view,
+// Keep lighting and projection separate. The reserved rack dimensions
+// include CSS compression and the enlarged touch targets on phones.
+function fit(w, d, kind, shift, rim, pitch, angle = w > d ? 90 : 0) {
+  const standing = kind === 'back' || kind === 'hand';
+  const height = standing ? 1.345 : THICK;
+  const qx = shift / height, qy = rim / height;
+  const sample = createBlank({ kind, A: standing ? height : Math.max(w, d), T: THICK, angle, pitch, qx, qy });
+  const [top, bottom] = contour(qy, angle, kind);
+  return (u, v) => sample(
+    (u - .5) * (w + Math.abs(shift)),
+    top + v * (d + rim - top - bottom) - (d + rim) / 2,
+    -qx, -qy,
   );
 }
-function shade([w, d, h, pose, dx, dy], u, v) {
-  if (dx) {
-    const end = pose === 'standing';
-    return fit(d, w, end ? 'end' : pose, (end ? -1 : 1) * dy * h, dx * h, end ? v : 1 - v, u, end ? 0 : 36);
-  }
-  // Keep the transition into short, almost edge-on strips legible after downsampling.
-  if (h === 0.72 && dy > 0.44 && dy < 0.45 && (pose === 'up' || pose === 'down'))
-    return fit(w, d, pose, 0, dy * h, u, v, 14, sight(0, 0.405));
-  const fill = h === 0.72 && dy > 0.4 && (pose === 'up' || pose === 'down') ? 23 : 0;
-  return fit(w, d, pose === 'standing' ? 'far' : pose, 0, dy * h, u, v, fill);
+
+function sideView(w, d, pose, shift, rim) {
+  const end = pose === 'standing';
+  const sample = end
+    ? fit(THICK, w, 'back', -shift, rim, 28, -90)
+    : fit(d, w, pose === 'down' ? 'down' : 'meld', shift, rim, 28);
+  return (u, v) => sample(end ? v : 1 - v, u);
 }
-function shadeDesktop([w, d, h, pose, shift], u, v) {
+
+function shade([w, d, h, pose, dx, dy]) {
+  if (dx) return sideView(w, d, pose, dy * h, dx * h);
+  if (pose === 'standing') return fit(w, THICK, 'back', 0, dy * h, 12, 180);
+  if (pose === 'end') return fit(THICK, d, 'back', 0, dy * h, 17, -90);
+  const pitch = Math.atan(dy) * 180 / Math.PI;
+  const kind = pose === 'down' ? 'down' : pose === 'ivory' ? 'indicator' : pitch < 25 ? 'river' : 'meld';
+  return fit(w, d, kind, 0, dy * h, pitch);
+}
+
+function shadeDesktop([w, d, kind, shift]) {
   // The far rack turns away from the viewer. Tilt the face and the
   // wall separately. The foot always converges towards the centre.
-  // The rack bounds already include the rolled shoulders. Fit the
-  // rounded contour inside them, using the short edge in screen space.
   const rim = farLift * 1.2;
-  const trim = shoulder * (1 + rim / THICK - sqrt(1 + (rim / THICK) ** 2));
-  const sy = trim + v * (d + rim - 2 * trim);
-  const sx = w * (2 * u - 0.5) + shift * 0.5;
-  return profile(
-    w,
-    d,
-    pose,
-    THICK,
-    shift * (0.62 + rim / d),
-    rim,
-    sx - shift * (1 - sy / d),
-    sy,
-    0,
-    sight(shift, 0.56),
-  );
+  const dx = shift * (0.62 + rim / d);
+  const qx = dx / THICK, qy = rim / THICK;
+  const angle = w > d ? 90 : 0;
+  const sample = createBlank({ kind, A: 1.34, T: THICK, angle, pitch: 36, qx, qy });
+  const [top, bottom] = contour(qy, angle, kind);
+  return (u, v) => {
+    const sy = top + v * (d + rim - top - bottom);
+    const sx = w * (2 * u - .5) + shift * .5;
+    return sample(sx - shift * (1 - sy / d) - (w + dx) / 2, sy - (d + rim) / 2, -qx, -qy);
+  };
 }
-function shadeMeld([w, d, h, pose, dx, dy], u, v) {
-  if (pose === 'side-back') return fit(d, w, 'end', -sideWall * h, dx * h, v, u);
-  // The standing row already has a 1px joint. Trim one texel of
-  // bevel per side so resampling it cannot add a second dark line.
-  if (pose === 'far-back') return fit(w, d, 'far', 0, dy * h, .5 + (u - .5) * .99, v);
-  if (dx) return fit(d, w, pose, sideWall * THICK, sideLift, 1 - v, u, 0, sight(0.22, 0.44));
-  return fit(w, d, pose, 0, dy * h, u, v);
-}
-function render(pixels, start, stride, pose, size, sample) {
+
+function render(pixels, start, stride, size, sample) {
   const samples = 2;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -281,7 +113,7 @@ function render(pixels, start, stride, pose, size, sample) {
         for (let i = 0; i < samples; i++) {
           const u = (x + (i + 0.5) / samples) / size;
           const v = (y + (j + 0.5) / samples) / size;
-          const color = sample(pose, u, v);
+          const color = sample(u, v);
           if (!color) continue;
           for (let c = 0; c < 3; c++) sum[c] += color[c];
           hits++;
@@ -318,7 +150,7 @@ function padSides(pixels, start, stride, size, gutter) {
   }
 }
 
-function atlas(file, poses, columns, size, gutter = 0, sample = shade, paddedCells = []) {
+function atlas(file, poses, columns, size, gutter = 0, paddedCells = []) {
   const cell = size + 2 * gutter;
   const width = cell * columns;
   const height = cell * Math.ceil(poses.length / columns);
@@ -329,7 +161,7 @@ function atlas(file, poses, columns, size, gutter = 0, sample = shade, paddedCel
     const start =
       1 + gutter * (stride + 4) + cell * (Math.floor(index / columns) * stride + (index % columns) * 4);
     if (!pose) return;
-    render(pixels, start, stride, pose, size, sample);
+    render(pixels, start, stride, size, pose);
     if (paddedCells.includes(index)) padSides(pixels, start, stride, size, gutter);
   });
   const header = Buffer.concat([uint32(width), uint32(height), Buffer.from([8, 6, 0, 0, 0])]);
@@ -344,52 +176,67 @@ function atlas(file, poses, columns, size, gutter = 0, sample = shade, paddedCel
   );
 }
 
-atlas('side-tiles.png', angled, 2, 224);
+atlas('side-tiles.png', angled.map(shade), 2, 224);
 // Parallel rivers, opponent melds and revealed hands share the two face-up
 // tiles in the 24° row (--pitch-row: 1, --column: 2 or 3).
-atlas('table-tiles.png', straight, 5, 200, 4, shade, [7, 8]);
-atlas('desktop-tiles.png', desktop, views.length, 150, 3, shadeDesktop);
+atlas('table-tiles.png', straight.map(p => p && shade(p)), 5, 200, 4, [7, 8]);
+atlas('desktop-tiles.png', desktop.map(shadeDesktop), views.length, 150, 3);
 
 // Same three orientations for the angled racks and the player's 38° rack.
-const laid = angled.slice(1);
-const own = laid.map(([w, d, h, pose]) => [w, d, h, pose, 0, Math.tan((38 * Math.PI) / 180)]);
-// Standing hands use the same camera and physical dimensions as the
-// exposed tiles. The last row keeps mobile artwork independent.
-const backs = [
-  [1, THICK, 1.34, 'side-back', sideLift / THICK, 0],
-  [1, THICK, 1.34, 'far-back', 0, farLift / THICK * 1.2],
-];
-atlas('desktop-melds.png', [...laid, ...own, ...backs], 3, 200, 4, shadeMeld);
+const laid = angled.slice(1).map(([w, d, , pose]) => sideView(w, d, pose, sideWall * THICK, sideLift));
+const own = angled.slice(1).map(([w, d, h, pose]) => shade([w, d, h, pose, 0, Math.tan(38 * Math.PI / 180)]));
+const sideBack = sideView(1, THICK, 'standing', sideWall * 1.34, 1.34 * sideLift / THICK);
+const farBack = fit(1, THICK, 'back', 0, 1.34 * farLift / THICK * 1.2, 32, 180);
+// The standing row already has a 1px joint. Trim one texel of bevel per
+// side so resampling it cannot add a second dark line.
+const backs = [sideBack, (u, v) => farBack(.5 + (u - .5) * .99, v)];
+atlas('desktop-melds.png', [...laid, ...own, ...backs], 3, 200, 4);
 
-atlas('desktop-hand.png', [[1]], 1, 320, 0, (_, u, v) =>
-  fit(1, THICK, 'own', 0, 1.345 / Math.tan((20 * Math.PI) / 180), u, v),
-);
+const handRim = 1.345 / Math.tan(20 * Math.PI / 180);
+atlas('desktop-hand.png', [fit(1, THICK, 'hand', 0, handRim, 68, 0)], 1, 320);
 const miniatures = [
-  [1, 1.34, 'up'],
-  [1.34, 1, 'up'],
+  [1, 1.34, 'indicator'],
+  [1.34, 1, 'indicator'],
   [1, 1.34, 'down'],
   [1.34, 1, 'down'],
 ];
-atlas('reading-tiles.png', miniatures, 4, 150, 3, ([w, d, kind], u, v) => fit(w, d, kind, 0, 0.14, u, v));
+atlas('reading-tiles.png', miniatures.map(([w, d, kind]) =>
+  fit(w, d, kind, 0, 0.14, 10.5),
+), 4, 150, 3);
 
-// The tilted winning hand shares a single face with seven wall directions.
-// The complete lower silhouette also supplies the mask for the gold glow.
-const winRim = 0.85 * Math.tan((20 * Math.PI) / 180);
-const poses = [
-  [1, 1.34, 'up'],
-  [1.34, 1, 'up'],
-  [1, 1.34, 'down'],
-];
-const winViews = poses.flatMap(pose => Array.from({ length: 8 }, (_, i) => [...pose, i - 1]));
-atlas('winning-tiles.png', winViews, 8, 250, 5, ([w, d, kind, view], u, v) => {
-  // Column zero carries the opaque top. Dye the recess between adjacent
-  // pieces with the contour of the actual solid on the lower layer.
-  const cap = view < 0;
-  const x = w * (cap ? u : 1.4 * u - 0.2);
-  const y = v * (d + winRim);
-  if (cap && (y > d - 0.016 || x < 0.018 || x > w - 0.018)) return;
-  const vx = cap ? 0 : view * 0.014;
-  const vy = 0.365;
-  const light = { vx, vy, vz: Math.sqrt(1 - vx * vx - vy * vy) };
-  return profile(w, d, kind, THICK, cap ? 0 : view * 0.019, winRim, x, y, -3, light);
-});
+// The top is painted in front of *all* the walls. Project each wall back
+// onto the CSS plane of the faces, including the inward lean at the ends
+// of the row. Column zero is the shared cap, columns 1–7 the full solids
+// whose silhouettes also cast the winning glow. See projectWinningRow.
+const winDepth = 16 / 21;
+const winRim = winDepth * Math.tan(20 * Math.PI / 180);
+const winViews = ['win', 'sideways', 'down'].flatMap(kind =>
+  Array.from({ length: 8 }, (_, i) => {
+    const cap = i === 0;
+    const side = kind === 'sideways';
+    const w = side ? 1.34 : 1, d = side ? 1 : 1.34;
+    const qx = cap ? 0 : .075 * (i - 1) / winDepth;
+    const qy = winRim / winDepth;
+    const sample = createBlank({
+      kind: side ? 'win' : kind, A: 1.34, T: winDepth, angle: side ? 90 : 0,
+      pitch: 20, qx, qy, offset: 1 - i,
+    });
+    return (u, v) => {
+      const x = w * (u - .5) * (cap ? 1 : 1.92);
+      const y = v * (d + winRim) - d / 2;
+      // A rectangular patch would project a sharp spur beyond the
+      // rounded shoulder of the first and last tiles. Keep only the
+      // planar part here. The view-specific body supplies the roll.
+      if (cap) {
+        const r = shape.corner - shape.side;
+        const dx = Math.abs(x) - w / 2 + (side ? shape.end : shape.side) + r;
+        const dy = Math.abs(y) - d / 2 + (side ? shape.side : shape.end) + r;
+        if (Math.hypot(Math.max(0, dx), Math.max(0, dy)) > r) return;
+      }
+      // The sprite is mirrored in CSS. The projected foot moves toward
+      // the viewer in the positive X direction of the unmirrored sheet.
+      return sample(x - qx * winDepth / 2, y - winRim / 2, -qx, -qy);
+    };
+  }),
+);
+atlas('winning-tiles.png', winViews, 8, 250, 5);

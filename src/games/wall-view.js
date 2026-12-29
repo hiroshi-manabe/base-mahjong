@@ -1,25 +1,25 @@
 import { projectStack } from './wall-projection.js';
 import { indicator } from './wall.js';
 
-// Shared paint for the projected tiles. The backing and its narrow
-// exposed band follow the selected finish, including theme overrides.
+// The projected SVG fallback uses the B2 face and wall tones at the
+// centre of a tile. Keep the bamboo wash tied to the chosen finish.
 const paint = `<svg aria-hidden="true" width="0" height="0" class="wall-paint"><defs>
 
   <linearGradient id="wall-back" x1="0" y1="1" x2="0" y2="0">
     <stop stop-color="color-mix(in srgb, var(--wall-finish), #24190f 30%)"/>
     <stop offset=".07" stop-color="color-mix(in srgb, var(--wall-finish), #65472f 12%)"/>
     <stop offset=".48" stop-color="color-mix(in srgb, var(--wall-finish), #fff5e8 6%)"/>
-    <stop offset=".80" stop-color="color-mix(in srgb, var(--wall-finish), #fff4e1 24%)"/>
-    <stop offset=".96" stop-color="color-mix(in srgb, var(--wall-finish), #fff5e8 12%)"/>
+    <stop offset=".80" stop-color="color-mix(in srgb, var(--wall-finish), #fff4e1 17%)"/>
+    <stop offset=".96" stop-color="color-mix(in srgb, var(--wall-finish), #fff5e8 9%)"/>
     <stop offset="1" stop-color="color-mix(in srgb, var(--wall-finish), #362115 18%)"/>
   </linearGradient>
   <linearGradient id="wall-right" href="#wall-back" x1="0" y1=".53" x2="1" y2=".47"/>
   <linearGradient id="wall-left" href="#wall-back" x1="1" y1=".53" x2="0" y2=".47"/>
   <linearGradient id="wall-front" x2="0" y2="1">
-    <stop stop-color="#a9a497"/><stop offset=".65" stop-color="#c1bcad"/><stop offset="1" stop-color="#938e80"/>
+    <stop stop-color="#989b8e"/><stop offset=".65" stop-color="#8a8e83"/><stop offset="1" stop-color="#82867c"/>
   </linearGradient>
   <linearGradient id="wall-ivory" x2=".4" y2="1">
-    <stop stop-color="#fff"/><stop offset="1" stop-color="#f3eddb"/>
+    <stop stop-color="#e5e5d9"/><stop offset=".6" stop-color="#e0e1d2"/><stop offset="1" stop-color="#d9dacb"/>
   </linearGradient>
 </defs></svg>`;
 
@@ -37,7 +37,7 @@ function path(points, radius) {
 
 function face(top, base, a, b, side, radius) {
   const band = [a,b].map(i => top[i].map((v,j) => v + (base[i][j] - v) * .31));
-  return `<path fill="${side ? '#888a80' : 'url(#wall-front)'}" d="${path([top[a],top[b],base[b],base[a]],radius)}"/>
+  return `<path fill="${side ? '#787b70' : 'url(#wall-front)'}" d="${path([top[a],top[b],base[b],base[a]],radius)}"/>
     <path class="wall-band" d="${path([top[a],top[b],band[1],band[0]],radius*.5)}"/>`;
 }
 
@@ -64,7 +64,7 @@ function capArt(top, seat, lower) {
 
 function body({w,h,layers}, z, left, seat) {
   const top = layers[z], base = layers[z+1];
-  const radius = Math.min(w,h) * .065;
+  const radius = Math.min(w,h) * .09;
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
     ${face(top,base,3,2,false,radius)}
     ${face(top,base,left?1:0,left?2:3,true,radius*.72)}

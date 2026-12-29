@@ -57,7 +57,7 @@ function scene(felt, layout, options, back, ground, ink) {
     camera:{ cx:w*scale/2, cy:layout.cy*scale, f:layout.focal*scale, pitch:layout.pitch*180/Math.PI,
       stretchY:layout.stretchY, zOrigin:U*T/2 },
     material:{ ...(tileSurface?.material ?? options.material), back }, light:options.light,
-    textures:tileSurface?.textures, customWhite:tileSurface?.marks.has('z5'),
+    textures:tileSurface?.textures, customMarks:ink.marks,
   };
   const order = overflowOrder(layout.overflow);
   const paint = createCompositor(model,ink.bytes,ink.codes,order);

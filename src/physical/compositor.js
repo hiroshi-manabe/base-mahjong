@@ -183,7 +183,21 @@ function expand(image,S) {
 }
 
 export const spriteKey = t => [t.x, t.y, t.z, t.angle, t.tip, t.U, t.code,
-  !!t.concealed, !!t.muted, !!t.called, !!t.turning, t.layer].join(',');
+  !!t.concealed, !!t.muted, !!t.called, !!t.turning, t.layer, t.kind, t.seat].join(',');
+
+// Ambient shading changes when an adjacent tile is removed or added.
+// Match the local lighting group and support height, so a moving discard
+// cannot project a dark patch onto a rack or a different wall course.
+// Resolve world directions only for sprites missing from the cache.
+function neighbours(t, poses, unit) {
+  const nearby = [];
+  for (const other of poses) {
+    if (other === t || other.kind !== t.kind || other.U !== t.U || other.z !== t.z) continue;
+    const x = (other.x - t.x) / unit, y = (other.y - t.y) / unit;
+    if (x * x + y * y < 1.87 ** 2) nearby.push(other);
+  }
+  return nearby;
+}
 
 // One instance per camera, resolution, material and ink sheet. A rectangle
 // is [x, y, width, height] in backing pixels and replaces that area in the
@@ -205,7 +219,7 @@ export function createCompositor(model, marks, codes, order) {
   // At most one more byte per sample, only after an exception occurs.
   let coverage;
   let cache = new Map();
-  function sprite(t) {
+  function sprite(t, nearby) {
     const unit = t.U ?? U;
     // A turning row can expose 14 different faces on the same frame.
     // Trace one ray per pixel only between poses, preserving the same
@@ -216,7 +230,10 @@ export function createCompositor(model, marks, codes, order) {
     // stationary units in the camera cache, never one per sampled frame.
     const painter = painters.get(key) ?? createPainter({ ...model, U:unit, S:samples }, marks, codes);
     if (!t.turning) painters.set(key, painter);
-    const image = painter(t);
+    const image = painter(t, nearby.map(other => {
+      const a = other.angle * Math.PI / 180;
+      return { x: (other.x - t.x) / unit, y: (other.y - t.y) / unit, co: Math.cos(a), si: Math.sin(a) };
+    }));
     if (samples !== S) expand(image,S);
     return { ...image, layer: t.layer, paths: cast && paths(t), lift: t.z / unit - T / 2 };
   }
@@ -229,10 +246,14 @@ export function createCompositor(model, marks, codes, order) {
     // A state update may replace or mutate pose objects. Retain only the
     // previous frame's stationary poses and never cache a flight sequence.
     const next = new Map();
-    const sprites = tiles.map((t, i) => {
-      if (i === active && change) return sprite(change);
-      const key = spriteKey(t);
-      const tile = cache.get(key) ?? sprite(t);
+    const poses = change && active >= 0 ? tiles.slice() : tiles;
+    if (poses !== tiles) poses[active] = change;
+    const sprites = poses.map((t, i) => {
+      const nearby = neighbours(t, poses, t.U ?? U);
+      if (i === active && change) return sprite(t, nearby);
+      let key = spriteKey(t);
+      for (const n of nearby) key += '/' + n.x + ',' + n.y + ',' + n.angle;
+      const tile = cache.get(key) ?? sprite(t, nearby);
       tile.opacity = t.opacity ?? 1;
       next.set(key, tile);
       return tile;

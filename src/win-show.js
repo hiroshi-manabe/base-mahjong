@@ -84,11 +84,14 @@ function projectWinningRow(hand) {
     x += width;
   }
   for (const [tile, centre] of slots) {
-    // Perspective is 65cqw over an 83–89cqw row. Compensate the
-    // 3 degree bank and reserve a little inward lean at the foot.
+    // Project the foot onto the plane of the faces. A typical 14-tile
+    // row spans 83cqw at a distance of 65cqw. Bank the eye by -3°,
+    // then select the closest of seven views (.075 tile widths apart).
     const offset = centre / x - .5;
-    const shift = -.016 - .30 * offset;
-    tile.style.setProperty('--wall-view', Math.round(Math.abs(shift) / .03));
+    const pitch = 20 * Math.PI / 180, depth = 16 / 21;
+    const shift = depth * (Math.sin(-3 * Math.PI / 180) * Math.sin(pitch) - offset * 83 / 65)
+      / (Math.cos(pitch) + depth * 83 / (65 * x));
+    tile.style.setProperty('--wall-view', Math.min(6, Math.round(Math.abs(shift) / .075)));
     tile.style.setProperty('--wall-sign', shift < 0 ? -1 : 1);
     tile.style.setProperty('--wall-order', -1 - Math.round(Math.abs(offset) * 100));
   }

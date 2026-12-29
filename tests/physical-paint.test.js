@@ -127,3 +127,25 @@ test('Material changes affect the intended surfaces and retain the selected back
   for (const material of [{ gloss: 0 }, { sideRound: .02 }, { endRound: .14 }])
     assert(!shell(material).data.every((v, i) => v === standard.data[i]));
 });
+
+test('The cache refreshes a shared bevel when a neighbour arrives and leaves', () => {
+  const render = createCompositor(model, marks, codes);
+  const a = { ...tile, code:'z5', kind:'river' };
+  const b = { ...a, x:model.U };
+  const alone = surface(model), neighbour = surface(model), pair = surface(model), restored = surface(model);
+  render(neighbour, [b]);
+  render(alone, [a]);
+  render(pair, [a, b]);
+  render(restored, [a]);
+  assert.deepEqual(restored.data, alone.data);
+  const center = project(model, 0, 0, model.U*model.T);
+  assert.deepEqual(pair.pixel(center), alone.pixel(center));
+  let joint = 0;
+  for (let i = 0; i < alone.data.length; i += 4) {
+    // The change must be visible on the original tile, away from any
+    // projected overlap, and leave the horizontal face at full intensity.
+    if (alone.data[i + 3] !== 255 || neighbour.data[i + 3]) continue;
+    if (alone.data[i] - pair.data[i] > 2) joint++;
+  }
+  assert(joint > 10, 'Missing ambient shade on the shared bevel');
+});

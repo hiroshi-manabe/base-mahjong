@@ -143,10 +143,17 @@
 }
 .win-hand .meld { gap: inherit; margin-left: calc(var(--tile-w) * .15); }
 .win-hand:has(.stacked-kan) { padding-top: var(--tile-w); }
-.win-hand .winning-tile {
-  margin-left: calc(var(--tile-w) * .2);
-  outline: max(1px, .18cqw) solid #e6ae45;
-  outline-offset: -1px;
+.win-hand .winning-tile { margin-left: calc(var(--tile-w) * .2); }
+/* The settled hand is viewed straight on. Trace its rounded body,
+   including the bamboo strip, with a hairline inside the tile. */
+.score-win[data-show="settled"] .winning-tile::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
+  border: max(1px, round(.019 * var(--mj-width), 1px)) solid #ffc854;
+  border-block-color: #ffda70 #ffb638;
 }
 .score-review, .score-details {
   border-block: max(1px, .17cqw) solid var(--score-gold);
@@ -425,11 +432,11 @@
 .score-win[data-show="reading"] :is(.score-verdict .portrait,.score-nameplate),
 .score-win[data-show="reading"]:not([data-double-wind]) .score-review { display: none; }
 /* Match the dedicated solids in scripts/render-tiles.mjs. The projected
-   side is .85 * sin(20deg) at both the call and the first spoken yaku. */
+   side is 16/21 * sin(20deg) at both the call and the first spoken yaku. */
 .score-win[data-show="reading"] .win-hand {
   --tile-w: calc(83cqw / var(--slots));
   --win-pitch: 20deg;
-  --mj-depth-ratio: calc(.85 * tan(var(--win-pitch)));
+  --mj-depth-ratio: calc(16 / 21 * tan(var(--win-pitch)));
   position: absolute;
   left: 50%;
   /* Clear the minimum 36px skip button even on short landscape screens. */
@@ -457,11 +464,11 @@
     --win-row: 0;
     background: var(--skin-winning-tiles) calc(2% / 7.32)
       calc((2% + 104% * var(--win-row)) / 2.12) / 832% 312% no-repeat;
-    &::before {
+    &::before, &.winning-tile::after {
       content: '';
       position: absolute;
       pointer-events: none;
-      inset: 0 -20%;
+      inset: 0 -46%;
       z-index: var(--wall-order, -1);
       transform: scaleX(var(--wall-sign, 1));
       background: inherit;
@@ -476,16 +483,17 @@
     scale: none;
     transform: translate(-50%, -50%) rotate(-90deg) scale(.965);
   }
-  & .winning-tile {
-    translate: 0 calc(-.2 * var(--mj-width));
-    outline: none;
-    /* The wall sprite includes the whole projected silhouette. Cast the
-       glow from its alpha so it follows the inward lean at either end
-       of the row, without filtering the separately painted engraving. */
-    box-shadow: none;
-    &::before {
-      filter: drop-shadow(0 0 .225cqw #ffe285) drop-shadow(0 0 .71cqw #ffb633a6);
-    }
+  /* The lower tile of an added kan shares the other wall layers. Lifting
+     the whole tile would cover the next engraving with its wider rim. */
+  & .stacked-kan > :first-child { z-index: auto; }
+  & .stacked-kan > :last-child::before { z-index: -98; }
+  /* Raise the winner without creating a stacking context. A copy of its
+     projected wall casts light over the row shadow (-100) but behind all
+     solids. The actual wall keeps its depth relative to the next meld. */
+  &:not([data-frame-slot]) .winning-tile { bottom: calc(.2 * var(--mj-width)); }
+  & .winning-tile::before {
+    z-index: -99;
+    filter: drop-shadow(0 0 .225cqw #ffe285) drop-shadow(0 0 .71cqw #ffb633a6);
   }
 }
 .score-win[data-show="reading"] .score-award {

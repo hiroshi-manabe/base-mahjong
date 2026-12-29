@@ -53,8 +53,8 @@ async function mount() {
 // Sample inside the unmarked back, away from the rim, cast shadow and
 // highlights. The soft reflection should survive in each atlas.
 async function checkBacks() {
-  // The two ends of the upright contact bevel must have the same
-  // brightness even when the highlight on the broad face is asymmetric.
+  // The B2 contact bevel darkens at both ends. The wash across the
+  // broad face only becomes asymmetric beyond the shared edge.
   const rack = new Image();
   rack.src = (await import('/src/art/desktop-melds.png?inline')).default;
   await rack.decode();
@@ -64,9 +64,28 @@ async function checkBacks() {
   const line = strip.getImageData(0, 0, cell, 1).data;
   for (let x = 5; x < 16; x++) {
     const left = line[x * 4], right = line[(cell - 1 - x) * 4];
-    if (left < 120 || left > 170 || Math.abs(left - right) > 1)
+    if (left < 90 || left > 175 || left < line[(x - 1) * 4] || Math.abs(left - right) > (x < 12 ? 1 : 3))
       throw Error('Uneven standing bevel at ' + x + ': ' + left + ' / ' + right);
   }
+  if (line[5 * 4] > 105 || line[15 * 4] < 165) throw Error('Missing dark contact at the standing joint');
+
+  // Check the narrow shoulder highlight and the broader reflection below
+  // it independently. This strip is the far rack at the desktop pitch.
+  strip.canvas.height = cell;
+  strip.drawImage(rack, -cell, -2 * cell);
+  const green = v => strip.getImageData(cell / 2, v * cell, 1, 1).data[1];
+  const peak = Math.max(...[.45, .46, .47, .48, .49].map(green));
+  if (green(.2) < 232 || peak < 190 || peak - green(.4) < 40 ||
+      green(.57) - green(.75) < 17 || green(.75) - green(.93) < 7)
+    throw Error('Missing shoulder or diffuse reflection on the far rack');
+  // The end facing the player is visible on the last tile of a side
+  // rack. It should be brighter than a joint on both sides of the band.
+  strip.drawImage(rack, 0, -2 * cell);
+  const end = v => strip.getImageData(.8 * cell, v * cell, 1, 1).data;
+  const bamboo = end(.3), ivory = end(.6);
+  if (bamboo[0] < 130 || bamboo[0] - bamboo[1] < 33 || ivory[1] < 155 || ivory[2] < 145)
+    throw Error('Exposed side rack end has contact shading');
+
   const sheets = [
     [(await import('/src/art/table-tiles.png?inline')).default, 5, 5, 4, 1],
     [(await import('/src/art/desktop-melds.png?inline')).default, 3, 3, 2, 1],
@@ -87,6 +106,29 @@ async function checkBacks() {
     if (![a, b].every(([r, g, blue, alpha]) => alpha === 255 && r > g + 30 && g > blue + 35) ||
         b[1] - a[1] < 5 || b[1] - a[1] > 25)
       throw Error('Unexpected bamboo finish in ' + cols + ' columns: ' + a + ' / ' + b);
+  }
+}
+
+// The moving poses now carry the final bamboo and ivory light directly.
+// The last moving frame must approach the same finish as the landing.
+async function checkRevealFinish() {
+  const { steps, views } = await import('/src/reveal-geometry.js');
+  const sheet = new Image();
+  sheet.src = (await import('/src/art/reveal.webp?inline')).default;
+  await sheet.decode();
+  const size = sheet.width / (steps + 1);
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  ctx.canvas.width = sheet.width;
+  ctx.canvas.height = sheet.height;
+  ctx.drawImage(sheet, 0, 0);
+  for (let row = 0; row < views.length * 2; row++) {
+    const sample = i => ctx.getImageData((i + .5) * size, (row + .5) * size, 1, 1).data;
+    const last = sample(steps - 1), landed = sample(steps);
+    const [r, g, b, alpha] = last;
+    const lit = row % 2 ? r > 170 && r < 200 && r - g > 45 && g - b > 57
+      : r > 215 && r < 230 && Math.abs(r - g) < 6 && g - b > 9;
+    if (!lit || alpha !== 255 || last.some((value, i) => Math.abs(landed[i] - value) > 8))
+      throw Error('Reveal finish changed on landing in row ' + row + ': ' + last + ' / ' + landed);
   }
 }
 
@@ -321,8 +363,8 @@ async function checkDrawSizes({ calls, tenpai }) {
     }
     motion.currentTime = duration - 1;
     if (!visible(slot, '::before') || visible(slot.querySelector('.tile-solid')) ||
-        (getComputedStyle(slot, '::before').filter !== 'none') !== down)
-      throw Error('Missing last moving pose or wrong bamboo shading at seat ' + seat);
+        getComputedStyle(slot, '::before').filter !== 'none')
+      throw Error('Missing last moving pose or duplicated shading at seat ' + seat);
     if (seat && !tenpai.includes(seat) && row.querySelector('svg')) throw Error('Exposed noten hand');
     if (seat) motion.finish();
   }
@@ -469,7 +511,9 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     const pitch = row[1].x - row[0].x;
     for (const [i, tile] of row.entries()) {
       const { x, y, height } = tile;
-      checkPaint({ x, y: y - .48 * height }, 'standing bamboo', amber);
+      // The front fill makes this thin band much paler than the far back.
+      checkPaint({ x, y: y - .48 * height }, 'standing bamboo',
+        (r, g, b) => r > 231 && r - g > 31 && g - b > 25 && b > 128);
       checkPaint({ x, y: y - .4 * height }, 'standing crown', (r, g, b) => r > 226 && g > 226 && b > 215);
       checkBend({ x, y: y - .4 * height }, { x, y }, 'standing shoulder', ivory);
       if (!i) continue;
@@ -536,7 +580,7 @@ async function inspectTileBodies({ png, angled, meldCount }) {
     // rim the next centre can already blend with the bamboo underneath.
     const end = (Math.floor((edge + .4 * rim) * scale - .5) + .5) / scale;
     if (end <= edge) throw Error('No sampled ivory wall below the face');
-    checkBend(face, { x: body.x, y: end }, 'exposed face to edge', perspective ? laidIvory : ivory);
+    checkBend(face, { x: body.x, y: end }, 'exposed face to edge', laidIvory);
   }
   const discards = document.querySelectorAll('.river .mj-tile');
   if (discards.length !== 28) throw Error('Missing white discards');
@@ -573,8 +617,9 @@ async function inspectTileBodies({ png, angled, meldCount }) {
       if ((bamboo.x - crown.x) * inward < .35 * crown.height || bamboo.y <= crown.y)
         throw Error(label + ' back should face the table center');
       checkPaint(crown, label + ' crown ' + i, (r, g, b) => r > 185 && g > 156 && b > 118);
-      checkPaint(bamboo, label + ' back ' + i, amber);
-      checkBend(crown, bamboo, label + ' shoulder ' + i, (r, g) => r > 125 && g > 85);
+      // Indirect light is weaker at the sides than across the table.
+      checkPaint(bamboo, label + ' back ' + i, (r, g, b) => r > 105 && r < 160 && r - g > 22 && g - b > 27);
+      checkBend(crown, bamboo, label + ' shoulder ' + i, (r, g) => r > 105 && g > 75);
       return crown;
     });
     const [far, near] = seat === 3 ? [crowns[0], crowns.at(-1)] : [crowns.at(-1), crowns[0]];
@@ -664,6 +709,7 @@ try {
       await page.evaluate(mount);
       await page.evaluate(checkDora);
       await page.evaluate(checkBacks);
+      await page.evaluate(checkRevealFinish);
       await page.evaluate(checkTileGutters);
       await page.evaluate(checkRedKan);
       const angledSizes = [[1440, 900], [1366, 1024], [1231, 715], [928, 522], [667, 375], [844, 390], [845, 390]];

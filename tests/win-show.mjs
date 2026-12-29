@@ -72,23 +72,35 @@ async function checkColdPortraits(page) {
 // With four melds the winner is near the left edge. In a closed hand
 // it is at the right. A glow on the rectangular box leaves a dark wedge
 // where the bottom of the projected tile leans towards the centre.
-async function checkWinningGlow(page, side) {
+async function checkWinningHighlight(page, side = 0) {
   const winner = page.locator('.win-hand .winning-tile');
-  await winner.evaluate((tile, side) => {
+  const control = await winner.evaluate(async (tile, side) => {
+    await Promise.all(tile.closest('.score-scroll').getAnimations().map(a => a.finished));
     const box = getComputedStyle(tile);
+    if (!side) return '.winning-tile::after { opacity: 0 !important; }';
     const wall = getComputedStyle(tile, '::before');
-    if (box.boxShadow !== 'none' || !wall.filter.includes('drop-shadow(') ||
+    if (box.boxShadow !== 'none' || wall.filter.match(/drop-shadow\(/g)?.length !== 2 ||
         wall.backgroundImage === 'none' || wall.backgroundPositionX === box.backgroundPositionX)
       throw Error('Winning glow must follow the projected wall silhouette');
     if (new DOMMatrix(wall.transform).a * side >= 0)
       throw Error('Winning tile wall must lean towards the centre');
+    const body = getComputedStyle(tile, '::after');
+    if (box.translate !== 'none' || Number(wall.zIndex) >= Number(body.zIndex) ||
+        body.backgroundPosition !== wall.backgroundPosition)
+      throw Error('Diffuse light must be behind the row with the same silhouette as the winning tile');
+    // Removing the filter itself changes rasterization on some engines.
+    const clear = wall.filter.replace(/rgba?\([^)]+\)/g, 'transparent');
+    return '.winning-tile::before { filter: ' + clear + ' !important; }';
   }, side);
-  const capture = async () => (await winner.screenshot()).toString('base64');
+  const rect = await winner.boundingBox();
+  const clip = { x: Math.floor(rect.x), y: Math.floor(rect.y),
+    width: Math.ceil(rect.width) + 2, height: Math.ceil(rect.height) + (side ? 20 : 2) };
+  const capture = async () => (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
   const lit = await capture();
-  const override = await page.addStyleTag({ content: '.winning-tile::before { filter: none !important; }' });
+  const override = await page.addStyleTag({ content: control });
   const dark = await capture();
   await override.evaluate(el => el.remove());
-  await page.evaluate(async ([lit, dark, side]) => {
+  await page.evaluate(async ([lit, dark, side, height]) => {
     const ctx = document.createElement('canvas').getContext('2d');
     async function pixels(png) {
       const img = new Image();
@@ -100,20 +112,56 @@ async function checkWinningGlow(page, side) {
       return ctx.getImageData(0, 0, img.width, img.height).data;
     }
     const on = await pixels(lit), off = await pixels(dark);
+    const { width } = ctx.canvas;
+    const center = Math.floor(width / 2);
+    const index = (x, y) => 4 * (Math.floor(y) * width + x);
+    if (!side) {
+      // On the results sheet, only a thin gold edge surrounds the body.
+      // Sample it across both axes, including the bottom of the back strip.
+      function edge(x, y, dx, dy) {
+        let gold = 0;
+        for (let d = 0; d < 5; d++) {
+          const i = index(x + dx * d, y + dy * d);
+          if (on[i] > 220 && on[i + 1] > 155 && on[i + 2] < 140 && on[i] - off[i] > 5) gold++;
+        }
+        if (!gold || gold > 2) throw Error('Winning tile edge at ' + [x, y] + ' is ' + gold + 'px');
+      }
+      edge(center, 0, 0, 1);
+      edge(center, height + 1, 0, -1);
+      edge(0, height / 2, 1, 0);
+      edge(width - 1, height / 2, -1, 0);
+      const margin = Math.ceil(width * .12);
+      for (let y = margin; y < height - margin; y++) for (let x = margin; x < width - margin; x++) {
+        const i = index(x, y);
+        if (on[i] !== off[i] || on[i + 1] !== off[i + 1] || on[i + 2] !== off[i + 2])
+          throw Error('Winning tile edge covers the engraving at ' + [x, y]);
+      }
+      return;
+    }
     // Scan outwards across the ivory wall to the first dark pixel.
     // The light must reach that edge, before the corner of the box.
-    const { width, height } = ctx.canvas;
     let hits = 0;
-    for (const v of [.85, .87, .89, .91, .93]) {
-      for (let x = Math.floor(width / 2); x >= 0 && x < width; x += side) {
-        const i = 4 * (Math.floor(v * height) * width + x);
+    for (const v of [.86, .88, .90, .92, .94]) {
+      for (let x = center; x >= 0 && x < width; x += side) {
+        const i = index(x, v * height);
         if (off[i] >= 75) continue;
         if (on[i] - off[i] > 35 && on[i] > on[i + 2] + 15) hits++;
         break;
       }
     }
     if (hits < 3) throw Error('Detached glow on winning tile, side ' + side + ', samples lit ' + hits);
-  }, [lit, dark, side]);
+    // Locate the bottom of the painted tile in the unlit control.
+    // A stroked edge disappears too quickly below the bamboo strip.
+    let y = Math.floor(.87 * height);
+    while (y <= height && off[index(center, y)] >= 75) y++;
+    const trace = [0, 4, 8, 16].map(d => {
+      const i = index(center, y + d);
+      return on[i] - off[i];
+    });
+    const [near, mid, far, end] = trace;
+    if (!(near > 60 && mid > 30 && near > mid && mid > far && far > end))
+      throw Error('Winning glow below bamboo, side ' + side + ': ' + trace);
+  }, [lit, dark, side, Math.ceil(rect.height)]);
 }
 
 // The first meld places a stacked kan just under the progress marks.
@@ -184,6 +232,9 @@ async function checkWinProjection(page) {
           solids: tiles.filter(t => getComputedStyle(t).backgroundImage.startsWith('url(')).length,
           poses: new Set(tiles.map(t => getComputedStyle(t).backgroundPosition)).size,
           stacked: face(far).top < face(near).top && Math.abs(face(far).bottom - face(near).top) < face(near).height * .12,
+          // Promoting the near tile would paint its wall over the next face.
+          sharedDepth: getComputedStyle(near).zIndex === 'auto' &&
+            Number(getComputedStyle(far, '::before').zIndex) < Number(getComputedStyle(near, '::before').zIndex),
           // Check the baseline in the hand's own plane, before the show tilts it.
           direct: !!called && base.length === 3 && direct.children[1] === called &&
             [...base].every(tile => Math.abs(called.offsetTop + called.offsetHeight - tile.offsetTop - tile.offsetHeight) <= 1),
@@ -193,10 +244,10 @@ async function checkWinProjection(page) {
       assert.equal(result.solids, largeKan ? 15 : 17);
       assert.equal(result.poses, largeKan ? 2 : 3, 'Upright, sideways and optional face-down bodies');
       assert.equal(result.direct, !largeKan, 'Opponent direct kan keeps four aligned tiles');
-      assert(result.clear && result.stacked, JSON.stringify({ width, height, ...result }));
+      assert(result.clear && result.stacked && result.sharedDepth, JSON.stringify({ width, height, ...result }));
       assert(Math.abs(result.pitch - 20) < .01, 'Winning row angle ' + result.pitch);
-      assert(Math.abs(result.thickness - .85) < .005, 'Winning tile thickness ' + result.thickness);
-      assert(Math.abs(result.rim - .29) < .025, 'Projected side height ' + result.rim);
+      assert(Math.abs(result.thickness - 16 / 21) < .005, 'Winning tile thickness ' + result.thickness);
+      assert(Math.abs(result.rim - .26) < .025, 'Projected side height ' + result.rim);
       if (opening) {
         initial = result.positions;
         await page.evaluate(() => window.releaseOpening());
@@ -394,7 +445,7 @@ async function verify(browser, engine) {
   });
   await checkColdPortraits(page);
   await checkWinProjection(page);
-  await checkWinningGlow(page, -1);
+  await checkWinningHighlight(page, -1);
   await page.evaluate(() => window.present());
   const expected = (selector, value) => page.waitForFunction(([s, v]) =>
     document.querySelector(s)?.textContent === v, [selector, value]);
@@ -409,7 +460,7 @@ async function verify(browser, engine) {
   await expected('[data-ink]', 'ロン');
   assert(await page.locator('[data-ink]').isVisible());
   await expected('[data-ink]', '立直');
-  await checkWinningGlow(page, 1);
+  await checkWinningHighlight(page, 1);
   await snapshot('reading');
   assert((await page.locator('#dialog').boundingBox()).width >= 940);
   await page.waitForTimeout(1040);
@@ -421,6 +472,7 @@ async function verify(browser, engine) {
   assert(await page.locator('.score-verdict').isVisible());
   assert((await page.evaluate(() => window.voices.at(-1))).aborted);
   await snapshot('settled');
+  await checkWinningHighlight(page);
   assert.match(await page.locator('.score-verdict .portrait').getAttribute('src'), /\/art\/player-1\.webp$/,
     'A result saved before the roster update keeps its original fox portrait');
   assert.match(await page.locator('.score-pay-title').innerText(), /本場 300点.*供託 1,000点/);
@@ -559,6 +611,7 @@ async function verify(browser, engine) {
         (award.right < close.left || award.top > close.bottom) &&
         box('.score-pay-title').bottom <= box('.score-controls').top + 1;
     }, size, { timeout: 3500 });
+    if (size.width === 375) await checkWinningHighlight(page);
     await snapshot('payments-' + size.width);
   }
   await page.setViewportSize({ width: 820, height: 820 });

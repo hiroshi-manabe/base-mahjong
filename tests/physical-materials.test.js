@@ -97,8 +97,8 @@ function visibleDifference(a, b) {
 }
 
 test('A cached shell carries its map beneath optional white dragon art and never leaks marks', () => {
-  const direct = paint({ textures, customWhite: true });
-  const cached = paint({ textures, customWhite: true, repeatPose: true });
+  const direct = paint({ textures, customMarks: new Set(['z5']) });
+  const cached = paint({ textures, customMarks: new Set(['z5']), repeatPose: true });
   const blank = paint({ textures });
   for (const tip of [0, -50, 180]) {
     const pose = { ...tile, tip, z: 22 };
@@ -109,5 +109,54 @@ test('A cached shell carries its map beneath optional white dragon art and never
     assert.deepEqual(stamped, direct(pose));
     if (tip === 180) assert.deepEqual(stamped, blank(pose));
     else assert.deepEqual(pixel(stamped, pose, .24, -.29), [245, 0, 0, 255]);
+  }
+});
+
+test('Upright bamboo retains the B2 shoulder and softer falloff at two camera pitches', () => {
+  // The fourth far tile in the two DPR 2 studies, translated into a small
+  // viewport. Sample the same eleven-pixel strips on the crown, shoulder,
+  // upper back, middle and foot. The study used a wider resolve filter.
+  for (const [pitch, U, cy, rows, target] of [
+    [32, 77.76, 91.9233, [80, 90, 98, 117, 136], [153, 203, 153, 128, 119]],
+    [12, 38, 51.1748, [53, 58, 62, 64, 66], [162, 183, 139, 123, 115]],
+  ]) for (const S of [2, 3]) {
+    const z = U * 14 / 21;
+    const view = { W:160, H:160, U, S, A:28/21, T:16/21, camera:{ cx:80, cy, pitch, f:1e7, zOrigin:z } };
+    const pose = { x:0, y:0, z, angle:-180, tip:-90, seat:2, kind:'rack', concealed:true };
+    const { colors, start, left, w } = createPainter(view, null, [])(pose);
+    const rgb = new Uint8ClampedArray(colors.buffer);
+    const tones = rows.map(y => {
+      let sum = 0;
+      for (let j = y*S; j < (y+1)*S; j++) for (let x = 75*S; x < 86*S; x++) {
+        const i = ((j-start)*w + x-left)*4;
+        assert.equal(rgb[i + 3], 255);
+        sum += .2126*rgb[i] + .7152*rgb[i+1] + .0722*rgb[i+2];
+      }
+      return Math.round(sum / (11*S*S));
+    });
+    assert(tones.every((n, i) => Math.abs(n-target[i]) <= 4), JSON.stringify({ pitch, S, tones }));
+  }
+});
+
+test('Only the bundled standing hand receives the 5% inset, including on repeated player poses', () => {
+  const art = texture((x, y) => [255, 0, 0, x >= 36 && x < 204 && y >= 48 && y < 272 ? 255 : 0]);
+  const marks = new Uint8ClampedArray(art.data.length * 2);
+  marks.set(art.data);
+  marks.set(art.data, art.data.length);
+  const view = { ...model, U:60, S:3, customMarks:new Set(['p1']), repeatPose:true };
+  const draw = createPainter(view, marks, ['m1', 'p1']);
+  const ink = ({ colors }) => {
+    const pixels = new Uint8ClampedArray(colors.buffer);
+    let count = 0;
+    for (let i=0; i<pixels.length; i+=4) if (pixels[i] > 200 && pixels[i+1] < 100) count++;
+    return count;
+  };
+  for (const tip of [0, -52]) {
+    const pose = { ...tile, tip, z:25 };
+    const bundled = draw({ ...pose, code:'m1' });
+    const custom = draw({ ...pose, code:'p1' });
+    assert.deepEqual(draw({ ...pose, code:'m1' }), bundled);
+    assert.deepEqual(bundled.depth, custom.depth);
+    assert(Math.abs(ink(bundled) / ink(custom) - (tip ? .95 ** 2 : 1)) < .02);
   }
 });

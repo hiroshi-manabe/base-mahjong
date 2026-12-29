@@ -1,3 +1,4 @@
+import { bandFraction, createResin } from './resin.js';
 import { tiltedSprite } from './tilt.js';
 
 // Rounded tile in table space. Lengths use backing pixels and a unit is
@@ -11,19 +12,7 @@ function smooth(a, b, value) {
   return t * t * (3 - 2 * t);
 }
 
-const gamma = new Uint8ClampedArray(8193);
-for (let i = 0; i <= 8192; i++) gamma[i] = 255 * (i / 8192) ** (1 / 2.2);
-const display = x => x > 1 ? 255 : gamma[(x * 8192 + .5) | 0];
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-
-// Material maps and solid colours use the same calibrated diffuse response.
-// Tabulate the linear values once, outside the supersampled paint loop.
-const response = (white, scale = 1, gain = 1) =>
-  Float64Array.from({ length: 256 }, (_, i) => (i / white) ** 2.2 * scale * gain);
-const linear = response(255);
-const ivoryRed = response(255, .908, .991);
-const ivoryGreen = response(250, .886, 1.025);
-const ivoryBlue = response(240, .807, .978);
 
 // Bilinear sampling in tile space. Blend the image over the unlit base
 // colour, fading it out on the roll before the flat sides begin. Keep
@@ -51,10 +40,8 @@ const corner = .112;
 const backDrop = .09;
 const arcSteps = 28;
 const points = (arcSteps + 1) * 4;
-// Calibration of the 3D study in scripts/level2-study/edge-scene.mjs.
-// Scale the light pool and cast shadows with a tile's short edge.
+// Scale the cast shadows with a tile's short edge.
 export const referenceUnit = 36.1786;
-const bandFraction = .216 / .74114;
 
 // In each section the boundary is a rounded rectangle. The outer corners
 // join quarter ellipses with different roll radii at the sides and ends.
@@ -121,12 +108,12 @@ export function createPainter(model, marks, codes) {
   const { brightness = 1 } = light;
   const c = Math.sin(pitch * radians), s = Math.cos(pitch * radians);
   const sideDrop = .066 * (side / .06), endDrop = .096 * (end / .08), band = T * bandFraction;
-  const lightScale = U / referenceUnit;
   const shape = { A, T, side, end, sideDrop, endDrop, band, corner, backRoll: .075, backDrop };
   let rings;
-  const backing = rgb(material.back ?? '#aa722e');
+  const backing = rgb(material.back ?? '#cc8a39');
   const ivory = rgb(material.ivory ?? '#fffaf0');
-  const backGain = brightness ** (1 / 2.2);
+  const lightGain = brightness ** (1 / 2.2);
+  const finish = new Float64Array(3), turnedFinish = new Float64Array(3);
   const X = new Float64Array(points), Y = new Float64Array(points);
   let workspace = new Float64Array(0);
 
@@ -161,18 +148,18 @@ export function createPainter(model, marks, codes) {
     return { ...shell, colors };
   }
 
-  return function paint(t) {
+  return function paint(t, neighbours = []) {
     const co = Math.cos(t.angle * radians), si = Math.sin(t.angle * radians);
-    const turned = Math.abs(si) > .8;
     const bottom = t.z - U * T * .5 - zOrigin, top = bottom + U * T;
-    const idx = t.concealed || (t.code === 'z5' && model.customWhite !== true) ? -1 : codes.indexOf(t.code);
+    const custom = model.customMarks?.has(t.code) ?? false;
+    const idx = t.concealed || (t.code === 'z5' && !custom) ? -1 : codes.indexOf(t.code);
     let repeat;
-    if (model.repeatPose && !t.muted && !t.called) {
-      const key = [t.x, t.y, t.z, t.angle, t.tip].join('/');
+    if (model.repeatPose && !neighbours.length && !t.muted && !t.called) {
+      const key = [t.x, t.y, t.z, t.angle, t.tip, t.kind, t.seat, custom].join('/');
       if (cached?.key === key) return stamp(cached, idx);
       repeat = { key, count: 0 };
     }
-    function finish(shell) {
+    function complete(shell) {
       if (!repeat) return shell;
       repeat.shell = shell;
       cached = repeat;
@@ -184,8 +171,11 @@ export function createPainter(model, marks, codes) {
     // Blend the standing-hand fill and mark registration into the flat
     // treatment as a hand opens. At either rest pose match a laid tile.
     const standing = smooth(1e-8, .70, Math.abs(st));
-    const player = smooth(1e-8, .7, -st * co);
-    const markSize = .965 + .031 * standing;
+    const player = t.seat === 0 || (t.seat == null && co > .7);
+    const upright = player ? smooth(1e-8, .55, Math.abs(st)) : standing;
+    // Match the inset on the bundled symbols in tiles.css directly in
+    // tile space. Preserve full resolution and the extent of custom art.
+    const markSize = .965 + (.996 * (custom ? 1 : .95) - .965) * standing;
     const offset = .013 * (1 - standing);
     const xv = -t.x, yv = f * c - t.y, zv = f * s - (tipped ? t.z - zOrigin : top);
     const q = 1 / Math.sqrt(xv * xv + yv * yv + zv * zv);
@@ -197,139 +187,92 @@ export function createPainter(model, marks, codes) {
     const faceVisible = eye > half;
     const frontMap = faceVisible && faceMap;
     const reverseMap = eye < -half && backMap;
-    const flatGain = 1.008 + .012 * Math.exp(-square(t.x / (500 * lightScale)) - square(t.y / (490 * lightScale)));
-    const near = smooth(.73, .50, vy);
-    const glare = Math.exp(-square(vx / .19));
-    function highlight(nx, ny, nz, x, y, d) {
-      const lip = T / 2 - d;
-      const gap = turned ? .5 - Math.abs(x) : standing * (T / 2 - Math.abs(lip))
-        + (1 - standing) * (A * .5 - Math.abs(y));
-      const pos = turned ? x * si : co * ((1 - standing) * y * ct - standing * lip * st);
-      const roll = turned ? side : end;
-      const my = (pos > 0 ? 1 : -1) * (.695 * Math.abs(ny)
-        + (1 - player) * (pos > 0 ? .22 * Math.exp(-square((gap - .081) / .051))
-          : .086 * Math.exp(-square((gap * .083 / roll - .079) / .031))));
-      const r = 2 * (nx * vx + my * vy + nz * vz) / (nx * nx + my * my + nz * nz);
-      let strip = my <= .004 || nz <= .48 ? 0 : Math.exp(-square((r * my - vy - .082) / .444) - square((r * nx - vx) / .97))
-        * smooth(.4, .84, r * nz - vz) * smooth(.004, .185, my) * smooth(.48, .86, nz);
-      let rear = my >= 0 || nz <= .62 ? 0 : Math.exp(-square((my + .315) / .23) - square(nx / .32))
-        * smooth(.62, .84, nz) * smooth(0, .24, -my);
-      const edge = nz <= .56 ? 0 : Math.exp(-square((Math.abs(nx) - .53) / .24) - square(ny / .34)) * smooth(.56, .84, nz);
-      if (player) {
-        strip *= 1 - player * (.12 + .67 * smooth(-.63, -.17, ny));
-        rear *= 1 - player * .14;
-      }
-      return gloss * (.331 * 1.05 * strip * (1 - .70 * (1 - standing) * smooth(.57, .99, Math.abs(turned ? 2 * y / A : 2 * x)))
-        + .168 * rear + .066 * edge);
-    }
+    // The player leans towards the camera. Express its normals in the
+    // upright reference pose before mixing with the laid treatment. This
+    // also keeps the near and far ends of a turn on their static finishes.
+    const lighting = { A, T, pitch, angle: t.angle, vx, vy, vz, gloss, backGloss };
+    const bandWidth = Math.min(.5 * band, .44 / (U * S * Math.max(.16, c)));
+    const laid = upright < 1 && createResin({
+      ...lighting, kind: ct < 0 ? 'down' : t.kind === 'wall' ? 'indicator' : t.kind, bandWidth,
+    });
+    const adjacent = direction => neighbours.some(n => {
+      const offset = direction * (n.x * co + n.y * si);
+      return offset > .5 && offset < 1.1;
+    });
+    const held = upright > 0 && createResin({
+      ...lighting, kind: player ? 'hand' : 'back', left: adjacent(-1), right: adjacent(1),
+    });
 
-    // Plane normals are constant per pose. On a standing player tile
-    // the diffuser highlight is uniform across the entire ink plane.
-    const faceRoll = ct > 0 ? ct ** 1.85 : 0;
-    const faceShine = player === 1 && ct > .47 && gloss > 0
-      ? highlight(st * si, -st * co, ct, 0, 0, 0) : 0;
-
-    // Shared ivory, ink and backing for a flat discard or meld, upright
-    // hand, turning hand or either storey of the wall.
-    function color(rgba, i, x, y, d, nx, ny, worldZ, facing, height) {
+    function color(rgba, i, x, y, d, nx, ny, nz, facing) {
       rgba[i + 3] = 255;
-      if (d > T - band && (!tipped || facing <= .001 && !standing)) {
-        const gain = backGain * (.86 + .09 * saturate((d - T + backDrop) / backDrop));
-        rgba[i] = backing[0] * gain;
-        rgba[i + 1] = backing[1] * gain;
-        rgba[i + 2] = backing[2] * gain;
-        return;
-      }
-      const nz = Math.max(0, worldZ);
-      const front = Math.max(0, ny);
-      const flat = flatGain - .007 * square(2 * x) - .003 * square(2 * y / A);
-      const cosi = saturate(vx * nx + vy * ny + vz * worldZ);
-      if (d > T - band) {
-        const rise = saturate(height / (U * (T + (A - T) * standing)));
-        const base = (.695 + .076 * rise + standing * (.259 * rise - .101) + .09 * nz) * flat;
-        const frontness = Math.max(0, facing);
-        const gain = base * (!standing ? 1 : 1 - .29 * standing * Math.exp(-square((1 - Math.abs(x * 2)) / .092)) * (1 - .4 * nz))
-          * (1 - .112 * (1 - smooth(0, .16, rise))) * (1 - .19 * frontness)
-          * (1 - frontness * (.06 * 2 * y / A + .12 * Math.exp(-square((1 - Math.abs(x * 2)) / .09))));
-        // Calibrated against the narrow overhead diffuser and lower
-        // strip in the solid study. Follow the reflected eye vector
-        // so the side walls pick up the light on their inner edges.
-        let shine = 0;
-        if (backGloss && facing > .64) {
-          const rx = 2 * cosi * nx - vx, ry = 2 * cosi * ny - vy, rz = 2 * cosi * nz - vz;
-          const narrow = ny <= .01 ? 0 : Math.exp(-square(rx / .126) - square(ry / .51))
-            * smooth(.72, .98, rz) * smooth(.01, .17, ny);
-          const high = ny <= .76 ? 0 : Math.exp(-square(rx / .126) - square((nz - .27) / .17))
-            * smooth(.76, .95, ny) * smooth(.01, .15, nz);
-          const across = y * ct - (T / 2 - d) * st;
-          const inset = .5 * (Math.abs(si) + A * Math.abs(ct * co)) - (x * si + across * co);
-          const inward = .5 * (Math.abs(co) + A * Math.abs(ct * si)) - Math.sign(vx) * (x * co - across * si);
-          // At small wall sizes the second reflector in the reference
-          // collapses to a single bright dot. Use a wider, dimmer panel
-          // so the highlight continues along the shoulder at game scale.
-          const panel = nz <= .75 ? 0 : smooth(.75, .96, nz);
-          const rim = !panel ? 0 : Math.exp(-square((inset - .078) / .055)) * panel;
-          const pin = !rim ? 0 : Math.exp(-square((inward - .097) / .119)) * rim;
-          const wash = !panel ? 0 : (.003 + .007 * near) * Math.exp(-square((inset - .19) / .45)) * panel;
-          shine = backGloss * ((.202 + 1.12 * near) * narrow + .39 * high
-            + wash + (.02 + .15 * near) * rim * (.15 + glare)
-            + (.055 + .085 * near) * pin * (1 - .66 * Math.abs(co))) * smooth(.64, .92, facing);
+      let shine = 0;
+      if (laid) {
+        let joint = 0;
+        if (neighbours.length && nz < 1 && Math.min(.5 - Math.abs(x), A / 2 - Math.abs(y)) < .11) {
+          const u = co * x - si * y, v = si * x + co * y;
+          for (const n of neighbours) {
+            const a = Math.abs(n.co * (u - n.x) + n.si * (v - n.y)) - .5;
+            const b = Math.abs(n.co * (v - n.y) - n.si * (u - n.x)) - A / 2;
+            const toward = saturate((nx * n.x + ny * n.y) * 1.6 - .25);
+            joint = Math.max(joint, toward * Math.exp(-Math.max(0, a, b) * 12));
+          }
         }
-        // Turning about the short axis reverses local y. A laid back
-        // reads upright from its owner's seat, including during rotation.
+        shine = laid(finish, 0, x, y, d, nx, ny, nz, facing, joint);
+      }
+      if (held) {
+        const crown = -ct * (ny * co - nx * si) - st * nz;
+        const spec = held(laid ? turnedFinish : finish, 0, x, y, d, nx, ny, crown, facing);
+        shine += (spec - shine) * upright;
+        if (laid) for (let j = 0; j < 3; j++) finish[j] += (turnedFinish[j] - finish[j]) * upright;
+      }
+
+      const back = d > T - band;
+      if (back || (laid && d > T - band - bandWidth)) {
+        // Include the filtered edge above the band. Remove the ivory's
+        // six-level chroma from the transition before tinting the bamboo.
         const coat = reverseMap && facing > 0
           ? textureColor(reverseMap, backing, .5 + x, .5 - y / A, facing, sample) : backing;
-        rgba[i] = display(brightness * (linear[coat[0]] * gain + .955 * shine));
-        rgba[i + 1] = display(brightness * (linear[coat[1]] * gain + .98 * shine));
-        rgba[i + 2] = display(brightness * (linear[coat[2]] * gain + shine));
-        return;
+        const ivoryShare = laid ? saturate(.5 + (T - band - d) / (2 * bandWidth)) : 0;
+        const amount = (finish[0] - finish[2] - 6 * ivoryShare) / 147;
+        finish[0] += amount * (coat[0] - 204);
+        finish[1] += amount * (coat[1] - 138);
+        finish[2] += amount * (coat[2] - 57);
+      } else {
+        const coat = frontMap && facing < 0
+          ? textureColor(frontMap, ivory, .5 + x, .5 + y / A, -facing, sample) : ivory;
+        finish[0] += (finish[0] - shine) * (coat[0] / 255 - 1);
+        finish[1] += (finish[1] - shine) * (coat[1] / 250 - 1);
+        finish[2] += (finish[2] - shine) * (coat[2] / 240 - 1);
       }
-      const face = facing === -1;
-      const roll = face ? faceRoll : nz === 0 || nz === 1 ? nz : nz ** 1.85;
-      let diffuse = (.253 + .042 * front - .003 * Math.abs(nx) + .575 * roll
-        + .022 * Math.max(0, -nx) * nz) * flat;
-      if (standing) {
-        // Keep the crown lighter than the playing face. The reference
-        // uses a wide diffuser above the hand, with little forward fill.
-        const fill = (.403 * front * (1 - roll) + .172 * roll) * (1 - player * smooth(0, .75, front))
-          + (!player ? 0 : player * .15 * smooth(.25, .8, front) * Math.exp(-square((2 * y / A + 1) / .16)));
-        diffuse += standing * fill * flat;
-        diffuse *= 1 - .29 * standing * Math.exp(-square((1 - Math.abs(2 * x)) / .092)) * (1 - .4 * nz);
-      }
-      diffuse *= (1 - .13 * (1 - standing) * square(square(square(4 * x * y / A))) * (1 - nz))
-        * (1 + .013 * front * (1 - nz));
-      const env = smooth(0, .65, 2 * cosi * nz - vz);
-      const fr = (.034 + .32 * square(square(1 - cosi)) * (1 - cosi)) * .64 * gloss;
-      const spec = nz <= .47 || !gloss ? 0 : face && player === 1
-        ? faceShine : highlight(nx, ny, nz, x, y, d);
-      const base = diffuse * (1 - fr);
-      const coat = frontMap && facing < 0
-        ? textureColor(frontMap, ivory, .5 + x, .5 + y / A, -facing, sample) : ivory;
-      const red = display(brightness * (ivoryRed[coat[0]] * base + fr * (.028 + .462 * env) + spec));
-      const green = display(brightness * (ivoryGreen[coat[1]] * base + fr * (.069 + .451 * env) + spec));
-      const blue = display(brightness * (ivoryBlue[coat[2]] * base + fr * (.062 + .458 * env) + .989 * spec));
-
+      // Quantize the shell before adding ink, identically for a direct
+      // draw and a stamped mark on a cached blank shell.
+      rgba[i] = finish[0] * lightGain;
+      rgba[i + 1] = finish[1] * lightGain;
+      rgba[i + 2] = finish[2] * lightGain;
+      if (back) return;
       const tint = t.called && nz > .52 ? .3 : 0;
       const gain = (1 - tint) * (t.muted ? .83 : 1);
       if ((idx >= 0 || repeat) && faceVisible && d < Math.max(sideDrop, endDrop)) {
         const xx = 240 * ((x + offset * si) / markSize + .5) - .5;
         const yy = 320 * ((y + offset * co) / (markSize * A) + .5) - .5;
         if (xx >= 0 && yy >= 0 && xx < 239 && yy < 319) {
-          if (!repeat) return engrave(rgba, i, idx, xx, yy, red, green, blue, gain, 255 * tint);
+          if (!repeat) return engrave(rgba, i, idx, xx, yy, rgba[i], rgba[i + 1], rgba[i + 2], gain, 255 * tint);
           repeat.map ??= new Float64Array(rgba.length * .75);
           repeat.map[repeat.count++] = i;
           repeat.map[repeat.count++] = xx;
           repeat.map[repeat.count++] = yy;
         }
       }
-      rgba[i] = red * gain + 255 * tint;
-      rgba[i + 1] = green * gain + 255 * tint;
-      rgba[i + 2] = blue * gain + 255 * tint;
+      if (gain !== 1) {
+        rgba[i] = rgba[i] * gain + 255 * tint;
+        rgba[i + 1] = rgba[i + 1] * gain + 255 * tint;
+        rgba[i + 2] = rgba[i + 2] * gain + 255 * tint;
+      }
     }
 
     // Diagnostic views can put the eye level with the face plane.
     // Use the general projection there even for a stationary discard.
-    if (tipped || pitch > 80) return finish(tiltedSprite(model, t, shape, color));
+    if (tipped || pitch > 80) return complete(tiltedSprite(model, t, shape, color));
     rings ??= sections(shape);
     let minX = W * S, maxX = 0, minY = H * S, maxY = 0;
     for (const a of [-.5, .5]) for (const b of [-A / 2, A / 2]) for (const z of [top, bottom]) {
@@ -436,6 +379,6 @@ export function createPainter(model, marks, codes) {
       }
       previous = ring;
     }
-    return finish({ w, h, left, start, depth, colors: new Uint32Array(rgba.buffer) });
+    return complete({ w, h, left, start, depth, colors: new Uint32Array(rgba.buffer) });
   };
 }

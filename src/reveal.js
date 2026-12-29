@@ -49,8 +49,6 @@ export function layDownHand(standing, laid, seat = 0) {
   const frames = [];
   for (let i = 0; i <= steps; i++) {
     const p = pose(view, down, i, delta / width);
-    // Match the bamboo of the static backs as the broad side comes into view.
-    const shade = down ? Math.min(1, Math.max(0, (i - 13) / 10)) : 0;
     frames.push({
       offset: revealTime(i) / duration,
       // Discrete layers usually switch halfway between poses. Show the
@@ -60,7 +58,6 @@ export function layDownHand(standing, laid, seat = 0) {
       '--motion-layer': i > 0 && i < steps ? 'visible' : 'hidden',
       '--rest-layer': i === steps ? 'visible' : 'hidden',
       '--row-filter': i === steps ? 'none' : i === 0 ? 'drop-shadow(0 3px 2px #010c1399)' : 'drop-shadow(0 2px 1px #010c1366)',
-      '--back-filter': shade ? `brightness(${1 - .235 * shade}) saturate(${1 + .55 * shade})` : 'none',
       '--body-x': px(mirror * p.cz * p.lift),
       '--body-y': px(p.center),
       '--body-column': i * 100 / steps + '%',

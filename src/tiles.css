@@ -33,6 +33,11 @@
   border-radius: var(--mj-radius);
   background: none;
 }
+/* The standing hand has a wider highlight along its top shoulder.
+   Keep the bundled ink inside it. Custom artwork and the smaller laid
+   faces retain their own registration. The symbol is 120 × 160. */
+.hand-tile { --standing-ink: .95; }
+image[id^="marks-"] { transform-origin: 60px 80px; scale: var(--standing-ink, 1); }
 .mj-tile__ink { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
 .mj-tile--sideways { width: var(--mj-height); height: calc(var(--mj-width) + var(--mj-depth)); }
 .mj-tile--sideways .mj-tile__ink {

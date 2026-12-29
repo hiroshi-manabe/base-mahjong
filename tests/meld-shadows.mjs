@@ -66,11 +66,14 @@ async function compare([natural, painted, control]) {
       const shoulder = [], flank = [];
       for (let y = face.bottom - .16 * face.height; y < face.bottom; y += 1 / d) {
         const x = edge - sign * lean * (y - face.top) / face.height;
-        shoulder.push(original[index(x - sign * wall / 2, y) + 1]);
+        // The smaller B2 reflection can straddle two columns on a skewed
+        // tile. Search across the shoulder, keeping the flank separate.
+        for (const u of [.35, .5, .65]) shoulder.push(original[index(x - sign * wall * u, y) + 1]);
         flank.push(original[index(x + sign * wall / 2, y) + 1]);
       }
-      if (wall < 4 || Math.max(...shoulder) < 240 || Math.min(...flank) < 80 ||
-          Math.max(...flank) - Math.min(...flank) > 15)
+      const peak = Math.max(...shoulder);
+      if (wall < 4 || peak < 226 || peak > 240 || Math.min(...flank) < 110 ||
+          Math.max(...flank) > 135 || Math.max(...flank) - Math.min(...flank) > 15)
         throw Error('seat ' + seat + ' 發 shoulder or side highlight: ' + JSON.stringify({ shoulder, flank }));
     }
     return;
@@ -85,7 +88,9 @@ async function compare([natural, painted, control]) {
     for (const u of [.3, .4, .5, .6, .7]) {
       const x = face.left + face.width * u;
       let ivory = false;
-      for (let y = face.bottom; y < body.bottom; y += 1 / d) {
+      // Include every device row that intersects the rim. Beginning at
+      // the fractional DOM edge skipped the last pixel on the 375px rack.
+      for (let y = Math.floor(face.bottom * d) / d; y < body.bottom; y += 1 / d) {
         const k = index(x, y);
         const r = original[k], g = original[k + 1], b = original[k + 2];
         if (r > 105 && r < 175 && Math.abs(r - g) < 14 && Math.abs(g - b) < 23) ivory = true;
