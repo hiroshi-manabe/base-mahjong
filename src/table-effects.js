@@ -1,5 +1,6 @@
 import { discardPath, discardSlot, glide, retainedSlots, standingPoses } from './discard-origin.js';
-import { alignAt, discardDuration, liftAt, rackSwapAt, throwMs } from './discard-motion.js';
+import { alignAt, discardDuration, liftAt, rackSwapAt, standardDwell } from './discard-motion.js';
+import { callTiming } from './call-timing.js';
 import { installTouchMatch } from './games/assists.js';
 import './table-effects.css';
 import { winKind, winLightOptions } from './games/win-effect-options.js';
@@ -510,7 +511,7 @@ async function placeHand(state, action, duration, signal) {
   if (activeHand === hand) activeHand = null;
 }
 
-export async function playTableEvent(state, origin, dwell = throwMs, concise = false, onContact, signal,
+export async function playTableEvent(state, origin, dwell = standardDwell, concise = false, onContact, signal,
   { announced = false, offer = false, hand, continued = false } = {}) {
   const { type, player } = state.event;
   if (signal?.aborted || document.hidden || concise || reducedMotion()) {
@@ -580,10 +581,8 @@ export async function playTableEvent(state, origin, dwell = throwMs, concise = f
   }
   if (!calls[type] || announced) return;
   document.getElementById('announce').textContent = `${state.players[player].name}、${calls[type]}`;
-  const duration = type === 'riichi' ? (brief ? 300 : 600)
-    : type === 'kan' ? (brief ? 270 : 450) : (brief ? 220 : 360);
-  const placement = !brief && !continued && ['chi','pon','kan'].includes(type) &&
-    placeHand(state,'meld',Math.min(350,game.table?.announcements?.call?.durationMs ?? duration),signal);
+  const { duration, handMs } = callTiming(type, dwell, brief, game.table?.announcements?.call?.durationMs);
+  const placement = handMs && !continued && placeHand(state, 'meld', handMs, signal);
   await Promise.all([showCall(state, brief, duration),placement]);
 }
 

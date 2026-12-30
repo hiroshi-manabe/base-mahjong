@@ -1,4 +1,5 @@
 import { standardDwell } from './discard-motion.js';
+import { callDelay } from './call-timing.js';
 import { tracks, defaultTrack } from './games/music.js';
 import { game, gameId, activateGame } from './games/catalog.js';
 import { normalizePlayerName } from './player-name.js';
@@ -881,6 +882,13 @@ async function receive(next, signal) {
       if (signal.aborted) return;
     }
   }
+  // Keep the source tile in the river until the call is heard and shown.
+  const delay = callDelay(previous, next.event, speedMs[prefs.speed], concise, lastDiscard?.landedAt, performance.now());
+  if (delay) {
+    await new Promise(resolve => setTimeout(resolve, delay));
+    await waitForTable(signal);
+    if (signal.aborted) return;
+  }
   rules = next.rules || rules;
   if (startTenpaiAuto) autoTsumogiri = false;
   tenpaiAuto.update(next, startTenpaiAuto);
@@ -970,8 +978,10 @@ async function receive(next, signal) {
     } else if (next.phase === 'playing') {
       const offer = game.table?.rendering?.motion?.callPause && !autoplay &&
         choices(next).manual.some(action => action.type === 'pass');
-      await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => sound.effect(kind, player), signal,
-        { announced, offer, hand, continued });
+      await playTableEvent(next, origin, speedMs[prefs.speed], concise, kind => {
+        lastDiscard.landedAt = performance.now();
+        sound.effect(kind, player);
+      }, signal, { announced, offer, hand, continued });
     }
     await waitForTable(signal);
     if (signal.aborted) return;
