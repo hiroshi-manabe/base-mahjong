@@ -859,7 +859,8 @@ async function receive(next, signal) {
   if (first) hideTableLoading();
   const resume = restoring && (!next.awaitingPresentation || (type === 'deal' && !!game.transitions?.opening));
   restoring = false;
-  const previous = state?.event;
+  const previousTable = state;
+  const previous = previousTable?.event;
   const concise = brief(next.result?.winner ?? next.event.player) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   clearTimeout(autoTimer);
 
@@ -988,8 +989,8 @@ async function receive(next, signal) {
     // Give the declaration and the discard impact the stage first.
     // A reply can be made while the speaker's bubble is still visible.
     if (next.phase === 'playing') {
-      const clip = showDialogue(next, prefs);
-      if (clip) void sound.speakLine(clip, player);
+      const response = showDialogue(next, prefs, previousTable ?? null);
+      if (response?.clip) void sound.speakLine(response.clip, response.speaker);
     }
   }
   if (next.awaitingPresentation) owner.presented(seq);

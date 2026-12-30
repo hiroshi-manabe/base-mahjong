@@ -63,7 +63,7 @@ async function checkMedia(page) {
     }
     return count;
   }, { files, pictures });
-  assert.equal(checked, 624 + 8);
+  assert.equal(checked, 832 + 8);
   assert.equal(pictures.length, 17 * 9);
   console.log('chromium: decoded ' + checked + ' Tsukikage clips and ' + pictures.length + ' images');
 }

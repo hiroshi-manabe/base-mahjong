@@ -1,3 +1,16 @@
+// The same optional slots drive Level 1 validation and both character books.
+// Greetings, familiar pairs and formal calls are supplied separately.
+const groups = {
+  rest: { idle: '雑談', stall: '連続ツモ切り', repeat: '同牌の連打', dora: 'ドラの手出し',
+    drawnDora: 'ドラのツモ切り', lockedDora: '立直後のドラ切り', kanDora: '槓ドラが乗ったとき' },
+  call: { call: '鳴き', doraPon: 'ドラポン', doraTaken: 'ドラをポンされたとき', redPon: '赤五を含むポン',
+    daiminkan: '大明槓', ankan: '暗槓', kakan: '加槓', north: '北抜きが3枚以上' },
+  riichi: { riichi: '立直', chase: '追いかけ立直', chased: '追いかけられたとき' },
+  win: { win: '和了' },
+  yakuman: { yakuman: '役満' },
+};
+export const dialogueKinds = Object.values(groups).flatMap(group => Object.keys(group));
+
 export function speechFor({players: roster, dialogue, speech}) {
   const {lines = {}, familiar = {}} = dialogue || {};
   const {cues = {}, scriptHash} = speech?.recording || {};
@@ -32,13 +45,15 @@ export function speechFor({players: roster, dialogue, speech}) {
   // Let listeners find even the rarest clips without playing a specific hand.
   function auditions(person, pose) {
     const s = scriptFor(person.id);
-    if (pose === 'rest') return [
-      ['挨拶', 'greeting', person.greeting ? [person.greeting] : []],
-      ['雑談', 'idle', s.idle], ['顔なじみ', 'familiar', s.familiar],
-      ['足踏み', 'stall', s.stall], ...(s.repeat ? [['同牌の連打', 'repeat', s.repeat]] : []), ['ドラ切り', 'dora', s.dora], ['流局', 'formal', calls.slice(6)],
-    ].filter(([, , list]) => list?.length);
-    const labels = { riichi: '立直', call: '鳴き', win: '和了', yakuman: '役満' };
-    const selection = s[pose]?.length ? [[labels[pose], pose, s[pose]]] : [];
+    const selection = Object.entries(groups[pose] || {})
+      .filter(([kind]) => s[kind]?.length)
+      .map(([kind, label]) => [label, kind, s[kind]]);
+    if (pose === 'rest' && s.familiar.length) selection.push(['顔なじみ', 'familiar', s.familiar]);
+    if (!speech?.voices) return selection;
+    if (pose === 'rest') {
+      if (person.greeting) selection.unshift(['挨拶', 'greeting', [person.greeting]]);
+      selection.push(['流局', 'formal', calls.slice(6)]);
+    }
     if (pose === 'call') selection.push(['発声', 'formal', calls.slice(0, 3)]);
     if (pose === 'riichi') selection.push(['発声', 'formal', calls.slice(3, 4)]);
     if (pose === 'win') selection.push(['発声', 'formal', calls.slice(4, 6)]);

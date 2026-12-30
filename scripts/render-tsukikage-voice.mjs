@@ -2,6 +2,7 @@
 // and ffmpeg on PATH. No synthesis or network speech service in the client.
 // Start the engine with --host 127.0.0.1 --port 50237. Run from repo root.
 // Pass --avatars-only to remake the declaration-only voices independently.
+// Pass --dialogue-only if the cast, declarations and greetings are unchanged.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import roster from '../src/games/tsukikage/players.json' with { type: 'json' };
@@ -38,21 +39,24 @@ const calls = ["チ'イ", "ポ'ン", "カ'ン", "リ'イチ", "ロ'ン", "ツ'�
 // fishing float is ウキ and the pause in the crane's dance is マ.
 const readings = new Map([
   ...roster.map(person => [person.name, person.reading]),
-  ['明朝', 'みょうちょう'], ['夜道', 'よみち'], ['紐', 'ひも'],
+  ['明朝は', 'みょうちょうわ'], ['夜道', 'よみち'], ['紐', 'ひも'],
   ['柄は', 'がらは'], ['売り物', 'うりもの'], ['商売上手', 'しょうばいじょうず'],
   ['河', 'カワ'], ['点棒', 'テンボー'], ['一宿', 'イッシュク'],
   ['鈴の音', 'すずのね'], ['行灯', 'あんどん'], ['道が開けた', 'みちがひらけた'],
   ['ここからは一本道だ', 'ここからはイッポンミチだ'], ['間も舞', 'まも舞'],
   ['ひとっ走り', 'ひとっぱしり'],
   ['大商い', 'おおあきない'], ['は後や', 'はあとや'], ['の札', 'のふだ'],
-  ['千点', 'センテン'], ['一声', 'ひとこえ'], ['一音', 'いちおん'],
+  ['一声', 'ひとこえ'], ['一音', 'イチオン'],
   ['魚影', 'ぎょえい'], ['一息', 'ひといき'], ['一生ぶん', 'いっしょうぶん'],
   ['水面', 'みなも'], ['櫂', 'かい'], ['舵', 'かじ'], ['名品', 'めいひん'],
   ['今宵', 'こよい'], ['一晩', 'ひとばん'], ['灯が', 'あかりが'],
   ['眩しい', 'まぶしい'], ['弾けた', 'はじけた'], ['大鍋', 'おおなべ'],
-  ['浮き', 'うき'], ['いい引き', 'いいひき'], ['竿が', 'さおが'],
+  ['浮き', 'うき'], ['いい引き', 'いいひき'], ['竿', 'さお'],
   ['その杯、いい品', 'そのさかずき、いいしな'], ['弦', 'げん'],
   ['座布団、十枚', 'ざぶとん、じゅうまい'], ['ひと舞い', 'ひとまい'],
+  ['この牌', 'このパイ'], ['同じ牌', 'おなじパイ'], ['速い奴', 'はやいやつ'],
+  ['懐かれ', 'なつかれ'], ['柄が', 'がらが'], ['焼き栗', 'やきぐり'],
+  ['完品', 'かんぴん'], ['一品', 'ひとしな'],
 ]);
 function spoken(text) {
   let line = text.replaceAll('……', '。');
@@ -86,7 +90,8 @@ async function record(id, kind, text, index) {
   // Some voices nasalize a word-initial リ. Synthesize the same tap
   // between vowels, then discard the lead-in just before the consonant.
   const leadIn = formal && index === 3 && speaker === 10001;
-  const entry = formal ? text : spoken(text);
+  // Only a North tile being extracted is read as the tile name ペー.
+  const entry = formal ? text : spoken(kind === 'north' ? text.replaceAll('北', 'ペー') : text);
   const q = await engine('audio_query', {speaker, text: formal ? 'リーチ' : entry});
   if (formal) {
     q.accent_phrases = await engine('accent_phrases', { speaker, text: entry, is_kana: true });
@@ -156,15 +161,19 @@ function save(id, chunks) {
 }
 const checksum = createHash('sha256');
 const avatarsOnly = process.argv.includes('--avatars-only');
+const dialogueOnly = process.argv.includes('--dialogue-only');
+if (avatarsOnly && dialogueOnly) throw Error('Choose --avatars-only or --dialogue-only');
 for (const { id, greeting, avatarOnly } of roster) {
   if (avatarsOnly && !avatarOnly) continue;
-  const callsAndVoice = [];
-  for (const [i, call] of calls.entries()) {
-    const clip = await record(id, 'formal', call, i);
-    callsAndVoice.push(clip, Buffer.alloc(rate * 2 - clip.length));
+  if (!dialogueOnly) {
+    const callsAndVoice = [];
+    for (const [i, call] of calls.entries()) {
+      const clip = await record(id, 'formal', call, i);
+      callsAndVoice.push(clip, Buffer.alloc(rate * 2 - clip.length));
+    }
+    if (!avatarOnly) callsAndVoice.push(await record(id, 'greeting', greeting, 0));
+    save(id, callsAndVoice);
   }
-  if (!avatarOnly) callsAndVoice.push(await record(id, 'greeting', greeting, 0));
-  save(id, callsAndVoice);
   if (avatarOnly) continue;
   const script = scriptFor(id);
   checksum.update(JSON.stringify([id, greeting, script]));
@@ -187,4 +196,5 @@ for (const { id, greeting, avatarOnly } of roster) {
 }
 if (!avatarsOnly) writeFileSync('src/games/tsukikage/cues.json',
   JSON.stringify({ cues, scriptHash: checksum.digest('hex') }, null, 2) + '\n');
-writeFileSync(scratch + (avatarsOnly ? '/avatar-readings.tsv' : '/readings.tsv'), log.join('\n')+'\n');
+const readingFile = avatarsOnly ? 'avatar-readings' : dialogueOnly ? 'dialogue-readings' : 'readings';
+writeFileSync(scratch + '/' + readingFile + '.tsv', log.join('\n')+'\n');

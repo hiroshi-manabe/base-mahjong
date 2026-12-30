@@ -7,6 +7,8 @@ import { games } from '../src/games/catalog.js';
 import { speechFor } from '../src/games/speech.js';
 const { lineClip } = speechFor(games.tsukikage);
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
+import { checkpoint } from './fixtures/pacing.mjs';
+import { fixedWall } from './sanma-fixture.js';
 import { touchViewport } from './touch-viewport.mjs';
 
 const prefix = games.tsukikage.prefix;
@@ -46,12 +48,142 @@ function listen() {
   };
 }
 
-function assertPlayback(info, id, event) {
-  const clip = lineClip(id, event, info.caption);
+function assertPlayback(info, id, event, caption = info.caption) {
+  const clip = lineClip(id, event, caption);
   assert(clip, 'Caption belongs to this character and event: ' + JSON.stringify(info));
   assert.equal(info.file, clip.file);
   assert.equal(info.offset, clip.offset);
   if (clip.duration) assert.equal(info.duration, clip.duration);
+}
+
+// Follow a discarded three of circles from South to West (then a fourth
+// copy drawn by West), or let the human take the very same discard.
+function ponSave(human) {
+  const caller = 'm123p3367s118z222', other = 'm123456789p14s22';
+  const save = checkpoint([human ? caller : other, 'm24568p2679s468z3', human ? other : caller,
+    'm13479p467s1358z4'], ['z4', 'p3', 'z4', 'z5', 'z1', 'p3']);
+  const wall = save.round.wall;
+  const indicator = wall.indexOf('p2');
+  [wall[4], wall[indicator]] = [wall[indicator], wall[4]];
+  return { ...save, version: 3, cpu: [null, null, null],
+    cpuLog: [['p3_', 'z1_'], human ? [] : ['p333-', 'z2', 'p333-3'], ['z4_']] };
+}
+
+function threePlayerSave(tiles) {
+  return {
+    version: 3, firstDealer: 0, rules: { sanma: true, length: 'single' },
+    names: ['私', '01', '02'], decisions: [], record: { id: 'speech', partial: false, hands: [] },
+    round: { zhuangfeng: 0, jushu: 0, changbang: 0, lizhibang: 0, sequence: 0,
+      defen: [35000, 35000, 35000], wall: fixedWall(tiles) },
+  };
+}
+
+// Capture each insertion. A snapshot after the call misses a discard line
+// that appeared briefly and was immediately cleared by the declaration.
+function watchReactions() {
+  const trace = window.reactions = [];
+  new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.matches?.('.call-scene')) trace.push({
+        call: node.classList.contains('riichi-sweep') ? 'リーチ' : node.querySelector('.call-stroke').textContent,
+        seat: Number(node.dataset.seat),
+      });
+      if (node.matches?.('.table-dialogue')) trace.push({
+        trigger: node.dataset.trigger, name: node.querySelector('.dialogue-speaker b').textContent,
+        caption: node.querySelector('.dialogue-content span').textContent,
+      });
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
+
+async function reactions(browser, url, gameId, save, turns) {
+  const game = games[gameId];
+  const voiced = gameId === 'tsukikage';
+  const cast = (voiced ? ['ayano', 'raven', 'crane', 'owl'] : ['00', '01', '02', '03']).slice(0, save.names.length);
+  const prefs = { effects: false, music: false, speed: 2, confirm: false, noCalls: !turns.some(t => t.seat === 0) };
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  try {
+    await page.addInitScript(listen);
+    await page.addInitScript(watchReactions);
+    await page.addInitScript(({ prefix, save, prefs }) => {
+      // Keep incidental chatter out of the expected sequence. The CPU runs in a separate worker.
+      Math.random = () => .5;
+      localStorage.setItem(prefix + 'checkpoint', JSON.stringify(save));
+      localStorage.setItem(prefix + 'prefs', JSON.stringify(prefs));
+    }, { prefix: game.prefix, save: { ...save, gameId, lineup: cast }, prefs });
+    await page.goto(url + '?game=' + gameId);
+    await page.locator('[data-cmd=resume]:visible').click();
+    const expected = [];
+    for (const { call, seat, trigger, speaker = seat } of turns) {
+      const id = cast[speaker];
+      if (voiced) {
+        const files = [id + '-dialogue'];
+        if (call) files.push(cast[seat]);
+        await page.waitForFunction(files => files.every(file =>
+          window.readySpeakers.includes('tsukikage/voice/' + file)), files);
+      }
+      const tile = page.locator('.drawn[data-action]');
+      await tile.waitFor();
+      // Exercise the occasional locked discard response on this turn.
+      if (trigger === 'lockedDora') await page.evaluate(() => {
+        const random = Math.random;
+        Math.random = () => window.reactions.at(-1)?.trigger === 'riichi' ? 0 : random();
+      });
+      await tile.click();
+      if (seat === 0) {
+        const pon = page.getByRole('button', { name: 'ポン', exact: true });
+        await pon.waitFor();
+        assert.deepEqual(await page.evaluate(() => window.reactions), [], 'No reaction before accepting a pon');
+        await pon.click();
+      }
+      if (call) expected.push({ call, seat });
+      expected.push({ trigger, name: game.players.find(p => p.id === id).name });
+      await page.waitForFunction(n => window.reactions.length >= n, expected.length);
+      const trace = await page.evaluate(() => window.reactions);
+      assert.deepEqual(trace.map(({ caption, ...event }) => event), expected);
+      const { caption } = trace.at(-1);
+      assert(game.dialogue.lines[id][trigger].includes(caption), JSON.stringify(trace));
+      if (voiced) {
+        await page.waitForFunction(n => window.heard.length >= n, expected.length);
+        const heard = await page.evaluate(() => window.heard);
+        assert.deepEqual(heard.map(e => e.group), expected.map(e => e.call ? 'voice' : 'line'));
+        if (call) assertPlayback(heard.at(-2), cast[seat], 'formal', call);
+        assert.equal(heard.at(-1).caption, caption);
+        assertPlayback(heard.at(-1), id, trigger);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    console.error(gameId, turns, errors, await page.evaluate(() => [window.reactions, window.heard]));
+    throw error;
+  } finally { await page.close(); }
+}
+
+async function checkReactions(browser, url) {
+  for (const gameId of ['base', 'tsukikage']) {
+    await reactions(browser, url, gameId, ponSave(false), [
+      { call: 'ポン', seat: 2, trigger: 'doraPon' }, { call: 'カン', seat: 2, trigger: 'kakan' },
+    ]);
+    await reactions(browser, url, gameId, ponSave(true), [
+      { call: 'ポン', seat: 0, speaker: 1, trigger: 'doraTaken' },
+    ]);
+    // Human supplies White, the dora shown by a Red dragon indicator.
+    await reactions(browser, url, gameId, threePlayerSave({
+      hands: ['m19p123457s135z12', 'p123456s123z1255', 'm19p012478s33678'],
+      draws: 'z56', indicators: 'z7',
+    }), [{ call: 'ポン', seat: 1, trigger: 'doraPon' }]);
+    // After riichi, South draws the six of bamboo, then the fourth East.
+    await reactions(browser, url, gameId, threePlayerSave({
+      hands: ['m19p25789s1379z23', 'p123456s23z11166', 'm19p13479s2578z23'],
+      draws: 'z57m19s6z571', indicators: 's5p7', back: 'z3',
+    }), [
+      { call: 'リーチ', seat: 1, trigger: 'riichi' }, { speaker: 1, trigger: 'lockedDora' },
+      { call: 'カン', seat: 1, trigger: 'ankan' },
+    ]);
+  }
+  console.log('Base and Tsukikage dora pon, added kan and post-riichi dialogue and playback passed');
 }
 
 // A wrong path can still return 200 and the app's HTML in the preview
@@ -277,6 +409,7 @@ async function check(name, url) {
     assert(await page.evaluate(() => window.heard.some(e => e.group === 'voice' && e.offset === 3)));
     assert(!requests.some(req => req.includes('-dialogue.mp3')));
     assert.deepEqual(errors, []);
+    if (name === 'chromium') await checkReactions(browser, url);
     console.log(name + ': game switch, guest book, voice cues, style, save separation, CPU riichi, win and rankings passed');
   } catch (error) {
     console.error(name, host.url(), errors, await page?.evaluate(() => [window.heard, document.body.innerText.slice(-320)]).catch(() => null));

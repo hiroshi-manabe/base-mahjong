@@ -1,33 +1,12 @@
 import { tableSeat } from './seating.js';
-import { bonusCount, bonusTiles } from '../dora.js';
+import { reactionFor, resolvedReaction } from './dialogue-scenes.js';
 import { game } from './catalog.js';
 import { positions } from './players.js';
 import { lineClip, lines, tableGreetings } from './voice.js';
 export { lineClip, auditions, lines, tableGreetings } from './voice.js';
 
-// Keep this a presentation decision. Even a stall uses only what spectators
-// can see. In particular, three tsumogiri do not prove a lack of useful draws.
-export function dialogueTrigger({ players, event, dora, rules }, random = Math.random) {
-  // The human chooses an appearance, never a scripted reaction.
-  if (event.player === 0) return;
-  const player = players[event.player];
-  if (!player || !Object.hasOwn(lines, player.characterId)) return;
-  if (event.type === 'riichi') return 'riichi';
-  if (['chi', 'pon', 'kan'].includes(event.type)) return 'call';
-  if (event.type !== 'discard') return;
-  if (bonusCount(event.tile, bonusTiles({ dora, rules }))) return 'dora';
-  if (player.riichi) return;
-  const river = player.discards;
-  const last = river.slice(-4);
-  // Observe the third consecutive discard once, including called tiles.
-  // A bonus discard and a declaration have priority over casual remarks.
-  if (lines[player.characterId].repeat && last.length >= 3) {
-    const same = d => d.tile.replace('0', '5') === event.tile.replace('0', '5');
-    if (last.slice(-3).every(same) && (last.length === 3 || !same(last[0]))) return 'repeat';
-  }
-  if (last.length >= 3 && last.slice(-3).every(d => d.tsumogiri) && (last.length === 3 || !last[0].tsumogiri))
-    return 'stall';
-  if (random() < 0.075) return 'idle';
+export function dialogueTrigger(state, random = Math.random) {
+  return reactionFor(state, lines, random)?.trigger;
 }
 
 export function createScript(random = Math.random) {
@@ -123,15 +102,16 @@ function positionLine(surface, box, seat) {
   outline(box, w, h, em, top, top ? center - x : portrait.top + portrait.height / 2 - y);
 }
 
-export function showDialogue(state, prefs) {
+export function showDialogue(state, prefs, previous) {
   if (!prefs.dialogue || state.phase !== 'playing' || state.event.type === 'deal') {
     clearDialogue();
     return;
   }
-  const trigger = dialogueTrigger(state);
-  if (!trigger) return;
-  const player = state.players[state.event.player];
-  const seat = tableSeat(state.players, state.event.player);
+  const reaction = previous === undefined ? reactionFor(state, lines) : resolvedReaction(previous, state, lines);
+  if (!reaction) return;
+  const { player: speaker, trigger } = reaction;
+  const player = state.players[speaker];
+  const seat = tableSeat(state.players, speaker);
   const surface = document.querySelector('.table-surface');
   const badge = surface?.querySelector(`.nameplate.seat-${seat}`);
   if (!badge) return;
@@ -164,7 +144,7 @@ export function showDialogue(state, prefs) {
   const visible = Math.max(1900, duration);
   box.style.setProperty('--fade-after', (visible - 235) + 'ms');
   hideTimer = setTimeout(clearDialogue, visible);
-  return clip;
+  return { clip, speaker };
 }
 
 export function showWinDialogue(dialog, state, prefs) {

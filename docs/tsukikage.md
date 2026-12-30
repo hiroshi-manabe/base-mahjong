@@ -51,6 +51,8 @@
 
 ![下家の旅人がリーチをかけた直後の吹き出し](tsukikage-line.webp)
 
+「鳴き」ではドラポン、ドラをポンされたとき、赤五を含むポン、暗槓・加槓・大明槓、北抜きの声を選べる。「立直」には追いかける側と追いかけられる側の声がある。「通常」では手出し、ツモ切り、立直後のドラ切りを聴き比べられる。他家がドラをポンしたときは鳴いた人、自分がポンしたときはドラを切った人の声になる。
+
 顔なじみへのセリフは、その相手と同卓したときだけ雑談の候補になる。例えば福狸は綾乃の藍染めに目を留め、三毛は烏丸の店の紐をねだる。相手が自分の席でも、自動で返事をすることはない。
 
 役やドラは共通の読み手が読み上げる。その後で他家の和了者が感想を話す。和了者の絵が消えたあとでも、精算画面の名前の下に同じ一言が残る。
@@ -73,8 +75,8 @@
 
 - [人物と判断の設定](../src/games/tsukikage/players.json)のIDを、画像・音声・セリフ・対局データに共通して使う。対局中に場風や自風が変わっても配役は変わらない。
 - 一人につき立ち絵1枚、肖像3枚、通常・立直・鳴き・和了・役満の場面用5枚がある。[立ち絵と肖像](character-art.md)・[場面用の作画資料](tsukikage-art.md)・[画像ファイル](../public/art/tsukikage/)
-- [台本](../src/games/tsukikage/dialogue.json)には、雑談・鳴き・立直・足踏み・ドラ切り・和了・役満の7場面に各4通り、顔なじみ2人に各1通りの計30本を用意した。これに挨拶1本、宣言と流局の発声8本を加え、16人で624本になる。「旅の客」は宣言と流局の発声8本だけを持ち、作品全体で632本になる。[表示と再生の条件](mahjong-game-design.md#席と声の対応)
+- [台本](../src/games/tsukikage/dialogue.json)には、基本の7場面に各4通り、[個別の13場面](game-effects.md#対局者の台詞)と顔なじみ2人に各1通り、1人43本のセリフを用意した。16人分のセリフ688本に各人の挨拶1本、宣言と流局の発声8本を加え、832本になる。「旅の客」は宣言と流局の発声8本だけを持ち、作品全体で840本になる。[表示と再生の条件](mahjong-game-design.md#席と声の対応)
 - 音声は [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) の9種類の音声ライブラリを使い、人物ごとに高さ、話速、抑揚などを設定して事前に合成した。[クレジットと利用条件](../third_party/audio.md)・[音源](../public/audio/tsukikage/voice/)
-- 再生成する場合は [Nemo Engine 0.26.0](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0) を `--host 127.0.0.1 --port 50237` で起動し、FFmpeg を実行できる環境でリポジトリ直下から `node scripts/render-tsukikage-voice.mjs` を実行する。[合成スクリプト](../scripts/render-tsukikage-voice.mjs)が発声と挨拶を `<id>.mp3`、対局中のセリフを `<id>-dialogue.mp3` にまとめ、[再生位置](../src/games/tsukikage/cues.json)と確認用の読み一覧 `test-results/moon/voice/readings.tsv` を出力する。「旅の客」の発声だけを作り直すときは `--avatars-only` を付ける。表示文と読みを照合し、人名や多義語の読みと短い発声の語頭・語尾を試聴する。
+- 再生成する場合は [Nemo Engine 0.26.0](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0) を `--host 127.0.0.1 --port 50237` で起動し、FFmpeg を実行できる環境でリポジトリ直下から `node scripts/render-tsukikage-voice.mjs` を実行する。[合成スクリプト](../scripts/render-tsukikage-voice.mjs)が発声と挨拶を `<id>.mp3`、対局中のセリフを `<id>-dialogue.mp3` にまとめ、[再生位置](../src/games/tsukikage/cues.json)と確認用の読み一覧 `test-results/moon/voice/readings.tsv` を出力する。配役、宣言、挨拶が変わらず、セリフだけを再収録する場合は `--dialogue-only` を付ける。読み一覧のファイル名は `dialogue-readings.tsv` になる。「旅の客」の発声だけを作り直すときは `--avatars-only` を付ける。表示文と読みを照合し、人名や多義語の読みと短い発声の語頭・語尾を試聴する。
 - `node --test tests/tsukikage.test.js` では配役、台本と音源の対応、同じ局面での打ち方の違いを確認する。`npm run build` の後に `node tests/tsukikage.mjs` を実行すると、作品の切り替え、試聴、中断局の復元、立直、和了、順位表示と消音の設定をブラウザで確認できる。
-- 公開用ビルドの音声と画像は `node tests/tsukikage-media.mjs` で検査する。Chromium で全632区間を復号し、各区間の長さと音量を調べる。17人分の画像、計153枚も読み込む。
+- 公開用ビルドの音声と画像は `node tests/tsukikage-media.mjs` で検査する。Chromium で全840区間を復号し、各区間の長さと音量を調べる。17人分の画像、計153枚も読み込む。

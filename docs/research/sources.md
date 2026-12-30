@@ -284,11 +284,11 @@
 | <a name="s272"></a>S272 | [ゲームR](games.md#game-r) | 下家の発言 | [対話275](../conversations/038-dialogue-and-orientation.md#turn-275) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
 | <a name="s273"></a>S273 | [ゲームR](games.md#game-r) | 和了者と他家の会話 | [対局中と局終了時のキャラクター画像](player-portraits.md) · [対話275](../conversations/038-dialogue-and-orientation.md#turn-275) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) · [対話330](../conversations/045-character-reactions.md#turn-330) |
 | <a name="s274"></a>S274 | [ゲームR](games.md#game-r) | 更新履歴と利用者の報告 | [対話275](../conversations/038-dialogue-and-orientation.md#turn-275) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
-| <a name="s275"></a>S275 | [ゲームB](games.md#game-b) | 発声条件の確認 | [ドラの重複とドラ切り](dora-effects.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
+| <a name="s275"></a>S275 | [ゲームB](games.md#game-b) | 発声条件の確認 | [ドラの重複とドラ切り](dora-effects.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) · [対局者のセリフ](character-dialogue.md) · [対話491](../conversations/072-dialogue-scenes.md#turn-491) |
 | <a name="s276"></a>S276 | [ゲームF](games.md#game-f) | 利用者による発声の報告 | [ドラの重複とドラ切り](dora-effects.md) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
 | <a name="s277"></a>S277 | [ゲームK](games.md#game-k) | モバイル版の試遊記事 | [ツモ・副露・倒牌で手を出す場面](hand-actions.md) · [対局者のセリフを入れる場面](character-dialogue.md) · [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) · [対話279](../conversations/038-dialogue-and-orientation.md#turn-279) · [対話487](../conversations/071-hand-actions.md#turn-487) |
 | <a name="s278"></a>S278 | [ゲームE](games.md#game-e) | 公式の比較図 | [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
-| <a name="s279"></a>S279 | [ゲームE](games.md#game-e) | 利用者による音声一覧 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
+| <a name="s279"></a>S279 | [ゲームE](games.md#game-e) | 利用者による音声一覧 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) · [対局者のセリフ](character-dialogue.md) · [対話491](../conversations/072-dialogue-scenes.md#turn-491) |
 | <a name="s280"></a>S280 | [ゲームG](games.md#game-g) | プレイ中の発声の報告 | [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
 | <a name="s281"></a>S281 | [ゲームG](games.md#game-g) | 雑談の発生条件 | [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
 | <a name="s282"></a>S282 | [ゲームG](games.md#game-g) | セリフ一覧 | [対話276](../conversations/038-dialogue-and-orientation.md#turn-276) |
@@ -444,7 +444,7 @@
 | <a name="s432"></a>S432 | [ゲームB](games.md#game-b) | 利用者による解説 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [対話394](../conversations/055-missions-and-powers.md#turn-394) |
 | <a name="s433"></a>S433 | [ゲームH](games.md#game-h) | 公式の操作説明 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) |
 | <a name="s434"></a>S434 | [ゲームC](games.md#game-c) | 鳴きの詳細指定 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) |
-| <a name="s435"></a>S435 | [ゲームF](games.md#game-f) | 人物別のセリフ記録 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) |
+| <a name="s435"></a>S435 | [ゲームF](games.md#game-f) | 人物別のセリフ記録 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [対局者のセリフ](character-dialogue.md) · [対話491](../conversations/072-dialogue-scenes.md#turn-491) |
 | <a name="s436"></a>S436 | [ゲームC](games.md#game-c) | アーケード版の選曲 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [場面別のBGMと発声・効果音](music-and-sound.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s437"></a>S437 | [ゲームA](games.md#game-a) | 発声と効果音の設定 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) · [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s438"></a>S438 | [ゲームH](games.md#game-h) | 音声設定 | [麻雀ゲームの演出・操作支援とレベル1の設定範囲](level1-effects.md) |
@@ -513,7 +513,7 @@
 | <a name="s501"></a>S501 | [ゲームE](games.md#game-e) | 東二局の対局映像 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s502"></a>S502 | [ゲームB](games.md#game-b) | 東一局・南一局の録画 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s503"></a>S503 | [ゲームO](games.md#game-o) | 配信の目次 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
-| <a name="s504"></a>S504 | [ゲームG](games.md#game-g) | 公式の更新履歴 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
+| <a name="s504"></a>S504 | [ゲームG](games.md#game-g) | 公式の更新履歴 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) · [対局者のセリフ](character-dialogue.md) · [対話491](../conversations/072-dialogue-scenes.md#turn-491) |
 | <a name="s505"></a>S505 | [ゲームG](games.md#game-g) | 人物1・発声例125 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s506"></a>S506 | [ゲームG](games.md#game-g) | 人物2・発声例56 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |
 | <a name="s507"></a>S507 | [ゲームL](games.md#game-l) | バージョン5.0の変更 | [荒牌流局の発声と文字表示、対局中の演出](presentation-effects.md) |

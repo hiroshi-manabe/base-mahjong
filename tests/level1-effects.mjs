@@ -81,15 +81,17 @@ async function run(url, engine) {
 
     const dialogue = await f.evaluate(async () => {
       const {dialogueTrigger} = await import('/src/games/dialogue.js');
-      const trigger = (player,tiles,riichi=false) => dialogueTrigger({
-        players:[player,player].map(()=>({characterId:'a',riichi,
+      const trigger = (player,tiles,riichi=false,characterId='a') => dialogueTrigger({
+        players:[player,player].map(()=>({characterId,riichi,
           discards:tiles.map(tile=>({tile,tsumogiri:true}))})),
         dora:[],event:{type:'discard',player,tile:tiles.at(-1)},
       },()=>1) ?? null;
       return [trigger(1,['p0','p5','p5']),trigger(1,['z1','z1','z1','z1']),trigger(1,['z1','z2','z1']),
-        trigger(1,['p5','p5','p0']),trigger(0,['z1','z1','z1']),trigger(1,['z1','z1','z1'],true)];
+        trigger(1,['p5','p5','p0']),trigger(0,['z1','z1','z1']),trigger(1,['z1','z1','z1'],true),
+        // B supplies only repeat. A missing dora cue must not fall through to repeat.
+        trigger(1,['z1','z2','z1'],false,'b'),trigger(1,['p5','p5','p0'],false,'b')];
     });
-    assert.deepEqual(dialogue,['repeat',null,'stall','dora',null,null]);
+    assert.deepEqual(dialogue,['repeat',null,'stall','dora',null,null,null,null]);
     assert.deepEqual(errors,[]);
     console.log(engine.name(),'Level 1 previews, payment counts, disclosure and repeat cue passed');
   } finally { await browser.close(); }

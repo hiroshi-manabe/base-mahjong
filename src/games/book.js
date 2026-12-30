@@ -7,7 +7,7 @@ import { escape } from '../table.js';
 import { availability, avatar, canPick, cast, character, illustration, personalAvatars, poses } from './content.js';
 import { game } from './catalog.js';
 import { modeLinks } from './mode-links.js';
-import { auditions, lines, lineClip } from './voice.js';
+import { auditions, lineClip } from './voice.js';
 import { seatPositions } from './seating.js';
 import { characterCard, installPortraitView, profileHint } from './profile.js';
 import { profileFor, sharedStrategy, supportsFormat } from './formats.js';
@@ -75,11 +75,8 @@ function dialogueMenu(groups) {
 // A scene may have only an illustration, only text or a list of spoken lines.
 // Keep the profile available even when none of the optional scenes exist.
 function dialogue(person, pose) {
-  if (game.speech?.voices) return auditions(person, pose === 'standing' ? 'rest' : pose);
-  if (pose === 'rest') return [];
-  const events = pose === 'standing' ? { idle: '通常', stall: '手が進まないとき', dora: 'ドラ切り' }
-    : { [pose]: poses[pose] };
-  return Object.entries(events).map(([kind, label]) => [label, kind, lines[person.id]?.[kind]]);
+  if (pose === 'rest' && !game.speech?.voices) return [];
+  return auditions(person, pose === 'standing' ? 'rest' : pose);
 }
 
 function quoteHTML(text) {

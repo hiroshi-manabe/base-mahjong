@@ -100,6 +100,17 @@ Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明�
 
 The [two-tier layout](docs/mahjong-game-design.md#二段配置と副露の順序) may show the same arrangement for different call orders. Inferring the full sequence from tile positions is optional. The discard viewer shows the order in which the groups were formed.
 
+## Opponent dialogue
+
+Preserve these four [dialogue invariants](docs/mahjong-game-design.md#対局者のセリフ) in both games, including every alternative, fallback and voice cue.
+
+- Match the speaker’s available choices. After their riichi, exclude hand development, changed waits and voluntary discard decisions. Track other players’ riichi separately.
+- Attribute the current tile to its actual source. Only a fresh claim can thank a supplier. An added kan uses the caller’s own fourth tile even though the original pon retains its supplier.
+- Use public observations alone. Neither wording, timing nor silence may reveal concealed hands, intentions or unclaimed options.
+- Require every line to fit the table rules, player count and confirmed state. Check indicator bonuses separately from red fives. Wait for resolution before reacting to a discard, kan or extracted North.
+
+Keep optional speech off the human seat even with a shared avatar. Give each discard and its resolution at most one remark. Keep formal announcements and gameplay independent of it. Run `node --test tests/dialogue.test.js tests/dialogue-wording.test.js tests/tsukikage.test.js`, then after a build run `node tests/dialogue.mjs`, `node tests/tsukikage.mjs` and `node tests/tsukikage-media.mjs`. Check both the subtitle and the actual speaker and recording offset.
+
 ## Maintaining the mahjong design guide
 
 When development, playtesting, or research reveals a lesson that other mahjong game developers could use, update [the Japanese design guide](docs/mahjong-game-design.md) in the same change. Keep the link near the top of [README.md](README.md) working.

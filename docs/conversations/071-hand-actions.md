@@ -1,6 +1,6 @@
 # 第71章　ツモで手を出さない作品でも、副露や倒牌では出すか
 
-2026年12月30日（日本時間）　·　[← 前章](070-discard-timing.md)　·　[会話の目次](README.md)
+2026年12月30日（日本時間）　·　[← 前章](070-discard-timing.md)　·　[会話の目次](README.md)　·　[次章 →](072-dialogue-scenes.md)
 
 打牌時には牌を持つ手を表示できるようになっていた。副露にも手を添える作品があるかを調べるうち、同じ席でもツモと鳴きで表示が違う例が見つかった。和了と流局では両手を出す席と出さない席を比べ、作品ごとに六つの動作を選ぶ案を出した。
 
@@ -145,4 +145,4 @@ I'd still leave the effects disabled in Base and Tsukikage by default.
 
 ---
 
-[← 前章](070-discard-timing.md)　·　[会話の目次](README.md)
+[← 前章](070-discard-timing.md)　·　[会話の目次](README.md)　·　[次章 →](072-dialogue-scenes.md)

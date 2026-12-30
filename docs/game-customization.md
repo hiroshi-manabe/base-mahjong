@@ -137,7 +137,7 @@ export default async function halo({ layer, signal, durationMs }) {
 - [UIの画像と本文の書体](game-ui.md)は `ui` に指定する。固定ラベルの絵、[操作状態ごとのアイコンとボタン](game-ui.md#アイコンとボタンの外観)、点数や名前を組み立てるシート、メッセージや説明用の書体を個別に設定する。[確認方法](ui-coverage.md)を参照。
 - [画面遷移](game-transitions.md)は `transitions` に指定する。`routes` で画面の出入り、`opening` で初回の紹介と各局の配牌、`timing` で役読み・流局の時間を調整できる。
 - [和了時の画像](game-results.md#役名と打点区分の画像)は `scoreArt` に指定する。画像はすべて作品内の `./` で始まる相対パスにする。`layout` で役読みの配置を選び、画像は役ごとに省略できる。[碧岸](../tests/games/slate/score-art.json)と[雷閃](../tests/games/voltage/score-art.json)はそれぞれ独立した設定を持つ。
-- [台本](../src/games/tsukikage/dialogue.json)は `dialogue.lines` に人物ID、その中に場面名と文字列の配列を置く。場面は `idle`、`call`、`riichi`、`stall`、`dora`、`win`、`yakuman`。顔なじみへの一言は `familiar` に話者ID、相手IDの順に指定する。人間の席は雑談をしない。
+- [台本](../src/games/tsukikage/dialogue.json)は `dialogue.lines` に人物ID、その中に場面名と文字列の配列を置く。[20場面の選択条件と省略時の扱い](game-effects.md#対局者の台詞)を参照。顔なじみへの一言は `familiar` に話者ID、相手IDの順に指定する。人間の席は雑談をしない。
 - 発声を省く場合は `speech` を省略する。`{"seats":true}` は席別の標準音声。人物別の場合は `voices` に拡張子を除いたパス（例 `"./voice/{id}"`）を指定する。8種の宣言と挨拶を1秒刻みで収めたMP3と、必要なら `-dialogue.mp3` と[台詞の開始位置・長さ（ミリ秒）](../src/games/tsukikage/cues.json)を用意する。`sounds.discard` と `sounds.dora` はそれぞれ通常打牌、ドラ打牌の WAV または MP3。未指定時と読み込み失敗時は標準音を使う。
 - [音楽の例](../src/games/base/music.json)では `tracks` の曲IDごとに `file`、`label`、`gain` を設定し、`defaultTrack` に通常対局の既定曲IDを指定する。`bytes` はファイルから計算できる。場面別の `loops` と `clips` は開始秒、長さ（秒）、音量、表示名の順。タイトルの全曲再生では長さを `null` とする。`credits` は曲ごとに分類、曲名、作者、利用条件、参照先等を記す。
 - `finishes` は背色IDから表示名と色の組、`themes` はテーマID、表示名、背色ID、卓布のCSS背景、任意の画像パスの順に並べた配列の一覧。先頭が既定のテーマ。`themeOptions` はテーマIDごとに立ち絵 `standing`、既定曲 `music`、強調色 `accent`、[牌の材質と絵柄](#牌の表と裏の画像) `material` を指定する。[夜行零時の例](../tests/games/yako/game.json)では同じ人物のまま絵と配色と曲を替える。

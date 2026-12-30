@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { games } from '../src/games/catalog.js';
 import { cpuPlayersFor, playersFor, seating } from '../src/games/players.js';
-import { speechFor } from '../src/games/speech.js';
+import { speechFor, dialogueKinds } from '../src/games/speech.js';
 import { musicFor } from '../src/games/score-music.js';
 import Majiang from '../src/engine/core.js';
 import { StylePlayer } from '../src/engine/personality.js';
@@ -76,8 +76,10 @@ test('every caption selects a matching non-overlapping phrase, without a fallbac
     assert.deepEqual(lineClip(id, 'greeting'), { file, offset: 8 });
     assert(statSync(`public/audio/${file}.mp3`).size > 8 * 8000);
     let end = 0;
-    for (const kind of [...triggers, 'familiar']) {
-      assert.equal(script[kind].length, kind === 'familiar' ? 2 : 4);
+    assert.deepEqual(Object.keys(script).sort(), [...dialogueKinds, 'familiar'].sort());
+    assert.deepEqual(Object.keys(cues[id]), Object.keys(script));
+    for (const kind of Object.keys(script)) {
+      assert.equal(script[kind].length, kind === 'familiar' ? 2 : triggers.includes(kind) ? 4 : 1);
       assert.equal(cues[id][kind].length, script[kind].length);
       for (const [i, text] of script[kind].entries()) {
         assert(text.trim() && text.length <= 12 && !unique.has(text), text);
@@ -94,7 +96,7 @@ test('every caption selects a matching non-overlapping phrase, without a fallbac
     const length = statSync(`public/audio/${file}-dialogue.mp3`).size / 8;
     assert(length >= end && length < end + 300, id);
   }
-  assert.equal(unique.size, 480);
+  assert.equal(unique.size, 688);
   assert.equal(checksum.digest('hex'), scriptHash, 'Regenerate the recordings after editing a spoken line');
 });
 
@@ -114,7 +116,7 @@ test('each guest recognizes only familiar faces at this table', () => {
   }
 });
 
-test('the guest book can audition all 624 utterances by speaker, pose and caption', () => {
+test('the guest book can audition all 832 utterances by speaker, pose and caption', () => {
   const unique = new Set();
   for (const person of roster) {
     for (const pose of ['rest','call','riichi','win','yakuman']) {
@@ -127,7 +129,7 @@ test('the guest book can audition all 624 utterances by speaker, pose and captio
       }
     }
   }
-  assert.equal(unique.size, 624);
+  assert.equal(unique.size, 832);
 });
 
 test('music selections accept only pieces in the active game and match the shipped recordings', () => {

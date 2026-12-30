@@ -12,6 +12,7 @@ import { validateTable } from '../src/games/table-options.js';
 import { handEffectTargets } from '../src/games/discard-hand-options.js';
 import { validateThemeMaterial } from '../src/games/render-options.js';
 import { playerAccess } from '../src/games/roster.js';
+import { dialogueKinds } from '../src/games/speech.js';
 import { nameKeyboards } from '../src/games/name-keyboard.js';
 import { assertScreens, isImage } from '../src/games/screens.js';
 import { yakuClip } from '../src/yaku-voice.js';
@@ -391,7 +392,7 @@ export function validateGame(g, folder = g?.id) {
   if (g.dialogue) fields(g.dialogue,'dialogue',['lines','familiar']);
   for (const [id,script] of Object.entries(g.dialogue?.lines || {})) {
     if (!people.has(id)) fail('dialogue.lines.'+id);
-    fields(script,'dialogue.lines.'+id,['idle','dora','riichi','win','yakuman','call','stall','repeat']);
+    fields(script,'dialogue.lines.'+id,dialogueKinds);
     for (const [event,lines] of Object.entries(script)) if (!Array.isArray(lines) || !lines.length || !lines.every(plain))
       fail(`dialogue.lines.${id}.${event}`);
   }
