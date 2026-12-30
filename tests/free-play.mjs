@@ -10,6 +10,22 @@ await server.listen();
 const engines = { chromium, firefox, webkit };
 const initialIds = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, '0'));
 const candidateIds = locator => locator.evaluateAll(nodes => nodes.map(n => n.dataset.candidate));
+
+async function checkBookLines(book, id, pose) {
+  const kinds = {
+    standing: ['idle', 'stall', 'repeat', 'dora', 'drawnDora', 'lockedDora', 'kanDora'],
+    call: ['call', 'doraPon', 'doraTaken', 'redPon', 'daiminkan', 'ankan', 'kakan', 'north'],
+    riichi: ['riichi', 'chase', 'chased'],
+    win: ['win'],
+    yakuman: ['yakuman'],
+  };
+  const lines = games.base.dialogue.lines[id];
+  const expected = kinds[pose].flatMap(kind => lines[kind].map(text => [kind, text]));
+  const options = await book.locator('[data-quote] option').evaluateAll(nodes =>
+    nodes.map(node => [node.dataset.kind, node.textContent]));
+  assert.deepEqual(options, expected, 'Base character ' + id + ' in ' + pose);
+}
+
 async function sanmaSetup(browser, gameId, touch) {
   const { prefix } = games[gameId];
   const url = server.resolvedUrls.local[0] + '?game=' + gameId;
@@ -152,14 +168,14 @@ async function check(name) {
       assert.equal(await book.locator('[data-confirm-pick],[data-candidate=""],.choices small').count(), 0);
       await click('[data-candidate="16"]');
       assert.equal(await book.locator('.base-profile dd').count(), 5);
-      assert.equal(await book.locator('option').count(), 12);
+      await checkBookLines(book, '16', 'standing');
       const nav = book.locator('nav');
       const start = await nav.boundingBox();
       for (const scene of ['call','riichi','win','yakuman']) {
         await click('[data-guest-pose="' + scene + '"]');
         const art = book.locator('[data-pose="' + scene + '"] svg');
         assert.equal(await art.locator('text').textContent(), '16');
-        assert.equal(await book.locator('option').count(), 4);
+        await checkBookLines(book, '16', scene);
         assert.deepEqual(await nav.boundingBox(), start);
         assert(await art.evaluate(el => {
           const r = el.getBoundingClientRect();
