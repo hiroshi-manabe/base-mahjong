@@ -107,6 +107,7 @@ function affected(file) {
   if (/^(docs\/|(?:README|AGENTS)\.md$|third_party\/.*\.md$|LICENSE$)/.test(file)) return [];
   if (file === 'tests/table-layout.mjs') return ['table','game-table','game-geometry','sanma-layout','sanma-wall-layout'];
   if (file === 'tests/fixtures/setup-layout.js' || file === 'tests/setup-layout.test.js') return ['setup-layout'];
+  if (file === 'tests/fixtures/discard-paint.mjs') return ['rivers'];
   if (file === 'tests/journey-scenes.mjs') return ['game-modes'];
   if (/^tests\/transitions[.-]/.test(file)) return ['game-transitions'];
   if (/^tests\/level2[.-]/.test(file)) return ['level1-effects','level2-trials','level2-layers','level2-balance','level2-phases','game-transitions','result-tempo','game-results','score-art','game-viewport','physical-rivers','tile-materials','ui-art','ui-fonts'];

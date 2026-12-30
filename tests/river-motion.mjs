@@ -1,6 +1,7 @@
 // Check the painted order, not just the end coordinates of a discard.
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
+import { checkDiscardPaint } from './fixtures/discard-paint.mjs';
 
 async function setup() {
   const { menuHTML } = await import('/src/match-menu.js');
@@ -114,17 +115,17 @@ async function setup() {
     const start = layer?.querySelector(id ? '.tile-crown' : '.mj-tile');
     if (!start) throw Error('Missing standing artwork at seat ' + id);
     const lift = layer.getAnimations()[0];
-    const motion = moving.getAnimations()[0];
+    const motion = moving.closest('.river-slot').getAnimations()[0];
     const cast = felt.querySelector('.discard-cast');
     const floor = cast.getAnimations()[0];
     if (cast.parentElement !== felt || Number(getComputedStyle(cast).zIndex) >= 0)
       throw Error('Shadow must be below the river and the standing racks');
-    const paints = [lift, motion, floor, moving.parentElement.querySelector('.river-shadow').getAnimations()[0]];
+    const paints = [lift, motion, floor];
     for (const animation of paints) {
       if (animation.effect.getTiming().duration !== 300) throw Error('Discard clock drift');
       animation.pause();
     }
-    const flip = motion.effect.getKeyframes().find(k => Number(k.opacity) === 1).offset;
+    const flip = lift.effect.getKeyframes().find(k => Number(k['--discard-opacity']) === 0).offset;
     if (flip < .374 || flip >= 1 || (id && flip > .65))
       throw Error('Invalid hand-off at seat ' + id + ' t=' + flip);
     const panels = [...felt.querySelectorAll('.nameplate,.nameplate .portrait,.dora,.table-counters')]
@@ -190,7 +191,7 @@ async function setup() {
         const sounds = [];
         const done = playTableEvent(state,origin,dwell,false,s=>sounds.push(s),null,{announced:true});
         const tile = felt.querySelector('.latest-tile');
-        const motion = tile.getAnimations()[0];
+        const motion = tile.closest('.river-slot').getAnimations()[0];
         const face = tile.querySelector('.mj-tile__face');
         const flash = () => face.getAnimations().some(a=>a.id === 'dora-contact');
         if (motion.effect.getTiming().duration !== duration) throw Error('Wrong duration for ' + dwell);
@@ -202,7 +203,7 @@ async function setup() {
         const dora = type === 'discard';
         if (sounds.join() !== (dora ? 'doraDiscard' : 'discard') || flash() !== dora)
           throw Error('Wrong sound or light at contact for ' + type);
-        if (felt.querySelector('.discard-cast,.discard-release,.crossing'))
+        if (felt.querySelector('.discard-cast,.discard-release,.crossing,.river-slot.in-flight'))
           throw Error('Motion survived contact');
       }
     }
@@ -321,8 +322,11 @@ async function setup() {
     }
     if (type === 'ron') showWinSource({ result: { loser: id, yaku: [] } }, state.event, false);
     else playTableEvent(state, origin, 195, false, null, abort.signal);
-    const animation = moving.getAnimations({ subtree: true }).find(a => a.animationName !== 'dora-sweep');
-    const flight = shadow.getAnimations()[0];
+    const slot = moving.closest('.river-slot');
+    const flight = slot.getAnimations()[0];
+    const animation = flight ?? moving.getAnimations({ subtree: true }).find(a => a.animationName !== 'dora-sweep');
+    if (moving.getAnimations().length || shadow.getAnimations().length)
+      throw Error('The face and body must share one discard animation');
     const floor = felt.querySelector('.discard-cast')?.getAnimations()[0];
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (Boolean(animation) === reduced) throw Error('Unexpected motion state: ' + type);
@@ -339,16 +343,14 @@ async function setup() {
         throw Error('Incorrect temporary river face layer for ' + type);
     }
     animation?.pause();
-    flight?.pause();
     floor?.pause();
     let checked = 0;
     for (const fraction of animation ? [0, .1, .3, .5, .7, .85, .9, .93, .932, .95, .99] : [1]) {
       if (animation) {
-        // Reading currentTime can round the value. Seek both animations
-        // to the same unrounded timestamp, even at high speeds.
+        // Seek only the shared tile pose and the separate shadow on the felt.
         const time = fraction * animation.effect.getTiming().duration;
         animation.currentTime = time;
-        if (flight) flight.currentTime = floor.currentTime = time;
+        if (flight) floor.currentTime = time;
       }
       const r = moving.getBoundingClientRect();
       const s = shadow.getBoundingClientRect();
@@ -367,7 +369,7 @@ async function setup() {
       const raised = flight && fraction < 279.375/300;
       const depthChange = Number(getComputedStyle(moving).zIndex) - landingDepth;
       const travel = depth(r) - depth(settled);
-      if (raised ? depthChange < 1000 : Math.abs(depthChange - travel) > 1.1)
+      if (!Number.isFinite(depthChange) || (raised ? depthChange < 1000 : Math.abs(depthChange - travel) > 1.1))
         throw Error(`Incorrect moving depth in seat ${id} ${type} #${count} at ${fraction}: ${depthChange} vs ${travel}`);
       const current = bounds(r, points);
       for (const { tile, rect, bounds: other } of old) {
@@ -401,7 +403,8 @@ async function setup() {
     }
     abort.abort();
     clearEffects();
-    if (shadow.getAnimations().length) throw Error('Interrupted discard left its shadow moving');
+    if (slot.getAnimations().length || slot.classList.contains('in-flight'))
+      throw Error('Interrupted discard left its slot moving');
     return checked;
   };
 }
@@ -416,6 +419,10 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(setup);
+      if (name === 'chromium') {
+        await page.setViewportSize({ width: 956, height: 720 });
+        await checkDiscardPaint(page);
+      }
       for (const [width, height] of [[820, 1021], [375, 502], [502, 375], [1231, 715]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));

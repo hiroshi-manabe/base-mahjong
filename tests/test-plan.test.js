@@ -73,6 +73,12 @@ test('small selections stay together, larger ones skip empty jobs and unrelated 
   checkAssignments(level2);
 });
 
+test('the live discard capture runs with the river motion checks', () => {
+  const plan = select(['tests/fixtures/discard-paint.mjs']);
+  assert.deepEqual(jobs(plan), ['site', 'rivers']);
+  assert.deepEqual(plan.matrix, select(['tests/river-motion.mjs']).matrix);
+});
+
 test('author checks use the standalone deployment and its custom CPU fixture',()=>{
   for (const path of ['scripts/check-game.mjs','tests/check-game.test.js']) {
     const plan = select([path]);

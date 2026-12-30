@@ -1,3 +1,26 @@
+/* Keep the upright sprite, laid tile and felt shadow on the same rendering
+   path, including the instant the two sprites exchange visibility. */
+@property --discard-x { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --discard-y { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --discard-depth { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --discard-opacity { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --discard-scale { syntax: "<number>"; inherits: false; initial-value: 1; }
+/* Inherit one pose. Transforming the slot itself would put the lower rim
+   in the face's stacking context and cover the adjacent tile. */
+.discard-cast, .discard-release, .river-slot.in-flight > :is(.river-shadow, .mj-tile) {
+  translate: var(--discard-x) var(--discard-y);
+  opacity: var(--discard-opacity);
+}
+.hand > .hand-tile, .opponent-hand > .concealed > * {
+  translate: var(--discard-hold, none);
+}
+#felt .river-slot.in-flight > .mj-tile.latest-tile {
+  /* Resolve fractional animation samples to an integer here. WebKit can
+     otherwise discard the interpolated z-index and fall back to auto. */
+  z-index: calc(var(--discard-depth));
+  clip-path: var(--discard-clip, none);
+}
+
 #table-fx {
   container-type: size;
 }
@@ -324,7 +347,7 @@
 }
 
 .opponent-hand > .discard-release, #rack .discard-release {
-  opacity: 0;
+  scale: var(--discard-scale);
   position: absolute;
   left: 0;
   top: 0;

@@ -62,7 +62,7 @@ function observe({ prefix, save, speed }) {
       // Seek the real rack effects synchronously, before the browser can
       // advance a fast throw. There must be no frame between the two rows.
       const holds = Array.from(hand).flatMap(el=>el.parentElement.getAnimations())
-        .filter(a=>a.effect.getKeyframes().some(k=>'translate' in k));
+        .filter(a=>a.effect.getKeyframes().some(k=>'--discard-hold' in k));
       // The physical throw is painted directly and has no DOM animation.
       const duration = speed === 2 ? 55 : 300;
       const read = t => {
@@ -122,10 +122,10 @@ function observe({ prefix, save, speed }) {
       held.pause();
       held.currentTime = 0;
     }
-    if (this.matches('.river .latest-tile') && frames[0]?.translate) {
+    if (this.matches('.river-slot.in-flight')) {
       const sample = window.discards.at(-1);
       animation.currentTime = 0;
-      position(sample,this);
+      position(sample,this.querySelector('.latest-tile'));
       if (!sample.player) {
         const bridge = document.querySelector('#rack .discard-release');
         sample.bridge = bridge && center(bridge);

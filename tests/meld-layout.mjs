@@ -673,13 +673,13 @@ async function inspectDiscardMotion() {
       const placed = river.querySelector('.latest-tile');
       const settled = center(placed);
       playTableEvent(s, origin);
-      const flight = placed.getAnimations()[0];
+      const flight = placed.closest('.river-slot').getAnimations()[0];
       if (reduced) {
         if (flight || origin) throw Error('Discard moved with reduced motion');
         continue;
       }
       if (!flight || !origin) throw Error('Missing discard motion for seat ' + id);
-      if (river.querySelector('.mj-tile:not(.latest-tile)')?.getAnimations().length)
+      if ([...river.querySelectorAll('.river-slot')].some(slot => !slot.contains(placed) && slot.getAnimations().length))
         throw Error('An older discard moved');
       flight.pause();
       flight.currentTime = 0;

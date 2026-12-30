@@ -120,9 +120,15 @@ function holdRack(origin, ms, physical) {
   const moves = slots.map((el, i) => origin.offsets[prior[i]] - el.offsetLeft);
   return slots.flatMap((el, i) => {
     if (!moves[i]) return [];
-    const fixed = { translate: moves[i] + 'px 0' };
+    const fixed = { '--discard-hold': moves[i] + 'px 0' };
     return [el.animate([fixed, fixed], ms * rackSwapAt)];
   });
+}
+
+// A compositor-only transform can advance ahead of the main thread's paint
+// order. Use the same typed CSS properties for all three views of the throw.
+function discardFrame(offset, x, y, opacity) {
+  return { offset, '--discard-x': x + 'px', '--discard-y': y + 'px', '--discard-opacity': opacity };
 }
 
 // During lift-off the projected face can be wider than the occupied slot.
@@ -160,7 +166,7 @@ function releaseTile(origin, rect, path, handoff, duration) {
       origin.y - start.top - start.height/2 + y - path[0].y));
     const scale = opponent ? 1 : 1 + (Math.min(rect.width,rect.height)/origin.width - 1)
       * glide(offset/Math.min(.32,path[handoff].offset));
-    return { offset, transform:`translate(${p.x}px, ${p.y}px) scale(${scale})`, opacity:1 };
+    return { ...discardFrame(offset, p.x, p.y, 1), '--discard-scale': scale };
   });
   if (sides.length) {
     // After clearing the standing row the upright sprite passes over it
@@ -171,7 +177,7 @@ function releaseTile(origin, rect, path, handoff, duration) {
   }
   // Give the two opaque layers the same clock and exact hand-off time.
   // A shorter animation can leave both hidden for a frame on Firefox.
-  const hidden = { ...frames.at(-1), opacity:0 };
+  const hidden = { ...frames.at(-1), '--discard-opacity': 0 };
   const motion = layer.animate([...frames, hidden, { ...hidden, offset:1 }], duration);
   return () => {
     motion.cancel();
@@ -265,11 +271,12 @@ function animateDiscard(id, origin, dwell, hand) {
   const depth = Number(css.zIndex);
   const frames = path.map(({offset,x,y},i) => {
     const p = inverse.transformPoint(new DOMPoint(x,y,0,0));
-    return { offset, translate:`${p.x}px ${p.y}px`, opacity:release && i<handoff ? 0 : 1,
-      zIndex:depth + Math.round(p.y) };
+    return { ...discardFrame(offset, p.x, p.y, release && i < handoff ? 0 : 1),
+      '--discard-depth': depth + Math.round(p.y) };
   });
-  if (release) frames.splice(handoff,0,{ ...frames[handoff], opacity:0 });
-  const cast = target.parentElement.querySelector('.river-shadow');
+  if (release) frames.splice(handoff, 0, { ...frames[handoff], '--discard-opacity': 0 });
+  const slot = target.parentElement;
+  const cast = slot.querySelector('.river-shadow');
   // While the tile passes above the river, lift only its face above the
   // other faces. Keep its rim below them, as on the perspective table.
   if (crossing) plane.classList.add('crossing');
@@ -279,31 +286,33 @@ function animateDiscard(id, origin, dwell, hand) {
     cast.style.filter = blank.filter;
     cast.style.boxShadow = 'none';
   }
-  const body = cast.animate(frames.map(({zIndex, ...frame}) => frame), duration);
   const align = frames.findIndex(f => f.offset === alignAt);
   frames.splice(align,0,{ ...frames[align] });
   frames.forEach((frame,i) => {
-    if (i <= align) frame.zIndex = 200000;
-    if (!crossing) frame.clipPath = i <= align ? 'inset(-2px -2px 0)' : 'none';
+    if (i <= align) frame['--discard-depth'] = 200000;
+    if (!crossing) frame['--discard-clip'] = i <= align ? 'inset(-2px -2px 0)' : 'none';
   });
   // A negative child of the river plane would still darken the rack
   // behind it. Cast directly on the felt, under both stacking contexts.
   const floor = document.createElement('i');
   floor.className = 'discard-cast';
-  floor.style.cssText = 'position:absolute;pointer-events:none;z-index:-1;opacity:0;'
+  floor.style.cssText = 'position:absolute;pointer-events:none;z-index:-1;'
     + 'background:#010a1359;border-radius:8%;filter:blur(1px);'
     + `left:${rect.left + rim.x - felt.left}px;top:${rect.top + rim.y - felt.top}px;`
     + `width:${rect.width}px;height:${rect.height}px`;
   table.append(floor);
-  const shadow = floor.animate(path.map(({offset,groundX,groundY,height,tip}) => ({
-    offset, translate:`${groundX}px ${groundY}px`, opacity:Math.min(1,height,tip*2),
-  })), duration);
-  const tile = target.animate(frames,duration);
+  const shadow = floor.animate(path.map(({offset,groundX,groundY,height,tip}) =>
+    discardFrame(offset, groundX, groundY, Math.min(1,height,tip*2))), duration);
+  // The body and the depth-sorted face must sample the same painted frame.
+  // Separate animations could advance on different threads in Chromium.
+  slot.classList.add('in-flight');
+  // Keep the landed face visible until the normal river style takes over.
+  const tile = slot.animate(frames, { duration, fill: 'forwards' });
   const finishHand = hand && followDiscard(hand,tile,path,rect,duration);
   return { tile, duration, cleanup() {
     shadow.cancel();
     floor.remove();
-    body.cancel();
+    slot.classList.remove('in-flight');
     if (crossing) plane.classList.remove('crossing');
     else cast.removeAttribute('style');
     finishHand?.();
