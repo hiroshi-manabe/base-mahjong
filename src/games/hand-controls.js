@@ -1,3 +1,5 @@
+import { defaultNotation } from './notation.js';
+import { escape } from '../html.js';
 // A sort is a visual permutation of the player's concealed tiles. The
 // separate draw slot and the engine's canonical array never participate.
 export function canSort(state, riichi, picker, prefs) {
@@ -93,15 +95,15 @@ const descriptions = {
   autoplay: ['代走', 'この局を CPU に任せます。自分で操作すると解除します。特殊な能力の選択は自分で行います。'],
 };
 
-export function handMenu(menu, assists) {
+export function handMenu(menu, assists, notation = defaultNotation) {
   for (const [cmd, [label, description]] of Object.entries(descriptions)) {
     if (!assists?.[cmd]) continue;
     menu.querySelector('.table-exit').insertAdjacentHTML('beforebegin',
-      `<button class="switch-row" data-cmd="${cmd}" role="switch" aria-checked="false"><span>${label}<small>${description}</small></span><i class="toggle"></i></button>`);
+      `<button class="switch-row" data-cmd="${cmd}" role="switch" aria-checked="false"><span>${escape(notation.text(label))}<small>${escape(notation.text(description))}</small></span><i class="toggle"></i></button>`);
   }
 }
 
-export function syncHandControls(root, status) {
+export function syncHandControls(root, status, notation = defaultNotation) {
   for (const button of root.querySelectorAll('[data-cmd="autoTsumogiri"], [data-cmd="manualSort"], [data-cmd="autoplay"], [data-cmd="tenpaiAuto"]')) {
     const cmd = button.dataset.cmd;
     const checked = status[cmd];
@@ -112,7 +114,7 @@ export function syncHandControls(root, status) {
     const indicator = button.querySelector(':scope > small');
     if (indicator) indicator.textContent = checked ? '入' : '切';
     if (cmd === 'tenpaiAuto') {
-      const label = status.tenpaiAutoPaused ? '聴牌オート 一時停止中' : '聴牌オート';
+      const label = notation.text(status.tenpaiAutoPaused ? '聴牌オート 一時停止中' : '聴牌オート');
       button.setAttribute('aria-label', label);
       button.title = label;
       if (indicator) button.querySelector('span').textContent = status.tenpaiAutoPaused ? '一時停止' : 'オート';

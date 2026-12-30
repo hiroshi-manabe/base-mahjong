@@ -1,6 +1,7 @@
+import { notation } from './games/current-notation.js';
 import { waitData } from './games/wait-panel.js';
 import { tile, tileName } from './tiles.js';
-import { format } from './table.js';
+import { escape, format } from './table.js';
 import './wait-preview.css';
 
 function face({ tile: code, remaining }, bonuses, compact = false) {
@@ -45,8 +46,8 @@ export function waitPreviewHTML(hint, options) {
 }
 
 export function renderWaitData({ discard: code, riichi, dealer, waits, furiten, scores }, bonuses) {
-  const title = code ? `打 ${tileName(code)} → 聴牌` : '聴牌';
-  const badge = riichi ? `<strong>${riichi === 2 ? 'ダブル立直' : '立直'}</strong>` : '';
+  const title = (code ? `打 ${tileName(code)} → ` : '') + escape(notation.term('聴牌'));
+  const badge = riichi ? `<strong>${escape(notation.yaku(riichi === 2 ? 'ダブル立直' : '立直'))}</strong>` : '';
   const total = waits[0]?.remaining == null ? '' : `　残り ${waits.reduce((sum, w) => sum + w.remaining, 0)} 枚`;
   const head = `<div class="wait-title"><b>${title}</b>${badge}<span>${waits.length}種${total}</span></div>`;
   if (!scores) {

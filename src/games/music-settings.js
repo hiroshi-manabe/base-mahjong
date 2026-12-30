@@ -1,3 +1,5 @@
+import { notation } from './current-notation.js';
+import { escape } from '../html.js';
 import './music-settings.css';
 import { sceneChoice, sceneNames, loops, clips, tracks } from './music.js';
 import { sound } from '../sound.js';
@@ -6,7 +8,7 @@ function choice(name, options, current) {
   const items = Object.entries(options).map(([value, label]) =>
     `<option value="${value}"${current === value ? ' selected' : ''}>${label}</option>`
   ).join('');
-  const label = sceneNames[name] || '通常対局';
+  const label = escape(notation.text(sceneNames[name] || '通常対局'));
   return `<div class="music-choice soundtrack">
     <label for="bgm-${name}">${label}</label>
     <select id="bgm-${name}" ${name === 'table' ? 'data-music-track' : `data-scene-track="${name}"`}>${items}</select>

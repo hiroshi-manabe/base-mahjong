@@ -1,3 +1,4 @@
+import { notation } from './current-notation.js';
 import { formatsFor } from './formats.js';
 import { art } from './content.js';
 import './mode-host.css';
@@ -112,7 +113,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
       prompt.className = 'mode-special';
       prompt.innerHTML = '<h2>特殊対局</h2><p></p><button class="btn" data-special-play>対局開始</button>' +
         '<button class="btn" data-special-back>タイトルへ</button>';
-      prompt.querySelector('p').textContent = scenarioDescription(scenario);
+      prompt.querySelector('p').textContent = notation.text(scenarioDescription(scenario));
       const options = {signal:owner.signal};
       prompt.querySelector('[data-special-play]').addEventListener('click',begin,options);
       // Leave the pending attempt resumable even when the author has already

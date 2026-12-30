@@ -2,6 +2,7 @@ import './scenario-panel.css';
 import { escape } from '../table.js';
 import { tile, tileName } from '../tiles.js';
 import { clearLabel, objectiveLabel } from './challenges.js';
+import { notation } from './current-notation.js';
 import { scenarioDescription } from './scenario-info.js';
 
 // Reuse the river shortcut's space even in the smallest landscape rail.
@@ -26,7 +27,7 @@ const row = (title, codes) => '<section><h4>'+escape(title)+'</h4><div class="sc
 export function challengeNotice(stage, players, sanma, display) {
   if (!stage) return display;
   const details = [display?.details, display?.label && stage.title, clearLabel(stage),
-    ...stage.objectives.map((o,i) => (i+1)+'．'+objectiveLabel(o,players,sanma))];
+    ...stage.objectives.map((o,i) => (i+1)+'．'+objectiveLabel(o,players,sanma,notation))];
   return {label:display?.label ?? stage.title, details:details.filter(Boolean).join('\n')};
 }
 
@@ -34,7 +35,7 @@ export function scenarioHTML(state, spec, stage, players) {
   const data = state.scenario;
   const body = [];
   if (stage) {
-    const goals = stage.objectives.map(o=>'<li>'+escape(objectiveLabel(o,players,state.rules?.sanma))+'</li>');
+    const goals = stage.objectives.map(o=>'<li>'+escape(objectiveLabel(o,players,state.rules?.sanma,notation))+'</li>');
     body.push('<h3>'+escape(stage.title)+'</h3><div><h4>'+clearLabel(stage)+'</h4><ol>'+goals.join('')+'</ol></div>');
   }
   if (spec && data) {
@@ -54,7 +55,7 @@ export function scenarioHTML(state, spec, stage, players) {
       const cost = power ? power.exchange+'消費' : '残り'+data.exchange+'回';
       body.push('<section><h4>次のツモ牌と交換　'+cost+'</h4>' +
         (swaps.length ? '交換する牌を選択（ツモ牌を除く）<div class="scenario-swaps">'+buttons.join('')+'</div>'
-          : data.exchange ? '立直前の通常ツモ1回につき1枚まで' : power ? '残量不足' : '')+'</section>');
+          : data.exchange ? escape(notation.text('立直前の通常ツモ1回につき1枚まで')) : power ? '残量不足' : '')+'</section>');
     }
     const redeal = state.actions.find(a=>a.type==='redeal');
     if (redeal) body.push('<details><summary>配り直し'+(power ? '　'+power.redeal+'消費' : '')+'</summary><p>今のツモ牌を残し、手の内の13枚を山と入れ替えます。元には戻せません。</p>' +
@@ -62,6 +63,6 @@ export function scenarioHTML(state, spec, stage, players) {
     if (!redeal && power?.redeal) body.push('<p>配り直し　'+power.redeal+'消費、鳴きのない最初のツモ時に1回まで</p>');
     if (!redeal && spec.redeal) body.push('<p>配り直し　'+(data.redeal?'鳴きのない最初のツモ時のみ':'使用済み')+'</p>');
   }
-  if (spec) body.push('<p class="scenario-conditions">'+escape(scenarioDescription(spec))+'</p>');
+  if (spec) body.push('<p class="scenario-conditions">'+escape(notation.text(scenarioDescription(spec)))+'</p>');
   return '<div class="scenario-panel">'+body.join('')+'<button class="btn" data-cmd="rivers">捨て牌を見る</button></div>';
 }

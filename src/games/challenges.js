@@ -1,5 +1,6 @@
 import { yakuClip } from '../yaku-voice.js';
 import { validateAuthoredMatch } from './mode-session.js';
+import { defaultNotation } from './notation.js';
 
 export const doraNames = ['ドラ','赤ドラ','裏ドラ'];
 const bonuses = sanma => sanma ? [...doraNames,'抜きドラ'] : doraNames;
@@ -186,24 +187,24 @@ export function clearLabel(stage) {
   return stage.objectives.length === 1 ? 'クリア条件' : criterion[stage.clearCondition ?? 'first'];
 }
 
-export function objectiveLabel(o,players = [],sanma = false) {
+export function objectiveLabel(o,players = [],sanma = false,notation = defaultNotation) {
   if (o.label) return o.label;
   switch (o.type) {
     case 'rank': return o.max === 1 ? '1位で終える' : o.max+'位以内に入る';
     case 'noDealIn': return '一度も放銃しない';
-    case 'nagashi': return '流し満貫を成立させる';
+    case 'nagashi': return notation.text('流し満貫を成立させる');
     case 'all':
-    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players,sanma)+'）').join(o.type==='any'?' または ':' かつ ');
+    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players,sanma,notation)+'）').join(o.type==='any'?' または ':' かつ ');
   }
-  const parts = [...(o.yaku ?? [])];
+  const parts = (o.yaku ?? []).map(notation.yaku);
   if ('open' in o) parts.push(o.open ? '副露あり' : '門前');
-  if ('riichi' in o) parts.push(o.riichi ? '立直あり' : '立直なし');
+  if ('riichi' in o) parts.push(notation.text(o.riichi ? '立直あり' : '立直なし'));
   if (o.minLimit) parts.push(o.minLimit+'以上');
   if (o.minPoints) parts.push(o.minPoints.toLocaleString('ja-JP')+'点以上');
-  if (o.minHan) parts.push(o.minHan+'翻以上');
-  if (o.minDora) parts.push((o.doraTypes ?? bonuses(sanma)).join('＋')+' 計'+o.minDora+'以上');
+  if (o.minHan) parts.push(o.minHan+notation.text('翻以上'));
+  if (o.minDora) parts.push((o.doraTypes ?? bonuses(sanma)).map(notation.yaku).join('＋')+' 計'+o.minDora+'以上');
   if (o.maxTurn) parts.push(o.maxTurn+'巡以内');
   const target = o.from ? (players.find(p=>p.id===o.from)?.name ?? o.from)+'から' : '';
   const kind = o.method === 'tsumo' ? 'ツモ和了' : o.method === 'ron' || o.from ? 'ロン和了' : '和了';
-  return [...parts,target+kind+(o.count > 1 ? 'を'+o.count+'回' : '')].join('・');
+  return [...parts,target+notation.text(kind)+(o.count > 1 ? 'を'+o.count+'回' : '')].join('・');
 }

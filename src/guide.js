@@ -1,6 +1,8 @@
 import { waitOptions } from './games/wait-panel.js';
 import { game } from './games/catalog.js';
+import { notation } from './games/current-notation.js';
 import { supportsFormat, sharedStrategy, cpuFor } from './games/formats.js';
+import { escape } from './html.js';
 import { tile, tileName } from './tiles.js';
 import './guide.css';
 
@@ -72,14 +74,18 @@ const yaku = sanma => ({
 function tileGroups(pattern, description = '牌の例') {
   const groups = pattern.split(' ');
   const spoken = groups.map(([suit, ...ranks]) => ranks.map(rank => tileName(`${suit}${rank}`)).join('・')).join('、');
-  return `<div class="guide-tiles" role="img" aria-label="${description}。${spoken}">${groups.map(group => {
+  return `<div class="guide-tiles" role="img" aria-label="${escape(description)}。${escape(spoken)}">${groups.map(group => {
     const [suit, ...ranks] = group;
     return `<span class="guide-tiles__set" aria-hidden="true">${ranks.map(rank => tile(`${suit}${rank}`, { size: 'mini' })).join('')}</span>`;
   }).join('')}</div>`;
 }
 
 function yakuList(group, sanma) {
-  return `<div class="guide-yaku">${yaku(sanma)[group].map(([name, reading, value, text, pattern]) => `<article class="guide-entry"><header><h3>${name}</h3><span class="guide-reading">${reading}</span><span class="guide-value">${value}</span></header><p>${text}</p>${pattern ? tileGroups(pattern, `${name}の牌の例`) : ''}</article>`).join('')}</div>`;
+  return `<div class="guide-yaku">${yaku(sanma)[group].map(([name, reading, value, text, pattern]) => {
+    const label = notation.yaku(name);
+    const kana = label !== name && label === reading ? '' : `<span class="guide-reading">${reading}</span>`;
+    return `<article class="guide-entry"><header><h3>${escape(label)}</h3>${kana}<span class="guide-value">${escape(notation.text(value))}</span></header><p>${escape(notation.text(text))}</p>${pattern ? tileGroups(pattern, `${label}の牌の例`) : ''}</article>`;
+  }).join('')}</div>`;
 }
 
 function waitGuide(sanma) {
@@ -161,7 +167,10 @@ const help = sanma => ({
 });
 
 function helpList(group, sanma) {
-  return `<div class="guide-help">${help(sanma)[group].map(([title, text, pattern]) => `<article class="guide-entry"><h3>${title}</h3><p>${text}</p>${pattern ? tileGroups(pattern, `${title}の牌の例`) : ''}</article>`).join('')}</div>`;
+  return `<div class="guide-help">${help(sanma)[group].map(([title, text, pattern]) => {
+    const label = notation.text(title);
+    return `<article class="guide-entry"><h3>${escape(label)}</h3><p>${escape(notation.text(text))}</p>${pattern ? tileGroups(pattern, `${label}の牌の例`) : ''}</article>`;
+  }).join('')}</div>`;
 }
 
 /** Inner content for the yaku reference or rules dialog. Restores the group's own default if omitted. */
@@ -169,12 +178,12 @@ export function guideHTML(tab, group, { sanma, title } = {}) {
   const isYaku = tab === 'yaku';
   const groups = isYaku ? yakuGroups : sanma ? [sanmaGroup, ...helpGroups] : helpGroups;
   const selected = groups.some(([key]) => key === group) ? group : groups[0][0];
-  const buttons = groups.map(([key, name]) => `<button type="button" class="guide-group" data-group="${key}" aria-pressed="${key === selected}">${name}</button>`).join('');
+  const buttons = groups.map(([key, name]) => `<button type="button" class="guide-group" data-group="${key}" aria-pressed="${key === selected}">${escape(notation.text(name))}</button>`).join('');
   const selector = title ? `<div class="guide-groups" role="group" aria-label="対局人数">
     <button type="button" class="guide-group" data-guide-format="yonma" aria-pressed="${!sanma}">四人打ち</button>
     <button type="button" class="guide-group" data-guide-format="sanma" aria-pressed="${!!sanma}">三人打ち</button></div>` : '';
   return `<div class="mj-guide">${selector}<div class="guide-groups" role="group" aria-label="${isYaku ? '役の分類' : '遊び方の分類'}">${buttons}</div>${isYaku ? yakuList(selected, sanma) : helpList(selected, sanma)}</div>`;
 }
 
-// The collection follows the in-game reference, excluding bonus indicators.
+// Statistics and replay editing use canonical names, excluding bonus indicators.
 export const yakuNamesFor = sanma => Object.values(yaku(sanma)).flat().map(([name]) => name).filter(name => !name.endsWith('ドラ'));

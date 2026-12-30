@@ -13,6 +13,7 @@ import { handEffectTargets } from '../src/games/discard-hand-options.js';
 import { validateThemeMaterial } from '../src/games/render-options.js';
 import { playerAccess } from '../src/games/roster.js';
 import { dialogueKinds } from '../src/games/speech.js';
+import { characterChoices, yakuNames, termNames } from '../src/games/notation.js';
 import { nameKeyboards } from '../src/games/name-keyboard.js';
 import { assertScreens, isImage } from '../src/games/screens.js';
 import { yakuClip } from '../src/yaku-voice.js';
@@ -37,7 +38,7 @@ const targets = {
   'table.riichi': 'replace', 'table.waitPreview': 'replace', 'replay.panel': 'augment', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
 const top = new Set(['replay', 'switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','credits','nameInput',
-  'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies']);
+  'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies', 'notation']);
 
 const validId = id => typeof id === 'string' && safeId.test(id) && !Object.hasOwn(Object.prototype,id);
 const validModule = (path, story = false) => typeof path === 'string' && path.startsWith('./') &&
@@ -60,6 +61,17 @@ export function validateGame(g, folder = g?.id) {
   if (!validId(g.id) || g.id !== folder) fail('id');
   if (!plain(g.title)) fail('title');
   if ('switcher' in g && typeof g.switcher !== 'boolean') fail('switcher');
+  if ('notation' in g) {
+    const dictionaries = { characters: characterChoices, yaku: yakuNames, terms: termNames };
+    fields(g.notation, 'notation', Object.keys(dictionaries));
+    for (const [group, overrides] of Object.entries(g.notation)) {
+      fields(overrides, 'notation.' + group, Object.keys(dictionaries[group]));
+      for (const [key, value] of Object.entries(overrides)) {
+        if (group === 'characters' ? !characterChoices[key].includes(value) : !plain(value))
+          fail('notation.' + group + '.' + key);
+      }
+    }
+  }
   if ('replay' in g) {
     const r = g.replay;
     const flags = ['enabled','reveal','takeover','editor','exchange','wall','practiceWall'];

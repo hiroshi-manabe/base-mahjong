@@ -2,6 +2,7 @@
 // the test, so the game still owns the reveal, skip and replay lifetimes.
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
+import { readGames } from '../scripts/game-files.mjs';
 import { withGames } from './framework-server.mjs';
 
 async function holdVoice() {
@@ -138,6 +139,104 @@ async function checkWind(f, game) {
   assert.equal(await f.locator('.score-award strong').textContent(), '12,000');
 }
 
+async function checkNotation(browser, url) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '?game=atelier');
+    await page.locator('body[data-screen=title]').waitFor();
+    // Read the same work through both formats, without changing saved options.
+    for (const sanma of [false, true]) {
+      const views = await page.evaluate(async sanma => {
+        const { ruleSummary } = await import('/src/games/room.js');
+        const { guideHTML } = await import('/src/guide.js');
+        const { dialogBody } = await import('/src/dialogs.js');
+        const { menuHTML } = await import('/src/match-menu.js');
+        const { goalYaku } = await import('/src/replay/editor.js');
+        const section = document.createElement('section');
+        const rules = { sanma, length: 'east' };
+        section.innerHTML = ['one','two','high'].map(key => guideHTML('yaku', key, { sanma })).join('');
+        const names = Array.from(section.querySelectorAll('h3'), e => e.textContent);
+        const readings = Object.fromEntries(Array.from(section.querySelectorAll('.guide-entry header'),
+          row => [row.querySelector('h3').textContent, row.querySelector('.guide-reading')?.textContent ?? '']));
+        const setup = ruleSummary({ ...rules, tenpaiRenchan: true, points: '25/30', uma: '10-20' });
+        const guide = section.textContent;
+        section.innerHTML = dialogBody('rules', { rules });
+        const description = section.textContent;
+        section.innerHTML = menuHTML('dora', { rules, dora: ['m1'] });
+        return { names, readings, setup, guide, description, dora: section.textContent, keys: goalYaku(sanma, '七対子') };
+      }, sanma);
+      for (const label of ['断幺九', 'チャンタ', '純全帯幺九', 'リーチ']) assert(views.names.includes(label), label);
+      assert.equal(views.readings['リーチ'], '');
+      assert.equal(views.readings['チャンタ'], '');
+      assert.equal(views.readings['断幺九'], 'タンヤオ');
+      if (!sanma) assert.match(views.setup, /テン牌連荘/);
+      assert.equal(views.names.includes('三色同順'), !sanma);
+      assert.match(views.guide, /鳴き1飜/);
+      assert.doesNotMatch(views.guide + views.description + views.dora, /翻|么/);
+      assert.match(views.dora, /2飜以上/);
+      assert(views.keys.includes('混全帯么九') && !views.keys.includes('チャンタ'));
+    }
+    await page.locator('#foyer [data-cmd=stats]').first().click();
+    await page.locator('[data-stat="3"]').click();
+    await page.locator('.yaku-book div').filter({hasText:'チャンタ'}).waitFor();
+    await page.locator('#dialog [data-cmd=close]').click();
+    await page.evaluate(holdVoice);
+    await page.evaluate(async () => {
+      const { roster } = await import('/src/games/content.js');
+      const { roundResult } = await import('/src/engine/presentation.js');
+      const { mountScoreShow, resultHTML } = await import('/src/win-show.js');
+      const players = roster.slice(0, 4).map(({ id: characterId, name }, id) =>
+        ({ id, name, characterId, wind: '東南西北'[id], score: 25000 }));
+      players[0].name = '立直と和了';
+      const model = { player_id: [0, 1, 2, 3], defen: players.map(p => p.score) };
+      const ron = score => roundResult(model, { hule: { l: 0, baojia: 3, ...score } });
+      const win = ron({ shoupai: 'm123p1789s123z333p1', fanshu: 3, fu: 40, defen: 7700,
+        fenpei: [8700, 0, 0, -7700], fubaopai: ['z1'],
+        hupai: [{ name: '混全帯幺九', fanshu: 2 }, { name: '立直', fanshu: 1 }] });
+      const combined = ron({ l: 2, shoupai: 'p6s123p6,z555+,z666=,z777-', damanguan: 1, defen: 32000,
+        fenpei: [0, -16000, 32000, -16000], hupai: [{ name: '大三元', fanshu: '*', baojia: '-' }] });
+      combined.previousWins = [ron({ shoupai: 'm234p3456s234567p6', fanshu: 1, fu: 40, defen: 2000,
+        fenpei: [2000, 0, 0, -2000], hupai: [{ name: '断幺九', fanshu: 1 }] })];
+      const draw = { kind: 'draw', title: '流局', deltas: [3000, -1000, -1000, -1000],
+        revealed: [{ id: 0, hand: win.hand.slice(0, 13), melds: [] }] };
+      const dialog = document.querySelector('#dialog');
+      dialog.showModal();
+      window.presentScore = kind => {
+        const state = { players, roundWind: '東', handNumber: 1, honba: 0, dora: ['m7'],
+          actions: [{ type: 'next', id: 'next' }], result: { win, combined, draw }[kind] };
+        dialog.querySelector('.dialog-body').innerHTML = resultHTML(state, {});
+        mountScoreShow(dialog, 'result', state, { autoplay: kind === 'win', onSeats() {} });
+      };
+      window.presentScore('win');
+    });
+    await checkWord(page, '[data-ink]', 'チャンタ', 'chanta');
+    await checkWord(page, '[data-limit]', 'アガリ', 'win');
+    assert.equal(await page.locator('[data-ink-value]').textContent(), '2 飜');
+    assert.equal(await page.locator('.score-total span:last-child').textContent(), '40 符　3 飜');
+    assert.deepEqual(await page.locator('.yaku-lines dt').allTextContents(), ['チャンタ', 'リーチ']);
+    assert.deepEqual(await page.evaluate(() => window.voices), ['混全帯么九']);
+    await page.evaluate(() => window.releaseVoice());
+    await checkWord(page, '[data-ink]', 'リーチ', 'riichi');
+    assert.deepEqual(await page.evaluate(() => window.voices), ['混全帯么九', '立直']);
+
+    await page.evaluate(() => window.presentScore('combined'));
+    await page.locator('.earlier-win summary').click();
+    assert.match(await page.locator('.earlier-win summary').textContent(), /先のアガリ　立直と和了/);
+    await checkWord(page, '.earlier-win [data-yaku]', '断幺九', 'tanyao');
+    assert.equal(await page.locator('.earlier-win p').textContent(), '断幺九 1 飜');
+    assert.match(await page.locator('.pao-note').textContent(), /（ダイサンゲン）/);
+    await page.evaluate(() => window.presentScore('draw'));
+    assert.equal(await page.locator('.draw-ledger').getAttribute('aria-label'), 'リュウキョクの点棒移動');
+    assert.equal(await page.locator('.score-draw-title p').textContent(), 'テン牌 1 家');
+
+    await page.evaluate(doubleWind);
+    await checkWord(page, '[data-ink]', '場風 トン・自風 トン', 'double-east');
+    await page.evaluate(() => window.releaseVoice());
+    await checkWord(page, '[data-ink]', '懸賞牌', 'dora-3');
+    assert.deepEqual(await page.evaluate(() => window.voices), ['ダブ東', 'ドラ']);
+  } finally { await page.close(); }
+}
+
 async function check(browser, url, game) {
   const viewport = game === 'slate' ? { width: 1024, height: 768 } : { width: 1144, height: 582 };
   const page = await browser.newPage({ viewport });
@@ -202,7 +301,19 @@ await withGames(async url => {
     const browser = await ({ chromium, firefox, webkit })[name].launch();
     try {
       await Promise.all(['slate', 'voltage'].map(game => check(browser, url, game)));
+      await checkNotation(browser, url);
       console.log(name, 'levels 1 and 2 score art passed');
     } finally { await browser.close(); }
   }
+}, () => {
+  const registry = readGames(true);
+  const { atelier, slate } = registry.games;
+  atelier.scoreArt = slate.scoreArt;
+  atelier.notation = {
+    characters: { 翻: '飜', 么: '幺' },
+    yaku: { chanta: 'チャンタ', riichi: 'リーチ', daisangen: 'ダイサンゲン',
+      roundEast: '場風 トン', seatEast: '自風 トン', dora: '懸賞牌' },
+    terms: { win: 'アガリ', tenpai: 'テン牌', drawGame: 'リュウキョク' },
+  };
+  return registry;
 });

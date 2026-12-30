@@ -3,6 +3,7 @@ import { displaySettings } from './display.js';
 import { nameButton } from './games/player-name-editor.js';
 import { discardModes } from './games/assist-options.js';
 import { game } from './games/catalog.js';
+import { notation } from './games/current-notation.js';
 import { capabilities, cpuFor } from './games/formats.js';
 import { musicChoices, supportsSanma, supportsYonma, themeButtons } from './games/current.js';
 import { icon } from './icons.js';
@@ -14,6 +15,7 @@ import { LEVELS, SCORE_PAIRS, UMA, PRESETS, TARGETS, bonuses } from './engine/sc
 
 const hasSpeech = Boolean(game.speech?.seats || game.speech?.voices);
 const hasScenes = [game.music?.loops, game.music?.clips].some(group => group && Object.keys(group).length);
+const ruleText = text => escape(notation.text(text));
 
 const ruleFields = [
   ['redFives', '赤ドラ', '萬子・筒子・索子に各1枚'],
@@ -57,7 +59,7 @@ function placementLabel(rules) {
 }
 
 function ruleRows(rows) {
-  return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${ruleText(k)}</dt><dd>${ruleText(v)}</dd></div>`).join('')}</dl>`;
 }
 
 function seatCPUs(cpu, sanma) {
@@ -137,14 +139,14 @@ function rulesTable(settings, legacyCPU, cpu) {
 }
 
 function roundOptions(rules) {
-  if (rules.length === 'single') return '<p class="form-note">一局戦は和了・流局で終了します。連荘・延長はありません。</p>';
+  if (rules.length === 'single') return `<p class="form-note">${ruleText('一局戦は和了・流局で終了します。連荘・延長はありません。')}</p>`;
   const wind = rules.length === 'east' ? '南' : '西';
   function choice(key, title, labels, note) {
     return `<fieldset><legend>${lengths[rules.length]}の${title}</legend>
       <div class="length-options">${labels.map((label, i) => `<label>
         <input type="radio" name="${key}" value="${Boolean(i)}" ${rules[key] === Boolean(i) ? 'checked' : ''}>
-        <span>${label}</span></label>`).join('')}</div>
-      <small class="form-note">${note}</small></fieldset>`;
+        <span>${ruleText(label)}</span></label>`).join('')}</div>
+      <small class="form-note">${ruleText(note)}</small></fieldset>`;
   }
   return choice('tenpaiRenchan', '連荘', ['アガリ連荘', 'テンパイ連荘'],
     '親の和了と途中流局はどちらも連荘。荒牌流局で親が聴牌したときは、テンパイ連荘のみ親が続きます。')
@@ -184,7 +186,7 @@ export function syncScoring(form, usePreset) {
 function ruleEditor(rules) {
   return `<form id="rule-editor" class="salon-form"><div class="rule-groups">
     ${roundOptions(rules)}${scoreOptions(rules)}<fieldset><legend>共通ルール</legend>
-    ${sharedFields(rules).map(([key, label, desc]) => `<label class="switch-row"><span>${label}<small>${desc}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}
+    ${sharedFields(rules).map(([key, label, desc]) => `<label class="switch-row"><span>${ruleText(label)}<small>${ruleText(desc)}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}
     </fieldset></div><button type="submit" data-cmd="apply-rules" class="btn gold-btn">このルールを使う</button></form>`;
 }
 
@@ -197,26 +199,26 @@ function waitSettings(p) {
     preview && '打牌候補にカーソルを合わせるか選択すると待ちを表示。タッチで即打牌する設定では長押し。',
     current && '聴牌後は「待ち」から確認できます。',
   ].filter(Boolean).join('');
-  const hints = switchRow('showHints', label, p.showHints, help);
+  const hints = switchRow('showHints', ruleText(label), p.showHints, ruleText(help));
   if (!scores) return hints;
   return hints + switchRow('showWaitScores', '待ち牌ごとの点数を表示', p.showWaitScores,
-    '待ち牌の表示にロンとツモの点数を追加。リーチを選ぶと立直込み。本場・供託・一発・裏ドラなどは除きます。');
+    ruleText('待ち牌の表示にロンとツモの点数を追加。リーチを選ぶと立直込み。本場・供託・一発・裏ドラなどは除きます。'));
 }
 
 function settings(p) {
   return `<div class="settings-list">
     ${nameButton(p.playerName)}
     ${displaySettings()}${game.themes ? '<strong>卓のテーマ</strong>'+themeButtons(p, true) : ''}
-    ${game.dialogue ? switchRow('dialogue', '他家のセリフ', p.dialogue, '対局中と和了時に他家のセリフを文字で表示') : ''}
-    ${game.speech?.recording ? switchRow('dialogueVoice', 'セリフの音声', p.dialogueVoice, '「他家のセリフ」と「日本語の発声」が両方オンのときに再生。鳴きや立直の発声を優先します。') : ''}
-    ${hasSpeech ? switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ') : ''}
+    ${game.dialogue ? switchRow('dialogue', '他家のセリフ', p.dialogue, ruleText('対局中と和了時に他家のセリフを文字で表示')) : ''}
+    ${game.speech?.recording ? switchRow('dialogueVoice', 'セリフの音声', p.dialogueVoice, ruleText('「他家のセリフ」と「日本語の発声」が両方オンのときに再生。鳴きや立直の発声を優先します。')) : ''}
+    ${hasSpeech ? switchRow('voice', '日本語の発声', p.voice, ruleText('鳴き・立直・和了・流局時の発声と、成立役の読み上げ')) : ''}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
     ${game.music ? `${switchRow('music', '対局BGM', p.music, '選んだ曲を読み込んでから開局します。')}
     ${hasScenes ? switchRow('sceneMusic', '場面に合わせてBGMを変更', p.sceneMusic, '場面ごとの選曲に従います。オフにすると対局中は選んだ曲だけが流れます。') : ''}
     ${musicChoices(p)}
     <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>` : ''}
-    ${switchRow('concise', '演出を短くする', p.concise, '開局・鳴き・立直・和了・流局の演出を短縮。対局速度は変わりません。')}
+    ${switchRow('concise', '演出を短くする', p.concise, ruleText('開局・鳴き・立直・和了・流局の演出を短縮。対局速度は変わりません。'))}
     <label class="music-choice">打牌方法<select data-discard-mode>
       ${Object.entries(discardModes).map(([key, label]) => `<option value="${key}"${p.discard === key ? ' selected' : ''}>${label}</option>`).join('')}
     </select></label>

@@ -1,7 +1,10 @@
+import { notation } from './games/current-notation.js';
+import { escape } from './html.js';
 import './tile-surfaces.js';
 import './tiles.css';
 import { bonusCount } from './dora.js';
 
+const doraName = escape(notation.yaku('ドラ'));
 const numbers = '〇一二三四五六七八九';
 const suits = { m: '萬', p: '筒', s: '索' };
 const honors = ['東', '南', '西', '北', '白', '發', '中'];
@@ -63,6 +66,6 @@ export function tile(code, { size = 'hand', sideways = false, onTable = false, c
   }
   const face = back || (value === 'z5' && !whiteMarked) ? '' : engraving(value);
   const cap = onTable ? '<i class="river-cap" aria-hidden="true"></i>' : '';
-  const label = tileName(value) + (count ? '、ドラ' + count : '') + (called ? '、鳴かれた牌' : '');
+  const label = tileName(value) + (count ? '、' + doraName + count : '') + (called ? '、鳴かれた牌' : '');
   return `<span class="${classNames.join(' ')}" role="img" aria-label="${label}"${back ? '' : ` data-face="${value}"`}>${cap}<span class="mj-tile__face">${coating}${face}</span></span>`;
 }

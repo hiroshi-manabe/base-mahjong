@@ -1,3 +1,5 @@
+import { notation } from './games/current-notation.js';
+import { escape } from './html.js';
 import { waitPolicy } from './games/wait-panel.js';
 import { tableSeat } from './games/seating.js';
 import { hasOpponentDraw } from './discard-origin.js';
@@ -25,7 +27,7 @@ export const names = ['あなた', '旅人', '白鶴', '夜梟'];
 // player label. Prefer a nickname saved with this match when present.
 export const selfName = p => p.id === 0 && p.name !== names[0] ? p.name : '';
 const seats = ['自分', '下家', '対面', '上家'];
-export { tableSeat };
+export { escape, tableSeat };
 const frame = '<div class="inner-frame" aria-hidden="true"></div>';
 export const lengths = { single: '一局戦', east: '東風戦', south: '半荘戦' };
 export const format = (value) => Number(value).toLocaleString('ja-JP');
@@ -40,11 +42,6 @@ export function openingNote(s, previous) {
     return s.roundWind + '入';
   return '';
 }
-export const escape = (value) =>
-  String(value).replace(
-    /[&<>"']/g,
-    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
-  );
 export function portrait(players, id, mood = 'normal') {
   const person = character(players[id]?.characterId);
   if (person) return avatar(person.id, 'portrait', mood);
@@ -187,12 +184,12 @@ function seatBadge(state, p, current, declaration) {
   const name = tableName(p);
   const letters = Math.max(1, countPlayerName(name));
   const style = letters <= 4 && playingStyle(state, p);
-  return `<button type="button" class="nameplate seat-${seat} ${current ? 'current' : ''}" data-river-owner="${p.id}" data-avatar="${escape(p.characterId || '')}" ${meter?.label ? `aria-description="${meter.label}"` : ''}aria-label="${seats[seat]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}${declaration ? '、' + declaration.text : ''}">
+  return `<button type="button" class="nameplate seat-${seat} ${current ? 'current' : ''}" data-river-owner="${p.id}" data-avatar="${escape(p.characterId || '')}" ${meter?.label ? `aria-description="${meter.label}"` : ''}aria-label="${seats[seat]}、${p.wind}家、${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、' + riichiLabel : ''}${declaration ? '、' + escape(declaration.text) : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
       <span class="seat-role">${windBadge(p)}<span>${escape(role)}</span></span><span class="seat-name" style="--letters:${letters}">${escape(name)}</span>
       ${style ? `<span class="seat-style">${escape(style)}</span>` : ''}
-    </span>${meter ? meter.html : ''}${declaration ? `<strong data-declaration="${declaration.status}" class="seat-declaration${declaration.active ? ' speaking' : ''}">${declaration.text}</strong>`
-      : p.riichi ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
+    </span>${meter ? meter.html : ''}${declaration ? `<strong data-declaration="${declaration.status}" class="seat-declaration${declaration.active ? ' speaking' : ''}">${escape(declaration.text)}</strong>`
+      : p.riichi ? `<span class="riichi-pin" aria-hidden="true">${riichiLabel}</span>` : ''}</button>`;
 }
 
 function opponent(s, p, current, declaration, revealed, bonuses) {
@@ -214,7 +211,7 @@ function opponent(s, p, current, declaration, revealed, bonuses) {
 }
 
 export function drawLabel(ready) {
-  return ready ? { status: 'tenpai', text: 'テンパイ' } : { status: 'noten', text: 'ノーテン' };
+  return ready ? { status: 'tenpai', text: notation.term('テンパイ') } : { status: 'noten', text: notation.term('ノーテン') };
 }
 
 function drawSeat(s, p, announced, speaker) {
@@ -225,7 +222,10 @@ function drawSeat(s, p, announced, speaker) {
   return { revealed, declaration: { ...drawLabel(revealed), active: p.id === speaker } };
 }
 
-const doraLabel = s => `ドラ表示牌 ${s.dora.map(tileName).join('・')}。ドラを確認`;
+const riichiLabel = escape(notation.yaku('立直'));
+const readyLabel = escape(notation.term('聴牌'));
+const doraName = notation.yaku('ドラ');
+const doraLabel = s => `${doraName}表示牌 ${s.dora.map(tileName).join('・')}。${doraName}を確認`;
 
 // A diagram of the public draw count, not a reconstruction of the
 // wall. The compass already announces the number to screen readers.
@@ -258,7 +258,7 @@ function tableSummary({ rules }) {
   return `<button type="button" class="table-summary" data-cmd="rules" aria-haspopup="dialog" title="卓のルール">
     <strong>${lengths[rules.length]}</strong>
     <span>${tanyao}</span>
-    <span>${reds}</span>
+    <span>${escape(notation.text(reds))}</span>
   </button>`;
 }
 
@@ -273,7 +273,7 @@ function doraContents(s) {
 
 export function feltHTML(s, last, options) {
   return `${frame}${tableSummary(s)}
-    <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="${doraLabel(s)}">ドラ<span>表示牌</span>${icon('chevron-right')}</button>${doraContents(s)}</div>
+    <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="${escape(doraLabel(s))}">${escape(doraName)}<span>表示牌</span>${icon('chevron-right')}</button>${doraContents(s)}</div>
     ${piecesHTML(s, last, options)}`;
 }
 
@@ -401,10 +401,10 @@ function callButtons(actions, riichi, picker, bonuses) {
 }
 
 function handStatus(s, bonuses, showWaits) {
-  if (!s.waits?.length) return `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>`;
-  if (!showWaits) return '<span>聴牌</span>';
+  if (!s.waits?.length) return `<span>${s.shanten === -1 ? escape(notation.text('和了形')) : s.shanten === 0 ? readyLabel : s.shanten + ' 向聴'}</span>`;
+  if (!showWaits) return `<span>${readyLabel}</span>`;
   const faces = s.waits.map(v => tile(v, { size: 'mini', bonuses })).join('');
-  if (!s.waitPreview) return `<span>聴牌</span><span class="waits">待ち ${faces}</span>`;
+  if (!s.waitPreview) return `<span>${readyLabel}</span><span class="waits">待ち ${faces}</span>`;
   return `<button class="waits" data-cmd="waits" aria-expanded="false" aria-controls="wait-preview" aria-label="待ち牌の詳細　${s.waits.map(tileName).join('、')}">待ち ${faces}</button>`;
 }
 
@@ -433,11 +433,11 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
       if (lowered) return tilePiece(revealed || winning ? code : '_', 'hand', bonuses);
       const action = handAction(s, s.actions, riichi, index);
       const count = bonusCount(code, bonuses);
-      const bonus = count ? `、ドラ${count}` : '';
+      const bonus = count ? `、${escape(doraName)}${count}` : '';
       const hint = (hints.markers || hints.preview) && action && s.previews?.[code];
       const marker = hint && hints.markers ? 'data-ready' : '';
       const preview = hint && hints.preview ? `data-preview="${code}" aria-description="打牌後の待ちを表示"`
-        : marker ? 'aria-description="打牌後に聴牌"' : '';
+        : marker ? `aria-description="打牌後に${readyLabel}"` : '';
       const winds = markSafe && action ? safeWinds(s.players, code) : [];
       const safety = winds.length ? '、' + winds.join('・') + '家の現物' : '';
       const badge = winds.length ? `<span class="safe-winds${winds.length === 3 ? ' three' : ''}" aria-hidden="true">${winds.join('')}</span>` : '';
@@ -465,15 +465,15 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
   let callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker, bonuses)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
   if (discard === 'button' && active && !picker && !s.presenting && s.phase === 'playing') {
-    const target = choice ? `data-action="${escape(choice.id)}" aria-label="${riichi ? '立直して' : ''}${tileName(choice.tile)}を打牌"` : 'disabled';
+    const target = choice ? `data-action="${escape(choice.id)}" aria-label="${riichi ? riichiLabel + 'して' : ''}${tileName(choice.tile)}を打牌"` : 'disabled';
     callBar += `<button type="button" class="call-btn primary" data-confirm-discard ${target}>打牌</button>`;
   }
   return `${frame}<div class="rack-header">${seatBadge(s, self, s.turn === 0 && s.result?.title !== '流局', declaration)}
-    <div class="turn-message ${active || s.actions.length ? 'active' : !s.presenting && s.phase === 'playing' && !automatic ? 'idle' : ''}"><i></i>${message}</div></div>
+    <div class="turn-message ${active || s.actions.length ? 'active' : !s.presenting && s.phase === 'playing' && !automatic ? 'idle' : ''}"><i></i>${escape(notation.text(message))}</div></div>
     <div id="wait-preview" class="wait-preview" hidden role="status" aria-atomic="true"></div>
     <div class="rack-pieces"><div class="hand${reserve ? ' reserve-draw' : ''}${lowered ? ' laid-hand' : ''}${winning && s.drawn ? ' win-draw' : ''}">${tiles}</div><div class="own-melds">${tableMelds(s, self, bonuses)}</div></div>
-    <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? handStatus(s, bonuses, hints.current) : '手牌'}</div>
-    <div class="call-actions" role="group" aria-label="${discard === 'button' ? '打牌・' : ''}鳴き・和了の選択">${callBar}</div></div>`;
+    <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(notation.text(s.furitenReason || 'フリテン'))}</span>` : ''}${showHints ? handStatus(s, bonuses, hints.current) : '手牌'}</div>
+    <div class="call-actions" role="group" aria-label="${discard === 'button' ? '打牌・' : ''}鳴き・${escape(notation.term('和了'))}の選択">${callBar}</div></div>`;
 }
 
 export function scoresHTML(s, log, tab) {
@@ -497,7 +497,7 @@ export function scoresHTML(s, log, tab) {
     `<div class="roster">${s.players
       .map(
         (p) => `<div class="player ${p.id === 0 ? 'self' : ''}">
-    ${portrait(s.players, p.id)}<div class="player-info"><div>${windBadge(p)}<b>${escape(p.name)}</b></div><small>${p.id === 0 ? 'PLAYER' : 'CPU'}${p.riichi ? ' · 立直' : ''}</small></div>
+    ${portrait(s.players, p.id)}<div class="player-info"><div>${windBadge(p)}<b>${escape(p.name)}</b></div><small>${p.id === 0 ? 'PLAYER' : 'CPU'}${p.riichi ? ' · ' + riichiLabel : ''}</small></div>
     <strong>${format(p.score)}</strong></div>`,
       )
       .join('')}</div>`

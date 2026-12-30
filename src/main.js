@@ -1,3 +1,4 @@
+import { notation } from './games/current-notation.js';
 import { standardDwell } from './discard-motion.js';
 import { callDelay } from './call-timing.js';
 import { tracks, defaultTrack } from './games/music.js';
@@ -46,7 +47,7 @@ import { tileName } from './tiles.js';
 import { waitData, waitPolicy } from './games/wait-panel.js';
 import { renderWaitData } from './wait-preview.js';
 import { icon } from './icons.js';
-import { tableSeat, renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
+import { escape, tableSeat, renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { modeLinks } from './games/mode-links.js';
 import { replayLibrary } from './replay/library.js';
 import { records, recordsFor, mountStats } from './statistics/view.js';
@@ -523,7 +524,7 @@ function renderRack() {
     if (autoplay && canDelegate(state))
       $('#rack .turn-message').innerHTML = '<i></i>代走中';
     if (assists?.manualSort || assists?.autoTsumogiri || assists?.autoplay || assists?.tenpaiAuto)
-      syncHandControls($('#game-rail'), handStatus());
+      syncHandControls($('#game-rail'), handStatus(), notation);
     if (game.table?.effects?.available) markWinChoice(state, game.table.effects.available, brief(0), tableSession?.signal);
     if (selected !== null || (inspectingWaits && state.waitPreview)) previewDiscard();
     if (restoreFocus) $('#rack [data-cmd="waits"]')?.focus({ preventScroll: true });
@@ -582,7 +583,7 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
   stopScoreShow();
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =
-    `<h2>${label}</h2>${name === 'picker' && picking === 0 ? nameButton(prefs.playerName,true) : ''}<button class="icon-btn" data-icon-button data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
+    `<h2>${escape(label)}</h2>${name === 'picker' && picking === 0 ? nameButton(prefs.playerName,true) : ''}<button class="icon-btn" data-icon-button data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
   $('.dialog-body').innerHTML = name === 'scenario' ? scenarioHTML(state,modeTable.active.scenario,activeChallenge(),game.players)
     : name === 'stats' ? '<div class="stats"></div>' : name === 'picker' ? pickerHTML(picking, seats, candidate) : menuTitles[name]
     ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
@@ -636,7 +637,7 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
       document.body.dataset.screen === 'select' ? seats.length === 3 : undefined);
   if (name === 'table-menu') {
     const menu = dialog.querySelector('.salon-menu');
-    handMenu(menu, assists);
+    handMenu(menu, assists, notation);
     if (practice?.inspect && state.phase === 'playing') {
       const button = document.createElement('button');
       button.className = 'rail-tool';
@@ -648,7 +649,7 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
     if (recording && !practice && state.phase === 'playing')
       menu.querySelector('.menu-grid').insertAdjacentHTML('beforeend',
         '<button class="rail-tool" data-cmd="snapshot">局面を保存</button>');
-    syncHandControls(menu, handStatus());
+    syncHandControls(menu, handStatus(), notation);
     showTableNotices(tableSession?.signal, menu);
     placeTableMenu(menu, game.screens?.menu);
   }
@@ -747,15 +748,15 @@ function reportEvent(s, resume, note, previous, announced) {
   }
   if (e.type === 'discard' || e.type === 'riichi') {
     lastDiscard = { player: e.player };
-    text = player + (e.type === 'riichi' ? '　立直　' : '　打 ') + tileName(e.tile);
+    text = player + (e.type === 'riichi' ? notation.text('　立直　') : '　打 ') + tileName(e.tile);
   }
   if (e.type === 'nuki') lastDiscard = null;
   if (declarations[e.type]) {
     if (e.type !== 'riichi') text = player + '　' + declarations[e.type];
     if (!resume && !announced) sound.declare(e.type, e.player);
   }
-  if (e.type === 'drawGame') text = s.result.title;
-  if (e.type === 'dora') text = `槓ドラ　${tileName(bonusTile(e.tile, s.rules))}（表示牌 ${tileName(e.tile)}）`;
+  if (e.type === 'drawGame') text = notation.text(s.result.title);
+  if (e.type === 'dora') text = `${notation.yaku('槓ドラ')}　${tileName(bonusTile(e.tile, s.rules))}（表示牌 ${tileName(e.tile)}）`;
   if (e.intervention) text = (e.player ? player + '　' : '') + (e.intervention === 'exchange' ? '手牌を1枚交換' : '手牌を配り直し');
   if (e.type === 'end') text = '対局終了';
   if (text && !resume) {
@@ -997,7 +998,7 @@ async function receive(next, signal) {
   if (wait) {
     state = next;
     if (next.actions.length || state.turn === 0 || declarations[type]) renderRack();
-    else if (assists?.tenpaiAuto) syncHandControls($('#game-rail'), handStatus());
+    else if (assists?.tenpaiAuto) syncHandControls($('#game-rail'), handStatus(), notation);
   }
   if (next.phase === 'playing') {
     announceChoices(next, !resume);

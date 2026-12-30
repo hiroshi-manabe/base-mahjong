@@ -3,18 +3,18 @@ const xy = (i, scale) => {
   return [140 + Math.sin(a) * scale, 112 - Math.cos(a) * scale]
 }
 
-export function styleChart(s) {
-  if (!s.wins.length) return '<p>初和了後に打ち筋を表示します。</p>'
+export function styleChart(s, label = name => name) {
+  if (!s.wins.length) return '<p>'+label('初和了後に打ち筋を表示します。')+'</p>'
   const axes = [
     ['打点', s.avgWin / 12000], ['速度', (20-s.avgTurn)/16],
     ['守備', 1-s.lossRate/.3], ['和了', s.winRate/.4], ['門前', 1-s.calls.length/s.hands.length],
   ]
   const polygon = value => axes.map(([,v],i) => xy(i,80*(value ?? Math.max(0,Math.min(v,1))))).join(' ')
-  return `<svg class="style-chart" role="img" aria-label="打点・速度・守備・和了・門前の傾向" viewBox="0 0 280 217">
+  return `<svg class="style-chart" role="img" aria-label="${label('打点・速度・守備・和了・門前の傾向')}" viewBox="0 0 280 217">
     ${[.25,.5,.75,1].map(v=>`<polygon points="${polygon(v)}"/>`).join('')}
     ${axes.map(([name],i)=>{
       const [x,y] = xy(i,80), [a,b] = xy(i,104)
-      return `<path d="M140 112 L${x} ${y}"/><text x="${a}" y="${b+6}">${name}</text>`
+      return `<path d="M140 112 L${x} ${y}"/><text x="${a}" y="${b+6}">${label(name)}</text>`
     }).join('')}
     <polygon class="shape" points="${polygon()}"/>
     ${axes.map(([,v],i)=>{

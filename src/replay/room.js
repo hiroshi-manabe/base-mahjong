@@ -1,5 +1,6 @@
 import { cpuFor } from '../games/formats.js'
 import { game } from '../games/catalog.js'
+import { notation } from '../games/current-notation.js'
 import { settings, region, registrations } from '../games/extensions.js'
 import { snapshots, runExtension } from '../games/extension-host.js'
 import { escape } from '../table.js'
@@ -158,7 +159,7 @@ export function openRoom(config) {
       (opt.position==='bottom'?tools:'')+`
       <div class="bm-practice">
         ${opt.takeover!==false?`<div class="bm-actions">
-        <strong>${escape(goalText(record.scenario))}</strong>
+        <strong>${escape(goalText(record.scenario,notation))}</strong>
         ${button('before','前の選択')}${button('after','次の選択')}
         ${cpu.strengthSelection?`<label>CPU <select data-strength>${options(['入門','標準','強い'],['easy','normal','strong'].indexOf(record.rules.level ?? cpu.strength))}</select></label>`:''}
         ${button('branch','この席で打つ','bm-main')}</div><p class="bm-tip"></p>`:''}
@@ -171,7 +172,7 @@ export function openRoom(config) {
       <p>この局と選択中の手順・視点をコピーします。元の記録は変更しません。</p>
       <form class="bm-actions bm-task">
         <label>問題名 <input name="title" required maxlength="40" size="14" value="${escape(spec.title)}"></label>
-        <select aria-label="目標" name="goal">${options(['自由練習','和了','打点','役'],['practice','win','points','yaku'].indexOf(spec.goal))}</select>
+        <select aria-label="目標" name="goal">${options(['自由練習',notation.term('和了'),'打点','役'],['practice','win','points','yaku'].indexOf(spec.goal))}</select>
         <label data-target-points>最低点 <input type="number" name="points" step="100" min="100" max="999900" value="${spec.points}"></label>
         <select name="yaku" aria-label="目標の役"></select><button type="submit">問題を開く</button>
       </form></details>`:''}
@@ -182,7 +183,7 @@ export function openRoom(config) {
     const task=find('.bm-task')
     if (task) {
       const {goal,points,yaku}=task.elements
-      for (const title of goalYaku(!!record.rules.sanma,spec.yaku)) yaku.add(new Option(title,title,false,title===spec.yaku))
+      for (const title of goalYaku(!!record.rules.sanma,spec.yaku)) yaku.add(new Option(notation.yaku(title),title,false,title===spec.yaku))
       goal.onchange=()=>{
         points.disabled=points.closest('label').hidden=goal.value!=='2'
         points.required=!points.disabled
@@ -317,7 +318,7 @@ export function openRoom(config) {
       close()
       onPlay(resume,{scenario:record.scenario??{title:'打ち直し',goal:'practice',points:8000,yaku:'立直'},
         inspect:opt.practiceWall ? (table,signal)=>practicePanel(resume.round,record.estimated,table,signal,opt.wallLayout) : null,
-        estimated:record.estimated,verdict:r=>verdict(record.scenario,r),back:()=>openRoom({...config,initial:back})})
+        estimated:record.estimated,verdict:r=>verdict(record.scenario,r,notation),back:()=>openRoom({...config,initial:back})})
     }
     async function click(e) {
       const b=e.target.closest('[data-r],[data-seat-view]')

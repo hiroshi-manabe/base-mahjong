@@ -1,6 +1,6 @@
 # 第72章　鳴きの間と、打牌への反応を出す時機
 
-2026年12月30日（日本時間）　·　[← 前章](071-hand-actions.md)　·　[会話の目次](README.md)
+2026年12月30日（日本時間）　·　[← 前章](071-hand-actions.md)　·　[会話の目次](README.md)　·　[次章 →](073-notation.md)
 
 打牌を遅くした後、着地から鳴きまでの間が短く感じられた。間を調整した後にドラのポンを調べると、その間だけ捨てた人のセリフが出て、鳴いた人の反応が出ないことが分かった。暗槓・加槓で他家から牌を受け取ったような文が出た例も記録した。
 
@@ -216,4 +216,4 @@ No implementation or publication changes have been made.
 
 ---
 
-[← 前章](071-hand-actions.md)　·　[会話の目次](README.md)
+[← 前章](071-hand-actions.md)　·　[会話の目次](README.md)　·　[次章 →](073-notation.md)

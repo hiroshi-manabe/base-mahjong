@@ -1,4 +1,6 @@
 import { tile, tileName } from '../tiles.js'
+import { escape } from '../table.js'
+import { notation } from '../games/current-notation.js'
 import { bonusTile } from '../dora.js'
 import { yakuNamesFor } from '../guide.js'
 import { balance, compose, draftDeal, remaining, windOf } from './composer.js'
@@ -40,11 +42,11 @@ const layout = `
     <label>タイトル<input name="title" maxlength="40" placeholder="練習局"></label>
     <div class="bm-fields">
       <label>目標<select name="goal">
-        <option value="practice">自由練習</option><option value="win">和了する</option>
+        <option value="practice">自由練習</option><option value="win">${escape(notation.text('和了する'))}</option>
         <option value="points">得点を狙う</option><option value="yaku">役を作る</option>
       </select></label>
-      <label>和了点の下限<input name="points" type="number" min="100" max="999900" step="100" inputmode="numeric" required></label>
-      <label>和了役<select name="yaku"></select></label>
+      <label>${escape(notation.text('和了点の下限'))}<input name="points" type="number" min="100" max="999900" step="100" inputmode="numeric" required></label>
+      <label>${escape(notation.text('和了役'))}<select name="yaku"></select></label>
     </div>
     <h3>場の設定</h3>
     <div class="bm-fields bm-round">
@@ -167,7 +169,7 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
     for (const { button, row, i } of slots) {
       const code = tiles(row)[i]
       const selected = row === group && i === slot
-      const label = row === 'indicator' ? 'ドラ表示牌' : (row === 'hand' ? '配牌 ' : 'ツモ ') + (i + 1) + '枚目'
+      const label = row === 'indicator' ? notation.text('ドラ表示牌') : (row === 'hand' ? '配牌 ' : 'ツモ ') + (i + 1) + '枚目'
       const face = code ? tileName(code) : '空き'
       button.setAttribute('aria-pressed', selected)
       button.setAttribute('aria-label', label + '　' + face)
@@ -176,7 +178,7 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
       if (selected) find('.bm-pick strong').textContent = label + (code ? '・' + face : '')
     }
     const indicator = find('[data-slot="indicator"]')
-    indicator.title = draft.indicator ? 'ドラは' + tileName(bonusTile(draft.indicator, draft.rules)) : 'ドラ表示牌'
+    indicator.title = draft.indicator ? notation.text('ドラは') + tileName(bonusTile(draft.indicator, draft.rules)) : notation.text('ドラ表示牌')
     const stock = remaining(draft)
     for (const button of form.querySelectorAll('[data-tile]')) {
       const code = button.dataset.tile
@@ -228,7 +230,7 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
     choices(field('zhuangfeng'), names.map((_, i) => [i, winds[i]]), draft.zhuangfeng)
     choices(field('jushu'), names.map((_, i) => [i, (i + 1) + '局']), draft.jushu)
     choices(field('dealer'), names.map((name, i) => [i, name]), draft.dealer)
-    choices(field('yaku'), goalYaku(three, scenario.yaku).map(y => [y, y]), scenario.yaku)
+    choices(field('yaku'), goalYaku(three, scenario.yaku).map(y => [y, notation.yaku(y)]), scenario.yaku)
     for (const key of ['title', 'goal', 'points']) field(key).value = scenario[key]
     for (const key of ['changbang', 'lizhibang']) field(key).value = draft[key]
     find('.bm-seats').replaceChildren()

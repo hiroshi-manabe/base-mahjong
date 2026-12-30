@@ -1,3 +1,4 @@
+import { notation } from './current-notation.js';
 // Both the read-only gallery and the seating dialog use this component.
 // The active game supplies presentation and scene content. Seat assignments
 // remain with the match setup and change only on explicit confirmation.
@@ -67,7 +68,7 @@ function avatarChoices(seats, selected) {
 
 function dialogueMenu(groups) {
   const options = groups.map(([label, kind, variants]) =>
-    `<optgroup label="${escape(label)}">` + variants.map(text =>
+    `<optgroup label="${escape(notation.text(label))}">` + variants.map(text =>
       `<option data-kind="${kind}">${escape(text)}</option>`).join('') + '</optgroup>').join('');
   return `<select data-quote aria-label="台詞を選ぶ">${options}</select>`;
 }
@@ -116,7 +117,7 @@ export function createBook(view, pickerLayout) {
         (!isAvatar || kind === 'formal') && list?.some(Boolean));
       if (key === pose) groups = options;
       if (key === 'standing' || picture || options.length) {
-        visible.push(`<button data-guest-pose="${key}" aria-pressed="${key === pose}">${label}</button>`);
+        visible.push(`<button data-guest-pose="${key}" aria-pressed="${key === pose}">${escape(key === 'standing' ? label : notation.term(label))}</button>`);
       }
     }
     // Only materialize the selected scene. Numbered illustrations include

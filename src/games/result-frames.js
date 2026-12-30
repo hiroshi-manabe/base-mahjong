@@ -92,7 +92,7 @@ export function frameFits(frames, phase, width, height, count, modes) {
     !spec[k] || spec[k][2]*sx >= 68 && spec[k][3]*sy >= 32);
 }
 
-export function mountResultFrames(dialog, scene, frames, count, signal) {
+export function mountResultFrames(dialog, scene, frames, count, signal, detailsLabel) {
   const sets = Array.isArray(frames) ? frames : [frames];
   let width, height;
   const query = selector => scene.querySelector(selector);
@@ -149,7 +149,7 @@ export function mountResultFrames(dialog, scene, frames, count, signal) {
     if (phase !== 'settlement') detailed = false;
     if (details) {
       details.hidden = !active || phase !== 'settlement';
-      details.textContent = detailed ? '点棒移動' : '和了詳細';
+      details.textContent = detailed ? '点棒移動' : detailsLabel;
     }
     for (const el of scene.querySelectorAll('[data-frame-slot]')) el.removeAttribute('data-frame-slot');
     delete dialog.dataset.resultFrame;

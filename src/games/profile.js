@@ -1,9 +1,10 @@
+import { notation } from './current-notation.js';
 // The seat menu can show the same player information during a match.
 import { icon } from '../icons.js';
 import { game } from './catalog.js';
 import { escape } from '../table.js';
 import { avatar, character, standing } from './content.js';
-import { cpuFor, profileFor, sharedStrategy } from './formats.js';
+import { cpuFor, defaultAxes, profileFor, sharedStrategy } from './formats.js';
 
 export function opponentProfile(id, sanma, policy) {
   const person = character(id);
@@ -21,7 +22,7 @@ export function tendencies(person, sanma) {
   // A second row allows up to eight axes without reducing the type size.
   const columns = axes.length > 5 ? Math.ceil(axes.length / 2) : axes.length;
   return `<dl data-profile-chart="${escape(person.id)}" data-profile-format="${sanma ? 'sanma' : 'yonma'}" style="--columns:${columns}">${axes.map((label, i) =>
-    `<div><dt>${escape(label)}</dt><dd aria-label="${person.stats[i]} / 5"><i style="width:${person.stats[i] * 20}%"></i></dd></div>`).join('')}</dl>`;
+    `<div><dt>${escape(axes === defaultAxes ? notation.term(label) : label)}</dt><dd aria-label="${person.stats[i]} / 5"><i style="width:${person.stats[i] * 20}%"></i></dd></div>`).join('')}</dl>`;
 }
 
 // Show the artwork only for the selected candidate. The sixteen roster

@@ -1,3 +1,4 @@
+import { notation } from './games/current-notation.js';
 import { discardPath, discardSlot, glide, retainedSlots, standingPoses } from './discard-origin.js';
 import { alignAt, discardDuration, liftAt, rackSwapAt, standardDwell } from './discard-motion.js';
 import { callTiming } from './call-timing.js';
@@ -332,7 +333,7 @@ function announcement(type, player, spec) {
   scene.style.setProperty('--call-duration', spec.durationMs + 'ms');
   const ink = document.createElement('strong');
   ink.className = 'call-stroke';
-  ink.textContent = type === 'riichi' ? '立直' : calls[type] || (type === 'tsumo' ? 'ツモ' : 'ロン');
+  ink.textContent = type === 'riichi' ? notation.yaku('立直') : calls[type] || (type === 'tsumo' ? 'ツモ' : 'ロン');
   const image = game.table?.announcementImages?.[type === 'chankan' ? 'ron' : type];
   if (image && !matchMedia('(forced-colors: active)').matches) {
     const art = new Image();
@@ -388,7 +389,7 @@ function stockCall(state, compact, duration, label) {
   fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${seat}${compact ? ' compact' : ''}${below ? ' below' : ''}" data-seat="${seat}" style="--call-duration:${duration}ms">
     <div class="call-band">
       ${duelArt(state.players, player, riichi ? 'riichi-art' : 'call-art', riichi ? 'riichi' : undefined)}
-      <strong class="call-stroke">${label ?? (riichi ? '立直' : calls[type])}</strong>
+      <strong class="call-stroke">${escape(label ?? (riichi ? notation.yaku('立直') : calls[type]))}</strong>
       <small class="call-label">${escape(actor.wind)}家　${escape(actor.name)}</small>
     </div>
   </div>`;
@@ -504,7 +505,7 @@ export async function revealDora(state, brief = false) {
 // river, response buttons or a stick during a pre-discard announcement.
 export function announceBeforeDiscard(state) {
   clearEffects();
-  document.getElementById('announce').textContent = state.players[state.event.player].name + '、立直';
+  document.getElementById('announce').textContent = state.players[state.event.player].name + '、' + notation.yaku('立直');
   return showCall(state, false, 600);
 }
 

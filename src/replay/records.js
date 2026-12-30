@@ -1,4 +1,5 @@
 import { hasYaku } from '../games/challenges.js'
+import { defaultNotation } from '../games/notation.js'
 // A replay is private study data. Never interpret imported data as a live save
 // or accept a roster, policy path, result, or display markup from a file.
 import { rulesForMatch } from '../engine/rules.js'
@@ -216,16 +217,16 @@ export function composeMove(record,h,frame,selection) {
   return next
 }
 
-export function goalText(spec) {
-  if (spec?.goal==='points') return spec.points.toLocaleString('ja-JP')+'点以上で和了'
-  if (spec?.goal==='yaku') return spec.yaku+'で和了'
-  return spec?.goal==='win'?'和了する':'自由練習'
+export function goalText(spec, notation = defaultNotation) {
+  if (spec?.goal==='points') return spec.points.toLocaleString('ja-JP')+notation.text('点以上で和了')
+  if (spec?.goal==='yaku') return notation.yaku(spec.yaku)+notation.text('で和了')
+  return spec?.goal==='win'?notation.text('和了する'):'自由練習'
 }
 
-export function verdict(spec, result) {
+export function verdict(spec, result, notation = defaultNotation) {
   if (!spec || spec.goal==='practice' || !result || result.moreWinners) return ''
   const win = [...(result.previousWins??[]),result].find(w=>w.winner===0)
   const success = win && (spec.goal==='win' || (spec.goal==='points' && win.points>=spec.points) ||
     (spec.goal==='yaku' && hasYaku(win.yaku,spec.yaku)))
-  return (success?'達成　':'未達成　')+goalText(spec)
+  return (success?'達成　':'未達成　')+goalText(spec,notation)
 }

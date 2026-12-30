@@ -3,6 +3,8 @@ import { LEVELS, SCORE_PAIRS } from '../engine/scoring.js';
 import { icon } from '../icons.js';
 import { game } from './catalog.js';
 import { cpuFor } from './formats.js';
+import { notation } from './current-notation.js';
+import { escape } from '../html.js';
 
 export function checkpointLabel(checkpoint) {
   const r = checkpoint?.round;
@@ -24,7 +26,7 @@ export function ruleSummary(rules) {
   const score = rules.points === '25/30' && rules.uma === '10-20' ? '' :
     `\n${start/10000}万持ち ${end/10000}万返し ウマ${rules.uma === 'none' ? 'なし' : rules.uma}`;
   if (rules.length === 'single') return common + score;
-  const repeat = rules.tenpaiRenchan ? 'テンパイ連荘' : 'アガリ連荘';
+  const repeat = rules.tenpaiRenchan ? notation.text('テンパイ連荘') : 'アガリ連荘';
   const extra = !rules.extension ? '延長なし' : rules.length === 'east' ? '南入あり' : '西入あり';
   return `${repeat}・${extra}\n${common}${score}`;
 }
@@ -35,7 +37,7 @@ export function matchControls(rules) {
       ${Object.entries(LEVELS).map(([key, label]) =>
         `<option value="${key}" ${(rules.level ?? cpu.strength) === key ? 'selected' : ''}>CPU　${label}</option>`).join('')}
     </select>`;
-  return `<span id="rule-summary">${ruleSummary(rules)}</span><div class="match-controls">
+  return `<span id="rule-summary">${escape(ruleSummary(rules))}</span><div class="match-controls">
     ${strength}
     <button data-cmd="custom-rules">${icon(rules.sanma ? 'scroll-text' : 'sliders-horizontal')}卓のルール</button>
   </div>`;

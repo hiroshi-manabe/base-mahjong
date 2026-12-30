@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { roundResult, WINDS } from '../src/engine/presentation.js';
+import { yakuNames } from '../src/games/notation.js';
 import { yakuClip } from '../src/yaku-voice.js';
 
 test('every scored Japanese label and dora count has a distinct narration cue', () => {
@@ -28,6 +29,7 @@ test('every scored Japanese label and dora count has a distinct narration cue', 
   assert.deepEqual(yaku.filter(item => item.name.includes('么')).map(item => item.name).sort(),
     ['断么九', '混全帯么九', '純全帯么九'].sort());
   const cues = yaku.map(item => {
+    assert.ok(Object.values(yakuNames).includes(item.name), `missing notation key for ${item.name}`);
     const cue = yakuClip(item);
     assert.ok(cue, `missing ${item.name} ${item.han}`);
     assert.ok(cue[0] >= 0 && cue[1] > 200, `empty cue for ${item.name}`);

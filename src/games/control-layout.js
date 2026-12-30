@@ -1,3 +1,5 @@
+import { defaultNotation } from './notation.js';
+import { escape } from '../html.js';
 import { controlObstacles } from './table-display.js';
 
 // Named buttons keep their original command handlers, preference state and
@@ -57,15 +59,16 @@ export function controlsFor(config, portrait) {
 }
 
 const markerNames = { safeTiles: '現物', readyTiles: '聴牌候補' };
-export function markerControls(table, menu = false) {
+export function markerControls(table, menu = false, notation = defaultNotation) {
   const layout = table?.controlLayout;
   if (!layout) return '';
   const slots = [layout.slots, layout.portrait?.slots].flatMap(item=>Object.values(item ?? {}));
   let html = '';
-  for (const [key,label] of Object.entries(markerNames)) {
+  for (const [key,name] of Object.entries(markerNames)) {
     if (key === 'safeTiles' && !table.assists?.safeTiles) continue;
     if (key === 'readyTiles' && (table.waitPanel?.markers === false || table.waitPanel?.when === 'off')) continue;
     if (!slots.some(group=>(group.buttons ?? group).includes(key))) continue;
+    const label = escape(notation.text(name));
     const active = !document.querySelector('#table')?.classList.contains('hide-'+key);
     html += `<button type="button" role="switch" data-marker="${key}" aria-label="${label}の印" aria-checked="${active}"` +
       (menu ? ` class="switch-row"><span>${label}の印</span><i class="toggle"></i></button>`

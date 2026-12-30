@@ -1,4 +1,5 @@
 import { game } from '../games/catalog.js'
+import { notation } from '../games/current-notation.js'
 import { validSeats, drawSeats } from '../games/content.js'
 import { escape, lengths, meldHTML } from '../table.js'
 import { tile, tileName } from '../tiles.js'
@@ -9,13 +10,14 @@ export const caption = record =>
 export const roundTitle = ({round:r}) => '東南西北'[r.zhuangfeng]+'一二三四'[r.jushu]+'局　'+r.changbang+'本場'
 const names = {deal:'配牌',draw:'ツモ',discard:'打牌',riichi:'立直',pon:'ポン',chi:'チー',
   kan:'カン',dora:'ドラ表示',nuki:'北抜き',drawGame:'流局',tsumo:'ツモ和了',ron:'ロン'}
-export function eventTitle({table:t,racks},seat,all) {
+function eventCaption({table:t,racks},seat,all) {
   const {type,player,tile} = t.event
   const who = t.players[player]
   const code = type==='draw' ? (all || player===seat) && racks[player].drawn : tile
   const direct = type==='discard' && who.discards.at(-1)?.tsumogiri
   return (who ? who.wind+'家　':'')+(direct?'ツモ切り':t.result?.title || names[type] || '対局')+(code?' '+tileName(code):'')
 }
+export const eventTitle = (frame,seat,all) => notation.text(eventCaption(frame,seat,all))
 
 const faces = (codes,bonuses) => codes.map(c=>tile(c,{size:'mini',bonuses})).join('')
 const points = n => (n>0?'+':'')+n.toLocaleString('ja-JP')
@@ -34,7 +36,7 @@ export function studyHTML(frame,seat,all) {
     const width = Math.max(15,rack.tiles.length+1+called+p.melds.length*.9)
     return `<article class="bm-seat" data-player="${p.id}"${t.event.player===p.id?' data-active':''}>
       <div class="bm-score"><button data-seat-view="${p.id}" aria-pressed="${seat===p.id}"><b>${p.wind}</b> ${escape(p.name)}</button>
-      ${p.riichi?'<strong>立直</strong>':''}${p.north?'<strong>北 × '+p.north+'</strong>':''}
+      ${p.riichi?'<strong>'+escape(notation.yaku('立直'))+'</strong>':''}${p.north?'<strong>北 × '+p.north+'</strong>':''}
       <span>${p.score.toLocaleString('ja-JP')}</span>${score?'<em>'+points(score)+'</em>':''}</div>
       <div class="bm-hand" style="--across:${width}">${faces(rack.tiles.map(v=>visible?v:'_'), bonuses)}
       ${rack.drawn?'<span class="bm-draw">'+faces([visible?rack.drawn:'_'], bonuses)+'</span>':''}${melds}</div>
@@ -43,9 +45,9 @@ export function studyHTML(frame,seat,all) {
   const ordered = [...t.players.slice(seat),...t.players.slice(0,seat)]
   const result = t.result
   const details = !result ? '' : result.kind==='draw' ?
-    `<div class="bm-outcome">${escape(result.title)}　${result.revealed.map(p=>t.players[p.id].wind+'家').join('・')}${result.title==='流局' && result.revealed.length?' テンパイ':''}</div>` :
+    `<div class="bm-outcome">${escape(notation.text(result.title))}　${result.revealed.map(p=>t.players[p.id].wind+'家').join('・')}${result.title==='流局' && result.revealed.length?' テンパイ':''}</div>` :
     `<div class="bm-outcome"><b>${t.players[result.winner].wind}家　${result.title}　${result.points.toLocaleString('ja-JP')}点</b>
-     ${result.yaku.map(y=>escape(y.name)+(y.liable!=null?'（包 '+t.players[y.liable].wind+'家）':'')).join('・')}
+     ${result.yaku.map(y=>escape(notation.yaku(y.name))+(y.liable!=null?'（包 '+t.players[y.liable].wind+'家）':'')).join('・')}
      <div>${faces(result.hand,bonuses)}${result.melds.map(m=>meldHTML(m,result.winner)).join('')}</div></div>`
   return `<div class="bm-facts"><span>残り <b>${t.remaining}</b> 枚</span>供託 ${t.riichiSticks}本
     <span>表示牌　${faces(t.dora)}</span>${result?.uraDora?.length?'<span>裏　'+faces(result.uraDora)+'</span>':''}</div>
@@ -74,7 +76,7 @@ export function projectedFrame(frame,seat,lineup,all) {
   if (event.type==='draw') event.tile=hand.drawn
   const view = {...t,players,event,turn:rotate(t.turn),hand:hand.tiles,drawn:hand.drawn,
     pending:t.pending && {...t.pending,player:rotate(t.pending.player)},actions:[],result:null,
-    legacyCPU:true,furiten:false,waits:[],waitPreview:null,shanten:0,presenting:eventTitle(frame,seat,all)}
+    legacyCPU:true,furiten:false,waits:[],waitPreview:null,shanten:0,presenting:eventCaption(frame,seat,all)}
   const open = all && players.map(({id})=>{
     const {tiles,drawn} = racks[(id+seat)%count]
     return {hand:drawn?[...tiles,drawn]:tiles}
@@ -86,7 +88,7 @@ export function authorForm({table,author}) {
   if (!author) return '<p>ツモ・打牌・鳴きの手順を選んでください。</p>'
   const options = author.actors.map(({id,actions},i)=>{
     const moves = actions.map((a,j)=>{
-      const label = a.label+(a.tile?' '+tileName(a.tile):'')+(a.drawn?'（ツモ牌）':'')+
+      const label = notation.text(a.label)+(a.tile?' '+tileName(a.tile):'')+(a.drawn?'（ツモ牌）':'')+
         (a.tiles?' '+a.tiles.map(tileName).join(''):'')
       return `<option value="${j}" ${a.type==='pass'?'selected':''}>${escape(label)}</option>`
     }).join('')

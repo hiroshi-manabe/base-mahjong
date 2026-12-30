@@ -1,5 +1,7 @@
 import { tile, tileName } from '../tiles.js'
 import { game } from '../games/catalog.js'
+import { notation } from '../games/current-notation.js'
+import { escape } from '../table.js'
 import { wallPairs } from '../games/wall.js'
 import { inspectWall } from './wall.js'
 import './wall-panel.css'
@@ -25,7 +27,7 @@ function sequence(wall, table, actual) {
       ${!spent && id===wall.seat?' data-own':''}>${face(code)}<small>${moved?'補':owner || '·'}</small></span>`
   }
   const strip = (name,key) => !wall[key].length ? '' :
-    `<div class="bm-strip" data-part="${key}"><span>${name}</span>${wall[key].map(cell).join('')}</div>`
+    `<div class="bm-strip" data-part="${key}"><span>${escape(notation.text(name))}</span>${wall[key].map(cell).join('')}</div>`
   return `<div class="bm-key"><b>次の通常ツモ</b><b>${wind(table,wall.seat)}家のツモ</b><span>薄色はツモ済み</span></div>
     <div class="bm-line" data-part="live">${wall.live.map(cell).join('')}</div>
     <div class="bm-dead"><div>${strip('嶺上牌','rinshan')}${strip('補充','reserve')}</div>

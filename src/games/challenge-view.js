@@ -1,6 +1,7 @@
 import { cpuFor, profileFor } from './formats.js';
 import './challenge.css';
 import { game } from './catalog.js';
+import { notation } from './current-notation.js';
 import { LEVELS } from '../engine/scoring.js';
 import { clearLabel, challengeProgress, objectiveLabel, stageAvailable, unlocks } from './challenges.js';
 import { scenarioDescription } from './scenario-info.js';
@@ -143,7 +144,7 @@ export function challengeMode(stages) {
       }
       if (spec.scenario) {
         const special = node('aside','challenge-scenario');
-        special.append(node('strong','','特殊対局'),node('span','',scenarioDescription(spec.scenario)));
+        special.append(node('strong','','特殊対局'),node('span','',notation.text(scenarioDescription(spec.scenario))));
         meta.append(special);
       }
       const hint = clearLabel(s);
@@ -154,7 +155,7 @@ export function challengeMode(stages) {
         const row = node('li');
         const mark = node('span','',met?'★':'☆');
         mark.setAttribute('aria-hidden','true');
-        row.append(mark,node('span','',objectiveLabel(o,players,sanma(s))));
+        row.append(mark,node('span','',objectiveLabel(o,players,sanma(s),notation)));
         if (met || report) row.append(node('small','',met ? report ? '達成' : '獲得済み' : '未達成'));
         if (met) row.className = 'earned';
         objectives.append(row);

@@ -32,14 +32,14 @@ function word(text, { src, glyphs }, signal) {
 export function prepareScoreArt(art, scene, result, cues, signal) {
   if (!art) return;
   const award = scene.querySelector('[data-limit]');
-  const limit = award.textContent;
+  const limit = award.dataset.limit;
   const src = art.limits?.[limit];
-  if (src) award.replaceChildren(word(limit, { src, glyphs: limit.length }, signal));
+  if (src) award.replaceChildren(word(award.textContent, { src, glyphs: limit.length }, signal));
   const lines = scene.querySelectorAll('.yaku-lines dt, .earlier-win [data-yaku]');
   const rows = result.yaku.concat(...(result.previousWins ?? []).map(w => w.yaku));
   rows.forEach((row, i) => {
     const image = yakuArt(art, row);
-    if (image) lines[i].replaceChildren(word(row.name, image, signal));
+    if (image) lines[i].replaceChildren(word(lines[i].textContent, image, signal));
   });
   // Only this hand's cues are warmed up. Replay reuses the decoded words.
   return cues.map(cue => {
