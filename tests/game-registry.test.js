@@ -226,6 +226,16 @@ test('rearranging opponents’ concealed hands leaves the visible opening and no
   assert.deepEqual(play(hands),play([hands[0],hands[2],hands[3],hands[1]]));
 });
 
+test('call selection is opt-in per work and independent of call focus', () => {
+  const { prefix, ...game } = examples['plain-table'];
+  const check = table => validateGame({ ...game, table });
+  check({});
+  for (const callSelection of ['buttons','hand','both']) check({callSelection, layout:{callFocus:false}});
+  for (const callSelection of [true, null, '', 'auto', ['hand']])
+    assert.throws(() => check({callSelection}), /invalid table\.callSelection/);
+  for (const id of ['base','tsukikage']) assert.equal(games[id].table.callSelection, 'both');
+});
+
 test('the opponent hand-discard origin is a table option for both renderers', () => {
   const { prefix, ...game } = examples['plain-table'];
   for (const mode of ['classic','physical']) {

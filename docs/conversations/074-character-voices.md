@@ -1,6 +1,6 @@
 # 第74章　配席を替えても同じ人物の声を使う
 
-2026年12月31日（日本時間）　·　[← 前章](073-notation.md)　·　[会話の目次](README.md)
+2026年12月31日（日本時間）　·　[← 前章](073-notation.md)　·　[会話の目次](README.md)　·　[次章 →](075-call-selection.md)
 
 「ベース」で対局者を替えても対面から同じ声が聞こえるという指摘を受け、発声に使った音源と、どの方向から聞こえるかを分けて確認した。
 
@@ -187,6 +187,77 @@ The difference is which aspect of the character we preserve. For 08, I slightly 
 
 編集注　500の表は[初回の設定](https://github.com/hiroshi-manabe/base-mahjong/blob/ce3fd6a/src/games/base/game.json)。その後、08を男声1、12を女声1に変更した。立ち絵と演出の対応は[08と12の比較](../base-numbered-poses.webp)と[設計ガイド](../mahjong-game-design.md#名札と演出の肖像)を参照。
 
+<a name="turn-503"></a>
+
+## 503　08と12の音声を入れ替え、立ち絵と演出用の画像を合わせる
+
+**開発者**
+
+> じゃあ、08と12の声を入れ替えて。あと、キャラの画像も女性は女性の設定がいいな。髪を長くしたりリボンをつけたりする必要はないけど、例えば短髪の女性が同じように全身白タイツを着たときみたいな感じで。筋骨隆々ではない感じ。
+
+**Codex の回答要旨**
+
+08を男声1、12を女声1に変更し、口調を維持した。女声を使う対局者9人とアバター00は、番号の付いた白い姿を保ち、腕や肩の形を調整した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and [published](https://hiroshi-manabe.github.io/base-mahjong/?game=base).
+
+- **08** now uses Male 1, and **12** uses Female 1. Their dialogue remains unchanged.
+- All nine female opponents and avatar 00 have updated standing portraits, reaction icons, and riichi, call, win, and yakuman illustrations.
+- The faceless, numbered white-suit design remains, with softer shoulders and slimmer arms. No hair or accessories added.
+
+[Compare 08 and 12](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/base-numbered-poses.webp) · [View all ten updated characters](https://github.com/hiroshi-manabe/base-mahjong/blob/main/docs/base-numbered-figures.webp)
+
+All 831 unit tests and 68 browser and layout suites passed. The live artwork and voice assignments were also verified.
+
+</details>
+
+<a name="turn-504"></a>
+
+## 504　02のロンの絵
+
+**開発者**
+
+> 02のロンとかのやつ、やっぱりちょっと男性っぽい気がするな。
+
+**Codex の回答要旨**
+
+02と08には同じ演出用の画像を使っている。02の発声に割り当てたのは男声1だった。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+02 is actually assigned Male 1, so the masculine appearance is intentional. 02 and 08 share the same action illustrations.
+
+Did you mean **12**, or do you feel that even the male characters are a little too muscular?
+
+</details>
+
+<a name="turn-505"></a>
+
+## 505　ロンの声と役の読み上げ
+
+**開発者**
+
+> あれ、声は女じゃなかった？
+
+**Codex の回答要旨**
+
+公開版でも02のロンは08と同じ男声1だった。役名と点数を読む女声は和了者によらず共通で、宣言の声とは別に聞こえる。
+
+<details>
+<summary>Codex の返信原文（英語）　·　試聴用の音声は未収録</summary>
+
+I checked the live game. **02’s 「ロン」 uses Male 1**, the same recording as 08.
+
+The audio comparison above plays 02 first, then 12.
+
+One possible source of confusion is that the subsequent yaku and score announcements use a shared female narrator, regardless of who wins.
+
+</details>
+
 ---
 
-[← 前章](073-notation.md)　·　[会話の目次](README.md)
+[← 前章](073-notation.md)　·　[会話の目次](README.md)　·　[次章 →](075-call-selection.md)

@@ -26,6 +26,7 @@ import { layDownHand } from './reveal.js';
 import { challengeNotice, scenarioHTML, specialShortcut } from './games/scenario-panel.js';
 import { menuTitles, menuHTML, railHTML, updateRail, watchRail } from './match-menu.js';
 import { callChoices, handAction } from './call-controls.js';
+import { handCallOptions } from './games/call-focus.js';
 import { discardMode, discardModes } from './games/assist-options.js';
 import { placeTableMenu } from './games/menu-frame.js';
 import { HandOrder, canSort, handMenu, renderSort, syncHandControls } from './games/hand-controls.js';
@@ -514,7 +515,8 @@ function renderRack() {
     } else if (automatic?.type === 'discard') view.presenting = '自動ツモ切り';
     $('#rack').innerHTML = rackHTML(view, {
       automatic,
-      picker: callPicker,
+      picker: callPicker?.type,
+      callFirst: callPicker?.first,
       riichi,
       selected,
       discard: discardInput(),
@@ -1057,6 +1059,7 @@ async function start(resume) {
   lastDiscard = null;
   riverSeat = 0;
   selected = null;
+  callPicker = null;
   riichi = false;
   restoring = !!resume;
   // Keep a prior game recoverable until the replacement worker has dealt a hand.
@@ -1364,8 +1367,15 @@ for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
   document.addEventListener(type, event => {
     if (authorEvent(event)) return;
     const entering = type === 'pointerover' || type === 'focusin';
-    const button = event.target.closest?.('[data-hand]');
-    if (button && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) previewDiscard(entering ? button : null);
+    const button = event.target.closest?.('[data-hand], [data-call-tile]');
+    if (!button || (event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) return;
+    if ('hand' in button.dataset) return previewDiscard(entering ? button : null);
+    if (event.pointerType === 'touch' || (type === 'focusin' && !button.matches(':focus-visible'))) return;
+    for (const tile of $('#rack').querySelectorAll('.call-preview')) tile.classList.remove('call-preview');
+    if (entering && button.dataset.callPartner !== undefined) {
+      button.classList.add('call-preview');
+      $('#rack [data-call-tile="' + button.dataset.callPartner + '"]')?.classList.add('call-preview');
+    }
   });
 }
 // With single-tap discards, holding a touch opens the preview without committing.
@@ -1502,14 +1512,31 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ('callPicker' in b.dataset) {
-    const previous = callPicker;
-    callPicker = b.dataset.callPicker || null;
+    const previous = callPicker?.type;
+    callPicker = b.dataset.callPicker ? { type: b.dataset.callPicker, first: null } : null;
     renderRack();
     const focus = callPicker ? '.call-btn.variant' : `[data-call-picker="${previous}"]`;
-    $('#rack').querySelector(focus)?.focus({ preventScroll: true });
+    ($('#rack').querySelector(focus) ?? $('#rack [data-call-tile]'))?.focus({ preventScroll: true });
     return;
   }
-  if (b.dataset.action) {
+  let actionId = b.dataset.action;
+  if ('callTile' in b.dataset) {
+    if (!callPicker || !state || state.phase !== 'playing' || state.presenting || document.hidden ||
+        order.arranging || !$('#rack').contains(b)) return;
+    const { type, first } = callPicker;
+    const index = Number(b.dataset.callTile);
+    const options = handCallOptions(order.view(state).hand, choices(state).manual, type, game.table?.callSelection, first);
+    const slot = options?.slots.get(index);
+    if (!slot) return;
+    if (!slot.action) {
+      callPicker.first = index === first ? null : index;
+      renderRack();
+      $('#rack [data-call-tile="' + index + '"]')?.focus({ preventScroll: true });
+      return;
+    }
+    actionId = slot.action.id;
+  }
+  if (actionId) {
     if (document.hidden || state?.presenting || order.arranging) return;
     let discarded = null;
     if ('hand' in b.dataset || 'confirmDiscard' in b.dataset) {
@@ -1518,7 +1545,7 @@ document.addEventListener('click', (e) => {
       const index = confirm ? selected : +b.dataset.hand;
       if (!state || !$('#rack').contains(b) || index == null || (confirm && mode !== 'button')) return;
       const legal = handAction(order.view(state), choices(state).manual, riichi, index);
-      if (legal?.id !== b.dataset.action) return;
+      if (legal?.id !== actionId) return;
       if (!legal.drawn) discarded = index;
       if (!confirm && (mode === 'button' || (mode === 'repeat' && selected !== index))) {
         selected = index;
@@ -1530,7 +1557,7 @@ document.addEventListener('click', (e) => {
     }
     const owner = match;
     const act = () => {
-      if (match !== owner || !owner?.act(b.dataset.action)) return;
+      if (match !== owner || !owner?.act(actionId)) return;
       order.discarded = discarded;
       selected = null;
       riichi = false;

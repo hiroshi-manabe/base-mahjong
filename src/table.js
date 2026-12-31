@@ -7,7 +7,7 @@ import './games/assists.css';
 import { meterData, tableDice } from './games/table-ornaments.js';
 import { mountScoreGaps, safeWinds } from './games/assists.js';
 import { actionOrder } from './games/table-options.js';
-import { callFocusTiles } from './games/call-focus.js';
+import { callFocusTiles, handCallOptions } from './games/call-focus.js';
 import { wallSpec } from './games/wall.js';
 import { handAction } from './call-controls.js';
 import { countPlayerName } from './player-name.js';
@@ -373,16 +373,19 @@ function decision(type, style, target, label) {
 
 // Keep all legal alternatives reachable on narrow screens. Most decisions take
 // a single tap; only a call with more than one tile combination opens a picker.
-function callButtons(actions, riichi, picker, bonuses) {
+function callButtons(actions, riichi, picker, bonuses, handOptions) {
   if (riichi) return '<button class="call-btn" data-cmd="cancel-riichi">取消</button>';
   const calls = actions.filter(a => !['discard', 'riichi', 'next'].includes(a.type));
   const variants = picker && calls.filter(a => a.type === picker);
   if (variants?.length > 1) {
+    const back = '<button class="call-btn" data-call-picker="">戻る</button>';
+    if (handOptions && game.table.callSelection === 'hand') return back;
     const choices = variants.map(a => {
       const label = a.label + ' ' + a.tiles.map(tileName).join('・');
-      return `<button class="call-btn variant" data-action="${escape(a.id)}" aria-label="${escape(label)}"><span class="call-tiles">${a.tiles.map(v => tile(v, { size: 'mini', bonuses })).join('')}</span></button>`;
+      const muted = handOptions && !handOptions.matching.has(a) ? ' call-muted' : '';
+      return `<button class="call-btn variant${muted}" data-action="${escape(a.id)}" aria-label="${escape(label)}"><span class="call-tiles">${a.tiles.map(v => tile(v, { size: 'mini', bonuses })).join('')}</span></button>`;
     });
-    return choices.join('') + '<button class="call-btn" data-call-picker="">戻る</button>';
+    return choices.join('') + back;
   }
   const buttons = [];
   for (const type of actionOrder(game.table?.actionOrder)) {
@@ -408,7 +411,7 @@ function handStatus(s, bonuses, showWaits) {
   return `<button class="waits" data-cmd="waits" aria-expanded="false" aria-controls="wait-preview" aria-label="待ち牌の詳細　${s.waits.map(tileName).join('、')}">待ち ${faces}</button>`;
 }
 
-export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', showHints, automatic, announced = 0, drawSettled = false, drawSpeaker, winnerOpen }) {
+export function rackHTML(s, { riichi, picker, callFirst = null, selected, discard = 'immediate', showHints, automatic, announced = 0, drawSettled = false, drawSpeaker, winnerOpen }) {
   const self = drawSettled && s.result?.title === '流局'
     ? { ...s.players[0], score: s.players[0].score + s.result.deltas[0] } : s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSpeaker);
@@ -421,7 +424,9 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
     ...s.hand.map((code) => ({ code, drawn: false })),
     ...(s.drawn ? [{ code: s.drawn, drawn: true }] : []),
   ];
-  const focus = game.table?.layout?.callFocus === true && s.phase === 'playing' && !s.presenting
+  const handOptions = picker && s.phase === 'playing' && !s.presenting
+    ? handCallOptions(s.hand, s.actions, picker, game.table?.callSelection, callFirst) : null;
+  const focus = !handOptions && game.table?.layout?.callFocus === true && s.phase === 'playing' && !s.presenting
     ? callFocusTiles(s.actions, picker) : null;
   const hints = waitPolicy(game.table?.waitPanel, { showHints }, riichi || self.riichi);
   const markSafe = game.table?.assists?.safeTiles && showHints && s.phase === 'playing' && !s.presenting;
@@ -441,17 +446,29 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
       const winds = markSafe && action ? safeWinds(s.players, code) : [];
       const safety = winds.length ? '、' + winds.join('・') + '家の現物' : '';
       const badge = winds.length ? `<span class="safe-winds${winds.length === 3 ? ' three' : ''}" aria-hidden="true">${winds.join('')}</span>` : '';
-      const muted = focus && !focus.has(code) ? ' call-muted' : '';
+      const slot = handOptions?.slots.get(index);
+      const muted = (handOptions ? !slot : focus && !focus.has(code)) ? ' call-muted' : '';
       const select = action && discard === 'button';
-      const intent = select ? 'を選択' : action ? 'を打牌' : '';
-      const target = action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled';
-      return `<button ${marker} ${preview} class="hand-tile${muted} ${count ? 'hand-dora' : ''} ${count >= 2 ? 'multi-dora' : ''} ${drawn ? 'drawn' : ''} ${selected === index ? 'selected' : ''}" ${target} ${select ? `aria-pressed="${selected === index}"` : ''} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${intent}${bonus}${safety}">${tile(code)}${badge}</button>`;
+      const pressed = handOptions ? callFirst === index : selected === index;
+      let intent = select ? 'を選択' : action ? 'を打牌' : '';
+      let target = action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled';
+      if (slot) {
+        target = `data-call-tile="${index}"`;
+        intent = pressed ? 'の選択を解除' : 'を鳴きに使う';
+        if (slot.action) {
+          target += ` data-call-partner="${slot.partner}"`;
+          intent = `と${tileName(s.hand[slot.partner])}で${slot.action.label}`;
+        }
+      }
+      return `<button ${marker} ${preview} class="hand-tile${muted} ${count ? 'hand-dora' : ''} ${count >= 2 ? 'multi-dora' : ''} ${drawn ? 'drawn' : ''} ${pressed ? 'selected' : ''}" ${target} ${select || slot ? `aria-pressed="${pressed}"` : ''} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${escape(intent)}${bonus}${safety}">${tile(code)}${badge}</button>`;
     })
     .join('');
   let message = '他家の手番';
   if (s.presenting) message = s.presenting;
   else if (s.phase === 'result' || s.phase === 'finished') message = '対局結果';
   else if (automatic?.type === 'ron' || automatic?.type === 'tsumo') message = '和了を宣言中';
+  else if (handOptions) message = callFirst !== null ? 'もう1枚を選択' :
+    game.table.callSelection === 'both' ? '手牌か組み合わせを選択' : '鳴く牌を選択';
   else if (choice && discard === 'button') message = '「打牌」で確定';
   else if (riichi) message = '立直の宣言牌を選択';
   else if (s.actions.some(a => a.type === 'tsumo')) message = 'ツモできます';
@@ -462,7 +479,7 @@ export function rackHTML(s, { riichi, picker, selected, discard = 'immediate', s
   else if (active)
     message = choice ? 'もう一度押して打牌' : discard === 'immediate' ? '牌を選んで打牌' : '打つ牌を選択';
   else if (s.actions.length) message = '鳴くか選択';
-  let callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker, bonuses)
+  let callBar = s.presenting ? '' : s.phase === 'playing' ? callButtons(s.actions, riichi, picker, bonuses, handOptions)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
   if (discard === 'button' && active && !picker && !s.presenting && s.phase === 'playing') {
     const target = choice ? `data-action="${escape(choice.id)}" aria-label="${riichi ? riichiLabel + 'して' : ''}${tileName(choice.tile)}を打牌"` : 'disabled';

@@ -55,6 +55,7 @@
   font-size: clamp(12px, 1.2vw, 15px);
 }
 #rack .call-btn.variant { padding-inline: 5px; }
+#rack .variant.call-muted:not(:hover, :focus-visible) { opacity: .64; }
 #rack .call-tiles { --tile-w: clamp(12px, 2.1vw, 21px); }
 #rack .call-btn:focus-visible { outline: 2px solid #fff1b5; outline-offset: 1px; }
 

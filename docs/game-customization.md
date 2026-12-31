@@ -279,6 +279,7 @@ export default async function halo({ layer, signal, durationMs }) {
 | `effects.winHand`、`effects.tenpaiHand`、`effects.notenHand` | [倒牌時の両手](game-discard-hand.md)。和了、流局のテンパイ、ノーテンを個別に指定できる。省略時は表示しない |
 | `opponentTedashi` | [他家の手出しの始点](#他家の手出しの始点)。`random`（既定）、`actual`、`center` |
 | `actionOrder` | 指定した種類を先に並べる。省略した種類は標準の順で残る。選択の可否や判定の優先順位は変わらない |
+| `callSelection` | [チーとポンに使う手牌の選択](#チーとポンに使う手牌の選択)。`buttons`（既定）、`hand`、`both` |
 | `assists.discard` | [打牌方法の初期値](game-assists.md#打牌方法の初期値)。`immediate`、`repeat`、`button`。プレイヤーの設定を優先する |
 | `skin` | 卓上の配色と枠、部品ごとの背景画像 |
 | `actionImages` | 操作名に対応するボタン画像。候補の牌姿は共通表示 |
@@ -287,6 +288,24 @@ export default async function halo({ layer, signal, durationMs }) {
 | `payments`、`standings` | [点棒移動と最終順位](game-results.md)を個別に座席配置または一覧にする |
 
 中央に名前を置く場合、点数から各席の河を開ける。「名札」で卓の外周の表示を再度出せる。山を描く場合は「ドラ」から表示牌とドラの対応を確認できる。卓の右上に対局条件を表示し、選択すると卓のルールを開く。[碧岸の例](../tests/games/slate/game.json)では、卓布や点数表示の配色を `skin`、山と操作欄の重なりを `wallOptions.actionOverlap` で指定している。`wallOptions.markNext` は山の次のツモ位置に印を付けるかどうかを指定する。既定は `true`。次に引く牌の位置とドラ表示牌はこの設定で変わらない。
+
+#### チーとポンに使う手牌の選択
+
+レベル1の `game.json` で `table.callSelection` を指定する。「チー」または「ポン」を押した後、その鳴き方に合法な組み合わせが複数ある場合にだけ使う。1通りならそのまま確定する。カンの操作は変わらない。
+
+```json
+{ "table": { "callSelection": "both" } }
+```
+
+| 値 | 組み合わせの選び方 |
+| --- | --- |
+| `buttons`（省略時） | 従来どおり、面子ごとのボタンで選ぶ。手牌を押しても鳴かない |
+| `hand` | 自分の手牌で選ぶ。面子ごとのボタンは出さない |
+| `both` | 手牌とボタンを併用する。手牌を1枚選んだ後もボタンで直接確定できる。「ベース」と「月影」はこの値を指定している |
+
+`hand` と `both` では使えない牌を暗くする。マウスを重ねて組み合わせが1通りに決まると、使う2枚を強調する。クリックまたはタップで1通りに決まれば確定し、複数残れば1枚目と組める牌に絞る。組める牌を押すと確定し、1枚目と同じ位置を押すと選択を解除する。「戻る」で鳴きの種類や見送りを選ぶ段階に戻る。手牌に対応付けられない候補がある場合は、全候補をボタンで選べるようにする。
+
+`table.layout.callFocus` は鳴きに使える牌を示す表示設定。これを省略しても手牌での選択中は対象外の牌が暗くなる。逆に `true` だけを指定しても手牌での選択は有効にならない。[打牌の確定方法](game-assists.md#打牌方法の初期値)も独立している。[赤五を手元に残すポンの確認例](mahjong-game-design.md#チーとポンに使う手牌の選択)を参照。
 
 #### 卓上の画像と操作
 

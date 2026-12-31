@@ -26,6 +26,7 @@ const presets = {
   orientation: ['auto','landscape','portrait'],
   wall: ['off','count','tiles'],
   opponentTedashi: ['random','actual','center'],
+  callSelection: ['buttons','hand','both'],
   controls: ['top','sides','bottom','corners'],
   payments: ['seats','list'],
   standings: ['seats','list'],

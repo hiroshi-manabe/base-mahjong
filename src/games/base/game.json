@@ -1,5 +1,6 @@
 {
   "formatVersion": 1,
+  "table": { "callSelection": "both" },
   "replay": { "enabled": true, "wall": true, "practiceWall": true },
   "formats": {
     "yonma": { "cpu": { "engine": "default", "characterStyles": true, "strengthSelection": true } },

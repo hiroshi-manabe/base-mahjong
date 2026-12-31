@@ -457,14 +457,20 @@
   translate: 0 var(--hand-lift, 0px);
   transition: translate .13s ease-out;
 }
-.hand-tile:is(:focus-visible, .selected) {
+.hand-tile:is(:focus-visible, .selected, .call-preview) {
   z-index: 1;
-  --hand-lift: -7px;
+  --hand-lift: var(--slot-lift, -7px);
   outline: none;
   & > .mj-tile { outline: 2px solid #f7cb77; outline-offset: 1px; }
 }
+/* The combination buttons sit just above the hand on short screens. */
+.hand-tile[data-call-tile] {
+  --slot-lift: -3px;
+  & > .mj-tile { outline-offset: -2px; }
+  &.selected > .mj-tile { outline-color: #ffad45; }
+}
 @media (hover: hover) {
-  .hand-tile:not(:disabled):hover { z-index: 1; --hand-lift: -7px; filter: brightness(1.04); }
+  .hand-tile:not(:disabled):hover { z-index: 1; --hand-lift: var(--slot-lift, -7px); filter: brightness(1.04); }
 }
 .hand:has(button:not(:disabled)) button:disabled { filter: brightness(.68); }
 .meld, .own-melds { display: inline-flex; align-items: flex-end; gap: 1px; }
