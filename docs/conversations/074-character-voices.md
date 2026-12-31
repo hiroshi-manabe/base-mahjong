@@ -71,6 +71,122 @@ The main advantage of seat-based assignment is guaranteeing distinct voices at t
 
 編集注　返信にある16人は初期状態の対戦相手の人数。[ベースの設定](../../src/games/base/game.json)では、物語で解放する17・18と自分専用の00にも音源を指定した。
 
+<a name="turn-499"></a>
+
+## 499　人物ごとの宣言と試聴
+
+**開発者**
+
+> じゃあ、その方針で、席で声を割り当てる仕組みはなくして、ベースもキャラごとに声を割り当てるようにして。公開までお願い。
+
+**Codex の回答要旨**
+
+「ベース」の対戦相手18人と自分専用の00に、4種類の宣言音源を割り当てた。座席は再生時の左右の定位に使う。雀士一覧にも試聴を追加した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Implemented and [published](https://hiroshi-manabe.github.io/base-mahjong/?game=base).
+
+- Removed seat-based voice assignment from the framework.
+- Assigned Base’s 18 characters and player avatar 00 permanent voices using four existing voice sets.
+- Voices now follow characters when seats change. Stereo positioning still follows the seat.
+- Added voice previews to Base’s character directory.
+
+Tsukikage retains its existing character voices. Older saves without character IDs use avatar 00’s voice.
+
+All 827 unit tests and 68 browser and layout suites passed. I also verified all four voice sets on the live site.
+
+[GitHub change](https://github.com/hiroshi-manabe/base-mahjong/commit/bd74229) · [Deployment checks](https://github.com/hiroshi-manabe/base-mahjong/actions/runs/52888772857)
+
+</details>
+
+<a name="turn-500"></a>
+
+## 500　初回の配役
+
+**開発者**
+
+> 男女の割り当てはどうなってる？
+
+**Codex の回答要旨**
+
+対戦相手18人に男声と女声を9人ずつ割り当てた。00は女声1。初回の割り当てでは人数の均衡を優先していた。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Base’s 18 opponents are evenly split between **9 female voices and 9 male voices**.
+
+| Voice | Character IDs |
+|---|---|
+| Female 1 | 00, 01, 08, 09, 15 |
+| Female 2 | 03, 06, 11, 14, 18 |
+| Male 1 | 02, 07, 12, 16, 17 |
+| Male 2 | 04, 05, 10, 13 |
+
+The player-only avatar **00** has Female 1.
+
+The assignment is fixed per character, regardless of seating. I balanced the numbers without assigning explicit genders to the characters themselves.
+
+</details>
+
+<a name="turn-501"></a>
+
+## 501　配役とセリフの照合
+
+**開発者**
+
+> ところで、男女の割り当てと、それぞれのキャラのセリフの口調とかは整合性が取れてるかな。ちょっと確認してみて。
+
+**Codex の回答要旨**
+
+対局中のセリフ972件と物語の発言16件を確認した。08の「僕」や「ぞ」が目立ったため、口調が中立的な12と音源を入れ替える案を出した。03の口調はそのままでよいと判断した。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+I checked all 972 dialogue lines and 16 story lines. **There’s one noticeable mismatch and one borderline case.**
+
+| Character | Voice | Assessment |
+|---|---|---|
+| 08 | Female 1 | Noticeable mismatch. Uses 僕 twice and ぞ eight times. |
+| 03 | Female 2 | Slightly masculine phrasing, but still plausible. |
+| Other 16 | Various | No significant inconsistencies. |
+
+**08** has lines such as 「響け、僕の声！」「よし、張ったぞ！」「声を返すぞ、リーチ！」. This could work as a deliberately boyish female character, but that characterization was never intentional.
+
+**03** has 「たまには声も出すさ」「やあ、また君か」. I think these are acceptable.
+
+My recommendation is to **swap the voices of 08 and 12**. Character 12 has gender-neutral dialogue, so this would preserve the 9–9 balance without rewriting any lines.
+
+No changes made yet.
+
+</details>
+
+<a name="turn-502"></a>
+
+## 502　どちらを残すか
+
+**開発者**
+
+> 声を変えるのもセリフを変えるのもだいたい同じ意味だよね。
+
+**Codex の回答要旨**
+
+「ベース」のセリフは文字表示で、書き換えに再録音は必要ない。08の勢いのある言い回しを残すため、音源を入れ替える案を選んだ。
+
+<details>
+<summary>Codex の返信原文（英語）</summary>
+
+Yes. Since Base’s dialogue is text-only, changing the lines is just as easy as changing the voice assignment.
+
+The difference is which aspect of the character we preserve. For 08, I slightly prefer swapping voices with 12 because 「僕」 and 「ぞ」 contribute to 08’s energetic personality. But either approach is reasonable.
+
+</details>
+
+編集注　500の表は[初回の設定](https://github.com/hiroshi-manabe/base-mahjong/blob/ce3fd6a/src/games/base/game.json)。その後、08を男声1、12を女声1に変更した。立ち絵と演出の対応は[08と12の比較](../base-numbered-poses.webp)と[設計ガイド](../mahjong-game-design.md#名札と演出の肖像)を参照。
+
 ---
 
 [← 前章](073-notation.md)　·　[会話の目次](README.md)

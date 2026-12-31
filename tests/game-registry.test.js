@@ -114,6 +114,56 @@ test('character voice aliases resolve local files once, falling back to the char
   assert.deepEqual([...assets.keys()],['audio/games/plain-table/shared.mp3','audio/games/plain-table/c.mp3']);
 });
 
+test('numbered variants override declared poses for disjoint groups of roster IDs', () => {
+  const players = ['00','01','02','03'].map(id=>({id,name:id,avatarOnly:id==='00'}));
+  const check = art => validateGame({formatVersion:1,id:'sample',title:'卓',players,art});
+  const win = ['./win.webp',800,500,130,80,60,-10];
+  const numbered = {win,call:['./call.webp',700,400,400,220,80,0]};
+  const slim = {players:['00','01'],silhouette:'slim',poses:{win:['./slim.webp',900,600,330,90,70,5]}};
+  check({numbered});
+  check({numbered:{...numbered,bonus:win},numberedVariants:{special:{players:['02'],poses:{bonus:win}}}});
+  check({numbered,numberedVariants:{slim,second:{players:['03'],poses:{call:win}}}});
+  assert.throws(()=>check({numberedVariants:{slim}}),/art\.numberedVariants/);
+  assert.throws(()=>check({numbered,portraits:'./{id}-{pose}.webp'}),/art\.numbered/);
+  for (const numberedVariants of [null,[],{constructor:slim},{'bad id':slim},{slim:null},
+    {slim:{...slim,extra:true}},{slim:{...slim,silhouette:'unknown'}},{slim,other:{players:['01'],poses:{call:win}}},
+    ...[undefined,'00',[],['00','00'],['missing'],[0]].map(players=>({slim:{...slim,players}})),
+    ...[undefined,null,[],{},{typo:win},{riichi:win}].map(poses=>({slim:{...slim,poses}}))])
+    assert.throws(()=>check({numbered,numberedVariants}),/art\.numberedVariants/);
+  for (const bad of [null,win.slice(0,-1),[...win,1],
+    ...['./win.png','./../win.webp','win.webp','https://example.org/win.webp',null].map(path=>[path,...win.slice(1)]),
+    ...[[1,0],[2,-1],[3,NaN],[4,'80'],[5,0],[6,Infinity]].map(([index,value])=>win.with(index,value))]) {
+    assert.throws(()=>check({numbered:{win:bad}}),/art\.numbered\.win/);
+    assert.throws(()=>check({numbered,numberedVariants:{slim:{...slim,poses:{win:bad}}}}),
+      /art\.numberedVariants\.slim\.poses\.win/);
+  }
+});
+
+test('numbered artwork is embedded once per pose without expanding groups into player copies', t => {
+  const dir = mkdtempSync(join(tmpdir(),'mahjong-numbered-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const source = join(dir,'plain-table');
+  cpSync('tests/games/plain-table',source,{recursive:true});
+  const file = join(source,'game.json');
+  const work = JSON.parse(readFileSync(file,'utf8'));
+  const win = ['./win.webp',800,500,130,80,60,-10];
+  const alternate = ['./alternate.webp',900,600,330,90,70,5];
+  work.art = {numbered:{win},numberedVariants:{slim:{players:['a','c'],poses:{win:alternate}}}};
+  writeFileSync(file,JSON.stringify(work));
+  const register = () => readDefinitions([relative(root,dir)],{ids:[work.id],includePublic:true});
+  const standard = readFileSync('src/games/base/art/win.webp');
+  const replacement = readFileSync('src/games/base/art/yakuman.webp');
+  writeFileSync(join(source,'win.webp'),standard);
+  assert.throws(register,/alternate\.webp/);
+  writeFileSync(join(source,'alternate.webp'),replacement);
+  const {games,assets} = register();
+  const {numbered,numberedVariants} = games[work.id].art;
+  const embedded = bytes => 'data:image/webp;base64,'+bytes.toString('base64');
+  assert.deepEqual(numbered.win,[embedded(standard),...win.slice(1)]);
+  assert.deepEqual(numberedVariants,{slim:{players:['a','c'],poses:{win:[embedded(replacement),...alternate.slice(1)]}}});
+  assert(![...assets.keys()].some(path=>path.endsWith('.webp')));
+});
+
 test('gallery definitions collect only the voice packs requested by selected demos', () => {
   const calls = ids => [...readGallery(ids).assets.keys()].filter(path=>path.startsWith('audio/calls/')).sort();
   assert.deepEqual(calls(['slate']),[]);

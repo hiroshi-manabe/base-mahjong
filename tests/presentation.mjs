@@ -129,7 +129,7 @@ async function checkCharacterVoices(browser) {
       await page.evaluate(async () => {
         const { sound } = await import('/src/sound.js');
         sound.configure({ voice: true, effects: false, music: false });
-        sound.setLineup(['01', '01', '02', '03']);
+        sound.setLineup(['12', '12', '08', '03']);
         await sound.unlock();
       });
       await page.waitForFunction(() => ['female-1', 'male-1', 'female-2'].every(id =>
@@ -140,11 +140,11 @@ async function checkCharacterVoices(browser) {
         await sound.declare('riichi', 1);
         await sound.declare('riichi', 2);
         sound.clear();
-        sound.setLineup(['01', '02', '01', '03']);
+        sound.setLineup(['12', '08', '12', '03']);
         await sound.declare('pon', 1);
         await sound.declare('pon', 2);
         sound.clear();
-        sound.setLineup(['01', '02', '01']);
+        sound.setLineup(['12', '08', '12']);
         await sound.drawDeclaration(1, true);
         await sound.drawDeclaration(2, false);
         return window.performanceLog.played.map(({ file, offset, pan }) => [file, offset, pan]);

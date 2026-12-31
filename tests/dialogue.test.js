@@ -34,8 +34,8 @@ test('every numbered player has four original lines per basic scene and two per 
 test('every Base character has eight formal calls and keeps optional remarks text-only', () => {
   const { voiceFile, lineClip, auditions } = speechFor(games.base);
   const packs = {
-    'female-1': ['00','01','08','09','15'],
-    'male-1': ['02','07','12','16','17'],
+    'female-1': ['00','01','09','12','15'],
+    'male-1': ['02','07','08','16','17'],
     'female-2': ['03','06','11','14','18'],
     'male-2': ['04','05','10','13'],
   };

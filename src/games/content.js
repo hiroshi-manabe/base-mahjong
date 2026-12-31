@@ -1,7 +1,7 @@
 import { game } from './catalog.js';
 import { seating } from './players.js';
 import { freeRoster } from './roster.js';
-import { numberedAvatar, numberedScene } from './numbered.js';
+import { numberedArt } from './numbered.js';
 
 export const roster = game.players;
 // The book, opponent filters and title count refer to the cast. Personal
@@ -24,7 +24,8 @@ export const availability = id => access(id);
 export const { validSeats, drawSeats, canPick, pickSeat } = seating(roster,availability);
 export const character = id => roster.find(p => p.id === id);
 export const poses = { rest: '通常', riichi: '立直', call: '鳴き', win: '和了', yakuman: '役満' };
-const { standing: stand, numbered, portraits } = game.art || {};
+const { standing: stand, portraits } = game.art || {};
+const numbered = game.art?.numbered && numberedArt(game.art);
 const image = (path,id,pose) => import.meta.env.BASE_URL + path.replace('{id}',game.art?.ids?.[id] || id).replace('{pose}',pose);
 
 // Share the exact same ID aliases, active theme and deployment base as the
@@ -47,7 +48,7 @@ export const art = Object.freeze({
 
 export function avatar(id, cls = 'portrait', mood = 'normal') {
   if (!character(id)) return '';
-  if (numbered) return numberedAvatar(id,cls,mood);
+  if (numbered) return numbered.avatar(id,cls,mood);
   if (!portraits) return '';
   const face = mood === 'happy' || mood === 'sad' ? mood : 'face';
   return `<img class="${cls} guest-face" src="${image(portraits,id,face)}" width="216" height="${face === 'face' ? 144 : 216}" draggable="false" alt="">`;
@@ -59,7 +60,7 @@ export function standing(id) {
 }
 export function illustration(id, sceneClass, variant, seat) {
   if (!character(id)) return '';
-  if (numbered) return numberedScene(numbered,id,sceneClass,variant,seat);
+  if (numbered) return numbered.scene(id,sceneClass,variant,seat);
   const pose = variant || (sceneClass === 'call-art' ? 'call' : 'rest');
   if (!portraits || !Object.hasOwn(poses, pose)) return '';
   return `<span class="duel-art ${sceneClass} guest-art" data-portrait="${id}" data-character="${id}" data-pose="${pose}" aria-hidden="true" style="background-image:url('${image(portraits,id,'face')}')"><img src="${image(portraits,id,pose)}" draggable="false" alt=""></span>`;

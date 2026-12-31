@@ -6,21 +6,73 @@ The built-in ImageGen tool produced the standing illustrations and the new Tsuki
 - [Tsukikage artwork](../public/art/tsukikage/) · [Guest book](tsukikage-portraits.webp) · [Original scene illustrations](tsukikage-art.md)
 - [Score examples](tsukikage-reactions.webp) · [Display rules](mahjong-game-design.md#名札と演出の肖像)
 
-## Base 00
+## Base character builds
 
-The [player avatar](../public/art/base/00-standing.webp) uses 01 as its reference. The transparent 400 × 800 WebP is the original pose generated for 00. The game renders 00 on the three portrait expressions and four action illustrations with the same SVG templates used for the other numbers.
+The [08 and 12 comparison](base-numbered-poses.webp) shows the two builds in the character book in Chromium at 1216 × 770. From top to bottom, the crops show the standing pose with all three reactions, riichi, a call, a win and yakuman. The [standing portraits](base-numbered-figures.webp) show the ten updated figures including 00 and the unlockable 18.
+
+The original drawings below established the poses. In the [current set](../src/games/base/game.json), 00, 01, 03, 06, 09, 11, 12, 14, 15 and 18 use the lighter build. The four [action panels](../src/games/base/art/) have a second set of drawings with their own number positions. The small SVG portraits use narrower shoulders and arms with the same head sizes, numbers and reaction marks. The artwork is selected by player ID, independently of the recording. See the [authoring example](game-customization.md#番号入りの人物画像).
+
+### Standing portrait edits
+
+The built-in ImageGen tool used the [earlier standing portraits](https://github.com/hiroshi-manabe/base-mahjong/tree/ce3fd6a/public/art/base) side by side in the order shown. Each figure was exported separately as a transparent 400 × 800 WebP.
+
+Use the shared paragraph followed by the instruction for the corresponding input sheet, separated by one space.
+
+> Use case: precise-object-edit. The attached sheet is our original Base Mahjong standing character artwork. Edit the build of every figure in place. Each is a faceless adult woman of ordinary, gently feminine build, as if a woman with short hair put on plain opaque white full-body tights covering everything from head to toes, including the face and hands. All hair is fully hidden by the smooth hood. Retain the blank rounded head with slight chin and bold black two-digit number printed once on its front. No visible hair, facial features, ears, ribbons, accessories or costume details. Give them distinctly narrower gently sloping shoulders, slimmer relaxed upper arms, forearms and wrists, softer simple legs, modest subtle natural contours. Remove the muscular look and all muscle lines, especially the chest, shoulders and abs. Keep the torso and pelvis as smooth uninterrupted fabric with no anatomical details. Modest, simplified, friendly game mascots. Match the reference Japanese manga style precisely, with the same pale cool-gray fill for white fabric, flat gray cel shadows, crisp variable-weight black ink contour, and simplified rounded feet. Preserve each original gesture, stance, head angle, number, prop and framing. Separate full-length figures from crown to soles in a single evenly spaced row on a truly transparent background, centered in their equal-width columns with safe margins including all fingers, props and feet. No floor, shadows outside the figures, dividers, effects, or other text.
+
+**00, 01, 03**
+
+> Wide 3:2 sheet, three figures. Left to right: "00" cradles one ivory mahjong tile with amber back in both hands at waist level, "01" holds one ivory mahjong tile with amber back near her shoulder with her other arm relaxed down, "03" holds a slim white riichi stick with a single red dot between her fingers next to her head with her other hand on her hip.
+
+**06, 09, 11**
+
+> Wide 3:2 sheet, three figures. Left to right: "06" stands quietly with both hands behind her back, "09" examines one ivory mahjong tile with amber back held between finger and thumb with her other hand on her hip, "11" thinks with one hand under her chin and the other arm folded beneath.
+
+**12, 14, 15, 18**
+
+> Wide 2:1 sheet, four figures. Left to right: "12" displays one ivory mahjong tile with amber back on an open palm with her other arm down, "14" inspects one such tile held in both hands, "15" shows a matching pair holding one such tile in each hand near her shoulders with one knee bent, "18" raises one such tile overhead while making a fist at waist level.
+
+### Action panel edits
+
+For each panel, the built-in ImageGen tool used a copy of the original drawing scaled to fit 768 × 512, with an empty face. The game places the number at runtime. Use the shared paragraph followed by the instruction for the corresponding panel, separated by one space.
+
+> Edit this original Japanese mahjong manga game panel in place. Keep this exact composition, illustration language, perspective and aspect ratio. Redraw the same pose as the female counterpart of the numbered character. Imagine an ordinary adult woman with short hair tucked entirely under a smooth plain matte white full-body costume covering absolutely everything including head, hands, and neck, shaded light gray exactly as the input. She has a softly rounded, slender build, slim wrists, smooth arms and small gently sloping shoulders, a simple unbroken torso and a slim neck. No bodybuilder muscles, no bulging biceps, no anatomical grooves, no cleavage or chest detail, no seams. Keep it restrained and nonsexualized, a very simple grayed white athletic mascot. No visible hair, no ribbons or accessories. Her head is the same size and in the SAME PLACE as the reference, a BLANK completely featureless light-gray oval with a slightly rounded chin. NO eyes, nose, mouth, ears, or numbers. We will place her number ourselves. Keep the same bold variable-weight black manga outlines, minimal flat pale gray cel shadows, solid white background, black speed lines. No lettering or watermark.
+
+**[riichi](../src/games/base/art/slim-riichi.webp)**
+
+> Very wide cinematic 2.5:1 horizontal strip. Preserve the huge blank white left third. Head slightly cropped at top. Slender gloved fingers of one hand at the right putting a single white riichi stick down on the teal tabletop, other arm bent against table. Keep single straight horizontal white stick with a red dot. Make the arms slimmer and more graceful while retaining the original ink simplicity.
+
+**[call](../src/games/base/art/slim-call.webp)**
+
+> Landscape 3:2 dramatic foreshortening. Keep left white field empty, the head on the right and the teal table below. The slim foreground hand is coming down toward the camera with a single ivory tile with a golden back, grasped between thumb and forefinger, the other fingers naturally curled back. Her other slender arm at the right supports her weight with one small splayed hand on the table.
+
+**[win](../src/games/base/art/slim-win.webp)**
+
+> Landscape 3:2 winning pose. Particularly important: a gentle shoulder with no deltoid markings, fine gloved fingers poised over exactly one golden-backed tile, hand and forearm slim and foreshortened from viewer's left. Check the number of fingers carefully. Keep the existing low row of tiles along the bottom and the narrow teal strip.
+
+**[yakuman](../src/games/base/art/slim-yakuman.webp)**
+
+> Landscape 3:2. An exuberant victory, leaning back in celebration, both slim arms raised with clenched fists, the nearer fist at upper right and the far fist at upper left of the head, same dynamic foreshortening but clearly lighter build. Make the smooth upper body and gently curved midsection free from black interior muscle lines. Keep the black burst and gold paper confetti. Preserve the narrow teal strip at the bottom. No tiles, no lightning.
+
+## Original Base drawings
+
+The following prompts describe the [first set](https://github.com/hiroshi-manabe/base-mahjong/tree/ce3fd6a/public/art/base). The updated standing portraits above preserve each pose and number.
+
+### Base 00
+
+The original player avatar used 01 as its reference. The game renders 00 on the three portrait expressions and four action illustrations.
 
 > Create the player’s standing figure in the same gray manga style as 01. Give the faceless figure a bold black 00. Stand facing forward with feet slightly apart and both hands gently supporting a single ivory mahjong tile with an amber back at waist height. Show the whole figure against transparency.
 
-## Base 01
+### Base 01
 
-The reference was the [winning pose](../src/games/base/art/win.webp) with the 01 number applied by the game. The approved [standing figure](../public/art/base/01-standing.webp) is the reference for the other numbered players. The three small portraits share the outlines designed for 01, with live SVG lettering for each player.
+The reference was the [winning pose](../src/games/base/art/win.webp) with the 01 number applied by the game. The original standing figure was the reference for the other numbered players. The first three small portraits shared the outlines designed for 01, with live SVG lettering for each player.
 
 > Use case: illustration-story. One new full-length standing character sprite (立ち絵) for a Japanese riichi mahjong character selection screen. The input is our existing in-game winning cut-in for 01, used only to match this character's identity, proportions of the head, lettering, hands, gray values and graphic manga drawing style. Draw the same figure in a new, calm standing pose, full silhouette from crown to soles, in a tall portrait format, clean transparent background. No UI, no speed lines, no table, no ground, no shadow outside the silhouette.
 > 01 is the balanced all-rounder, quiet and assured. A Japanese shirohage archetype, smooth completely featureless round head with a slight chin, no eyes, mouth, nose, hair or ears. Precisely one large bold black sans-serif '01' across the front of the head in the same style as the reference, only text. Seamless opaque light cool-gray stylized simplified athletic mannequin figure, no skin detail, no exposed anatomy, plain gray legs flowing into simplified rounded feet. Natural standing pose with a slight weight shift to one leg, torso turned just a little, head oriented toward the viewer. A bent arm holding ONE small ivory mahjong tile with bamboo-gold back delicately at shoulder level, well separated from the face. Other arm hangs relaxed, hand loosely curled. No action effect.
 > Professional clean Japanese manga inks with a bold variable-weight black silhouette, graceful tapered interior lines and simple hard-edged pale gray cel shadows, mostly light gray. Aim for an appealing clear restrained silhouette at small sizes. No 3D plastic gloss, no gradients, no scenery or other elements, no facial features. Show the entire character, including both feet and all fingers, modest clear margin on all sides.
 
-## Base 02–16
+### Base 02–16
 
 Keep the original 01. Use the last three panels of the first sheet and all panels of the remaining sheets. The 400 × 800 WebP files have transparent backgrounds. Each includes its own number.
 
@@ -44,7 +96,7 @@ Use the shared paragraph followed by one of the four instructions below, separat
 
 > Left to right EXACT numbers: "13", "14", "15", "16". 13 leaning forward slightly, clenched fists by sides, strong and determined. 14 composed, two hands delicately together in front, inspecting one tile. 15 playful, holding one white mahjong tile in each hand near shoulders, like showing off a matching pair. 16 laid back, one hand on opposite arm, legs crossed at the ankle.
 
-## Base 17–18
+### Base 17–18
 
 Use the same 01 reference and gray palette as above. For the two story guests, use a square sheet with two isolated figures side by side. Export each figure with transparency as [17](../public/art/base/17-standing.webp) and [18](../public/art/base/18-standing.webp). The game supplies the matching numbers on portraits and action illustrations.
 

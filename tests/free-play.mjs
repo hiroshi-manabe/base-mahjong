@@ -176,16 +176,19 @@ async function check(name) {
       assert.deepEqual(await candidateIds(book.locator('[data-candidate]')), initialIds);
       assert.equal(await book.locator('[data-silhouette]').count(), 2);
       assert.equal(await book.locator('[data-confirm-pick],[data-candidate=""],.choices small').count(), 0);
-      await click('[data-candidate="16"]');
+      const id = width === 1000 ? '08' : width === 502 ? '16' : '12';
+      await click('[data-candidate="' + id + '"]');
       assert.equal(await book.locator('.base-profile dd').count(), 5);
-      await checkBookLines(book, '16', 'standing');
+      await checkBookLines(book, id, 'standing');
+      const poses = id === '12' ? games.base.art.numberedVariants.slim.poses : games.base.art.numbered;
       const nav = book.locator('nav');
       const start = await nav.boundingBox();
       for (const scene of ['call','riichi','win','yakuman']) {
         await click('[data-guest-pose="' + scene + '"]');
         const art = book.locator('[data-pose="' + scene + '"] svg');
-        assert.equal(await art.locator('text').textContent(), '16');
-        await checkBookLines(book, '16', scene);
+        assert.equal(await art.locator('text').textContent(), id);
+        assert(await art.locator('image').getAttribute('href') === poses[scene][0], id+' '+scene);
+        await checkBookLines(book, id, scene);
         assert.deepEqual(await nav.boundingBox(), start);
         assert(await art.evaluate(el => {
           const r = el.getBoundingClientRect();
@@ -194,8 +197,8 @@ async function check(name) {
       }
       await click('[data-guest-pose="standing"]');
       assert(await book.locator('.standing-open').isVisible());
-      await click('[data-opponent="16"]');
-      assert.equal(await page.locator('[data-filter=opponent]').inputValue(), '16');
+      await click('[data-opponent="' + id + '"]');
+      assert.equal(await page.locator('[data-filter=opponent]').inputValue(), id);
       await page.keyboard.press('Escape');
       await page.locator('#dialog').waitFor({state:'hidden'});
     }
@@ -360,17 +363,26 @@ async function check(name) {
         portraits.add(img.src);
       }
       if (portraits.size !== roster.length) return 0;
-      const poses = new Set();
+      const poses = new Map();
       for (const variant of ['riichi','call','win','yakuman']) {
+        const images = new Set();
         for (const { id } of roster) {
           holder.innerHTML = illustration(id, 'score-art', variant, 1);
           if (holder.querySelector('text').textContent !== id) return 0;
-          poses.add(holder.querySelector('image').href.baseVal);
+          const { href, width, height } = holder.querySelector('image');
+          images.add(href.baseVal);
+          poses.set(href.baseVal, [width.baseVal.value, height.baseVal.value]);
         }
+        if (images.size !== 2) throw Error(variant+' should use two shared drawings');
       }
-      await Promise.all([...poses].map(src => { const image = new Image(); image.src = src; return image.decode(); }));
+      await Promise.all([...poses].map(async ([src,[w,h]]) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        if (image.naturalWidth !== w || image.naturalHeight !== h) throw Error('Numbered art dimensions changed');
+      }));
       return poses.size;
-    }), 4);
+    }), 8);
     // Unlocking both roles widens the roster without changing a saved table.
     const checkpoint = await storage('checkpoint');
     await page.evaluate(async () => {

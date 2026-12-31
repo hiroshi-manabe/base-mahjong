@@ -22,8 +22,8 @@
     "ids": {
       "00": "female-1",
       "01": "female-1", "02": "male-1", "03": "female-2", "04": "male-2",
-      "05": "male-2", "06": "female-2", "07": "male-1", "08": "female-1",
-      "09": "female-1", "10": "male-2", "11": "female-2", "12": "male-1",
+      "05": "male-2", "06": "female-2", "07": "male-1", "08": "male-1",
+      "09": "female-1", "10": "male-2", "11": "female-2", "12": "female-1",
       "13": "male-2", "14": "female-2", "15": "female-1", "16": "male-1",
       "17": "male-1", "18": "female-2"
     }
@@ -66,6 +66,18 @@
         166,
         21
       ]
+    },
+    "numberedVariants": {
+      "slim": {
+        "players": ["00", "01", "03", "06", "09", "11", "12", "14", "15", "18"],
+        "silhouette": "slim",
+        "poses": {
+          "riichi": ["./art/slim-riichi.webp", 1984, 793, 1312, 218, 255, -2],
+          "call": ["./art/slim-call.webp", 1536, 1024, 1190, 339, 211, -13],
+          "win": ["./art/slim-win.webp", 1536, 1024, 986, 321, 212, -11],
+          "yakuman": ["./art/slim-yakuman.webp", 1536, 1024, 996, 279, 166, 21]
+        }
+      }
     },
     "standing": "art/base/{id}-standing.webp"
   },

@@ -9,6 +9,7 @@ import { validateGame } from '../scripts/game-files.mjs';
 import { planMatch } from '../src/games/mode-session.js';
 import { createLocalMatch } from '../src/engine/match.js';
 import { speechFor } from '../src/games/speech.js';
+import { numberedArt } from '../src/games/numbered.js';
 
 const roster = games.base.players;
 const initial = freeRoster(games.base);
@@ -64,6 +65,44 @@ test('each numbered player has a separate standing illustration', () => {
     images.add(createHash('sha256').update(image).digest('hex'));
   }
   assert.equal(images.size, roster.length);
+});
+
+test('Base uses the same build for all poses and moods of a character, including 00 and the story guests', () => {
+  const { art, speech } = games.base;
+  const { avatar, scene } = numberedArt(art);
+  const original = numberedArt({numbered:art.numbered});
+  const { slim } = art.numberedVariants;
+  assert.deepEqual(slim.players,roster.filter(p=>speech.ids[p.id].startsWith('female-')).map(p=>p.id));
+  const poses = ['call','riichi','win','yakuman'];
+  for (const pose of poses) assert(slim.poses[pose][0] !== art.numbered[pose][0],pose);
+  for (const {id} of roster) {
+    const alternate = slim.players.includes(id);
+    for (const mood of ['normal','happy','sad']) {
+      const svg = avatar(id,'portrait',mood);
+      assert.equal(svg !== original.avatar(id,'portrait',mood),alternate,id+' '+mood);
+      assert(svg.includes('>'+id+'</text>'));
+    }
+    assert(scene(id,'opening-art').includes(avatar(id,'opening-avatar')));
+    for (const pose of poses) {
+      const [url,w,h,x,y,size,angle] = (alternate ? slim.poses : art.numbered)[pose];
+      const svg = scene(id,'cut-in',pose,2);
+      assert(svg.includes('href="'+url+'"') && svg.includes('>'+id+'</text>'),id+' '+pose);
+      assert(svg.includes(`viewBox="0 0 ${w} ${h}"`) && svg.includes(`translate(${x} ${y}) rotate(${angle})`));
+      assert(svg.includes('font:900 '+size+'px'));
+    }
+  }
+});
+
+test('a numbered group can replace one pose while keeping the standard icon and other poses', () => {
+  const {numbered} = games.base.art;
+  const defaults = numberedArt({numbered});
+  const art = numberedArt({numbered, numberedVariants:{
+    alternate:{players:['01'],poses:{call:['other.webp',600,400,370,140,75,8]}},
+  }});
+  assert.equal(art.avatar('01'),defaults.avatar('01'));
+  assert.equal(art.scene('01','cut-in','win'),defaults.scene('01','cut-in','win'));
+  assert.equal(art.scene('02','call-art'),defaults.scene('02','call-art'));
+  assert(art.scene('01','call-art').includes('href="other.webp"'));
 });
 
 test('Base starts with 16 selectable opponents and keeps story guests out of fixed and random seats', () => {

@@ -216,8 +216,39 @@ export function validateGame(g, folder = g?.id) {
     if (recording !== undefined && !object(recording?.cues)) fail('speech.recording');
   }
   if (g.art) {
-    fields(g.art,'art',['numbered','portraits','standing','result','ids']);
-    if (g.art.numbered && g.art.portraits) fail('art.numbered');
+    fields(g.art,'art',['numbered','numberedVariants','portraits','standing','result','ids']);
+    const { numbered, numberedVariants } = g.art;
+    function numberedPoses(poses, key, defaults) {
+      if (!object(poses)) fail(key);
+      for (const [pose,scene] of Object.entries(poses)) {
+        if (defaults && !Object.hasOwn(defaults,pose)) fail(key+'.'+pose);
+        if (!Array.isArray(scene) || scene.length !== 7 || typeof scene[0] !== 'string' ||
+            !scene[0].startsWith('./') || !safePath.test(scene[0].slice(2)) || !/\.webp$/i.test(scene[0]) ||
+            !scene.slice(1).every(Number.isFinite) || scene[1] <= 0 || scene[2] <= 0 || scene[5] <= 0)
+          fail(key+'.'+pose);
+      }
+    }
+    if ('numbered' in g.art) {
+      if (g.art.portraits) fail('art.numbered');
+      numberedPoses(numbered,'art.numbered');
+    }
+    if ('numberedVariants' in g.art) {
+      if (!numbered || !object(numberedVariants)) fail('art.numberedVariants');
+      const assigned = new Set();
+      for (const [id,variant] of Object.entries(numberedVariants)) {
+        const key = 'art.numberedVariants.'+id;
+        if (!validId(id)) fail(key);
+        fields(variant,key,['players','poses','silhouette']);
+        if ('silhouette' in variant && variant.silhouette !== 'slim') fail(key+'.silhouette');
+        if (!Array.isArray(variant.players) || !variant.players.length) fail(key+'.players');
+        for (const [i,player] of variant.players.entries()) {
+          if (!people.has(player) || assigned.has(player)) fail(key+'.players['+i+']');
+          assigned.add(player);
+        }
+        numberedPoses(variant.poses,key+'.poses',numbered);
+        if (!Object.keys(variant.poses).length) fail(key+'.poses');
+      }
+    }
     for (const [id,alias] of Object.entries(g.art.ids || {}))
       if (!people.has(id) || !validId(alias)) fail('art.ids.'+id);
     for (const key of ['portraits','standing','result'])
@@ -487,12 +518,13 @@ function definition(file, assets, includePublic) {
   }
   images(g.table?.rendering?.material);
   if (g.art?.result) g.art.result = asset(g.art.result);
-  if (g.art?.numbered) for (const [pose,scene] of Object.entries(g.art.numbered)) {
-    if (!Array.isArray(scene) || !/\.webp$/i.test(scene[0]) || scene.length !== 7 ||
-        !scene.slice(1).every(Number.isFinite) || scene[1] <= 0 || scene[2] <= 0 || scene[5] <= 0)
-      throw Error(id+': invalid numbered pose '+pose);
-    const src = local(scene[0]);
-    scene[0] = 'data:image/webp;base64,'+readFileSync(src).toString('base64');
+  if (g.art?.numbered) {
+    // Embed each pose once in the game module, shared by its whole player group.
+    const variants = Object.values(g.art.numberedVariants ?? {});
+    for (const poses of [g.art.numbered,...variants.map(v=>v.poses)]) {
+      for (const scene of Object.values(poses))
+        scene[0] = 'data:image/webp;base64,'+readFileSync(local(scene[0])).toString('base64');
+    }
   }
   for (const {id:person} of g.players) {
     for (const field of ['portraits','standing']) {
