@@ -12,7 +12,7 @@ import { validateTable } from '../src/games/table-options.js';
 import { handEffectTargets } from '../src/games/discard-hand-options.js';
 import { validateThemeMaterial } from '../src/games/render-options.js';
 import { playerAccess } from '../src/games/roster.js';
-import { dialogueKinds } from '../src/games/speech.js';
+import { dialogueKinds, voicePath } from '../src/games/speech.js';
 import { characterChoices, yakuNames, termNames } from '../src/games/notation.js';
 import { nameKeyboards } from '../src/games/name-keyboard.js';
 import { assertScreens, isImage } from '../src/games/screens.js';
@@ -159,13 +159,6 @@ export function validateGame(g, folder = g?.id) {
     for (const [id,path] of Object.entries(g.sounds))
       if (typeof path !== 'string' || !safePath.test(path.replace(/^\.\//,'')) || !/\.(mp3|wav)$/.test(path)) fail('sounds.'+id);
   }
-  if (g.speech) {
-    const {seats,voices,recording} = g.speech;
-    fields(g.speech,'speech',['seats','voices','recording']);
-    if (seats === true ? voices !== undefined || recording !== undefined
-      : seats !== undefined || !plain(voices) || !voices.includes('{id}')) fail('speech');
-    if (recording !== undefined && !object(recording?.cues)) fail('speech.recording');
-  }
   const minimum = enabled.includes('yonma') ? 3 : 2;
   if (!Array.isArray(g.players) || g.players.length < minimum) fail('players (not enough opponents)');
   const people = new Set();
@@ -212,6 +205,16 @@ export function validateGame(g, folder = g?.id) {
   const opponents = initial.filter(p=>p.opponent).length;
   if (opponents < minimum || !initial.some(p=>p.playable))
     fail('players (availability must allow an avatar and enough distinct opponents)');
+  if (g.speech) {
+    const {voices,ids,recording} = g.speech;
+    fields(g.speech,'speech',['voices','ids','recording']);
+    if (!plain(voices) || !voices.includes('{id}')) fail('speech.voices');
+    if (ids !== undefined) {
+      fields(ids,'speech.ids',[...people]);
+      for (const [id,alias] of Object.entries(ids)) if (!validId(alias)) fail('speech.ids.'+id);
+    }
+    if (recording !== undefined && !object(recording?.cues)) fail('speech.recording');
+  }
   if (g.art) {
     fields(g.art,'art',['numbered','portraits','standing','result','ids']);
     if (g.art.numbered && g.art.portraits) fail('art.numbered');
@@ -499,7 +502,7 @@ function definition(file, assets, includePublic) {
       for (const pose of poses) asset(path.replace('{id}',g.art.ids?.[person] || person).replace('{pose}',pose));
     }
     if (g.speech?.voices) {
-      const path = g.speech.voices.replace('{id}',person);
+      const path = voicePath(g.speech,person);
       asset(path+'.mp3',true);
       if (g.speech.recording?.cues?.[person]) asset(path+'-dialogue.mp3',true);
     }
@@ -539,7 +542,7 @@ export function readGames(testGames = false) {
 // Filtering after discovery would also emit assets from private test games.
 export function readGallery(ids) {
   if (!Array.isArray(ids) || !ids.length) throw Error('Empty gallery');
-  return readDefinitions(['tests/games'], { ids, demo:true });
+  return readDefinitions(['tests/games'], { ids, demo:true, includePublic:true });
 }
 
 // Restrict discovery before parsing definitions or importing any author modules.

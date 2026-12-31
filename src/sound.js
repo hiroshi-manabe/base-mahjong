@@ -9,8 +9,7 @@ import { game } from './games/catalog.js';
 import { strikeFor } from './games/strike-options.js';
 import { voiceFile } from './games/voice.js';
 
-const castVoices = game.speech?.voices;
-const hasSpeech = Boolean(castVoices || game.speech?.seats);
+const hasSpeech = Boolean(game.speech?.voices);
 let voices = [];
 let lineRequest = 0;
 
@@ -316,10 +315,7 @@ function unlock() {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
   }
   if (options.effects && !options.muted && options.volume) prepareStrikes();
-  if (options.voice && !options.muted && options.volume && !document.hidden) {
-    if (castVoices) warmCast();
-    else seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
-  }
+  warmCast();
   updateMusic();
   return resuming;
 }
@@ -334,14 +330,14 @@ function warmCast() {
 }
 
 function setLineup(ids) {
-  if (!castVoices) return;
+  voiceGeneration++;
   stopLine();
   voices = (ids || []).map(voiceFile);
   trimVoices();
   warmCast();
 }
 
-// A listener can browse all sixteen people in one sitting. Keep the
+// A listener can browse the entire roster in one sitting. Keep the
 // decoded tracks for the current table and the active audition only.
 function trimVoices(preview) {
   for (const file of recordings.keys()) {
@@ -372,7 +368,7 @@ async function speakLine(clip, seat) {
 // Explicit previews in the guest book are independent of in-game speech
 // switches. The master volume and mute control always apply.
 async function previewVoice(clip, signal, started) {
-  if (!castVoices) return 'この作品には音声の試聴がありません。';
+  if (!hasSpeech) return 'この作品には音声の試聴がありません。';
   if (options.muted || !options.volume) return '試聴には消音を解除し、全体音量を上げてください。';
   const session = generation;
   await unlock();
@@ -447,10 +443,7 @@ async function menu(kind) {
   // including with menu effects disabled, before the worker has reconstructed the hand.
   if (kind === 'enter' && options.voice && !options.muted && options.volume && !document.hidden) {
     unlock();
-    if (context) {
-      loadRecording('yaku-ja');
-      if (!castVoices) loadRecording('draw-calls');
-    }
+    if (context) loadRecording('yaku-ja');
   }
   if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
       !options.volume || document.hidden) return;
@@ -470,20 +463,19 @@ async function scheduleDeclaration(call, seat) {
   // Use the existing isolated ペー announcement for all three seats.
   const slot = call === 'nuki' ? 0 : calls.indexOf(call);
   if (slot < 0 || !options.voice || options.muted || !options.volume || !context || document.hidden) return;
-  const speaker = seatPans[seat] !== undefined ? seat : 0;
   const request = generation;
   const currentVoices = voiceGeneration;
   // A late meld voice must never play over the next decision. The win
   // sequence can explicitly wait for a cold recording before reading yaku.
   const winning = call === 'ron' || call === 'tsumo';
-  const file = call === 'nuki' ? 'yaku/seat-north' : castVoices ? voices[speaker] : `seat-${speaker}`;
+  const file = call === 'nuki' ? 'yaku/seat-north' : voices[seat];
   if (!file) return;
   const buffer = await readyForCue(loadRecording(file, 'high'), winning ? declarationWaitMs : 120);
   if (!buffer || context.state !== 'running' || request !== generation ||
       currentVoices !== voiceGeneration || document.hidden) return;
   // Two players can win on the same discard. Leave room to hear both announcements.
   lastDeclaration = Math.max(context.currentTime, lastDeclaration + 0.52);
-  play(buffer, { group: 'voice', seat: speaker, gain: 0.94, time: lastDeclaration, offset: slot, duration: 0.52 });
+  play(buffer, { group: 'voice', seat, gain: 0.94, time: lastDeclaration, offset: slot, duration: 0.52 });
 }
 
 function declare(call, seat = 0) {
@@ -543,10 +535,10 @@ function narrateYaku(yaku, options = {}) {
 
 function drawDeclaration(seat, tenpai, signal) {
   return speakCue(async () => {
-    const file = castVoices ? voices[seat] : 'draw-calls';
+    const file = voices[seat];
     if (!file) return;
     const buffer = await scoreRecording(file, signal, 'high');
-    return buffer && { buffer, offset: (castVoices ? 6 : seat * 2) + (tenpai ? 0 : 1), duration: 1, after: lastDeclaration + 0.52 };
+    return buffer && { buffer, offset: tenpai ? 6 : 7, duration: 1, after: lastDeclaration + 0.52 };
   }, { signal, seat, wait: declarationWaitMs });
 }
 

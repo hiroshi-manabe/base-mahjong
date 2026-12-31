@@ -2,17 +2,17 @@
 
 **Voice synthesis · VOICEVOX Nemo**
 
-The Japanese voice recordings in `public/audio/` were synthesized for this game using VOICEVOX Nemo Engine 0.26.0. Base assigns each seat a separate voice for チー, ポン, カン, リーチ, ロン, ツモ, テンパイ and ノーテン. A fifth voice reads the winning hand's yaku and dora. [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) · [Engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0)
+The Japanese voice recordings in `public/audio/` were synthesized for this game using VOICEVOX Nemo Engine 0.26.0. Base assigns one of four voices to each character for チー, ポン, カン, リーチ, ロン, ツモ, テンパイ and ノーテン. A fifth voice reads the winning hand's yaku and dora. [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) · [Engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0)
 
 | File | Voice library | Voice provider |
 | --- | --- | --- |
-| `seat-0.mp3` | 女声1 | 亜咲比 凛 |
-| `seat-1.mp3` | 男声1 | レナード・ジン |
-| `seat-2.mp3` | 女声2 | 透川ナナ |
-| `seat-3.mp3` | 男声2 | かちょゴリラ |
+| `calls/female-1.mp3` | 女声1 | 亜咲比 凛 |
+| `calls/male-1.mp3` | 男声1 | レナード・ジン |
+| `calls/female-2.mp3` | 女声2 | 透川ナナ |
+| `calls/male-2.mp3` | 男声2 | かちょゴリラ |
 | `yaku-ja.mp3` and individual `yaku/*.mp3` clips | 女声3 | ゆう |
 
-The eight one-second slots of `draw-calls.mp3` alternate テンパイ and ノーテン for the four seat voices above.
+Each file in `calls/` contains the eight declarations in the order above, one per second. The [Base game definition](https://github.com/hiroshi-manabe/base-mahjong/blob/main/src/games/base/game.json) assigns these recordings to the eighteen opponents and the personal avatar. The shared narrator supplies the North extraction cue as well.
 
 ## Tsukikage
 

@@ -10,7 +10,10 @@
   ],
   "art": { "portraits": "./{id}.svg" },
   "sounds": { "stick": "./stick.wav" },
-  "speech": { "seats": true },
+  "speech": {
+    "voices": "calls/{id}",
+    "ids": { "a": "female-1", "b": "male-1", "c": "female-2", "d": "male-2" }
+  },
   "dialogue": { "lines": {
     "a": { "repeat": ["またこの牌か。", "さっき切ったばかりだぞ。"], "stall": ["三巡そのままか。"], "dora": ["ドラが河へ。"] },
     "b": { "repeat": ["三枚目！", "切ったら集まるんだよな。"] },

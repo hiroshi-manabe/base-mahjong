@@ -11,6 +11,13 @@ const groups = {
 };
 export const dialogueKinds = Object.values(groups).flatMap(group => Object.keys(group));
 
+// Asset discovery, the character book and the table resolve the same recording.
+// The roster ID still selects the character's own script and cue sheet.
+export function voicePath(speech, id) {
+  const recording = speech?.ids && Object.hasOwn(speech.ids, id) ? speech.ids[id] : id;
+  return speech?.voices?.replace('{id}', recording);
+}
+
 export function speechFor({players: roster, dialogue, speech}) {
   const {lines = {}, familiar = {}} = dialogue || {};
   const {cues = {}, scriptHash} = speech?.recording || {};
@@ -23,7 +30,7 @@ export function speechFor({players: roster, dialogue, speech}) {
   // Player-only voices stop after the eight calls. Guests append a greeting
   // to the same file and can also have a separate conversation recording.
   function voiceFile(id) {
-    if (roster.some(person => person.id === id)) return speech?.voices?.replace('{id}',id);
+    if (roster.some(person => person.id === id)) return voicePath(speech,id);
   }
 
   function lineClip(id, trigger, text) {

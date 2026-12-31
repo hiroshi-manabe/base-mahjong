@@ -1,6 +1,6 @@
 # 第73章　対局者のセリフと、作品ごとの用字と役名
 
-2026年12月30日（日本時間）　·　[← 前章](072-dialogue-scenes.md)　·　[会話の目次](README.md)
+2026年12月30日（日本時間）　·　[← 前章](072-dialogue-scenes.md)　·　[会話の目次](README.md)　·　[次章 →](074-character-voices.md)
 
 ドラポンなどに対するセリフの実装に続いて、作品の作者が対局画面や役一覧の用字をどこまで指定するかを検討した。語の中にある字を変える指定と、役の名前そのものを変える指定を分けた。
 
@@ -205,4 +205,4 @@ I'd also exclude author-supplied dialogue, character names, and story text from 
 
 ---
 
-[← 前章](072-dialogue-scenes.md)　·　[会話の目次](README.md)
+[← 前章](072-dialogue-scenes.md)　·　[会話の目次](README.md)　·　[次章 →](074-character-voices.md)

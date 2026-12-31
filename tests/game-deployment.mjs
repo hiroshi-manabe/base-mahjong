@@ -86,7 +86,9 @@ async function standalone(browser,dir) {
   }
   const paths = await readdir(outDir,{recursive:true});
   assert(!paths.some(path=>/^(?:base\.svg|art\/base|audio\/music\/lounge|games\/base|assets\/base-|assets\/number-17|demo\/|conversations\/)/.test(path)));
-  for (const file of ['audio/draw-calls.mp3','audio/yaku-ja.mp3']) assert(paths.includes(file));
+  assert(paths.includes('audio/yaku-ja.mp3'));
+  assert(paths.includes('audio/tsukikage/voice/fox.mp3'));
+  assert(!paths.some(path=>path.startsWith('audio/calls/')));
   assert(paths.some(path=>path.startsWith('audio/yaku/') && path.endsWith('.mp3')));
   const html = await readFile(join(outDir,'index.html'),'utf8');
   assert(!html.includes('ベースと月影'));

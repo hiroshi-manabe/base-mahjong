@@ -61,13 +61,10 @@ export function readDeployment(options) {
   generated.set('viewport.html',readFileSync(publicFile('viewport.html'),'utf8')
     .replaceAll('ベース麻雀',()=>htmlText(title)));
   // The common table and announcer read these resources outside the manifest.
-  const shared = ['art/brocade-table.webp','art/moon-lake.webp','audio/yaku-ja.mp3','audio/draw-calls.mp3',
+  const shared = ['art/brocade-table.webp','art/moon-lake.webp','audio/yaku-ja.mp3',
     'tiles/faces.svg','fonts/tsukikage-display.woff','fonts/tsukikage-ink.woff','fonts/tsukikage-pon.woff'];
   for (const name of readdirSync(publicFile('audio/yaku'))) {
     if (name.endsWith('.mp3')) shared.push('audio/yaku/'+name);
-  }
-  if (ids.some(id=>games[id].speech?.seats)) {
-    for (let s=0;s<4;s++) shared.push('audio/seat-'+s+'.mp3');
   }
   if (games.base) {
     // Seat-based artwork belongs to legacy Base saves without character IDs.

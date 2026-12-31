@@ -21,9 +21,19 @@ async function checkBookLines(book, id, pose) {
   };
   const lines = games.base.dialogue.lines[id];
   const expected = kinds[pose].flatMap(kind => lines[kind].map(text => [kind, text]));
+  const calls = { standing: ['テンパイ','ノーテン'], call: ['チー','ポン','カン'], riichi: ['リーチ'], win: ['ロン','ツモ'] };
+  for (const text of calls[pose] || []) expected.push(['formal', text]);
   const options = await book.locator('[data-quote] option').evaluateAll(nodes =>
     nodes.map(node => [node.dataset.kind, node.textContent]));
   assert.deepEqual(options, expected, 'Base character ' + id + ' in ' + pose);
+  const preview = book.locator('[data-voice-line]');
+  assert.equal(await preview.isVisible(), false, 'Base has text-only conversation');
+  if (calls[pose]) {
+    await book.locator('[data-quote]').selectOption({ label: calls[pose][0] });
+    assert(await preview.isVisible(), 'Formal calls have a preview');
+    await book.locator('[data-quote]').selectOption({ index: 0 });
+    assert.equal(await preview.isVisible(), false);
+  }
 }
 
 async function sanmaSetup(browser, gameId, touch) {

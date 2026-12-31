@@ -73,6 +73,8 @@
 
 四人打ちの「CPUの強さ」で、相手3人の強さを「入門」「標準」「強い」から選べます。初期設定は「標準」です。「強い」では、有効牌を引いた後の打牌や、誰から和了すれば順位が上がるかも検討します。全段階で、各自の手牌と公開情報だけを使います。対局速度は別に設定できます。[点差によって鳴きを変える例](docs/base-cpu.md#同じ手牌で選択が変わる例)・[CPU同士の対戦成績](docs/base-cpu.md#対戦成績)
 
+「ベース」と「月影」の宣言の声は[人物ごとに決まります](docs/game-customization.md#人物と宣言音声の対応)。席を替えても同じ声で、聞こえる方向はその人の席に合わせます。「ベース」では4種類の声を複数の人物で共有します。雀士一覧で人物と場面を選び、リーチなどの発声を選ぶと試聴できます。
+
 両作品とも、ドラのポン、追いかけ立直、暗槓・加槓・大明槓などで[場面ごとのセリフ](docs/mahjong-game-design.md#対局者のセリフ)を使います。自分がドラをポンしたときは、捨てた相手が反応します。対局中は話した人の名札の近くに半透明の吹き出しが出ます。自分の席でも鳴き・立直・和了の発声や演出はあります。「環境設定」で「他家のセリフ」と日本語の発声を別々に切り替えられます。「月影」では「セリフの音声」だけを切ると、吹き出しと宣言の声を残せます。
 
 回線が遅いときは、ゲームの読み込み、配牌、保存した局面の復元がどこまで進んだかを画面で確認できます。卓の準備が長引いたら「タイトルに戻る」を選べます。
@@ -283,7 +285,7 @@ The Actions summary shows the plan and suite timings. The first rollout and push
 - Base Mahjong uses two libraries from Satoshi Kobayashi’s [電脳麻将 (Majiang)](https://github.com/kobalab/Majiang) project, [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Strong uses a small local model fitted to choices from our simulations with [haor/Mortal-S42](https://huggingface.co/haor/Mortal-S42). The browser uses only our [search and fitted coefficients](src/engine/cpu). See the [training and evaluation procedure](scripts/cpu-lab/README.md).
 - The engraved tile markings come from Hiroshi Manabe’s [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) under the [MIT License](third_party/mahjong-tiles-LICENSE.txt). [Tile credits and import instructions](third_party/tiles.md)
-- The four Base seat voices, the 16 Tsukikage character profiles and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
+- The four voice recordings shared by Base characters, the Tsukikage cast and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Music uses “Oboro”, “Shizima”, “Sakuya3”, “Shizima3”, “Amenoshita3”, “Oboro2” and “Win2” by PeriTune and “Airport Lounge” by Kevin MacLeod under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The numbered avatars use SVG. Each of four original action illustrations is paired with the selected player’s number. Tsukikage has five illustrations for each guest. [Artwork details](docs/artwork.md) · [Tsukikage art prompts](docs/tsukikage-art.md)
 - The title uses system fonts. Some table controls use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)

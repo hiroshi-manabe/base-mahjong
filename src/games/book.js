@@ -76,7 +76,8 @@ function dialogueMenu(groups) {
 // A scene may have only an illustration, only text or a list of spoken lines.
 // Keep the profile available even when none of the optional scenes exist.
 function dialogue(person, pose) {
-  if (pose === 'rest' && !game.speech?.voices) return [];
+  // A roster without a separate resting portrait already lists these on the profile.
+  if (pose === 'rest' && !game.art?.portraits && !game.art?.numbered?.rest) return [];
   return auditions(person, pose === 'standing' ? 'rest' : pose);
 }
 

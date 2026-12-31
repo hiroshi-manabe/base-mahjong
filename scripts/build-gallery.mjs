@@ -20,11 +20,10 @@ export async function buildGallery(site = join(root,'dist')) {
       build:{outDir:play, copyPublicDir:false},
     });
     const copy = (src,dst) => cpSync(join(root,src),join(dir,dst),{recursive:true});
-    // Shared UI, tile materials and seat voices only. No full game packs,
-    // comparison viewers, private captures or test fixtures.
+    // The registry includes each game's declared voices and other media.
+    // Copy only shared UI, tile materials and the announcer here.
     for (const path of ['base.svg','icons','fonts','tiles','viewport.html','manifest.webmanifest',
-      'audio/seat-0.mp3','audio/seat-1.mp3','audio/seat-2.mp3','audio/seat-3.mp3',
-      'audio/draw-calls.mp3','audio/yaku','audio/yaku-ja.mp3']) copy('public/'+path,'play/'+path);
+      'audio/yaku','audio/yaku-ja.mp3']) copy('public/'+path,'play/'+path);
     for (const file of ['brocade-table','moon-lake','fox-host','room-single','room-east','room-south']) {
       copy('public/art/'+file+'.webp','play/art/'+file+'.webp');
     }

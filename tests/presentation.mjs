@@ -7,6 +7,7 @@ import { preview } from 'vite';
 import { touchViewport } from './touch-viewport.mjs';
 import { yakuClip } from '../src/yaku-voice.js';
 import { presentationCheckpoint } from './fixtures/presentation.mjs';
+import { withGames } from './framework-server.mjs';
 
 const engines = { chromium, firefox, webkit };
 const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(s => s.trim());
@@ -28,10 +29,18 @@ function storage(url, opponent) {
 
 // Observe the real decoded buffers at the browser's audio output, including scheduled stops.
 // The observer also records each visible inscription without taking control of animation timing.
-function watchPerformance() {
+function watchPerformance(tracePan = false) {
   const played = [], readings = [], accents = [], decoded = [], tiles = [], music = [];
   window.performanceLog = { played, readings, accents, decoded, tiles, music, pitches: [] };
   const files = new WeakMap();
+  const outputs = new WeakMap();
+  if (tracePan) {
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function(destination, ...args) {
+      outputs.set(this, destination);
+      return connect.call(this, destination, ...args);
+    };
+  }
   const read = Response.prototype.arrayBuffer;
   Response.prototype.arrayBuffer = async function() {
     const bytes = await read.call(this);
@@ -63,6 +72,11 @@ function watchPerformance() {
     if (this.group === 'voice') {
       const file = files.get(this.buffer);
       const cue = { time, offset, duration, file, narrator: file?.startsWith('yaku'), ended: false, stopped: false };
+      if (tracePan) {
+        let node = this;
+        while (node && !(node instanceof StereoPannerNode)) node = outputs.get(node);
+        cue.pan = Math.sign(node?.pan.value);
+      }
       played.push(cue);
       const stop = this.stop.bind(this);
       this.stop = (...args) => { cue.stopped = true; return stop(...args); };
@@ -101,6 +115,47 @@ function watchPerformance() {
     }
   });
   observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-show'] });
+}
+
+// Schedule real declarations on the same audio graph after swapping opponents.
+// The character chooses the recording. The physical edge determines the pan.
+async function checkCharacterVoices(browser) {
+  await withGames(async url => {
+    const page = await browser.newPage();
+    try {
+      await page.addInitScript(watchPerformance, true);
+      await page.goto(url + '?game=base');
+      await page.locator('body[data-screen="title"]').waitFor();
+      await page.evaluate(async () => {
+        const { sound } = await import('/src/sound.js');
+        sound.configure({ voice: true, effects: false, music: false });
+        sound.setLineup(['01', '01', '02', '03']);
+        await sound.unlock();
+      });
+      await page.waitForFunction(() => ['female-1', 'male-1', 'female-2'].every(id =>
+        window.performanceLog.decoded.includes('calls/' + id + '.mp3')));
+      const calls = await page.evaluate(async () => {
+        const { sound } = await import('/src/sound.js');
+        await sound.declare('riichi', 0);
+        await sound.declare('riichi', 1);
+        await sound.declare('riichi', 2);
+        sound.clear();
+        sound.setLineup(['01', '02', '01', '03']);
+        await sound.declare('pon', 1);
+        await sound.declare('pon', 2);
+        sound.clear();
+        sound.setLineup(['01', '02', '01']);
+        await sound.drawDeclaration(1, true);
+        await sound.drawDeclaration(2, false);
+        return window.performanceLog.played.map(({ file, offset, pan }) => [file, offset, pan]);
+      });
+      assert.deepEqual(calls, [
+        ['calls/female-1.mp3', 3, 0], ['calls/female-1.mp3', 3, 1], ['calls/male-1.mp3', 3, 0],
+        ['calls/male-1.mp3', 1, 1], ['calls/female-1.mp3', 1, 0],
+        ['calls/male-1.mp3', 6, 1], ['calls/female-1.mp3', 7, -1],
+      ]);
+    } finally { await page.close(); }
+  });
 }
 
 async function discardDraw(page, touch = false) {
@@ -169,7 +224,7 @@ async function delayFirstReading(page) {
 async function skipColdOpening(page, url) {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
-  const pattern = /\/audio\/(?:seat-0|yaku-ja|yaku\/[^/]+)\.mp3$/;
+  const pattern = /\/audio\/(?:calls\/female-1|yaku-ja|yaku\/[^/]+)\.mp3$/;
   await page.route(pattern, async route => { await gate; await route.continue(); });
   try {
     await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
@@ -183,9 +238,9 @@ async function skipColdOpening(page, url) {
     await page.locator('[data-score="skip"]:visible').click();
     await page.locator(scene + '[data-show="settled"]').waitFor({ timeout: 1500 });
     release();
-    await page.waitForFunction(() => ['seat-0.mp3', 'yaku/riichi.mp3'].every(f => window.performanceLog.decoded.includes(f)));
+    await page.waitForFunction(() => ['calls/female-1.mp3', 'yaku/riichi.mp3'].every(f => window.performanceLog.decoded.includes(f)));
     assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), ['ツモ']);
-    assert.equal(await page.evaluate(() => window.performanceLog.played.some(c => c.file === 'seat-0.mp3')), false,
+    assert.equal(await page.evaluate(() => window.performanceLog.played.some(c => c.file === 'calls/female-1.mp3')), false,
       'A delayed declaration played after skipping to the totals');
     assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
   } finally {
@@ -381,8 +436,9 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert(strikes.length >= 2 && strikes.slice(1).every((slot, i) => slot !== strikes[i]),
     'Discards and the riichi declaration should use distinct recorded tile strikes');
   assert(log.tiles.includes(3), 'Drawing a tile should use the softer contact');
-  for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
-  for (const file of ['seat-0.mp3', 'yaku-ja.mp3', 'table.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
+  // A legacy Base checkpoint has no character IDs and uses the default avatar's voice.
+  for (const slot of [3, 5]) assert(log.played.some(cue => cue.file === 'calls/female-1.mp3' && cue.offset === slot));
+  for (const file of ['female-1.mp3', 'yaku-ja.mp3', 'table.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
 
   await interruptReplay(page, 'dialog[open] [data-score="skip"]');
   await page.waitForFunction(count => window.performanceLog.played.filter(c => c.narrator).length > count, clips.length);
@@ -441,6 +497,7 @@ async function run(name, url) {
   assert(Object.hasOwn(engines, name), 'Unknown browser ' + name);
   const browser = await engines[name].launch();
   try {
+    if (name === 'chromium' && !process.env.SMOKE_URL) await checkCharacterVoices(browser);
     for (const opponent of [false, true]) {
       const touch = opponent && name !== 'firefox';
       const viewport = opponent ? { width: 390, height: 844 } : { width: 1440, height: 900 };

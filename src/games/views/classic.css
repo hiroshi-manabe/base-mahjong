@@ -383,6 +383,8 @@
   & .gallery-print img { width: 100%; height: 100%; object-fit: contain; }
   & .gallery-print svg { width: auto; max-width: 100%; height: auto; max-height: 100%; margin: auto; }
   & .gallery-links { display: flex; align-items: center; gap: 8px; color: #a5e5cc; font-size: 13px; }
+  & .guest-message { margin: 0; font-size: 12px; }
+  & .guest-message:empty { display: none; }
   & select { flex: 1; min-width: 0; background: #112022; border: 1px solid #56716c; color: var(--paper); padding: 7px; border-radius: 6px; }
 }
 @media (max-width: 719px) and (orientation: portrait), (max-width: 479px) {

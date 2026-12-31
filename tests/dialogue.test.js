@@ -18,7 +18,7 @@ test('every numbered player has four original lines per basic scene and two per 
   for (const person of roster) {
     const { id } = person;
     const book = ['rest','riichi','call','win','yakuman'].flatMap(pose => auditions(person, pose));
-    assert.deepEqual(book.map(([,kind]) => kind).sort(), [...dialogueKinds].sort());
+    assert.deepEqual(book.map(([,kind]) => kind).filter(kind => kind !== 'formal').sort(), [...dialogueKinds].sort());
     for (const key of dialogueKinds) {
       const variants = lines[id][key];
       assert.equal(variants.length, cases.includes(key) ? 4 : 2);
@@ -29,6 +29,31 @@ test('every numbered player has four original lines per basic scene and two per 
     }
   }
   assert.equal(all.size, roster.length * 54);
+});
+
+test('every Base character has eight formal calls and keeps optional remarks text-only', () => {
+  const { voiceFile, lineClip, auditions } = speechFor(games.base);
+  const packs = {
+    'female-1': ['00','01','08','09','15'],
+    'male-1': ['02','07','12','16','17'],
+    'female-2': ['03','06','11','14','18'],
+    'male-2': ['04','05','10','13'],
+  };
+  const calls = ['チー','ポン','カン','リーチ','ロン','ツモ','テンパイ','ノーテン'];
+  assert.deepEqual(Object.values(packs).flat().sort(), games.base.players.map(p => p.id).sort());
+  for (const [pack, ids] of Object.entries(packs)) for (const id of ids) {
+    const file = 'calls/' + pack;
+    assert.equal(voiceFile(id), file);
+    const person = games.base.players.find(p => p.id === id);
+    const groups = ['call','riichi','win','rest','yakuman'].flatMap(pose => auditions(person,pose));
+    assert.deepEqual(groups.filter(([,kind]) => kind === 'formal').flatMap(([, ,texts]) => texts), calls);
+    for (const [offset,text] of calls.entries())
+      assert.deepEqual(lineClip(id,'formal',text), { file, offset, duration: offset < 6 ? .52 : 1 });
+    for (const [,kind,texts] of groups) if (kind !== 'formal')
+      for (const text of texts) assert.equal(lineClip(id,kind,text), undefined);
+  }
+  assert.equal(voiceFile('unknown'), undefined);
+  assert.equal(speechFor({ players: games.base.players }).lineClip('01','formal','ロン'), undefined);
 });
 
 const turn = (type = 'discard', tile = 'p3', river = [], riichi = false, characterId = '02') => ({

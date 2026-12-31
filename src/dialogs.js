@@ -13,7 +13,7 @@ import { escape, lengths, switchRow, tableRuleLabels } from './table.js';
 import { rulesForMatch, coreRuleOptions } from './engine/rules.js';
 import { LEVELS, SCORE_PAIRS, UMA, PRESETS, TARGETS, bonuses } from './engine/scoring.js';
 
-const hasSpeech = Boolean(game.speech?.seats || game.speech?.voices);
+const hasSpeech = Boolean(game.speech?.voices);
 const hasScenes = [game.music?.loops, game.music?.clips].some(group => group && Object.keys(group).length);
 const ruleText = text => escape(notation.text(text));
 

@@ -1050,7 +1050,9 @@ async function start(resume) {
   autoplay = autoTsumogiri = false;
   if (assists?.manualSort && !resume) store.write(sortKey(), null);
   sound.clear();
-  sound.setLineup(cast);
+  // Base checkpoints from before character selection have no roster IDs.
+  // Use the same default avatar for every missing speaker, without altering the save.
+  sound.setLineup(!cast?.length && gameId === 'base' ? Array(rules.sanma ? 3 : 4).fill('00') : cast);
   state = null;
   lastDiscard = null;
   riverSeat = 0;

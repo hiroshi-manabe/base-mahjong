@@ -139,11 +139,31 @@ export default async function halo({ layer, signal, durationMs }) {
 - [用字と役名](game-notation.md)は `game.json` の `notation` で指定する。単漢字の選択を標準の語句に適用してから、作品が指定した役名や用語を優先する。全テーマで共通とする。
 - [和了時の画像](game-results.md#役名と打点区分の画像)は `scoreArt` に指定する。画像はすべて作品内の `./` で始まる相対パスにする。`layout` で役読みの配置を選び、画像は役ごとに省略できる。[碧岸](../tests/games/slate/score-art.json)と[雷閃](../tests/games/voltage/score-art.json)はそれぞれ独立した設定を持つ。
 - [台本](../src/games/tsukikage/dialogue.json)は `dialogue.lines` に人物ID、その中に場面名と文字列の配列を置く。[20場面の選択条件と省略時の扱い](game-effects.md#対局者の台詞)を参照。顔なじみへの一言は `familiar` に話者ID、相手IDの順に指定する。人間の席は雑談をしない。
-- 発声を省く場合は `speech` を省略する。`{"seats":true}` は席別の標準音声。人物別の場合は `voices` に拡張子を除いたパス（例 `"./voice/{id}"`）を指定する。8種の宣言と挨拶を1秒刻みで収めたMP3と、必要なら `-dialogue.mp3` と[台詞の開始位置・長さ（ミリ秒）](../src/games/tsukikage/cues.json)を用意する。`sounds.discard` と `sounds.dora` はそれぞれ通常打牌、ドラ打牌の WAV または MP3。未指定時と読み込み失敗時は標準音を使う。
+- [人物と宣言音声の対応](#人物と宣言音声の対応)は `speech` に指定する。`sounds.discard` と `sounds.dora` はそれぞれ通常打牌、ドラ打牌の WAV または MP3。未指定時と読み込み失敗時は標準音を使う。
 - [音楽の例](../src/games/base/music.json)では `tracks` の曲IDごとに `file`、`label`、`gain` を設定し、`defaultTrack` に通常対局の既定曲IDを指定する。`bytes` はファイルから計算できる。場面別の `loops` と `clips` は開始秒、長さ（秒）、音量、表示名の順。タイトルの全曲再生では長さを `null` とする。`credits` は曲ごとに分類、曲名、作者、利用条件、参照先等を記す。
 - `finishes` は背色IDから表示名と色の組、`themes` はテーマID、表示名、背色ID、卓布のCSS背景、任意の画像パスの順に並べた配列の一覧。先頭が既定のテーマ。`themeOptions` はテーマIDごとに立ち絵 `standing`、既定曲 `music`、強調色 `accent`、[牌の材質と絵柄](#牌の表と裏の画像) `material` を指定する。[夜行零時の例](../tests/games/yako/game.json)では同じ人物のまま絵と配色と曲を替える。
 
 設定に書ける条件は「続きがある」「横長」「選択中」など共通側が用意した有限の状態に限る。任意の式、ループ、イベントハンドラー、HTML の埋め込みは扱わない。作品固有の条件判定が必要になった箇所だけレベル2を使う。
+
+### 人物と宣言音声の対応
+
+音声を使わない作品では `speech` を省略する。宣言を再生する作品では `speech.voices` に拡張子を除いたパスを指定する。`{id}` に各人物のIDが入る。例えば `"./voice/{id}"` なら人物 `a` の音声は作品内の `voice/a.mp3` になる。
+
+複数の人物で音源を共有する場合は `speech.ids` で人物IDを音源IDに対応させる。次の例では `a` と `c` が同じ声を使う。自分専用の人物や、物語で解放する人物も同じ方法で指定する。
+
+```json
+{
+  "speech": {
+    "voices": "calls/{id}",
+    "ids": { "a": "female-1", "b": "male-1", "c": "female-1", "d": "male-2" }
+  }
+}
+```
+
+- 旧指定の `"speech": { "seats": true }` は廃止した。上の例のように、実際の人物IDに合わせて書き換える。[ベースの設定](../src/games/base/game.json)では同梱の `female-1`、`female-2`、`male-1`、`male-2` を使う。[音声の出典と利用条件](../third_party/audio.md)も確認する。
+- `ids` にない人物には元の人物IDを使う。他の人物の設定はたどらない。存在しない人物IDや音源の不足はビルド時に検出する。試聴、対局、再開時に同じ対応を用いる。配席で変わるのは音の左右の位置で、同時に同じ声の人物がいても音源を変えない。
+- MP3 の先頭から1秒ごとにチー、ポン、カン、リーチ、ロン、ツモ、テンパイ、ノーテンの順に入れる。最初の6種類は各区間の先頭から0.52秒、残り2種類は各1秒を使う。挨拶を指定した人物は8秒の位置から挨拶を収録する。北抜きの「ペー」と役の読み上げは共通音声を使う。
+- 会話にも音声を付ける場合は同じ音源IDの `-dialogue.mp3` と、人物ID別の[台詞の開始位置・長さ（ミリ秒）](../src/games/tsukikage/cues.json)を用意する。音源IDを共用する場合は挨拶と会話の内容、再生区間も確認する。[月影の設定](../src/games/tsukikage/game.json)では全員の音源を人物IDで分けている。
 
 ### 人物画と卓布の縦横比
 

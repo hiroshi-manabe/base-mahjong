@@ -3,7 +3,7 @@ import test from 'node:test';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { readDefinitions, readGames, root, validateGame } from '../scripts/game-files.mjs';
+import { readDefinitions, readGallery, readGames, root, validateGame } from '../scripts/game-files.mjs';
 import { createLocalMatch } from '../src/engine/match.js';
 import { games } from '../src/games/registry.js';
 import { actionOrder, actionTypes } from '../src/games/table-options.js';
@@ -91,6 +91,36 @@ test('both standard games use static definitions, with legacy storage keys and n
   assert(!simple.music && !simple.speech && !simple.art && !simple.dialogue && !simple.extensions);
 });
 
+test('character voice aliases resolve local files once, falling back to the character ID', t => {
+  const dir = mkdtempSync(join(tmpdir(),'mahjong-voices-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const game = 'plain-table';
+  const source = join(dir,game);
+  cpSync('tests/games/'+game,source,{recursive:true});
+  const file = join(source,'game.json');
+  const work = JSON.parse(readFileSync(file,'utf8'));
+  const voices = './{id}';
+  const check = speech => validateGame({...work,speech});
+  for (const speech of [{seats:true},{voices,seats:true},{voices:'./shared'},
+    ...[null,[],{unknown:'shared'},{a:1},{a:'../shared'},{a:'constructor'}].map(ids=>({voices,ids}))])
+    assert.throws(()=>check(speech),/invalid speech/);
+  work.speech = {voices,ids:{a:'shared',b:'shared',d:'c'}};
+  writeFileSync(file,JSON.stringify(work));
+  const register = () => readDefinitions([relative(root,dir)]);
+  assert.throws(register,/missing asset .*shared\.mp3/);
+  for (const name of ['shared','c']) writeFileSync(join(source,name+'.mp3'),'');
+  const {games,assets} = register();
+  assert.equal(games[game].speech.voices,'games/plain-table/{id}');
+  assert.deepEqual([...assets.keys()],['audio/games/plain-table/shared.mp3','audio/games/plain-table/c.mp3']);
+});
+
+test('gallery definitions collect only the voice packs requested by selected demos', () => {
+  const calls = ids => [...readGallery(ids).assets.keys()].filter(path=>path.startsWith('audio/calls/')).sort();
+  assert.deepEqual(calls(['slate']),[]);
+  assert.deepEqual(calls(['atelier','voltage']),
+    ['female-1','female-2','male-1','male-2'].map(name=>'audio/calls/'+name+'.mp3'));
+});
+
 test('invalid declarations are caught at build time with a path to the problem', () => {
   const players = examples['plain-table'].players;
   const g = {id:'plain',title:'試験',formatVersion:1,players};
@@ -100,7 +130,7 @@ test('invalid declarations are caught at build time with a path to the problem',
     [{id:null},'id'], [{id:'constructor'},'id'], [{players:[...players,{id:'x',name:'X',stats:null}]},'stats'],
     [{players:[...players,{id:'x',name:'X',stat:[2,3,3,5,4]}]},'stat'],
     [{mark:'../other/mark'},'mark'], [{speech:{}},'speech'], [{sounds:{discard:'x.js'}},'discard'],
-    [{speech:{seats:true,voices:'./cast/{id}'}},'speech'], [{extensions:null},'extensions'],
+    [{extensions:null},'extensions'],
     [{formatVersion:2},'formatVersion'], [{id:'../a'},'id'], [{player:players},'player'],
     [{players:players.slice(2)},'players'], [{players:[...players,players[1]]},'players'],
     [{players:[...players,{id:'x',name:'X',stats:[1,2,3,4,6]}]},'stats'],

@@ -193,6 +193,8 @@ try {
     assert(existsSync(join(demo,file)),file);
   assert(!existsSync(join(demo,'play/tests')));
   assert.deepEqual(readdirSync(join(demo,'play/games')).sort(),[...ids].sort());
+  assert.deepEqual(readdirSync(join(demo,'play/audio/calls')).sort(),
+    ['female-1.mp3','female-2.mp3','male-1.mp3','male-2.mp3']);
   server = await preview({base:'/base-mahjong/',build:{outDir:site},preview:{host:'127.0.0.1',port:0},logLevel:'error'});
   for (const name of (process.env.BROWSERS||'chromium,webkit').split(',')) {
     const browser = await ({chromium,webkit})[name].launch();

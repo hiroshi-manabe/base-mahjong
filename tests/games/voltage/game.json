@@ -41,7 +41,10 @@
     }
   },
   "art": { "portraits": "./{id}.svg", "result": "./circuit.svg" },
-  "speech": { "seats": true },
+  "speech": {
+    "voices": "calls/{id}",
+    "ids": { "a": "female-1", "b": "male-1", "c": "female-2", "d": "male-2" }
+  },
   "screens": {
     "book": { "template": "classic" },
     "title": {

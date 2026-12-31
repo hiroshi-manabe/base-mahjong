@@ -53,6 +53,8 @@ test('a release includes only selected production games and their declared media
   assert.deepEqual(Object.keys(base.games),['base']);
   assert.equal(base.deployment.switcher,false);
   assert(base.assets.has('audio/music/lounge.mp3'));
+  for (const voice of ['female-1','male-1','female-2','male-2'])
+    assert(base.assets.has('audio/calls/'+voice+'.mp3'));
   assert(base.assets.has('art/base/01-standing.webp'));
   assert(![...base.assets.keys()].some(path=>/tsukikage\/|moon\.svg/.test(path)));
   const example = JSON.parse(readFileSync('deployments/tsukikage.json','utf8'));
@@ -60,6 +62,7 @@ test('a release includes only selected production games and their declared media
   assert.equal(moon.deployment.switcher,false);
   assert.equal(moon.deployment.title,'月影麻雀');
   assert(moon.assets.has('audio/tsukikage/voice/fox.mp3'));
+  assert(![...moon.assets.keys()].some(path=>path.startsWith('audio/calls/')));
   assert(!moon.assets.has('audio/music/lounge.mp3'));
   assert(!moon.assets.has('art/base/01-standing.webp'));
   assert(moon.assets.has('audio/base/table-preview.mp3')); // also used by Tsukikage

@@ -28,7 +28,7 @@ npm run preview
 `third_party/` は未収録の作品の資料も含めて自動でコピーされる。配信者は `dist/` に実際に入ったファイルごとに、利用条件と必要な表記を確認する。
 
 - [ ] **コードと依存関係**　[本体の MIT ライセンス](../LICENSE)と、電脳麻将の majiang-core・majiang-ai、Lucide 等の[ライセンス表示](../third_party/notices.md)を配信物に残す。
-- [ ] **共通音声**　人物の声を指定しなくても `dist/audio/` に `draw-calls.mp3`、`yaku-ja.mp3`、`yaku/*.mp3` が入る。[音声の出典](../third_party/audio.md)と [VOICEVOX Nemo の利用規約](https://voicevox.hiroshiba.jp/nemo/term/)を確認する。共通音声は作品の発声設定にかかわらず、クレジットの「共通基盤・同梱素材」に「音声合成　VOICEVOX Nemo」と表示する。独自のクレジット画面を作る場合も、同梱物と照合する。
+- [ ] **共通音声**　人物の声を指定しなくても `dist/audio/` に `yaku-ja.mp3`、`yaku/*.mp3` が入る。単独公開時に[宣言音声](game-customization.md#人物と宣言音声の対応)は作品が使う音源だけを含める。[音声の出典](../third_party/audio.md)と [VOICEVOX Nemo の利用規約](https://voicevox.hiroshiba.jp/nemo/term/)を確認する。共通音声は作品の発声設定にかかわらず、クレジットの「共通基盤・同梱素材」に「音声合成　VOICEVOX Nemo」と表示する。独自のクレジット画面を作る場合も、同梱物と照合する。
 - [ ] **卓と牌**　[書体と同梱の OFL](../third_party/notices.md#display-typeface)、[卓布・背景](artwork.md)、[牌画](../third_party/tiles.md)、[打牌・ドラ切りの効果音](../third_party/audio.md#mahjong-tiles)を確認する。効果音は JavaScript に、牌画は HTML にも埋め込まれる。著作権表示と許諾文を含む[牌画の MIT ライセンス](../third_party/mahjong-tiles-LICENSE.txt)を配信物に残す。
 - [ ] **作品別の素材**　`dist/` 内の `art/`、`audio/`、`games/`、`assets/` を[人物画](character-art.md)、[キャラクター音声](../third_party/audio.md#tsukikage)、[楽曲・試聴音源](../third_party/music.md)と照合する。CC BY 4.0 の曲は作者、出典、ライセンス、編集内容を確認する。
 - [ ] **追加・差し替え**　独自素材の作者、入手先、改変・配信の条件を記録し、必要な表示を配信ページや `third_party/` に加えて再ビルドする。ゲーム内の楽曲表示は作品の [`music.credits`](../src/games/tsukikage/music.json) で更新する。
