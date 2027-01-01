@@ -62,7 +62,7 @@ export function readDeployment(options) {
     .replaceAll('ベース麻雀',()=>htmlText(title)));
   // The common table and announcer read these resources outside the manifest.
   const shared = ['art/brocade-table.webp','art/moon-lake.webp','audio/yaku-ja.mp3',
-    'tiles/faces.svg','fonts/tsukikage-display.woff','fonts/tsukikage-ink.woff','fonts/tsukikage-pon.woff'];
+    'tiles/faces.svg','fonts/tsukikage-display.woff','fonts/tsukikage-pon.woff'];
   for (const name of readdirSync(publicFile('audio/yaku'))) {
     if (name.endsWith('.mp3')) shared.push('audio/yaku/'+name);
   }

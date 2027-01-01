@@ -276,7 +276,8 @@ export function dialogBody(name, { state, rules, prefs, group, quick, guideSanma
     <p>${labelText('共通基盤・同梱素材')}<br>${labelText('対局エンジン・思考ルーチンの基盤')}　@kobalab/majiang-core・@kobalab/majiang-ai / Satoshi Kobayashi
     ${supportsYonma ? `<br>${labelText('打牌探索・順位評価　ベース麻雀')}` : ''}
     ${training ? `<br>${labelText('「強い」の学習用対戦相手')}　<a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noreferrer">haor/Mortal-S42</a>` : ''}
-    <br>${labelText('牌画')}　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">${labelText('麻雀牌 SVG / Hiroshi Manabe（MIT）')}</a><br>${labelText('アイコン')}　Lucide<br>${labelText('書体')}　Yuji Syuku・Yuji Boku・Kaisei Tokumin
+    <br>${labelText('牌画')}　<a href="https://github.com/hiroshi-manabe/mahjong-tiles" target="_blank" rel="noreferrer">${labelText('麻雀牌 SVG / Hiroshi Manabe（MIT）')}</a><br>${labelText('アイコン')}　Lucide
+    <br>${labelText('書体')}　<span lang="en">Kaisei Tokumin · Barlow<br>Noto Serif SC/TC/KR · Yuji Syuku<br>Source Sans 3 · Ma Shan Zheng</span>
     <br>${labelText('音声合成')}　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
     ${musicCredits()}
     <div class="credit-links"><a href="https://github.com/hiroshi-manabe/base-mahjong" target="_blank" rel="noreferrer">${labelText('GitHubでソースを見る')}</a><a href="https://github.com/hiroshi-manabe/base-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">${labelText('ライセンス・素材の詳細')}</a></div>`;

@@ -1019,7 +1019,8 @@ async function start(resume) {
   // The live region lives outside the table and survives screen changes.
   request.signal.addEventListener('abort', () => { $('#announce').textContent = ''; }, {once:true});
   setScreen('table');
-  void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--score-ink');
+  void document.fonts.load(`32px ${ink}`, t('立直') + '13').catch(() => {});
   const session = modeTable;
   const exercise = practice;
   recording = !!library && !session && (!resume || !!exercise || Array.isArray(resume.replayHands));

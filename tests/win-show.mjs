@@ -388,12 +388,7 @@ async function checkResultPortraits() {
   ['happy', 'normal', 'normal', 'sad'].forEach((mood, i) => expectPortrait(rows[i], state.standings[i].id, mood));
 }
 
-async function verify(browser, engine) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]);
-  await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+async function installScoreFixture(page) {
   await page.evaluate(async () => {
     const { dialogBody, dialogTitles } = await import('/src/dialogs.js');
     const { mountScoreShow } = await import('/src/win-show.js');
@@ -431,6 +426,107 @@ async function verify(browser, engine) {
       mountScoreShow(dialog, name, state, { autoplay, onCue: cue => window.scoreCues.push(cue), ...options });
     };
   });
+}
+
+// Computed font-family cannot tell us whether a missing glyph fell back to
+// a system font. Ask Chromium which face actually painted each text run.
+async function checkInk(page, client, selector, face) {
+  const text = await page.locator(selector).evaluate(async el => {
+    void el.offsetWidth;
+    await document.fonts.ready;
+    return el.textContent;
+  });
+  assert(text, 'Missing lettering in ' + selector + ' at ' + page.url());
+  const counts = {};
+  for (const char of text) {
+    const suffix = /[0-9]/.test(char) ? 'Digits' : face === 'JA' && char === '么' ? 'TC' : face;
+    const key = 'MahjongInk-' + suffix;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  const { root } = await client.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId });
+  assert.deepEqual(Object.fromEntries(fonts.map(f => [f.postScriptName, f.glyphCount])), counts,
+    [page.url(), selector, text].join(' '));
+}
+
+async function checkLocalizedInk(page, client) {
+  const faces = { ja: 'JA', en: 'EN', 'zh-Hans': 'SC', 'zh-Hant': 'TC', ko: 'KR' };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const game of ['base', 'tsukikage']) for (const [lang, face] of Object.entries(faces)) {
+    if (!client && lang !== 'en') continue;
+    await page.setViewportSize({ width: 1152, height: 720 });
+    await page.goto(server.resolvedUrls.local[0] + '?game=' + game + '&lang=' + lang, { waitUntil: 'domcontentloaded' });
+    await page.locator('body[data-game="' + game + '"][data-screen="title"] #foyer button').first().waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'), lang);
+    if (client) {
+      // Japanese spells out single-digit honba. Use 13 to exercise the
+      // same Arabic digits in every language, including both Chinese scripts.
+      await page.evaluate(async () => {
+        const { openingHTML, names } = await import('/src/table.js');
+        const players = names.map((name, id) => ({ name, id, wind: '東南西北'[id], score: 25000 }));
+        document.body.dataset.screen = 'table';
+        document.querySelector('#foyer').hidden = true;
+        document.querySelector('#match-screen').hidden = false;
+        const intro = document.querySelector('#round-intro');
+        intro.innerHTML = openingHTML({ players, rules: { length: 'east' }, roundWind: '東', handNumber: 3, honba: 13 });
+        intro.hidden = false;
+      });
+      assert.match(await page.locator('.opening-title').textContent(), /13/);
+      await checkInk(page, client, '.opening-title', face);
+      await checkInk(page, client, '.opening-seat:first-child .opening-player span', face);
+    }
+    await installScoreFixture(page);
+    await page.evaluate(() => {
+      window.present('result', false, {
+        hand: 'p1 p1 p1 p1 p2 p3 p3 p7 p7 p8 p8 p9 p9 p2'.split(' '),
+        yaku: [{ name: '純全帯么九', han: 3 }, { name: '二盃口', han: 3 },
+          { name: '清一色', han: 6 }, { name: '立直', han: 1 }],
+        han: 13, fu: 40, points: 32000, deltas: [0, 33300, -32300, 0],
+      });
+      document.querySelector('[data-score="replay"]').click();
+    });
+    await page.locator('.score-win[data-show="reading"] .reading-yaku').first().waitFor({ state: 'attached' });
+    if (lang === 'ja') {
+      assert.equal(await page.locator('[data-ink]').textContent(), '純全帯么九');
+      assert.equal(await page.locator('[data-limit]').textContent(), '数え役満');
+    }
+    if (client) {
+      await checkInk(page, client, '[data-ink]', face);
+      await checkInk(page, client, '[data-limit]', face);
+    }
+    if (lang !== 'en') continue;
+    assert.equal(await page.locator('.score-award').textContent(), 'Kazoe Yakuman 32,000 pts');
+    for (const [width, height] of [[1152, 720], [390, 740]]) {
+      await page.setViewportSize({ width, height });
+      const fit = await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
+        const scene = document.querySelector('.score-win[data-show="reading"]');
+        const bounds = scene.getBoundingClientRect();
+        const skip = scene.querySelector('[data-score="skip"]').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(scene.querySelector('.score-award'));
+        const line = range.getBoundingClientRect();
+        // The label, amount and unit have different font sizes. Their
+        // vertical spans must still intersect on a single line.
+        const runs = [...range.getClientRects()];
+        const single = Math.max(...runs.map(r => r.top)) < Math.min(...runs.map(r => r.bottom));
+        return single && line.width > 0 && skip.width > 0 && line.left >= bounds.left && line.right <= bounds.right &&
+          line.bottom <= bounds.bottom && (line.right <= skip.left || line.bottom <= skip.top);
+      });
+      assert(fit, game + ' award wraps, clips or overlaps Skip at ' + width + '×' + height);
+    }
+  }
+}
+
+async function verify(browser, engine) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+  await installScoreFixture(page);
   await page.evaluate(async () => {
     const { sound } = await import('/src/sound.js');
     window.drawCalls = [];
@@ -542,32 +638,19 @@ async function verify(browser, engine) {
     assert.equal(await page.locator('.reading-yaku').count(), 0);
     assert.deepEqual(await page.locator('.yaku-lines dt').allTextContents(), ['場風 ' + wind, '自風 ' + wind, '役牌 白']);
   }
-  // A correct CSS font stack can still fall back if the bundled subset lacks a glyph.
-  if (engine === 'chromium') {
-    const kana = 'KaiseiTokumin-ExtraBold', kanji = 'YujiBoku-Regular';
-    const lettering = {
-      'ダブル立直': { [kana]: 3, [kanji]: 2 },
-      'ドラ': { [kana]: 2 },
-      '赤ドラ': { [kanji]: 1, [kana]: 2 },
-      '裏ドラ': { [kanji]: 1, [kana]: 2 },
-    };
-    const yaku = Object.keys(lettering).map(name => ({ name, han: name === 'ダブル立直' ? 2 : 1 }));
-    await page.evaluate(yaku => window.present('result', false, { yaku, han: 5, points: 8000 }), yaku);
-    await replay.click();
-    const client = await page.context().newCDPSession(page);
+  const client = engine === 'chromium' && await page.context().newCDPSession(page);
+  if (client) {
     await client.send('DOM.enable');
     await client.send('CSS.enable');
-    const { root } = await client.send('DOM.getDocument', { depth: 0 });
-    const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-ink]' });
-    for (const [name, counts] of Object.entries(lettering)) {
+    const yaku = ['ダブル立直', 'ドラ', '赤ドラ', '裏ドラ'].map(name => ({ name, han: name === 'ダブル立直' ? 2 : 1 }));
+    await page.evaluate(yaku => window.present('result', false, { yaku, han: 5, points: 8000 }), yaku);
+    await replay.click();
+    for (const { name } of yaku) {
       await expected('[data-ink]', name);
-      await page.evaluate(() => document.fonts.ready);
-      const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId });
-      assert.deepEqual(Object.fromEntries(fonts.map(f => [f.postScriptName, f.glyphCount])), counts, name);
+      await checkInk(page, client, '[data-ink]', 'JA');
       await snapshot(name);
       await page.evaluate(() => window.endVoice());
     }
-    await client.detach();
     await replay.waitFor();
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -769,6 +852,8 @@ async function verify(browser, engine) {
   await page.goto(server.resolvedUrls.local[0] + '?game=tsukikage');
   await page.locator('body[data-game="tsukikage"][data-screen="title"] #foyer button').first().waitFor();
   await page.evaluate(checkResultPortraits);
+  await checkLocalizedInk(page, client);
+  if (client) await client.detach();
   assert.deepEqual(errors, []);
   await page.close();
 }

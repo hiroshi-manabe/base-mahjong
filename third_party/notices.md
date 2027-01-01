@@ -2,13 +2,22 @@
 
 ## Display typeface
 
-The bundled `public/fonts/tsukikage-display.woff` contains a subset of Yuji Syuku for the Japanese title and match-selection lettering. Calligraphy by Yuji Kataoka. Copyright 2021 The Yuji Project Authors. The font is distributed under the SIL Open Font License, Version 1.1. [Yuji project](https://github.com/Kinutafontfactory/Yuji) · [Yuji Syuku distribution](https://github.com/google/fonts/tree/main/ofl/yujisyuku) · [Bundled license](Yuji-OFL.txt)
+All font subsets below are distributed under the SIL Open Font License, Version 1.1. The Mahjong Ink files in `src/art/ink/` are renamed WOFF subsets for calls and scoring, made from [this Google Fonts revision](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl).
 
-The win and declaration lettering in `public/fonts/tsukikage-ink.woff` uses a subset of Yuji Boku, also by Yuji Kataoka under the same license. [Yuji Boku distribution](https://github.com/google/fonts/tree/main/ofl/yujiboku) · [Bundled license](Yuji-OFL.txt)
+| File | Original typeface | Copyright and bundled license |
+| --- | --- | --- |
+| `ja.woff` | [Kaisei Tokumin ExtraBold](https://github.com/google/fonts/tree/main/ofl/kaiseitokumin) 5.003 | [2020 The Kaisei Project Authors](Kaisei-OFL.txt) |
+| `en.woff` | [Barlow Black](https://github.com/google/fonts/tree/main/ofl/barlow) 1.408 | [2017 The Barlow Project Authors](Barlow-OFL.txt) |
+| `zh-Hans.woff`, `zh-Hant.woff`, `ko.woff` | Noto Serif [SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc), [TC](https://github.com/google/fonts/tree/main/ofl/notoseriftc) and [KR](https://github.com/google/fonts/tree/main/ofl/notoserifkr) Black 2.003, weight 900 | [2012 Google Inc.](NotoSerif-OFL.txt) and © 2017–2024 Adobe |
+| `digits.woff` | [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3) 3.052, weight 750 | [2010–2020 Adobe](SourceSans3-OFL.txt) and © 2023 Adobe |
 
-The glyph 么 (U+4E48) in `src/art/ma-shan-zheng.woff` is from Ma Shan Zheng. The earlier 碰 (U+78B0) subset in `public/fonts/tsukikage-pon.woff` is from the same project. Copyright 2018 The Ma Shan Zheng Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Ma Shan Zheng distribution](https://github.com/google/fonts/tree/main/ofl/mashanzheng) · [Bundled license](Ma-Shan-Zheng-OFL.txt)
+The Japanese spelling of 断么九 uses a separate subset of Noto Serif TC Black in `yao.woff` for 么 (U+4E48), which Kaisei Tokumin lacks.
 
-The katakana in call and yaku banners use a subset of Kaisei Tokumin ExtraBold in `src/art/kaisei-kana.woff`. Copyright 2020 The Kaisei Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Kaisei project](https://github.com/Font-Kai/Kaisei) · [Bundled license](Kaisei-OFL.txt)
+The Noto Serif and Source Sans 3 entries include the notices from both the Google Fonts license files and the original font metadata. Noto is a trademark of Google Inc. Adobe reserves the font name “Source”. The numeric subset is named Mahjong Ink Digits.
+
+The controls also use [Yuji Syuku](https://github.com/google/fonts/tree/main/ofl/yujisyuku) in `public/fonts/tsukikage-display.woff` and [Kaisei Tokumin ExtraBold](https://github.com/Font-Kai/Kaisei) in `src/art/kaisei-kana.woff`. The single-glyph subset `public/fonts/tsukikage-pon.woff` contains 碰 (U+78B0) from [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng). [Copyright 2018 The Ma Shan Zheng Project Authors](Ma-Shan-Zheng-OFL.txt).
+
+The offline generator for the Slate and Voltage score illustrations combines the Kaisei katakana with two subsets in `scripts/level2-study/fonts/`. It uses [Yuji Boku](https://github.com/google/fonts/tree/main/ofl/yujiboku) in `tsukikage-ink.woff` and takes 么 (U+4E48) from `ma-shan-zheng.woff`. The resulting SVGs contain outlines only. Yuji Syuku and Yuji Boku are by Yuji Kataoka of the [Yuji project](https://github.com/Kinutafontfactory/Yuji). [Copyright 2021 The Yuji Project Authors](Yuji-OFL.txt).
 
 ## Framework samples
 

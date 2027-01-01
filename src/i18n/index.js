@@ -10,7 +10,7 @@ const fill = (value, args) => args && typeof value === 'string'
 export function t(key, args) {
   return fill(lookup(dictionary,key) ?? key, args);
 }
-// The brush font's 3 resembles ろ. Keep Chinese hand labels consistent
+// The old brush font's 3 resembled ろ. Keep Chinese hand labels consistent
 // with the guide, independently of honba and other numeric counters.
 export function roundName({roundWind, handNumber}) {
   const han = /^(ja|zh)(-|$)/.test(locale);

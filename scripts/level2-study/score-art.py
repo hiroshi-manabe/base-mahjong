@@ -21,8 +21,8 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = [
     TTFont(ROOT / name)
-    for name in ("src/art/kaisei-kana.woff", "public/fonts/tsukikage-ink.woff",
-                 "src/art/ma-shan-zheng.woff")
+    for name in ("src/art/kaisei-kana.woff", "scripts/level2-study/fonts/tsukikage-ink.woff",
+                 "scripts/level2-study/fonts/ma-shan-zheng.woff")
 ]
 # Yuji Boku's 1 has a diagonal stem and flat top like its 7. Give a single
 # dora a vertical brushstroke with a base, also used in counts 10 through 19.

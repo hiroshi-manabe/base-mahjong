@@ -5,16 +5,61 @@
   font-display: block;
   unicode-range: U+30A0-30FF;
 }
-/* The game's 么 spelling is absent from Yuji Boku. */
+/* Single-weight display cuts, shared by regular and bold announcement cues.
+   The digit face also works for additional languages supplied by a game. */
 @font-face {
-  font-family: 'Ma Shan Zheng';
-  src: url('./art/ma-shan-zheng.woff?inline') format('woff');
-  unicode-range: U+4E48;
-  font-display: block;
+  font-family: 'Mahjong Ink Digits';
+  src: url('./art/ink/digits.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0030-0039;
 }
+@font-face {
+  font-family: 'Mahjong Ink JA';
+  src: url('./art/ink/ja.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Mahjong Ink EN';
+  src: url('./art/ink/en.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Mahjong Ink SC';
+  src: url('./art/ink/zh-Hans.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Mahjong Ink TC';
+  src: url('./art/ink/zh-Hant.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Mahjong Ink KR';
+  src: url('./art/ink/ko.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Kaisei has no 么. Load just that glyph from Noto Serif TC. */
+@font-face {
+  font-family: 'Mahjong Ink JA';
+  src: url('./art/ink/yao.woff?no-inline') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+4E48;
+}
+:root:lang(ja) { --ink-script: 'Mahjong Ink JA', var(--serif); }
+:root:lang(en) { --ink-script: 'Mahjong Ink EN', var(--serif); }
+:root:lang(zh) { --ink-script: 'Mahjong Ink SC', var(--serif); }
+:root:lang(zh-Hant) { --ink-script: 'Mahjong Ink TC', var(--serif); }
+:root:lang(ko) { --ink-script: 'Mahjong Ink KR', var(--serif); }
 :root {
   --kogyoku-action: 'Tsukikage Brush', var(--serif);
-  --score-ink: 'Kaisei Tokumin', 'Tsukikage Ink', 'Ma Shan Zheng', var(--serif);
+  --score-ink: 'Mahjong Ink Digits', var(--ink-script, var(--serif));
   --kogyoku-stroke: polygon(0 17%, 24% 9%, 14% 6%, 84% 0, 76% 6%, 100% 9%, 92% 29%, 100% 60%,
     91% 71%, 98% 90%, 52% 95%, 69% 97%, 8% 100%, 14% 92%, 0 83%, 8% 60%);
 }
