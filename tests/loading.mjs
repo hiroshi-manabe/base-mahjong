@@ -98,7 +98,12 @@ async function checkLoadingFonts(page, name, lang, ...selectors) {
     const letters = text.replace(/[^\p{Script=Han}\p{Script=Hangul}]/gu, '');
     assert(letters, label);
     if (fonts.length > 1 && letters !== text) {
-      await el.evaluate((node, value) => { node.textContent = value; }, letters);
+      await el.evaluate((node, value) => {
+        node.textContent = value;
+        // CDP reads the existing layout. Immediately after a text change
+        // the old runs are gone and the new ones may not exist yet.
+        void node.offsetWidth;
+      }, letters);
       try { ({ fonts } = await measure()); }
       finally { await el.evaluate((node, value) => { node.textContent = value; }, text); }
     }
