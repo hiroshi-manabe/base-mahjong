@@ -1,4 +1,4 @@
-import { t, locale, number, playerName } from './i18n/index.js';
+import { t, locale, number, playerName, roundName } from './i18n/index.js';
 import { notation } from './games/current-notation.js';
 import { escape } from './html.js';
 import { waitPolicy } from './games/wait-panel.js';
@@ -28,11 +28,10 @@ export const names = ['あなた', '旅人', '白鶴', '夜梟'];
 // player label. Prefer a nickname saved with this match when present.
 export const selfName = p => p.id === 0 && p.name !== names[0] ? p.name : '';
 const seats = ['自分', '下家', '対面', '上家'].map(v => t(v));
-export { escape, tableSeat };
+export { escape, tableSeat, roundName };
 const frame = '<div class="inner-frame" aria-hidden="true"></div>';
 export const lengths = { single: t('一局戦'), east: t('東風戦'), south: t('半荘戦') };
 export const format = (value) => number(Number(value));
-export const roundName = (state) => t('{wind}{n}局', {wind:t(state.roundWind), n:locale === 'ja' ? kanji[state.handNumber] : state.handNumber});
 export const openingTitle = (s) => s.honba ? roundName(s) + '　' + (locale === 'ja' ? kanji[s.honba] ?? s.honba : s.honba) + t('本場') : roundName(s);
 export function openingNote(s, previous) {
   const finalWind = { east: '東', south: '南' }[s.rules.length];

@@ -3,13 +3,33 @@ import test from 'node:test';
 import { readGames, validateGame } from '../scripts/game-files.mjs';
 import { languageMenu, variables } from '../scripts/languages.mjs';
 import { builtins, messages, translations } from '../src/i18n/catalog.js';
-import { i18n, localizeGame, playerName, storyText, t } from '../src/i18n/index.js';
+import { i18n, localizeGame, playerName, roundName, storyText, t } from '../src/i18n/index.js';
 import { selectLanguage } from '../src/i18n/select.js';
 import { freeRoster } from '../src/games/roster.js';
 import { speechFor, dialogueKinds } from '../src/games/speech.js';
 
 const { base, tsukikage } = readGames().games;
 const locales = ['ja', 'en', 'zh-Hans', 'zh-Hant', 'ko'];
+
+test('Chinese round names use Han numerals without changing numeric counters', () => {
+  const expected = {
+    ja: ['東一局','東二局','東三局','東四局'],
+    en: ['E1','E2','E3','E4'],
+    'zh-Hans': ['东一局','东二局','东三局','东四局'],
+    'zh-Hant': ['東一局','東二局','東三局','東四局'],
+    ko: ['동1국','동2국','동3국','동4국'],
+  };
+  for (const game of [base,tsukikage]) for (const tag of locales) {
+    localizeGame(game,tag,messages(tag));
+    const names = [1,2,3,4].map(handNumber => roundName({roundWind:'東',handNumber}));
+    assert.deepEqual(names,expected[tag]);
+    assert.equal(i18n.number(3),'3');
+    if (tag.startsWith('zh-')) {
+      assert.equal(roundName({roundWind:'南',handNumber:3}),'南三局');
+      assert.equal(t('{n}本場',{n:3}),tag === 'zh-Hant' ? '3本場' : '3本场');
+    }
+  }
+});
 
 test('language selection respects the work, explicit links, stored preference and script', () => {
   const cfg = languageMenu(base);

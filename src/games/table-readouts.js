@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.js';
+import { locale, roundName, t } from '../i18n/index.js';
 // Read-only table information and a disclosure button for the existing nameplates.
 export function validateReadouts(value, fields, fail) {
   const path = 'table.readouts';
@@ -52,7 +52,7 @@ export function mountReadouts(table, options, match, signal) {
   },{once:true});
 
   return ({roundWind,handNumber,remaining,players})=>{
-    if (round) round.textContent = roundWind+handNumber+'局';
+    if (round) round.textContent = locale === 'ja' ? roundWind+handNumber+'局' : roundName({roundWind,handNumber});
     if (credit) {
       const {value,unit} = creditValue(options.credit,match,players[0].score);
       credit.textContent = value.toLocaleString('ja-JP');
