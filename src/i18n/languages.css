@@ -76,6 +76,7 @@
 /* Compact tables retain the full description on the button. */
 :root:lang(en) #felt {
   & .dora-inspect { font-family:var(--sans); }
+  & .dora-inspect > span { margin-inline-start: .24em; }
   & .seat-role { font-family:var(--sans); }
   & .nameplate .seat-text .seat-name { font-family:var(--sans); }
   &:is([data-rack-layout="compact"],[data-rack-layout="short"]) {
@@ -86,6 +87,8 @@
   }
   &:is([data-seat-strip="ends"],[data-seat-strip="outside"]) .nameplate:is(.seat-1,.seat-3) .seat-role {
     font-size:8px; gap:1px;
+    & > span:last-child { display:none; }
+    &::after { content:attr(data-short); }
   }
 }
 @media (max-height:450px) and (orientation:landscape), (max-width:355px) {

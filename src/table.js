@@ -187,7 +187,7 @@ function seatBadge(state, p, current, declaration) {
   const style = letters <= 4 && playingStyle(state, p);
   return `<button type="button" class="nameplate seat-${seat} ${current ? 'current' : ''}" data-river-owner="${p.id}" data-avatar="${escape(p.characterId || '')}" ${meter?.label ? `aria-description="${meter.label}"` : ''}aria-label="${seats[seat]}、${t(p.wind)}${t('家')}、${escape(playerName(p))}${t('の捨て牌を見る、')}${format(p.score)}${t('点')}${p.riichi ? '、' + riichiLabel : ''}${declaration ? '、' + escape(declaration.text) : ''}">
     ${portrait(players, p.id)}<span class="seat-text">
-      <span class="seat-role">${windBadge(p)}<span>${escape(role)}</span></span><span class="seat-name" style="--letters:${letters}">${escape(name)}</span>
+      <span class="seat-role" data-short="${escape(role.slice(0,1))}">${windBadge(p)}<span>${escape(role)}</span></span><span class="seat-name" style="--letters:${letters}">${escape(name)}</span>
       ${style ? `<span class="seat-style">${escape(style)}</span>` : ''}
     </span>${meter ? meter.html : ''}${declaration ? `<strong data-declaration="${declaration.status}" class="seat-declaration${declaration.active ? ' speaking' : ''}">${escape(declaration.text)}</strong>`
       : p.riichi ? `<span class="riichi-pin" aria-hidden="true">${riichiLabel}</span>` : ''}</button>`;

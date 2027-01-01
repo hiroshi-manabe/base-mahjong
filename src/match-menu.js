@@ -42,23 +42,40 @@ function hasSlots() {
 export function watchRail(rail) {
   const table = rail.closest('#table');
   const menu = rail.querySelector('[data-cmd="table-menu"]');
+  const felt = table.querySelector('#felt');
+  const prefs = rail.querySelector('.rail-prefs');
+  const tools = rail.querySelector('.rail-tools');
   function fit() {
     if (!rail.clientWidth) return;
     delete rail.dataset.fold;
-    if (table.hasAttribute('data-control-slots') || innerWidth > innerHeight) return;
-    const right = rail.getBoundingClientRect().right - parseFloat(getComputedStyle(rail).paddingRight);
+    if (table.hasAttribute('data-control-slots') || getComputedStyle(rail).flexDirection === 'column') return;
+    const bounds = rail.getBoundingClientRect();
+    const right = bounds.right - parseFloat(getComputedStyle(rail).paddingRight);
+    // The opposite portrait can bridge the top rail. Leave room on both
+    // sides even when the menu still fits at the far end of the screen.
+    const opposite = felt.querySelector('.nameplate.seat-2')?.getBoundingClientRect();
+    const bridge = opposite?.width && opposite.top < bounds.bottom && opposite.bottom > bounds.top &&
+      !table.hasAttribute('data-side-controls');
+    const fits = () => menu.getBoundingClientRect().right <= right + .5 && (!bridge ||
+      prefs.getBoundingClientRect().right + 4 <= opposite.left &&
+      tools.getBoundingClientRect().left >= opposite.right + 4);
     // Rivers and orientation also have entries in the table menu.
-    for (const step of ['brand','format','rivers','orient']) {
-      if (menu.getBoundingClientRect().right <= right + .5) break;
+    for (const step of ['title','brand','format','rivers','orient']) {
+      if (fits()) break;
       rail.dataset.fold = step;
     }
   }
   const size = new ResizeObserver(fit);
   size.observe(rail);
+  size.observe(felt);
   const contents = new MutationObserver(fit);
   contents.observe(rail, { childList: true });
+  contents.observe(prefs, { childList: true, subtree: true });
   contents.observe(rail.querySelector('.table-type'), { childList: true });
   contents.observe(table, { attributes: true, attributeFilter: ['data-control-slots'] });
+  new MutationObserver(changes => {
+    if (changes.some(change => change.oldValue !== felt.getAttribute(change.attributeName))) fit();
+  }).observe(felt, { attributes: true, attributeOldValue: true, attributeFilter: ['data-rack-layout','data-sanma'] });
   document.fonts.addEventListener('loadingdone', fit);
 }
 

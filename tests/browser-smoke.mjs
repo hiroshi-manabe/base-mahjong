@@ -412,7 +412,6 @@ async function localizedGame(page, url) {
   // Resume the same legacy deal in English, then Japanese. Compare game
   // values separately from language-dependent accessibility labels.
   for (const lang of ['en','ja']) {
-    await page.waitForLoadState('networkidle');
     await page.goto(url+'?game=base&lang='+lang);
     await command(page,'resume').click();
     await page.locator(handButton).first().waitFor();
@@ -423,6 +422,21 @@ async function localizedGame(page, url) {
       assert.notEqual(state.round,v1.expected.round);
       assert.equal(state.hand.length,v1.expected.hand.length);
       assert.doesNotMatch(await page.locator('#rack').innerText(),/[ぁ-んァ-ヶ一-龥]/u);
+      // A wider translation can push Auto-win under the opposite portrait
+      // even though the menu at the far edge still fits.
+      for (const [width,height] of [[1160,720],[784,600],[557,400],[375,610]]) {
+        await page.setViewportSize({width,height});
+        await page.locator('#game-rail [data-pref=autoWin]').click({trial:true});
+        const blocked = await page.locator('#game-rail button:visible').evaluateAll(buttons => {
+          const opposite = document.querySelector('#felt .nameplate.seat-2').getBoundingClientRect();
+          return buttons.filter(button => {
+            const r = button.getBoundingClientRect();
+            return r.left < -.5 || r.right > innerWidth + .5 ||
+              (r.left < opposite.right && r.right > opposite.left && r.top < opposite.bottom && r.bottom > opposite.top);
+          }).map(button => button.dataset.pref || button.dataset.cmd);
+        });
+        assert.deepEqual(blocked,[],`Obstructed toolbar at ${width}×${height}`);
+      }
     }
   }
 }
@@ -635,8 +649,11 @@ async function run(name, url) {
       await newPlayer(page, url);
       await replacement(page);
     });
-    if (name !== 'firefox') await scenario(browser, name + '-languages', url, {
-      viewport: {width:375,height:610}, storageState: savedStorage(url,v1.storage),
+    await scenario(browser, name + '-languages', url, {
+      viewport: {width:375,height:610},
+      // Music streams can keep the connection open across a viewport change.
+      // The fresh and returning scenarios still use the original audio settings.
+      storageState: savedStorage(url,{...v1.storage,prefs:{...v1.storage.prefs,music:false}}),
     }, localizedGame);
     await scenario(browser, name + '-return', url, { storageState: savedStorage(url, v1.storage) }, returningPlayer);
     await scenario(browser, name + '-called-discards', url, {
