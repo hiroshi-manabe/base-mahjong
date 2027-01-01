@@ -1,3 +1,4 @@
+import { t, playerName } from '../i18n/index.js';
 import { tableSeat } from './seating.js';
 import { reactionFor, resolvedReaction } from './dialogue-scenes.js';
 import { game } from './catalog.js';
@@ -125,9 +126,9 @@ export function showDialogue(state, prefs, previous) {
   box.setAttribute('role', 'status');
   box.dataset.trigger = trigger;
   box.innerHTML = `<svg class="dialogue-outline" aria-hidden="true"><path/></svg>
-    <div class="dialogue-content"><div class="dialogue-speaker">${positions[seat]} <b></b></div><span></span></div>`;
-  box.querySelector('b').textContent = player.name || id;
-  box.querySelector('span').textContent = line;
+    <div class="dialogue-content"><div class="dialogue-speaker">${t(positions[seat])} <b></b></div><span></span></div>`;
+  box.querySelector('b').textContent = playerName(player) || id;
+  box.querySelector('span').textContent = game.caption?.(line) ?? line;
   if (portrait) {
     const face = portrait.cloneNode(true);
     face.setAttribute('class', 'dialogue-portrait');
@@ -157,13 +158,13 @@ export function showWinDialogue(dialog, state, prefs) {
   if (!line) return;
   const quote = document.createElement('span');
   quote.className = 'win-dialogue';
-  quote.textContent = line;
+  quote.textContent = game.caption?.(line) ?? line;
   caption.append(quote);
   if (game.design === 'illustrated') {
     // After narration, the illustrated reading gives way to the ledger.
     // Keep the same sentence beside its speaker for the voice cue.
     const settled = document.createElement('q');
-    settled.textContent = line;
+    settled.textContent = game.caption?.(line) ?? line;
     dialog.querySelector('.score-verdict .score-nameplate')?.append(settled);
   }
   return lineClip?.(id, yakuman || han >= 13 ? 'yakuman' : 'win', line);

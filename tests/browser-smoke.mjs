@@ -371,6 +371,62 @@ async function calledDiscards(page, url) {
   assert.deepEqual(await visibleState(page), before, 'Display settings changed the saved game');
 }
 
+async function localizedGame(page, url) {
+  const modes = [
+    ['en','Tsukikage Mahjong','Free Play'],
+    ['zh-Hans','月影麻将','自由对局'],
+    ['zh-Hant','月影麻將','自由對局'],
+    ['ko','월영 마작','자유 대국'],
+  ];
+  await page.goto(url+'?game=tsukikage');
+  for (const [tag,title,play] of modes) {
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-language]').selectOption(tag);
+    await page.locator(`html[lang="${tag}"] #foyer h1`).waitFor();
+    assert.equal(await page.locator('#foyer h1').innerText(),title);
+    assert.equal((await command(page,'choose').innerText()).trim(),play);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('base-mahjong.language.tsukikage')),tag);
+    await command(page,'choose').click();
+    await command(page,'sit').waitFor();
+    assert.equal(await page.locator('[data-pick]').count(),4);
+    await command(page,'title').click();
+  }
+  await page.waitForLoadState('networkidle');
+  await page.goto(url+'?game=tsukikage');
+  await page.locator('html[lang=ko] #foyer h1').waitFor();
+  await page.locator('.work-switch a[href*="game=base"]').click();
+  await page.locator('html[lang=ko] #foyer h1').waitFor();
+  assert.equal(await page.locator('#foyer h1').innerText(),'베이스 마작');
+  await page.waitForLoadState('networkidle');
+  await page.locator('[data-language]').selectOption('en');
+  await page.locator('html[lang=en] #foyer [data-mode-id=story]').click();
+  await page.locator('[data-story-actor]').first().waitFor();
+  assert.match(await page.locator('.story-stage').innerText(), /Chapter 1/);
+  await page.locator('[data-mode-home]').click();
+  await command(page,'resume').waitFor();
+  await page.waitForLoadState('networkidle');
+  await page.goto(url+'?game=base');
+  await page.locator('html[lang=en] #foyer h1').waitFor();
+  assert.equal(await page.locator('#foyer h1').innerText(),'Base Mahjong');
+
+  // Resume the same legacy deal in English, then Japanese. Compare game
+  // values separately from language-dependent accessibility labels.
+  for (const lang of ['en','ja']) {
+    await page.waitForLoadState('networkidle');
+    await page.goto(url+'?game=base&lang='+lang);
+    await command(page,'resume').click();
+    await page.locator(handButton).first().waitFor();
+    const state = await visibleState(page);
+    for (const key of ['choices','scores','remaining']) assert.deepEqual(state[key],v1.expected[key]);
+    if (lang === 'ja') assert.deepEqual(state,v1.expected);
+    else {
+      assert.notEqual(state.round,v1.expected.round);
+      assert.equal(state.hand.length,v1.expected.hand.length);
+      assert.doesNotMatch(await page.locator('#rack').innerText(),/[ぁ-んァ-ヶ一-龥]/u);
+    }
+  }
+}
+
 async function returningPlayer(page, url) {
   // This fixture was captured through the v1.0.0 UI after three manual discards.
   await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -579,6 +635,9 @@ async function run(name, url) {
       await newPlayer(page, url);
       await replacement(page);
     });
+    if (name !== 'firefox') await scenario(browser, name + '-languages', url, {
+      viewport: {width:375,height:610}, storageState: savedStorage(url,v1.storage),
+    }, localizedGame);
     await scenario(browser, name + '-return', url, { storageState: savedStorage(url, v1.storage) }, returningPlayer);
     await scenario(browser, name + '-called-discards', url, {
       viewport: { width: 375, height: 515 },

@@ -136,7 +136,8 @@ export default async function halo({ layer, signal, durationMs }) {
 - `art.standing` では `{id}` を人物ID、`art.portraits` ではさらに `{pose}` を `face`、`happy`、`sad`、`rest`、`call`、`riichi`、`win`、`yakuman` に置換する。両方とも[月影の例](../src/games/tsukikage/game.json)を参照。`art.ids` で画像のファイル名だけ別名にできる。[ベースの例](../src/games/base/game.json)の `art.numbered` は共通のWebPに番号を合成する。配列は画像、基準幅、高さ、文字の中心x、基線y、文字サイズ、回転角の順。
 - [UIの画像と本文の書体](game-ui.md)は `ui` に指定する。固定ラベルの絵、[操作状態ごとのアイコンとボタン](game-ui.md#アイコンとボタンの外観)、点数や名前を組み立てるシート、メッセージや説明用の書体を個別に設定する。[確認方法](ui-coverage.md)を参照。
 - [画面遷移](game-transitions.md)は `transitions` に指定する。`routes` で画面の出入り、`opening` で初回の紹介と各局の配牌、`timing` で役読み・流局の時間を調整できる。
-- [用字と役名](game-notation.md)は `game.json` の `notation` で指定する。単漢字の選択を標準の語句に適用してから、作品が指定した役名や用語を優先する。全テーマで共通とする。
+- [表示言語と字幕・音声](game-languages.md)は `languages` で指定する。作品ごとに公開する言語を選び、共通の訳を変更したり別の言語を追加したりできる。
+- 日本語の[用字と役名](game-notation.md)は `game.json` の `notation` で指定する。単漢字の選択を標準の語句に適用してから、作品が指定した役名や用語を優先する。全テーマで共通とする。
 - [和了時の画像](game-results.md#役名と打点区分の画像)は `scoreArt` に指定する。画像はすべて作品内の `./` で始まる相対パスにする。`layout` で役読みの配置を選び、画像は役ごとに省略できる。[碧岸](../tests/games/slate/score-art.json)と[雷閃](../tests/games/voltage/score-art.json)はそれぞれ独立した設定を持つ。
 - [台本](../src/games/tsukikage/dialogue.json)は `dialogue.lines` に人物ID、その中に場面名と文字列の配列を置く。[20場面の選択条件と省略時の扱い](game-effects.md#対局者の台詞)を参照。顔なじみへの一言は `familiar` に話者ID、相手IDの順に指定する。人間の席は雑談をしない。
 - [人物と宣言音声の対応](#人物と宣言音声の対応)は `speech` に指定する。`sounds.discard` と `sounds.dora` はそれぞれ通常打牌、ドラ打牌の WAV または MP3。未指定時と読み込み失敗時は標準音を使う。

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { cleanPlayerName, nameCharacters, normalizePlayerName, PLAYER_NAME_LIMIT } from '../player-name.js';
 import { game } from './catalog.js';
 import { avatar } from './content.js';
@@ -8,10 +9,10 @@ import { positions } from './seating.js';
 import './player-name-editor.css';
 
 export function nameButton(value, compact = false) {
-  const name = escape(value || positions[0]);
+  const name = escape(value || t(positions[0]));
   return `<button type="button" data-edit-player-name aria-haspopup="dialog"
-    class="${compact ? 'name-shortcut' : 'switch-row name-setting'}" aria-label="プレイヤー名を変更　${name}">
-    ${compact ? '名前変更' : '<span>プレイヤー名</span><bdi data-font="name">'+name+'</bdi>'}
+    class="${compact ? 'name-shortcut' : 'switch-row name-setting'}" aria-label="${t('プレイヤー名を変更')}　${name}">
+    ${compact ? t('名前変更') : `<span>${t('プレイヤー名')}</span><bdi data-font="name">`+name+'</bdi>'}
     ${icon('chevron-right')}</button>`;
 }
 
@@ -20,7 +21,8 @@ export function nameButton(value, compact = false) {
 // creates one, so the system keyboard can stay closed on touch devices.
 export function editPlayerName(opener, value, save, avatarId) {
   const options = game.nameInput ?? { mode:'native' };
-  const labels = nameKeyboards[options.layout ?? 'ja'];
+  const keyboard = nameKeyboards[options.layout ?? 'ja'];
+  const labels = Object.fromEntries(Object.entries(keyboard).map(([key,v])=>[key,typeof v === 'string' ? t(v) : v]));
   const pages = options.mode === 'native' ? [] : keyboardPages(options);
   const editor = document.createElement('dialog');
   editor.className = 'name-editor';
@@ -114,7 +116,7 @@ export function editPlayerName(opener, value, save, avatarId) {
   function showDirect() {
     if (toggle) toggle.textContent = labels.board;
     if (board) board.hidden = true;
-    draft.innerHTML = `<input id="player-name" type="text" dir="auto" placeholder="${positions[0]}" autocomplete="off"
+    draft.innerHTML = `<input id="player-name" type="text" dir="auto" placeholder="${t(positions[0])}" autocomplete="off"
       spellcheck="false" autocapitalize="off" enterkeyhint="done" aria-labelledby="name-label"
       aria-describedby="name-help name-warning" data-font="name">`;
     field = find('input');

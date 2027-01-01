@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 // Read-only table information and a disclosure button for the existing nameplates.
 export function validateReadouts(value, fields, fail) {
   const path = 'table.readouts';
@@ -34,9 +35,9 @@ export function mountReadouts(table, options, match, signal) {
   }
   if (seats) {
     seats.type = 'button';
-    seats.textContent = '雀士';
-    seats.title = '各席の雀士と捨て牌を確認';
-    seats.setAttribute('aria-label','各席の雀士を表示');
+    seats.textContent = t('雀士');
+    seats.title = t('各席の雀士と捨て牌を確認');
+    seats.setAttribute('aria-label',t('各席の雀士を表示'));
     table.setAttribute('data-seat-peek','');
     reveal(false);
     seats.addEventListener('click',()=>reveal(!table.hasAttribute('data-show-seats')),{signal});

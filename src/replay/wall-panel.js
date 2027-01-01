@@ -1,3 +1,5 @@
+import { t, playerName } from '../i18n/index.js'
+import { label as html, seatLabel } from './labels.js'
 import { tile, tileName } from '../tiles.js'
 import { game } from '../games/catalog.js'
 import { notation } from '../games/current-notation.js'
@@ -6,7 +8,7 @@ import { wallPairs } from '../games/wall.js'
 import { inspectWall } from './wall.js'
 import './wall-panel.css'
 
-const face = code => code ? tile(code,{size:'mini'}) : '<span class="bm-unknown" role="img" aria-label="不明">?</span>'
+const face = code => code ? tile(code,{size:'mini'}) : `<span class="bm-unknown" role="img" aria-label="${html('不明')}">?</span>`
 const wind = (table, id) => id == null ? '' : table.players[id].wind
 const pressed = (el,on) => el.setAttribute('aria-pressed',String(on))
 
@@ -20,30 +22,32 @@ function sequence(wall, table, actual) {
     const moved = status==='reserved'
     const id = spent || actual ? recorded : projected
     const owner = wind(table,id)
-    const label = [i+1+'枚目',code?tileName(code):'不明',next?'次の通常ツモ':'',
-      owner && owner+'家',spent?'ツモ済み':moved?'王牌に補充':revealed?'表示中':''].filter(Boolean).join('　')
+    const label = escape([t('{n}枚目',{n:i+1}),code?tileName(code):t('不明'),next?t('次の通常ツモ'):'',
+      owner && seatLabel(owner),t(spent?'ツモ済み':moved?'王牌に補充':revealed?'表示中':'')].filter(Boolean).join('　'))
     return `<span class="bm-slot" data-status="${status}" title="${label}" aria-label="${label}" role="img"
       ${spent?'':'data-stack="'+stack+'"'}${next?' data-next':''}${revealed?' data-revealed':''}
-      ${!spent && id===wall.seat?' data-own':''}>${face(code)}<small>${moved?'補':owner || '·'}</small></span>`
+      ${!spent && id===wall.seat?' data-own':''}>${face(code)}<small>${moved?html('補'):owner?html(owner):'·'}</small></span>`
   }
   const strip = (name,key) => !wall[key].length ? '' :
     `<div class="bm-strip" data-part="${key}"><span>${escape(notation.text(name))}</span>${wall[key].map(cell).join('')}</div>`
-  return `<div class="bm-key"><b>次の通常ツモ</b><b>${wind(table,wall.seat)}家のツモ</b><span>薄色はツモ済み</span></div>
+  return `<div class="bm-key"><b>${html('次の通常ツモ')}</b><b>${html('{wind}家のツモ',{wind:t(wind(table,wall.seat))})}</b><span>${html('薄色はツモ済み')}</span></div>
     <div class="bm-line" data-part="live">${wall.live.map(cell).join('')}</div>
     <div class="bm-dead"><div>${strip('嶺上牌','rinshan')}${strip('補充','reserve')}</div>
       <div>${strip('ドラ表示','dora')}${strip('裏表示','ura')}</div></div>
-    <p>王牌は14枚。表示中の牌に金線が付きます。${wall.replacements?'「補」は王牌に移った位置です。':''}</p>`
+    <p>${html('王牌は14枚。表示中の牌に金線が付きます。')}${wall.replacements?html('「補」は王牌に移った位置です。'):''}</p>`
 }
 
 function counts(wall,table) {
   const totals = new Map(wall.counts.map(c=>[c.tile,c.count]))
   const suits = [['m','萬子'],['p','筒子'],['s','索子'],['z','字牌']]
   const unknown = totals.get(null)
-  return `<p>王牌を除く残り ${wall.remaining} 枚${unknown?'のうち不明 '+unknown+' 枚。数字は確認できた枚数、? は未確認です。':'。赤五は別に数えます。'}</p>` +
+  return `<p>${html(unknown
+    ? '王牌を除く残り {n} 枚のうち不明 {unknown} 枚。数字は確認できた枚数、? は未確認です。'
+    : '王牌を除く残り {n} 枚。赤五は別に数えます。',{n:wall.remaining,unknown})}</p>` +
     suits.map(([s,name])=>{
       const ranks = s==='z'?'1234567':s==='m' && table.players.length===3?'19':
         table.rules.redFives===false?'123456789':'1234506789'
-      return `<div class="bm-stock"><strong>${name}</strong><div>${[...ranks].map(r=>{
+      return `<div class="bm-stock"><strong>${html(name)}</strong><div>${[...ranks].map(r=>{
         const code=s+r, n=totals.get(code) || 0
         return `<span data-total="${n}">${face(code)}<b>${unknown ? n ? n+'+' : '?' : n}</b></span>`
       }).join('')}</div></div>`
@@ -56,16 +60,16 @@ function counts(wall,table) {
 export function wallPanel({signal,board=false,layout,playback,onClose,panel}) {
   const dialog = document.createElement('dialog')
   dialog.className='bm-wall'
-  dialog.setAttribute('aria-label','牌山')
-  const button = (key,label) => `<button type="button" data-w="${key}">${label}</button>`
-  dialog.innerHTML=`<header><h2>牌山</h2><strong></strong>
+  dialog.setAttribute('aria-label',t('牌山'))
+  const button = (key,label) => `<button type="button" data-w="${key}">${html(label)}</button>`
+  dialog.innerHTML=`<header><h2>${html('牌山')}</h2><strong></strong>
       ${board?button('split','卓と並べる'):''}${button('close','閉じる')}</header>
     <div class="bm-wall-nav">${button('sequence','ツモ順')}${button('counts','残り枚数')}
-      ${playback?'<select aria-label="牌山の視点" data-w="seat"></select>':''}
-      <select data-w="mode" aria-label="ツモの割り当て"><option>鳴きなしの予想</option>${playback?'<option>牌譜の実際のツモ</option>':''}</select>
+      ${playback?`<select aria-label="${html('牌山の視点')}" data-w="seat"></select>`:''}
+      <select data-w="mode" aria-label="${html('ツモの割り当て')}"><option>${html('鳴きなしの予想')}</option>${playback?`<option>${html('牌譜の実際のツモ')}</option>`:''}</select>
     </div>
     ${playback?`<div class="bm-wall-seek">${button('prev','前へ')}${button('play','再生')}${button('next','次へ')}
-       <input aria-label="牌山の手順" data-w="seek" type="range" min="0" step="1"></div>`:''}
+       <input aria-label="${html('牌山の手順')}" data-w="seek" type="range" min="0" step="1"></div>`:''}
     <div class="bm-wall-content"><div class="bm-wall-note"></div><div class="bm-wall-tiles"></div></div>`
   // Keep the same extension nodes alive and visible while the inspector
   // is the topmost modal. Closing restores the panel to its original slot.
@@ -97,12 +101,12 @@ export function wallPanel({signal,board=false,layout,playback,onClose,panel}) {
     pressed(find('sequence'),!stock)
     pressed(find('counts'),stock)
     mode.hidden = stock || !playback || !!table.result
-    dialog.querySelector('header strong').textContent='残り '+snapshot.remaining+' 枚'
+    dialog.querySelector('header strong').textContent=t('残り {n} 枚',{n:snapshot.remaining})
     const unknown = ['live','dora','ura','rinshan','reserve'].some(k=>snapshot[k].some(v=>v.tile==null))
-    const noCalls = table.players.length===3 ? '鳴き・槓・北抜き' : '鳴き・槓'
-    const note = !stock && !table.result ? mode.selectedIndex ?
-      '以降のツモ先は記録のある分だけ表示します。' : 'ここから'+noCalls+'がない場合の順番です。' : ''
-    dialog.querySelector('.bm-wall-note').textContent=[text,note,unknown?'「?」は記録にない牌です。':''].filter(Boolean).join('　')
+    const note = !stock && !table.result ? t(mode.selectedIndex
+      ? '以降のツモ先は記録のある分だけ表示します。' : table.players.length===3
+        ? 'ここから鳴き・槓・北抜きがない場合の順番です。' : 'ここから鳴き・槓がない場合の順番です。') : ''
+    dialog.querySelector('.bm-wall-note').textContent=[text,note,unknown?t('「?」は記録にない牌です。'):''].filter(Boolean).join('　')
     dialog.querySelector('.bm-wall-tiles').innerHTML=stock?counts(snapshot,table):sequence(snapshot,table,mode.selectedIndex===1)
   }
   function update(view) {
@@ -110,11 +114,11 @@ export function wallPanel({signal,board=false,layout,playback,onClose,panel}) {
     current=view
     if (playback) {
       const seat=find('seat')
-      seat.replaceChildren(...view.table.players.map(p=>new Option(p.wind+'家　'+p.name,p.id)))
+      seat.replaceChildren(...view.table.players.map(p=>new Option(seatLabel(p.wind)+'　'+(view.names?.[p.id] ?? playerName(p)),p.id)))
       seat.value=view.snapshot.seat
       find('seek').max=view.max
       find('seek').value=view.index
-      find('play').textContent=view.playing?'停止':'再生'
+      find('play').textContent=t(view.playing?'停止':'再生')
       find('prev').disabled=!view.prev
       find('next').disabled=!view.next
     }
@@ -165,5 +169,5 @@ export function wallPanel({signal,board=false,layout,playback,onClose,panel}) {
 export function practicePanel(round,estimated,table,signal,layout) {
   const snapshot=inspectWall({round,estimated,table})
   const view=wallPanel({signal,board:true,layout})
-  view.update({table,snapshot,text:'練習　'+wind(table,0)+'家'})
+  view.update({table,snapshot,text:t('練習')+'　'+seatLabel(wind(table,0))})
 }

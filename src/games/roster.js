@@ -20,10 +20,10 @@ export const modeKey = (game, id) => game.prefix + 'mode.' + id;
 function grantsFrom(game, storage, except) {
   const grants = new Map();
   if (!storage) return grants;
-  for (const mode of game.modes ?? []) {
-    if (mode.id === except) continue;
+  for (const id of game.grantModeIds ?? game.modes?.map(mode=>mode.id) ?? []) {
+    if (id === except) continue;
     let saved;
-    try { saved = JSON.parse(storage.getItem(modeKey(game,mode.id))); }
+    try { saved = JSON.parse(storage.getItem(modeKey(game,id))); }
     catch { continue; } // An unreadable mode should not block free play.
     if (saved?.version !== 1) continue;
     for (const [id,flags] of Object.entries(saved.roster?.grants ?? {})) {

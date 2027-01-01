@@ -1,6 +1,6 @@
 # 第75章　チーとポンに使う牌を手元で選ぶ
 
-2026年12月31日（日本時間）　·　[← 前章](074-character-voices.md)　·　[会話の目次](README.md)
+2026年12月31日（日本時間）　·　[← 前章](074-character-voices.md)　·　[会話の目次](README.md)　·　[次章 →](076-languages.md)
 
 鳴く形が複数あるとき、手牌に触れて選ぶ操作を検討した。最初の1枚で決まる場合と、2枚目を選ぶ必要がある場合を分けた。
 
@@ -78,4 +78,4 @@ This would be a relatively small UI enhancement with no changes to the rules eng
 
 ---
 
-[← 前章](074-character-voices.md)　·　[会話の目次](README.md)
+[← 前章](074-character-voices.md)　·　[会話の目次](README.md)　·　[次章 →](076-languages.md)

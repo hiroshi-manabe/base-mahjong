@@ -1,3 +1,4 @@
+import { t, i18n } from '../i18n/index.js';
 import { notation } from './current-notation.js';
 import { formatsFor } from './formats.js';
 import { art } from './content.js';
@@ -55,11 +56,11 @@ export function createModeHost(game, { screen, restore, table, stats, preference
     const route = stack.at(-1);
     const mode = definition(route.id);
     const root = screen(mode.label);
-    root.innerHTML = '<div class="mode-shell"><header><button type="button" data-mode-back>‹ 戻る</button>' +
-      '<strong></strong><button type="button" data-mode-stats>成績</button>' +
-      '<button type="button" data-mode-home>タイトルへ</button></header>' +
+    root.innerHTML = `<div class="mode-shell"><header><button type="button" data-mode-back>${t('‹ 戻る')}</button>` +
+      `<strong></strong><button type="button" data-mode-stats>${t('成績')}</button>` +
+      `<button type="button" data-mode-home>${t('タイトルへ')}</button></header>` +
       '<div data-mode-content tabindex="-1" aria-busy="true"></div>' +
-      '<div class="mode-loading" role="status">読み込み中…</div></div>';
+      `<div class="mode-loading" role="status">${t('読み込み中…')}</div></div>`;
     root.querySelector('strong').textContent = mode.label;
     const layer = root.querySelector('[data-mode-content]');
     // Keep the author's layer empty and measurable while its module loads.
@@ -82,7 +83,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
       notice.textContent = message;
       const retry = document.createElement('button');
       retry.className = 'btn';
-      retry.textContent = '再試行';
+      retry.textContent = t('再試行');
       retry.addEventListener('click',()=>mount(inMatch),{signal});
       fallback.append(notice,retry);
       retry.focus();
@@ -90,7 +91,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
     let session;
     try { session = modeSession(game,mode,localStorage); }
     catch {
-      failed('保存データを読み込めませんでした。ブラウザの保存設定と作品のバージョンをご確認ください。');
+      failed(t('保存データを読み込めませんでした。ブラウザの保存設定と作品のバージョンをご確認ください。'));
       return;
     }
     const active = session.active;
@@ -111,8 +112,8 @@ export function createModeHost(game, { screen, restore, table, stats, preference
       owner = new AbortController();
       const prompt = document.createElement('section');
       prompt.className = 'mode-special';
-      prompt.innerHTML = '<h2>特殊対局</h2><p></p><button class="btn" data-special-play>対局開始</button>' +
-        '<button class="btn" data-special-back>タイトルへ</button>';
+      prompt.innerHTML = `<h2>${t('特殊対局')}</h2><p></p><button class="btn" data-special-play>${t('対局開始')}</button>` +
+        `<button class="btn" data-special-back>${t('タイトルへ')}</button>`;
       prompt.querySelector('p').textContent = notation.text(scenarioDescription(scenario));
       const options = {signal:owner.signal};
       prompt.querySelector('[data-special-play]').addEventListener('click',begin,options);
@@ -125,7 +126,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
     if (active && !active.confirmed && (inMatch || active.final)) return launch();
     remember();
 
-    let failure = 'モードの読み込みに失敗しました。';
+    let failure = t('モードの読み込みに失敗しました。');
     runExtension(mode,signal,(local,fail)=>{
       const guard = action => (...args) => {
         if (local.aborted) return false;
@@ -135,7 +136,7 @@ export function createModeHost(game, { screen, restore, table, stats, preference
         try { return action(...args) ?? true; }
         catch {
           // A failed commit keeps both the previous scene and any result.
-          failure = '対局条件または保存内容を確認してください。空き容量の不足や別のタブでの変更でも保存に失敗します。';
+          failure = t('対局条件または保存内容を確認してください。空き容量の不足や別のタブでの変更でも保存に失敗します。');
           fail();
           return false;
         }
@@ -162,14 +163,14 @@ export function createModeHost(game, { screen, restore, table, stats, preference
           return true;
         }),
       });
-      const context = {layer,formats:Object.freeze([...formatsFor(game,mode.id)]),entry:route.entry,params:copyData(route.params),players,roster:session.roster,
+      const context = {layer,i18n,formats:Object.freeze([...formatsFor(game,mode.id)]),entry:route.entry,params:copyData(route.params),players,roster:session.roster,
         art, chapterStyle:mode.chapterStyle && Object.freeze({...mode.chapterStyle}),
         backgrounds:mode.backgrounds && Object.freeze(Object.fromEntries(Object.entries(mode.backgrounds)
           .map(([id,path])=>[id,import.meta.env.BASE_URL+path]))),
         prefs:Object.freeze(preferences?.() ?? {}), navigation,progress,matches,statistics:modeStatistics(mode.id,local),
         onError:guard(error=>{
           if (import.meta.env.DEV) console.error(error);
-          failure = '物語を続けられませんでした。前回の保存から再試行できます。';
+          failure = t('物語を続けられませんでした。前回の保存から再試行できます。');
           fail();
         })};
       return {context,commit() {
@@ -190,8 +191,8 @@ export function createModeHost(game, { screen, restore, table, stats, preference
     if (!warning) {
       warning = document.createElement('dialog');
       warning.className = 'mode-write-error';
-      warning.innerHTML = '<p>対局を保存できません。空き容量や別のタブでの変更をご確認ください。</p>' +
-        '<button class="btn">保存を再試行</button> <button class="btn">前回の保存から再読込</button>';
+      warning.innerHTML = `<p>${t('対局を保存できません。空き容量や別のタブでの変更をご確認ください。')}</p>` +
+        `<button class="btn">${t('保存を再試行')}</button> <button class="btn">${t('前回の保存から再読込')}</button>`;
       document.body.append(warning);
       warning.oncancel = e=>e.preventDefault();
       warning.lastElementChild.onclick = ()=>location.reload();

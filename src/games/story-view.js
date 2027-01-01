@@ -1,3 +1,4 @@
+import { storyText } from '../i18n/index.js';
 import { avatar, standing } from './content.js';
 import './story-view.css';
 
@@ -66,9 +67,9 @@ export function renderStory(ctx, {text = '', choices, resume}) {
     const heading = document.createElement('div');
     heading.className = 'story-intro';
     heading.innerHTML = '<div class="story-heading"><strong></strong><h2></h2><p></p></div>';
-    heading.querySelector('strong').textContent = view.chapter.number;
-    heading.querySelector('h2').textContent = view.chapter.title;
-    heading.querySelector('p').textContent = view.chapter.goal;
+    heading.querySelector('strong').textContent = storyText(view.chapter.number);
+    heading.querySelector('h2').textContent = storyText(view.chapter.title);
+    heading.querySelector('p').textContent = storyText(view.chapter.goal);
     stage.querySelector('.story-scroll').prepend(heading);
   }
   const background = asset(ctx.assets?.backgrounds,view.bg);
@@ -81,7 +82,7 @@ export function renderStory(ctx, {text = '', choices, resume}) {
   }
   for (const [id,pose] of Object.entries(view.actors || {})) scenery.append(actor(ctx,id,pose));
 
-  const dialogue = /^([^「」\n]+)「([\s\S]*)」$/.exec(text);
+  const dialogue = /^([^「」“”\n]+)「([\s\S]*)」$/.exec(text) || /^([^“”\n]+?)\s*“([\s\S]*)”$/.exec(text);
   if (dialogue) {
     const name = dialogue[1].trim();
     stage.querySelector('[data-story-speaker]').textContent = name;

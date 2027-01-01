@@ -1,3 +1,4 @@
+import { t } from './i18n/index.js';
 import { tracks, defaultTrack } from './games/music.js';
 import { tableSeat } from './games/seating.js';
 import { yakuClip } from './yaku-voice.js';
@@ -7,10 +8,11 @@ import { createTableMusic, playMusicSample } from './music.js';
 
 import { game } from './games/catalog.js';
 import { strikeFor } from './games/strike-options.js';
-import { voiceFile } from './games/voice.js';
+import { voiceFile, dialogueFile } from './games/voice.js';
 
+const japaneseCalls = game.languageAudio?.japanese ?? true;
 const hasSpeech = Boolean(game.speech?.voices);
-let voices = [];
+let voices = [], lineVoices = [];
 let lineRequest = 0;
 
 // Each player's recording starts with six one-second slots in this order.
@@ -164,11 +166,11 @@ function updateMusic() {
 
 async function previewMusic(id, signal, started) {
   if (options.muted || !options.volume || !options.musicVolume) {
-    return '試聴するにはミュートを解除し、全体音量とBGM音量を上げてください。';
+    return t('試聴するにはミュートを解除し、全体音量とBGM音量を上げてください。');
   }
   await unlock();
   if (signal.aborted) return;
-  if (context?.state !== 'running') return 'この環境では試聴できません。';
+  if (context?.state !== 'running') return t('この環境では試聴できません。');
   await playMusicSample(context, master, id, options.musicVolume, signal, started);
 }
 
@@ -267,6 +269,7 @@ function scoreRecording(name, signal, priority) {
 }
 
 function prepareYaku(yaku, signal) {
+  if (!japaneseCalls) return;
   if (!context || !options.voice || options.muted || !options.volume || document.hidden ||
       recordings.get('yaku-ja')?.buffer) return;
   for (const [i, item] of yaku.entries()) {
@@ -286,7 +289,7 @@ function loadYaku(clip, signal) {
 }
 
 function waitForOpeningYaku(yaku, signal) {
-  const clip = yakuClip(yaku);
+  const clip = japaneseCalls && yakuClip(yaku);
   if (!clip || !context || context.state !== 'running' || signal.aborted || !options.voice ||
       options.muted || !options.volume || document.hidden) return Promise.resolve();
   return readyForCue(loadYaku(clip, signal), transferLimitMs, signal);
@@ -322,10 +325,10 @@ function unlock() {
 
 function warmCast() {
   if (!context || options.muted || !options.volume || !options.voice || document.hidden) return;
-  if (voices.length === 3) loadRecording('yaku/seat-north');
+  if (japaneseCalls && voices.length === 3) loadRecording('yaku/seat-north');
   for (const file of voices) if (file) loadRecording(file, 'high');
   if (game.speech?.recording && options.dialogue && options.dialogueVoice) {
-    for (const file of voices.slice(1)) if (file) loadRecording(file + '-dialogue');
+    for (const file of lineVoices.slice(1)) if (file) loadRecording(file + '-dialogue');
   }
 }
 
@@ -333,6 +336,7 @@ function setLineup(ids) {
   voiceGeneration++;
   stopLine();
   voices = (ids || []).map(voiceFile);
+  lineVoices = (ids || []).map(dialogueFile);
   trimVoices();
   warmCast();
 }
@@ -341,9 +345,9 @@ function setLineup(ids) {
 // decoded tracks for the current table and the active audition only.
 function trimVoices(preview) {
   for (const file of recordings.keys()) {
-    if (!game.players.some(p => voiceFile(p.id) === file.replace(/-dialogue$/, '')) || file === preview) continue;
+    if (!game.players.some(p => [voiceFile(p.id),dialogueFile(p.id)].includes(file.replace(/-dialogue$/, ''))) || file === preview) continue;
     const speaker = file.replace(/-dialogue$/, '');
-    if (!voices.includes(speaker)) recordings.delete(file);
+    if (!voices.includes(speaker) && !lineVoices.includes(speaker)) recordings.delete(file);
   }
 }
 
@@ -368,16 +372,16 @@ async function speakLine(clip, seat) {
 // Explicit previews in the guest book are independent of in-game speech
 // switches. The master volume and mute control always apply.
 async function previewVoice(clip, signal, started) {
-  if (!hasSpeech) return 'この作品には音声の試聴がありません。';
-  if (options.muted || !options.volume) return '試聴には消音を解除し、全体音量を上げてください。';
+  if (!hasSpeech) return t('この作品には音声の試聴がありません。');
+  if (options.muted || !options.volume) return t('試聴には消音を解除し、全体音量を上げてください。');
   const session = generation;
   await unlock();
   if (signal.aborted || session !== generation) return;
-  if (!clip || context?.state !== 'running') return 'この環境では試聴できません。';
+  if (!clip || context?.state !== 'running') return t('この環境では試聴できません。');
   trimVoices(clip.file);
   const buffer = await readyForCue(loadRecording(clip.file, 'high'), 12000, signal);
   if (signal.aborted || session !== generation || document.hidden) return;
-  if (!buffer) return '音声を読み込めませんでした。もう一度お試しください。';
+  if (!buffer) return t('音声を読み込めませんでした。もう一度お試しください。');
   const source = play(buffer, { group: 'preview', seat: 0, gain: .94, time: context.currentTime,
     offset: clip.offset, duration: clip.duration });
   started();
@@ -443,7 +447,7 @@ async function menu(kind) {
   // including with menu effects disabled, before the worker has reconstructed the hand.
   if (kind === 'enter' && options.voice && !options.muted && options.volume && !document.hidden) {
     unlock();
-    if (context) loadRecording('yaku-ja');
+    if (context && japaneseCalls) loadRecording('yaku-ja');
   }
   if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
       !options.volume || document.hidden) return;
@@ -468,7 +472,7 @@ async function scheduleDeclaration(call, seat) {
   // A late meld voice must never play over the next decision. The win
   // sequence can explicitly wait for a cold recording before reading yaku.
   const winning = call === 'ron' || call === 'tsumo';
-  const file = call === 'nuki' ? 'yaku/seat-north' : voices[seat];
+  const file = call === 'nuki' ? japaneseCalls && 'yaku/seat-north' : voices[seat];
   if (!file) return;
   const buffer = await readyForCue(loadRecording(file, 'high'), winning ? declarationWaitMs : 120);
   if (!buffer || context.state !== 'running' || request !== generation ||
@@ -521,7 +525,7 @@ function speakCue(load, { signal, onReady, seat = 0, wait = transferLimitMs } = 
 }
 
 function narrateYaku(yaku, options = {}) {
-  const clip = yakuClip(yaku);
+  const clip = japaneseCalls && yakuClip(yaku);
   if (!clip) {
     cancelNarration?.();
     return Promise.resolve();
@@ -575,7 +579,7 @@ function tap(kind, seat, delay, scale = 1) {
 function effect(kind, seat = 0, grade) {
   if (!context || context.state !== 'running' || options.muted ||
       !options.volume || document.hidden) return;
-  if (kind === 'deal' && options.voice) loadRecording('yaku-ja');
+  if (kind === 'deal' && options.voice && japaneseCalls) loadRecording('yaku-ja');
   if (!options.effects) return;
   // A replacement is the whole event, even if the built-in sound layers
   // several taps. A custom pon should never be heard in a tsumo flourish.

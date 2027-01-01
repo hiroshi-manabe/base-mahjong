@@ -1,3 +1,4 @@
+import { t, locale, number, authored } from '../i18n/index.js';
 import { yakuClip } from '../yaku-voice.js';
 import { validateAuthoredMatch } from './mode-session.js';
 import { defaultNotation } from './notation.js';
@@ -184,27 +185,28 @@ export function challengeProgress(stages,{matches,progress,roster}) {
 // The table recap and stage preview share the same description.
 const criterion = { first:'最初の目標でクリア', any:'いずれかの目標でクリア', all:'同じ対局ですべて達成するとクリア' };
 export function clearLabel(stage) {
-  return stage.objectives.length === 1 ? 'クリア条件' : criterion[stage.clearCondition ?? 'first'];
+  return t(stage.objectives.length === 1 ? 'クリア条件' : criterion[stage.clearCondition ?? 'first']);
 }
 
-export function objectiveLabel(o,players = [],sanma = false,notation = defaultNotation) {
-  if (o.label) return o.label;
+export function objectiveLabel(o,players = [],sanma = false,notation = locale==='ja' ? defaultNotation : {text:t,yaku:t}) {
+  if (o.label) return authored(o.label);
   switch (o.type) {
-    case 'rank': return o.max === 1 ? '1位で終える' : o.max+'位以内に入る';
-    case 'noDealIn': return '一度も放銃しない';
+    case 'rank': return o.max === 1 ? t('1位で終える') : t('{n}位以内に入る',{n:o.max});
+    case 'noDealIn': return t('一度も放銃しない');
     case 'nagashi': return notation.text('流し満貫を成立させる');
     case 'all':
-    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players,sanma,notation)+'）').join(o.type==='any'?' または ':' かつ ');
+    case 'any': return o.conditions.map(child=>'（'+objectiveLabel(child,players,sanma,notation)+'）').join(' '+t(o.type==='any'?'または':'かつ')+' ');
   }
   const parts = (o.yaku ?? []).map(notation.yaku);
-  if ('open' in o) parts.push(o.open ? '副露あり' : '門前');
+  if ('open' in o) parts.push(t(o.open ? '副露あり' : '門前'));
   if ('riichi' in o) parts.push(notation.text(o.riichi ? '立直あり' : '立直なし'));
-  if (o.minLimit) parts.push(o.minLimit+'以上');
-  if (o.minPoints) parts.push(o.minPoints.toLocaleString('ja-JP')+'点以上');
-  if (o.minHan) parts.push(o.minHan+notation.text('翻以上'));
-  if (o.minDora) parts.push((o.doraTypes ?? bonuses(sanma)).map(notation.yaku).join('＋')+' 計'+o.minDora+'以上');
-  if (o.maxTurn) parts.push(o.maxTurn+'巡以内');
-  const target = o.from ? (players.find(p=>p.id===o.from)?.name ?? o.from)+'から' : '';
+  if (o.minLimit) parts.push(t('{limit}以上',{limit:t(o.minLimit)}));
+  if (o.minPoints) parts.push(t('{n}点以上',{n:number(o.minPoints)}));
+  if (o.minHan) parts.push(locale==='ja' ? o.minHan+notation.text('翻以上') : t('{n}翻以上',{n:o.minHan}));
+  if (o.minDora) parts.push(t('{types} 計{n}以上',{types:(o.doraTypes ?? bonuses(sanma)).map(notation.yaku).join('＋'),n:o.minDora}));
+  if (o.maxTurn) parts.push(t('{n}巡以内',{n:o.maxTurn}));
   const kind = o.method === 'tsumo' ? 'ツモ和了' : o.method === 'ron' || o.from ? 'ロン和了' : '和了';
-  return [...parts,target+notation.text(kind)+(o.count > 1 ? 'を'+o.count+'回' : '')].join('・');
+  const goal = o.from ? t('{name}から{kind}',{name:players.find(p=>p.id===o.from)?.name ?? o.from,kind:notation.text(kind)})
+    : notation.text(kind);
+  return [...parts,o.count>1?t('{goal}を{n}回',{goal,n:o.count}):goal].join('・');
 }

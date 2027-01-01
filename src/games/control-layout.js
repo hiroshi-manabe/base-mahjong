@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { defaultNotation } from './notation.js';
 import { escape } from '../html.js';
 import { controlObstacles } from './table-display.js';
@@ -58,7 +59,7 @@ export function controlsFor(config, portrait) {
   return portrait && config?.portrait ? {...config, ...config.portrait} : config;
 }
 
-const markerNames = { safeTiles: '現物', readyTiles: '聴牌候補' };
+const markerNames = { safeTiles: t('現物'), readyTiles: t('聴牌候補') };
 export function markerControls(table, menu = false, notation = defaultNotation) {
   const layout = table?.controlLayout;
   if (!layout) return '';
@@ -70,9 +71,9 @@ export function markerControls(table, menu = false, notation = defaultNotation) 
     if (!slots.some(group=>(group.buttons ?? group).includes(key))) continue;
     const label = escape(notation.text(name));
     const active = !document.querySelector('#table')?.classList.contains('hide-'+key);
-    html += `<button type="button" role="switch" data-marker="${key}" aria-label="${label}の印" aria-checked="${active}"` +
-      (menu ? ` class="switch-row"><span>${label}の印</span><i class="toggle"></i></button>`
-        : ` title="${label}の印"><span>${label}</span></button>`);
+    html += `<button type="button" role="switch" data-marker="${key}" aria-label="${label}${t('の印')}" aria-checked="${active}"` +
+      (menu ? ` class="switch-row"><span>${label}${t('の印')}</span><i class="toggle"></i></button>`
+        : ` title="${label}${t('の印')}"><span>${label}</span></button>`);
   }
   return html;
 }

@@ -1,12 +1,13 @@
+import { t } from '../i18n/index.js';
 import { sheets } from '../tile-surfaces.js';
 import { prepareMaterial, installMaterial } from './tile-material.js';
 import { resolveMaterial } from './render-options.js';
 import { game } from './catalog.js';
 
-const finishes = game.finishes || {bamboo:['竹色','#cc8a39']};
+const finishes = game.finishes || {bamboo:[t('竹色'),'#cc8a39']};
 const rendering = game.table?.rendering;
 const defaultBack = id => (rendering?.mode === 'physical' && rendering.material?.back) || finishes[id][1];
-const themes = (game.themes || [['plain','標準','bamboo','#0e4941']]).map(([id,label,back,cloth,path])=>{
+const themes = (game.themes || [['plain',t('標準'),'bamboo','#0e4941']]).map(([id,label,back,cloth,path])=>{
   if (path) {
     const url = new URL(import.meta.env.BASE_URL + path,document.baseURI);
     cloth = "url('" + url.href + "') center/100% 100% no-repeat " + cloth;
@@ -21,8 +22,8 @@ export function themeButtons(prefs, settings = false) {
     `<button data-theme="${key}" aria-pressed="${current(prefs)[0] === key}"><i style="--cloth:${cloth};--sample:${defaultBack(back)}"></i>${name}</button>`).join('');
   const backs = Object.entries(finishes).map(([id,[label]]) =>
     `<option value="${id}" ${prefs.back === id ? 'selected' : ''}>${label}</option>`).join('');
-  return `<div class="theme-row" role="group" aria-label="卓のテーマ">${options}</div>` +
-    (settings ? `<label class="music-choice">牌の背面<select data-back><option value="">テーマに合わせる</option>${backs}</select></label>` : '');
+  return `<div class="theme-row" role="group" aria-label="${t('卓のテーマ')}">${options}</div>` +
+    (settings ? `<label class="music-choice">${t('牌の背面')}<select data-back><option value="">${t('テーマに合わせる')}</option>${backs}</select></label>` : '');
 }
 
 export function applyTheme(prefs) {

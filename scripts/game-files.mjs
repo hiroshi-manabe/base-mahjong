@@ -37,7 +37,8 @@ const targets = {
   'result.settlement': 'replace', 'result.win': 'replace', 'result.final': 'replace',
   'table.riichi': 'replace', 'table.waitPreview': 'replace', 'replay.panel': 'augment', 'stats.screen': 'replace', 'profile.chart': 'replace',
 };
-const top = new Set(['replay', 'switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','credits','nameInput',
+import { validateLanguages } from './languages.mjs';
+const top = new Set(['languages','replay', 'switcher', 'id', 'title', 'formatVersion', 'formats', 'ui', 'label', 'design', 'mark', 'rosterTitle', 'screens','sounds','creditsTitle','credits','nameInput',
   'players', 'art', 'scoreArt', 'transitions', 'themes', 'finishes', 'dialogue', 'music', 'speech', 'table', 'extensions', 'modes', 'disclosure', 'rules', 'themeOptions', 'cpuPolicies', 'notation']);
 
 const validId = id => typeof id === 'string' && safeId.test(id) && !Object.hasOwn(Object.prototype,id);
@@ -61,6 +62,7 @@ export function validateGame(g, folder = g?.id) {
   if (!validId(g.id) || g.id !== folder) fail('id');
   if (!plain(g.title)) fail('title');
   if ('switcher' in g && typeof g.switcher !== 'boolean') fail('switcher');
+  if ('languages' in g) validateLanguages(g,fields,fail,validateGame);
   if ('notation' in g) {
     const dictionaries = { characters: characterChoices, yaku: yakuNames, terms: termNames };
     fields(g.notation, 'notation', Object.keys(dictionaries));
@@ -468,6 +470,11 @@ function definition(file, assets, includePublic) {
   if (Array.isArray(g.modes)) for (const mode of g.modes) {
     if (typeof mode?.challenges === 'string') mode.challenges = read(local(mode.challenges));
   }
+  for (const entry of Object.values(g.languages?.supported ?? {})) {
+    for (const key of ['content','pack','artworkSet','speech'])
+      if (typeof entry?.[key] === 'string') entry[key] = read(local(entry[key]));
+    if (typeof entry?.speech?.recording === 'string') entry.speech.recording = read(local(entry.speech.recording));
+  }
   validateGame(g,id);
   function asset(value, audio = false) {
     const rel = value.startsWith('./');
@@ -491,9 +498,14 @@ function definition(file, assets, includePublic) {
   }
   g.mark = asset((g.mark || 'base').replace(/\.svg$/,'')+'.svg').slice(0,-4);
   for (const [key,path] of Object.entries(g.sounds || {})) g.sounds[key] = asset(path,true);
-  if (g.ui) {
-    const { buttons, labels, sprites, fonts } = g.ui;
-    images(g.ui.icons);
+  const variants = Object.values(g.languages?.supported ?? {});
+  const artwork = variants.map(v=>v.artworkSet).filter(Boolean);
+  for (const {screens,scoreArt,actionImages,announcementImages} of artwork) {
+    images(screens); images(scoreArt); images(actionImages); images(announcementImages);
+  }
+  for (const ui of [g.ui,...artwork.map(v=>v.ui)].filter(Boolean)) {
+    const { buttons, labels, sprites, fonts } = ui;
+    images(ui.icons);
     if (sprites) sprites.image = asset(sprites.image);
     for (const group of [labels,buttons])
       for (const [key,file] of Object.entries(group ?? {})) group[key] = asset(file);
@@ -533,10 +545,10 @@ function definition(file, assets, includePublic) {
       const poses = field === 'portraits' ? ['face','happy','sad','rest','riichi','call','win','yakuman'] : ['standing'];
       for (const pose of poses) asset(path.replace('{id}',g.art.ids?.[person] || person).replace('{pose}',pose));
     }
-    if (g.speech?.voices) {
-      const path = voicePath(g.speech,person);
+    for (const speech of [g.speech,...variants.map(v=>v.speech)].filter(Boolean)) {
+      const path = voicePath(speech,person);
       asset(path+'.mp3',true);
-      if (g.speech.recording?.cues?.[person]) asset(path+'-dialogue.mp3',true);
+      if (speech.recording?.cues?.[person]) asset(path+'-dialogue.mp3',true);
     }
   }
   for (const field of ['portraits','standing']) if (g.art?.[field]?.startsWith('./'))
@@ -548,7 +560,8 @@ function definition(file, assets, includePublic) {
       if (option.standing.startsWith('./')) option.standing = 'games/'+id+'/'+option.standing.slice(2);
     }
   }
-  if (g.speech?.voices?.startsWith('./')) g.speech.voices='games/'+id+'/'+g.speech.voices.slice(2);
+  for (const speech of [g.speech,...variants.map(v=>v.speech)])
+    if (speech?.voices?.startsWith('./')) speech.voices='games/'+id+'/'+speech.voices.slice(2);
   if (g.music) {
     for (const entry of [g.music.title,g.music.suite,...Object.values(g.music.tracks).flatMap(t=>[t,t.preview])].filter(Boolean)) {
       const file = entry.file = asset(entry.file,true);

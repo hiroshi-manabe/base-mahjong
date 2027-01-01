@@ -1,4 +1,5 @@
 import { notation } from './games/current-notation.js';
+import { t } from './i18n/index.js';
 import { standardDwell } from './discard-motion.js';
 import { callDelay } from './call-timing.js';
 import { tracks, defaultTrack } from './games/music.js';
@@ -16,6 +17,7 @@ import './match-shell.css';
 import './decisions.css';
 import './kogyoku.css';
 import './sanma.css';
+import './i18n/languages.css';
 import { winKind, meetsThreshold } from './games/win-effect-options.js';
 import { limitName, mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
 import { announceBeforeDiscard, clearEffects, confirmStick, discardOrigin, reachForDiscard, playOpening, playTableEvent, revealDora, showWinSource, installInspection } from './table-effects.js';
@@ -40,15 +42,14 @@ import { LEVELS } from './engine/scoring.js';
 import { supportsSanma, supportsYonma, installTitle, releaseTitle, selectionHTML, titleHTML, ruleSummary, pickerHTML, lineupHTML, validSeats, drawSeats,
   applyTheme, installBook, installMusicSettings, clearDialogue, resetDialogue, showDialogue, showWinDialogue } from './games/current.js';
 import { createMatch, DEFAULT_RULES, rulesForMatch } from './engine/index.js';
-import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
+import { showTableLoading, musicProgress, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { playingMusicScene, prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
-import { bonusTile, bonusTiles } from './dora.js';
-import { tileName } from './tiles.js';
+import { bonusTiles } from './dora.js';
 import { waitData, waitPolicy } from './games/wait-panel.js';
 import { renderWaitData } from './wait-preview.js';
 import { icon } from './icons.js';
-import { escape, tableSeat, renderFelt, lengths, names, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
+import { escape, tableSeat, renderFelt, lengths, names, journalEntry, declarations, openingNote, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { modeLinks } from './games/mode-links.js';
 import { replayLibrary } from './replay/library.js';
 import { records, recordsFor, mountStats } from './statistics/view.js';
@@ -116,8 +117,12 @@ const discardInput = () => discardMode(prefs, game.table?.assists, coarse);
 prefs.playerName = normalizePlayerName(prefs.playerName);
 if (!Object.hasOwn(tracks, prefs.musicTrack)) prefs.musicTrack = defaultTrack;
 if (!defaultTrack) prefs.music = false;
-if (!game.speech) prefs.voice = false;
-if (!game.dialogue?.lines) prefs.dialogue = false;
+// Keep the user's choices across locales that omit voices or subtitles.
+const unavailable = {};
+if (!game.speech) unavailable.voice = prefs.voice;
+if (!game.dialogue?.lines) unavailable.dialogue = prefs.dialogue;
+for (const key of Object.keys(unavailable)) prefs[key] = false;
+function savePreferences() { store.write('prefs', {...prefs,...unavailable}); }
 function seatStorage(count) { return count === 3 ? seatKey + '.3' : seatKey; }
 function roomSeats(count) { return validSeats(store.read(seatStorage(count)), count); }
 const yonmaCPU = cpuFor(game);
@@ -166,7 +171,6 @@ function syncScene() {
   sound.setScene(scene, table, leaving || ($('#dialog').open && !(table && score)));
 }
 const speedMs = [380, standardDwell, 55];
-const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
 let rules = rulesForMatch(game.rules);
 const library = game.replay?.enabled && replayLibrary(prefix, game.replay.limit);
 let practice;
@@ -251,7 +255,7 @@ function showTitle(focus = true) {
   seats = roomSeats(selectedCount());
   setScreen('title');
   const checkpoint = savedTable();
-  $('#foyer').setAttribute('aria-label', 'タイトル');
+  $('#foyer').setAttribute('aria-label', t('タイトル'));
   $('#foyer').innerHTML = titleHTML(checkpoint ? checkpointLabel(checkpoint) : null, prefs);
   installTitle($('#foyer'), prefs.concise);
   updateMute();
@@ -292,7 +296,7 @@ function chooseTable(route = 'setup') {
 function renderSetup(step, focus = 'input:checked') {
   const foyer = $('#foyer');
   foyer.innerHTML = selectionHTML(selectedRules(), seats, prefs.playerName, step);
-  foyer.setAttribute('aria-label', foyer.querySelector('[data-step=conditions]') ? '対局条件' : '卓を選ぶ');
+  foyer.setAttribute('aria-label', foyer.querySelector('[data-step=conditions]') ? t('対局条件') : t('卓を選ぶ'));
   updateMute();
   syncDisplay();
   foyer.querySelector(focus)?.focus({ preventScroll: true });
@@ -449,7 +453,7 @@ function showReviewTable(controls) {
     draw(view, last, openHands) {
       updateRail(prefs, view.rules.sanma);
       update(view);
-      $('.table-type').textContent = (view.rules.sanma ? '三麻 ' : '') + lengths[view.rules.length];
+      $('.table-type').textContent = (view.rules.sanma ? t('三麻') + ' ' : '') + lengths[view.rules.length];
       $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
       syncDoraLight($('#felt'));
       renderFelt($('#felt'),view,last,{ announced:0, showCalledDiscards:prefs.showCalledDiscards, openHands });
@@ -485,7 +489,7 @@ function header() {
 }
 
 function updateMute() {
-  const label = prefs.muted ? 'サウンドをオン' : 'サウンドをミュート';
+  const label = prefs.muted ? t('サウンドをオン') : t('サウンドをミュート');
   for (const b of document.querySelectorAll('[data-cmd="mute"]')) {
     b.innerHTML = icon(prefs.muted ? 'volume-x' : 'volume-2');
     b.title = label;
@@ -511,8 +515,8 @@ function renderRack() {
     const view = { ...order.view(state), actions: manual };
     if (order.arranging) {
       view.actions = [];
-      view.presenting = order.source === null ? '動かす牌を選択' : '移動先を選択';
-    } else if (automatic?.type === 'discard') view.presenting = '自動ツモ切り';
+      view.presenting = order.source === null ? t('動かす牌を選択') : t('移動先を選択');
+    } else if (automatic?.type === 'discard') view.presenting = t('自動ツモ切り');
     $('#rack').innerHTML = rackHTML(view, {
       automatic,
       picker: callPicker?.type,
@@ -524,7 +528,7 @@ function renderRack() {
     });
     if (order.arranging) renderSort($('#rack'), order.source);
     if (autoplay && canDelegate(state))
-      $('#rack .turn-message').innerHTML = '<i></i>代走中';
+      $('#rack .turn-message').innerHTML = `<i></i>${t('代走中')}`;
     if (assists?.manualSort || assists?.autoTsumogiri || assists?.autoplay || assists?.tenpaiAuto)
       syncHandControls($('#game-rail'), handStatus(), notation);
     if (game.table?.effects?.available) markWinChoice(state, game.table.effects.available, brief(0), tableSession?.signal);
@@ -535,7 +539,7 @@ function renderRack() {
 
 function renderTable() {
   if (!state) return;
-  const label = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
+  const label = (rules.sanma ? t('三麻') + ' ' : '') + lengths[rules.length];
   if ($('.table-type').textContent !== label) $('.table-type').textContent = label;
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   syncDoraLight($('#felt'));
@@ -577,15 +581,15 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
   const dialog = $('#dialog');
   const entering = !dialog.open;
   if (entering) dialogOpener = opener || document.activeElement;
-  const label = name === 'stats' ? '成績'
+  const label = name === 'stats' ? t('成績')
     : name === 'picker' && picking === null ? game.rosterTitle
-    : name === 'picker' && picking === 0 ? 'アバターを選ぶ'
-    : menuTitles[name] || dialogTitles[name];
+    : name === 'picker' && picking === 0 ? t('アバターを選ぶ')
+    : t(menuTitles[name] || dialogTitles[name]);
   stopStatsExtension();
   stopScoreShow();
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =
-    `<h2>${escape(label)}</h2>${name === 'picker' && picking === 0 ? nameButton(prefs.playerName,true) : ''}<button class="icon-btn" data-icon-button data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
+    `<h2>${escape(label)}</h2>${name === 'picker' && picking === 0 ? nameButton(prefs.playerName,true) : ''}<button class="icon-btn" data-icon-button data-cmd="close" aria-label="${t('閉じる')}">${icon('x')}</button>`;
   $('.dialog-body').innerHTML = name === 'scenario' ? scenarioHTML(state,modeTable.active.scenario,activeChallenge(),game.players)
     : name === 'stats' ? '<div class="stats"></div>' : name === 'picker' ? pickerHTML(picking, seats, candidate) : menuTitles[name]
     ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
@@ -600,7 +604,7 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
     const controls = dialog.querySelector('.score-controls');
     if (practice) {
       const back = controls.querySelector('[data-cmd=title]');
-      back.textContent = '牌譜に戻る';
+      back.textContent = t('牌譜に戻る');
       controls.replaceChildren(back);
       const verdict = practice.verdict(dialogState.result);
       if (verdict) {
@@ -610,27 +614,27 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
       }
     } else if (modeTable) {
       const back = controls.querySelector('[data-cmd=title]');
-      back.textContent = modeLabel + 'に戻る';
+      back.textContent = modeLabel + t('に戻る');
       back.classList.add('score-primary');
       controls.replaceChildren(back);
     } else {
       controls.insertAdjacentHTML('beforeend',modeLinks('final'));
       if (library && dialogState.record && (state ? recording : dialogState.hasReplay))
-        controls.insertAdjacentHTML('beforeend','<button data-cmd="replay">牌譜を見る</button>');
+        controls.insertAdjacentHTML('beforeend',`<button data-cmd="replay">${t('牌譜を見る')}</button>`);
     }
   }
   if (practice && ['table-menu','error'].includes(name)) {
     const back = dialog.querySelector('.table-exit,[data-cmd=choose]');
     if (back) {
       back.dataset.cmd = 'title';
-      back.textContent = '練習を終了して牌譜に戻る';
+      back.textContent = t('練習を終了して牌譜に戻る');
     }
   }
   if (modeTable && ['table-menu','error'].includes(name)) {
     const back = dialog.querySelector('.table-exit,[data-cmd=choose]');
     if (back) {
       back.dataset.cmd = 'title';
-      back.textContent = (modeTable.active.final ? '' : '保存して') + modeLabel + 'に戻る';
+      back.textContent = (modeTable.active.final ? '' : t('保存して')) + modeLabel + t('に戻る');
     }
   }
   if (name === 'stats') void mountStats(dialog.querySelector('.stats'), opener?.dataset.opponent,
@@ -644,13 +648,13 @@ function showDialog(name, selectedGroup, opener, playEntrance = !opener) {
       const button = document.createElement('button');
       button.className = 'rail-tool';
       button.dataset.cmd = 'practice-wall';
-      button.textContent = state.actions.length ? '牌山を見る' : '牌山（選択時のみ）';
+      button.textContent = state.actions.length ? t('牌山を見る') : t('牌山（選択時のみ）');
       button.disabled = !state.actions.length;
       menu.querySelector('.menu-grid').prepend(button);
     }
     if (recording && !practice && state.phase === 'playing')
       menu.querySelector('.menu-grid').insertAdjacentHTML('beforeend',
-        '<button class="rail-tool" data-cmd="snapshot">局面を保存</button>');
+        `<button class="rail-tool" data-cmd="snapshot">${t('局面を保存')}</button>`);
     syncHandControls(menu, handStatus(), notation);
     showTableNotices(tableSession?.signal, menu);
     placeTableMenu(menu, game.screens?.menu);
@@ -734,15 +738,12 @@ function autoAction() {
 
 function reportEvent(s, resume, note, previous, announced) {
   const e = s.event;
-  const player = s.players[e.player]?.name;
-  let text = '';
   if (e.type === 'deal') {
-    text = s.honba + '本場　配牌';
     lastDiscard = null;
     if (!resume) {
       intro.innerHTML = openingHTML(s, note);
       intro.hidden = false;
-      $('#announce').textContent = [note, openingTitle(s)].filter(Boolean).join('　');
+      $('#announce').textContent = [t(note), openingTitle(s)].filter(Boolean).join('　');
     }
   } else if (!intro.hidden) {
     intro.hidden = true;
@@ -750,19 +751,12 @@ function reportEvent(s, resume, note, previous, announced) {
   }
   if (e.type === 'discard' || e.type === 'riichi') {
     lastDiscard = { player: e.player };
-    text = player + (e.type === 'riichi' ? notation.text('　立直　') : '　打 ') + tileName(e.tile);
   }
   if (e.type === 'nuki') lastDiscard = null;
-  if (declarations[e.type]) {
-    if (e.type !== 'riichi') text = player + '　' + declarations[e.type];
-    if (!resume && !announced) sound.declare(e.type, e.player);
-  }
-  if (e.type === 'drawGame') text = notation.text(s.result.title);
-  if (e.type === 'dora') text = `${notation.yaku('槓ドラ')}　${tileName(bonusTile(e.tile, s.rules))}（表示牌 ${tileName(e.tile)}）`;
-  if (e.intervention) text = (e.player ? player + '　' : '') + (e.intervention === 'exchange' ? '手牌を1枚交換' : '手牌を配り直し');
-  if (e.type === 'end') text = '対局終了';
-  if (text && !resume) {
-    journal.push({ round: roundName(s), text });
+  if (Object.hasOwn(declarations,e.type) && !resume && !announced) sound.declare(e.type, e.player);
+  const entry = !resume && journalEntry(s);
+  if (entry) {
+    journal.push(entry);
     journal = journal.slice(-160);
     if (!modeTable && !practice) store.write('log', journal);
   }
@@ -826,10 +820,10 @@ function announceChoices(next, live) {
     if (!game.sounds?.available) sound.effect('offer');
     else if (!brief(0) && !matchMedia('(prefers-reduced-motion: reduce)').matches) sound.effect('available', 0);
   }
-  $('#announce').textContent = win ? win.label + 'できます'
-    : manual.some(a => a.type === 'nuki') ? '北抜きができます。手牌から打牌もできます'
-    : manual.some(a => a.type === 'discard') ? 'あなたの手番です'
-    : [...new Set(manual.map(a => a.label))].join('、');
+  $('#announce').textContent = win ? t(win.label) + t('できます')
+    : manual.some(a => a.type === 'nuki') ? t('北抜きができます。手牌から打牌もできます')
+    : manual.some(a => a.type === 'discard') ? t('あなたの手番です')
+    : [...new Set(manual.map(a => t(a.label)))].join('、');
 }
 
 function scoreCue(kind, s) {
@@ -875,7 +869,7 @@ async function receive(next, signal) {
       startTenpaiAuto = id === 0 && assists?.tenpaiAuto && prefs.tenpaiAutoRiichi && !autoplay;
       // Only show the confirmed debit. Do not leak the next draw, river or
       // meld into the pause for the stick, even if a call takes the tile.
-      state = { ...state, riichiSticks: next.riichiSticks, presenting: '立直成立',
+      state = { ...state, riichiSticks: next.riichiSticks, presenting: t('立直成立'),
         players: state.players.map(p => p.id !== id ? p : { ...p, score: next.players[id].score, riichi: true }) };
       syncScene();
       renderTable();
@@ -956,7 +950,7 @@ async function receive(next, signal) {
     if (signal.aborted) return;
   }
   if (!resume) {
-    if (declarations[type] || type === 'deal' || next.phase !== 'playing') {
+    if (Object.hasOwn(declarations,type) || type === 'deal' || next.phase !== 'playing') {
       clearDialogue();
       sound.stopLine();
     }
@@ -999,7 +993,7 @@ async function receive(next, signal) {
   if (next.awaitingPresentation) owner.presented(seq);
   if (wait) {
     state = next;
-    if (next.actions.length || state.turn === 0 || declarations[type]) renderRack();
+    if (next.actions.length || state.turn === 0 || Object.hasOwn(declarations,type)) renderRack();
     else if (assists?.tenpaiAuto) syncHandControls($('#game-rail'), handStatus(), notation);
   }
   if (next.phase === 'playing') {
@@ -1066,13 +1060,13 @@ async function start(resume) {
   let awaitingNewDeal = !resume;
   intro.hidden = true;
   intro.replaceChildren();
-  $('.table-type').textContent = (rules.sanma ? '三麻 ' : '') + lengths[rules.length];
+  $('.table-type').textContent = (rules.sanma ? t('三麻') + ' ' : '') + lengths[rules.length];
   $('#felt').replaceChildren();
   const display = challengeNotice(challenge, game.players, rules.sanma, session?.active.display);
   const stageReady = prepareTableStage(request.signal, tableIdentity(game.id,cast,rules.sanma,session),
     display, closeDialog, tableCommands());
   const retry = () => start(session?.active.checkpoint || resume);
-  $('#table-loading [data-cmd=title]').textContent = exercise ? '牌譜に戻る' : session ? modeLabel + 'に戻る' : 'タイトルに戻る';
+  $('#table-loading [data-cmd=title]').textContent = exercise ? t('牌譜に戻る') : session ? modeLabel + t('に戻る') : t('タイトルに戻る');
   showTableLoading(!!resume, retry, () => {
     if (prefs.music) changePref('music');
     retry();
@@ -1125,7 +1119,7 @@ async function start(resume) {
     while (prefs.music && !prefs.muted && prefs.volume > 0 && prefs.musicVolume > 0) {
       const selection = prefs.musicTrack;
       const progress = percent => {
-        if (!request.signal.aborted) $('#table-loading [data-loading-detail]').textContent = '対局BGMを準備中… ' + percent + '%';
+        if (!request.signal.aborted) musicProgress(percent);
       };
       progress(0);
       await prepareTableMusic(selection, request, progress, prefs.sceneMusic, prefs.sceneTracks);
@@ -1135,15 +1129,14 @@ async function start(resume) {
   } catch {
     if (!request.signal.aborted) {
       modeLoadFailed = true;
-      tableLoadFailed('対局BGMを読み込めませんでした。');
+      tableLoadFailed(true);
     }
     return;
   }
   if (request.signal.aborted) return;
   await Promise.all([themeReady, stageReady]);
   if (request.signal.aborted) return;
-  $('#table-loading [data-loading-silent]').hidden = true;
-  $('#table-loading [data-loading-detail]').textContent = '対局エンジンを読み込み中…';
+  musicProgress(null);
   match.start();
   sound.menu('enter');
 }
@@ -1154,7 +1147,7 @@ function changePref(key) {
   if (!prefs.dialogue) resetDialogue();
   if (!prefs.showHints) inspectingWaits = false;
   callPicker = null;
-  store.write('prefs', prefs);
+  savePreferences();
   selected = null;
   updateMute();
   updateRail(prefs, rules.sanma);
@@ -1250,8 +1243,16 @@ document.addEventListener('visibilitychange', () => {
 function authorEvent(event) {
   return event.composedPath().some(el => el.matches?.('.bm-room, .bm-review-bar, .bm-wall, .mode-shell, [data-target="table.tools"]'));
 }
-document.addEventListener('pointerup', () => sound.unlock(), { passive: true });
+// These controls replace the document. Starting title music on the same
+// gesture can leave WebKit fetching audio from a discarded page.
+function navigates(event) {
+  return event.target.closest?.('.work-switch a[href], .language-picker');
+}
+document.addEventListener('pointerup', e => {
+  if (!navigates(e)) sound.unlock();
+}, { passive: true });
 document.addEventListener('keydown', (e) => {
+  if (navigates(e)) return;
   sound.unlock();
   if (authorEvent(e)) {
     if (e.key === 'Escape' && !e.defaultPrevented && e.target.isConnected &&
@@ -1414,9 +1415,9 @@ document.addEventListener('click', (e) => {
   if ('editPlayerName' in b.dataset) {
     editPlayerName(b, prefs.playerName, value => {
       prefs.playerName = value;
-      store.write('prefs', prefs);
+      savePreferences();
       const label = value || names[0];
-      b.setAttribute('aria-label', 'プレイヤー名を変更　' + label);
+      b.setAttribute('aria-label', t('プレイヤー名を変更') + ' ' + label);
       const current = b.querySelector('bdi');
       if (current) current.textContent = label;
       const list = $('#foyer [data-lineup]');
@@ -1431,7 +1432,7 @@ document.addEventListener('click', (e) => {
     prefs.theme = b.dataset.theme;
     prefs.back = '';
     themeReady = applyPreset();
-    store.write('prefs', prefs);
+    savePreferences();
     const musicSelect = $('[data-music-track]');
     if (musicSelect) musicSelect.value = prefs.musicTrack;
     for (const button of document.querySelectorAll('[data-theme]'))
@@ -1564,7 +1565,7 @@ document.addEventListener('click', (e) => {
       if (dialogName === 'result') {
         // The worker has consumed Next. Reopening the previous result now
         // would block delivery of the next hand or standings behind it.
-        state = { ...state, actions: [], presenting: '次へ進んでいます' };
+        state = { ...state, actions: [], presenting: t('次へ進んでいます') };
         renderRack();
       }
       if (dialogName === 'result' || dialogName === 'scenario') closeDialog();
@@ -1591,14 +1592,14 @@ document.addEventListener('click', (e) => {
     if (cmd === 'snapshot' && library && recording && !practice) {
       b.disabled = true;
       void match.snapshot().then(async record => {
-        if (!record) { b.textContent = '保存できません'; return; }
+        if (!record) { b.textContent = t('保存できません'); return; }
         const { frames } = await import('./replay/records.js');
         const hand = record.hands.length - 1;
         record.focus = {hand, event:frames(record,hand).length - 1, seat:0};
         record.lineup = state.players.map(p=>p.characterId);
         const ok = await library.save(record);
-        b.textContent = ok ? '牌譜に保存済み' : '一時保存のみ';
-      }).catch(() => { b.textContent = '保存できません'; });
+        b.textContent = ok ? t('牌譜に保存済み') : t('一時保存のみ');
+      }).catch(() => { b.textContent = t('保存できません'); });
       return;
     }
     if (cmd === 'match-info') return showDialog('table-menu', undefined, b);
@@ -1681,7 +1682,7 @@ document.addEventListener('click', (e) => {
   }
   if ('speed' in b.dataset) {
     prefs.speed = +b.dataset.speed;
-    store.write('prefs', prefs);
+    savePreferences();
     match?.setSpeed(speedMs[prefs.speed]);
     showDialog('table-menu');
     $('#dialog').querySelector(`[data-speed="${prefs.speed}"]`)?.focus({ preventScroll: true });
@@ -1767,14 +1768,14 @@ document.addEventListener('change', (e) => {
   if (e.target.matches('#dialog select[data-discard-mode]') && Object.hasOwn(discardModes, e.target.value)) {
     prefs.discard = e.target.value;
     delete prefs.confirm;
-    store.write('prefs', prefs);
+    savePreferences();
     selected = null;
     renderRack();
     return;
   }
   if (e.target.matches('[data-back]')) {
     prefs.back = e.target.value;
-    store.write('prefs', prefs);
+    savePreferences();
     themeReady = applyTheme(prefs);
     return;
   }
@@ -1782,7 +1783,7 @@ document.addEventListener('change', (e) => {
     if (e.target.dataset.sceneTrack) prefs.sceneTracks = { ...prefs.sceneTracks, [e.target.dataset.sceneTrack]: e.target.value };
     else { prefs.customMusic = true; prefs.musicTrack = e.target.value; }
     sound.configure(prefs);
-    store.write('prefs', prefs);
+    savePreferences();
     return;
   }
   if (!e.target.matches('#foyer input[name="length"]')) return;
@@ -1798,7 +1799,7 @@ document.addEventListener('input', (e) => {
   prefs[key] = +e.target.value / 100;
   sound.configure(prefs);
   e.target.nextElementSibling.textContent = e.target.value + '%';
-  store.write('prefs', prefs);
+  savePreferences();
 });
 installMusicSettings($('#dialog'));
 installBook?.($('#dialog'), sound);

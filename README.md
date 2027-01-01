@@ -8,13 +8,13 @@
 
 [リーチ麻雀ゲームの設計と検証](docs/mahjong-game-design.md) · [麻雀ゲームの比較調査](docs/research/README.md) · [比較資料室](https://hiroshi-manabe.github.io/base-mahjong/references/) · [開発者と Codex の対話](docs/conversations/README.md)
 
-タイトルで「ベース」と「月影」を切り替えられます。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
+タイトルで「ベース」と「月影」を切り替えられます。どちらも地球儀から日本語・英語・中国語（簡体字・繁体字）・韓国語を選べます。録音は日本語です。フリー対局では、初めは自分専用のアバター（ベースは「00」、月影は「旅の客」）を使います。どちらの作品も16人の雀士から対戦相手を指定したり、抽選したりできます。自分のアバターも雀士の中から選べます。
 
 **三人打ち**では二〜八萬を使わず、チーはできません。北を引いたら、手に残す、捨てる、「北抜き」で抜いて補充する、のいずれかを選べます。鳴無でも北抜きとロンは可能です。「ベース」「月影」の三人打ちでは、どの対戦相手も共通の打ち方を使います。成績は対局人数で切り替えられます。[三人打ちのルール](docs/sanma-rules.md)
 
 **牌譜**では、「ベース」「月影」のフリー対局を一手ずつ確認し、選んだ席から一局を打ち直せます。タイトルの「牌譜」から三人打ちと四人打ちの例題を試せます。[「牌山」](docs/replay.md#牌山と残り枚数を調べる)では実際のツモと鳴きがない場合の順序を比較し、残り枚数を調べられます。「局面を作る」で配牌や点数、手順と練習目標を指定できます。対局中の「局面を保存」は通常の中断データと別に残ります。[使い方・ファイル形式・作品設定](docs/replay.md)・[既存の牌譜機能の調査](docs/research/replay.md)
 
-**プレイヤー名**は「環境設定」またはフリー対局の自分の席にある「名前変更」から、8文字まで入力できます。文字盤でかな・カナ・英字・数字・記号・漢字を選ぶか、「直接入力」で端末のキーボードを使います。空欄で保存すると「あなた」に戻ります。同じブラウザで作品ごとに保存し、次に始める対局から使います。中断した対局と過去の成績には当時の名前が残ります。成績を書き出すと、その名前も含まれます。[作品ごとの設定方法](docs/game-screens.md#アバターと名前入力)
+**プレイヤー名**は「環境設定」またはフリー対局の自分の席にある「名前変更」から、8文字まで入力できます。日本語では文字盤でかな・カナ・英字・数字・記号・漢字を選ぶか、「直接入力」で端末のキーボードを使います。他言語では端末のキーボードで入力します。空欄で保存すると「あなた」に戻ります。同じブラウザで作品ごとに保存し、次に始める対局から使います。中断した対局と過去の成績には当時の名前が残ります。成績を書き出すと、その名前も含まれます。[作品ごとの設定方法](docs/game-screens.md#アバターと名前入力)
 
 | 作品 | 対局者 | 卓のテーマ |
 | --- | --- | --- |
@@ -48,7 +48,7 @@
 | 調べたいこと | 実装と確認方法 |
 | --- | --- |
 | 作品の構成と公開 | [三人打ち・四人打ちの選択](docs/game-formats.md)・[雀士別の打ち方とグラフ](docs/game-profiles.md)・[思考エンジンの差し替え](docs/game-cpu.md)・[作品の単独配信と作品選択欄](docs/game-deployment.md) |
-| 新しい作品を作る | [最小の作品と追加手順](docs/game-customization.md)・[画面の設定](docs/game-screens.md)・[用字と役名](docs/game-notation.md)・[UI画像と書体](docs/game-ui.md)・[画面遷移と配牌](docs/game-transitions.md)・[部分的な JavaScript 拡張](docs/game-extension-api.md)・[実装計画と検証結果](docs/game-customization-plan.md)。`npm run dev -- --mode framework` で検証用の作品も選べます。 |
+| 新しい作品を作る | [最小の作品と追加手順](docs/game-customization.md)・[画面の設定](docs/game-screens.md)・[多言語対応](docs/game-languages.md)・[用字と役名](docs/game-notation.md)・[UI画像と書体](docs/game-ui.md)・[画面遷移と配牌](docs/game-transitions.md)・[部分的な JavaScript 拡張](docs/game-extension-api.md)・[実装計画と検証結果](docs/game-customization-plan.md)。`npm run dev -- --mode framework` で検証用の作品も選べます。 |
 | 宣言・和了・精算の演出を選ぶ | [レベル1の設定と試し再生](docs/game-effects.md)・[ツモ・打牌・副露・倒牌時の手](docs/game-discard-hand.md)・[点差と同牌の確認](docs/game-assists.md)・[彩光麻雀の設定例](tests/games/atelier/game.json) |
 | 物語や大会から対局を呼び出す | [独自モードの登録と再開](docs/game-modes.md)・[台本と JavaScript の併用](docs/game-scripting.md)・[ベースの三章の台本](src/games/base/number-17.story)・[星待麻雀の二章の台本](tests/games/journey/journey.story)を参照してください。検証用の作品「星待麻雀」は上記の開発サーバーで `?game=journey` を指定すると開けます。 |
 | 課題対局や練習問題を作る | [課題・星・解放](docs/game-challenges.md)・[配牌、ツモ、手牌公開、交換](docs/game-scenario.md)・[対戦相手の思考エンジン](docs/game-cpu.md)。星待麻雀の「課題対局」で[5つの設定例](tests/games/journey/stations.json)を試せます。 |
@@ -191,6 +191,8 @@ On `main`, run `npm run check-game -- GAME_ID` to [check your own game](docs/fir
 Start with the [v1.7.1 source ZIP](https://github.com/hiroshi-manabe/base-mahjong/archive/refs/tags/v1.7.1.zip) and the [matching first-game walkthrough](https://github.com/hiroshi-manabe/base-mahjong/blob/v1.7.1/docs/first-game.md) (Japanese). The [sample](examples/first-game/lantern/) uses a game definition and a story script to branch on the final rank. See [release and upgrade notes](docs/framework-release.md) before updating an existing game.
 
 Base Mahjong is an independent, playable reference implementation of three- and four-player riichi mahjong built on [@kobalab/majiang-core](https://github.com/kobalab/majiang-core) and [@kobalab/majiang-ai](https://github.com/kobalab/majiang-ai). Choose [Base](https://hiroshi-manabe.github.io/base-mahjong/?game=base) for 16 starting players and two more you can unlock in the three-chapter story, or [Tsukikage](https://hiroshi-manabe.github.io/base-mahjong/?game=tsukikage) for 16 illustrated characters at a lakeside inn. Each game has its own title, seating screen, roster, dialogue, four table themes, music selection and saved match. On the Tsukikage title screen, open **雀士帖** to compare playing styles and listen to each character’s voice.
+
+Use the globe on the title screen to choose Japanese, English, Simplified Chinese, Traditional Chinese or Korean. Recordings are in Japanese. Authors can [add a language and choose which subtitles and audio to use](docs/game-languages.md).
 
 The [loading screen](index.html) selects a game by URL or the last title opened, and the [catalog](src/games/catalog.js) supplies its name and storage keys. The interface and worker use the same [roster selection](src/games/players.js). See [Tsukikage](docs/tsukikage.md), the [design guide](docs/mahjong-game-design.md) and [comparative research](docs/research/README.md) in Japanese.
 

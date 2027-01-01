@@ -1,3 +1,6 @@
+import { t } from '../i18n/index.js'
+import { escape } from '../html.js'
+
 const xy = (i, scale) => {
   const a = i * Math.PI * .4
   return [140 + Math.sin(a) * scale, 112 - Math.cos(a) * scale]
@@ -29,10 +32,10 @@ export function trend(values, ranks, players = 4) {
   const ticks = ranks ? Array.from({length:players},(_,i)=>i+1) : [...new Set([low,0,high])]
   const y = v => 14 + 108*(ranks ? v-low : high-v)/(high-low)
   const points = values.map((v,i)=>[66 + 438*i/Math.max(1,values.length-1),y(v)])
-  return `<svg class="trend" viewBox="0 0 520 156" role="img" aria-label="${ranks?'順位':'累計成績'}の推移　${values.length}戦">
-    ${ticks.map(v=>`<path d="M64 ${y(v)}H506"/><text x="29" y="${y(v)+5}">${v}${ranks?'位':''}</text>`).join('')}
+  return `<svg class="trend" viewBox="0 0 520 156" role="img" aria-label="${escape(t(ranks?'順位の推移　{n}戦':'累計成績の推移　{n}戦',{n:values.length}))}">
+    ${ticks.map(v=>`<path d="M64 ${y(v)}H506"/><text x="29" y="${y(v)+5}">${ranks?escape(t('{n}位',{n:v})):v}</text>`).join('')}
     <polyline points="${points.join(' ')}"/>
-    ${points.map(([a,b],i)=>values.length>100 && i<values.length-1?'':`<circle cx="${a}" cy="${b}" r="${values.length>40?2:4}"><title>${i+1}戦目　${values[i]}</title></circle>`).join('')}
-    <text x="78" y="149">1戦目</text>${values.length>1?`<text x="482" y="149">${values.length}戦目</text>`:''}
+    ${points.map(([a,b],i)=>values.length>100 && i<values.length-1?'':`<circle cx="${a}" cy="${b}" r="${values.length>40?2:4}"><title>${escape(t('{n}戦目',{n:i+1}))}　${values[i]}</title></circle>`).join('')}
+    <text x="78" y="149">${escape(t('{n}戦目',{n:1}))}</text>${values.length>1?`<text x="482" y="149">${escape(t('{n}戦目',{n:values.length}))}</text>`:''}
     </svg>`
 }

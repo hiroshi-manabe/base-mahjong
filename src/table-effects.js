@@ -1,3 +1,4 @@
+import { t, playerName } from './i18n/index.js';
 import { notation } from './games/current-notation.js';
 import { discardPath, discardSlot, glide, retainedSlots, standingPoses } from './discard-origin.js';
 import { alignAt, discardDuration, liftAt, rackSwapAt, standardDwell } from './discard-motion.js';
@@ -17,7 +18,7 @@ import { escape, tableSeat } from './table.js';
 import { limitName } from './win-show.js';
 import { actionHand, discardHand, physicalDiscard, replaceRiichi } from './games/extensions.js';
 
-const calls = { chi: 'チー', pon: 'ポン', kan: 'カン', nuki: '北抜き', riichi: 'リーチ' };
+const calls = { chi: t('チー'), pon: t('ポン'), kan: t('カン'), nuki: t('北抜き'), riichi: t('リーチ') };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let finishBeat, activeHand;
 
@@ -333,7 +334,7 @@ function announcement(type, player, spec) {
   scene.style.setProperty('--call-duration', spec.durationMs + 'ms');
   const ink = document.createElement('strong');
   ink.className = 'call-stroke';
-  ink.textContent = type === 'riichi' ? notation.yaku('立直') : calls[type] || (type === 'tsumo' ? 'ツモ' : 'ロン');
+  ink.textContent = type === 'riichi' ? notation.yaku('立直') : calls[type] || t(type === 'tsumo' ? 'ツモ' : 'ロン');
   const image = game.table?.announcementImages?.[type === 'chankan' ? 'ron' : type];
   if (image && !matchMedia('(forced-colors: active)').matches) {
     const art = new Image();
@@ -389,8 +390,8 @@ function stockCall(state, compact, duration, label) {
   fx.innerHTML = `<div class="call-scene ${riichi ? 'riichi-sweep' : 'call-seal'} actor-${seat}${compact ? ' compact' : ''}${below ? ' below' : ''}" data-seat="${seat}" style="--call-duration:${duration}ms">
     <div class="call-band">
       ${duelArt(state.players, player, riichi ? 'riichi-art' : 'call-art', riichi ? 'riichi' : undefined)}
-      <strong class="call-stroke">${escape(label ?? (riichi ? notation.yaku('立直') : calls[type]))}</strong>
-      <small class="call-label">${escape(actor.wind)}家　${escape(actor.name)}</small>
+      <strong class="call-stroke">${escape(t(label) ?? (riichi ? notation.yaku('立直') : calls[type]))}</strong>
+      <small class="call-label">${escape(t(actor.wind))}${t('家')}　${escape(playerName(actor))}</small>
     </div>
   </div>`;
   const scene = fx.firstElementChild;
@@ -505,7 +506,7 @@ export async function revealDora(state, brief = false) {
 // river, response buttons or a stick during a pre-discard announcement.
 export function announceBeforeDiscard(state) {
   clearEffects();
-  document.getElementById('announce').textContent = state.players[state.event.player].name + '、' + notation.yaku('立直');
+  document.getElementById('announce').textContent = playerName(state.players[state.event.player]) + '、' + notation.yaku('立直');
   return showCall(state, false, 600);
 }
 
@@ -540,8 +541,8 @@ export async function playTableEvent(state, origin, dwell = standardDwell, conci
     // A CPU ability is confirmed together with its real draw. Keep the
     // actor visible before the next discard without announcing a meld.
     if (player && state.event.intervention && !document.hidden && !signal?.aborted) {
-      const text = state.event.intervention === 'exchange' ? '交換' : '配り直し';
-      document.getElementById('announce').textContent = `${state.players[player].name}、${text}`;
+      const text = t(state.event.intervention === 'exchange' ? '交換' : '配り直し');
+      document.getElementById('announce').textContent = `${playerName(state.players[player])}、${text}`;
       const ms = brief ? 430 : 720;
       const scene = stockCall(state, true, ms, text);
       await untilFinished(ms, scene.getAnimations()[0]);
@@ -590,7 +591,7 @@ export async function playTableEvent(state, origin, dwell = standardDwell, conci
     if (signal?.aborted || document.hidden) return;
   }
   if (!calls[type] || announced) return;
-  document.getElementById('announce').textContent = `${state.players[player].name}、${calls[type]}`;
+  document.getElementById('announce').textContent = `${playerName(state.players[player])}、${calls[type]}`;
   const { duration, handMs } = callTiming(type, dwell, brief, game.table?.announcements?.call?.durationMs);
   const placement = handMs && !continued && placeHand(state, 'meld', handMs, signal);
   await Promise.all([showCall(state, brief, duration),placement]);

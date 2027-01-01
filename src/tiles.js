@@ -1,3 +1,4 @@
+import { t, locale } from './i18n/index.js';
 import { notation } from './games/current-notation.js';
 import { escape } from './html.js';
 import './tile-surfaces.js';
@@ -11,13 +12,13 @@ const honors = ['東', '南', '西', '北', '白', '發', '中'];
 const sizes = new Set(['hand', 'river', 'indicator', 'mini', 'back']);
 const validCode = /^(?:[mps][0-9]|z[1-7])$/;
 
-/** Get a Japanese label for a Majiang tile, including a red five or a concealed tile. */
+/** Get a localized label for a Majiang tile, including a red five or a concealed tile. */
 export function tileName(code) {
   const value = String(code ?? '').slice(0, 2);
-  if (!validCode.test(value)) return '伏せ牌';
+  if (!validCode.test(value)) return t('伏せ牌');
   const [suit, rank] = value;
-  if (suit === 'z') return honors[Number(rank) - 1];
-  return `${rank === '0' ? '赤五' : numbers[Number(rank)]}${suits[suit]}`;
+  if (suit === 'z') return t(honors[Number(rank) - 1]);
+  return `${rank === '0' ? t('赤五') : locale === 'ja' ? numbers[Number(rank)] : rank}${t(suits[suit])}`;
 }
 
 // The original games need no extra DOM per tile. A theme can also be
@@ -49,7 +50,7 @@ export function tile(code, { size = 'hand', sideways = false, onTable = false, c
   if (size === 'back') {
     // A standing tile has a narrow ivory crown and a bamboo back facing the
     // centre of the table. Its player's face is never sent to this renderer.
-    return '<span class="mj-tile mj-tile--back" role="img" aria-label="伏せ牌"><i class="tile-crown"></i><i class="tile-solid">' + coating + '</i></span>';
+    return `<span class="mj-tile mj-tile--back" role="img" aria-label="${t('伏せ牌')}"><i class="tile-crown"></i><i class="tile-solid">` + coating + '</i></span>';
   }
   const value = String(code ?? '').slice(0, 2);
   const back = !validCode.test(value);
@@ -66,6 +67,6 @@ export function tile(code, { size = 'hand', sideways = false, onTable = false, c
   }
   const face = back || (value === 'z5' && !whiteMarked) ? '' : engraving(value);
   const cap = onTable ? '<i class="river-cap" aria-hidden="true"></i>' : '';
-  const label = tileName(value) + (count ? '、' + doraName + count : '') + (called ? '、鳴かれた牌' : '');
+  const label = tileName(value) + (count ? '、' + doraName + count : '') + (called ? t('、鳴かれた牌') : '');
   return `<span class="${classNames.join(' ')}" role="img" aria-label="${label}"${back ? '' : ` data-face="${value}"`}>${cap}<span class="mj-tile__face">${coating}${face}</span></span>`;
 }

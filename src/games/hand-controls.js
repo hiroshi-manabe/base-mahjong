@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { defaultNotation } from './notation.js';
 import { escape } from '../html.js';
 // A sort is a visual permutation of the player's concealed tiles. The
@@ -81,18 +82,18 @@ export function renderSort(rack, source) {
     button.classList.toggle('selected', source === index);
     button.setAttribute('aria-pressed', String(source === index));
     button.setAttribute('aria-label', button.getAttribute('aria-label') + '、' + (index + 1) +
-      '枚目' + (source === null ? 'を移動' : source === index ? 'の選択を解除' : 'へ移動'));
+      t('枚目') + t(source === null ? 'を移動' : source === index ? 'の選択を解除' : 'へ移動'));
   }
   rack.querySelector('.call-actions').innerHTML =
-    '<button type="button" class="call-btn" data-cmd="resetOrder">自動理牌</button>' +
-    '<button type="button" class="call-btn primary" data-cmd="manualSort">完了</button>';
+    `<button type="button" class="call-btn" data-cmd="resetOrder">${t('自動理牌')}</button>` +
+    `<button type="button" class="call-btn primary" data-cmd="manualSort">${t('完了')}</button>`;
 }
 
 const descriptions = {
-  tenpaiAuto: ['聴牌オート', '聴牌後、ツモ切りと和了を自動で行い、鳴きを見送ります。暗槓・加槓・北抜きの選択時は打牌まで一時停止します。'],
-  autoTsumogiri: ['自動ツモ切り', '打牌以外の選択肢があるときや、鳴いた直後の打牌は自分で選びます。'],
-  manualSort: ['手動理牌', '自分の打牌時に、動かす牌と移動先を順に選びます。ツモ牌の位置は固定です。'],
-  autoplay: ['代走', 'この局を CPU に任せます。自分で操作すると解除します。特殊な能力の選択は自分で行います。'],
+  tenpaiAuto: [t('聴牌オート'), t('聴牌後、ツモ切りと和了を自動で行い、鳴きを見送ります。暗槓・加槓・北抜きの選択時は打牌まで一時停止します。')],
+  autoTsumogiri: [t('自動ツモ切り'), t('打牌以外の選択肢があるときや、鳴いた直後の打牌は自分で選びます。')],
+  manualSort: [t('手動理牌'), t('自分の打牌時に、動かす牌と移動先を順に選びます。ツモ牌の位置は固定です。')],
+  autoplay: [t('代走'), t('この局を CPU に任せます。自分で操作すると解除します。特殊な能力の選択は自分で行います。')],
 };
 
 export function handMenu(menu, assists, notation = defaultNotation) {
@@ -114,10 +115,10 @@ export function syncHandControls(root, status, notation = defaultNotation) {
     const indicator = button.querySelector(':scope > small');
     if (indicator) indicator.textContent = checked ? '入' : '切';
     if (cmd === 'tenpaiAuto') {
-      const label = notation.text(status.tenpaiAutoPaused ? '聴牌オート 一時停止中' : '聴牌オート');
+      const label = notation.text(status.tenpaiAutoPaused ? t('聴牌オート 一時停止中') : t('聴牌オート'));
       button.setAttribute('aria-label', label);
       button.title = label;
-      if (indicator) button.querySelector('span').textContent = status.tenpaiAutoPaused ? '一時停止' : 'オート';
+      if (indicator) button.querySelector('span').textContent = status.tenpaiAutoPaused ? t('一時停止') : t('オート');
     }
   }
 }

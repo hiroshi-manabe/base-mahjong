@@ -1,5 +1,6 @@
 import { waitOptions } from './games/wait-panel.js';
 import { game } from './games/catalog.js';
+import { t, locale } from './i18n/index.js';
 import { notation } from './games/current-notation.js';
 import { supportsFormat, sharedStrategy, cpuFor } from './games/formats.js';
 import { escape } from './html.js';
@@ -71,10 +72,15 @@ const yaku = sanma => ({
   ],
 });
 
-function tileGroups(pattern, description = '牌の例') {
+// Optional instructions travel as complete messages so each locale can
+// choose its own word order. Preserve Japanese spelling overrides.
+const paragraph = text => [text].flat().filter(Boolean).map(line => notation.text(line))
+  .join(locale === 'ja' || locale.startsWith('zh') ? '' : ' ');
+
+function tileGroups(pattern, description = t('牌の例')) {
   const groups = pattern.split(' ');
   const spoken = groups.map(([suit, ...ranks]) => ranks.map(rank => tileName(`${suit}${rank}`)).join('・')).join('、');
-  return `<div class="guide-tiles" role="img" aria-label="${escape(description)}。${escape(spoken)}">${groups.map(group => {
+  return `<div class="guide-tiles" role="img" aria-label="${escape(description)}${locale === 'ja' ? '。' : '. '}${escape(spoken)}">${groups.map(group => {
     const [suit, ...ranks] = group;
     return `<span class="guide-tiles__set" aria-hidden="true">${ranks.map(rank => tile(`${suit}${rank}`, { size: 'mini' })).join('')}</span>`;
   }).join('')}</div>`;
@@ -83,8 +89,8 @@ function tileGroups(pattern, description = '牌の例') {
 function yakuList(group, sanma) {
   return `<div class="guide-yaku">${yaku(sanma)[group].map(([name, reading, value, text, pattern]) => {
     const label = notation.yaku(name);
-    const kana = label !== name && label === reading ? '' : `<span class="guide-reading">${reading}</span>`;
-    return `<article class="guide-entry"><header><h3>${escape(label)}</h3>${kana}<span class="guide-value">${escape(notation.text(value))}</span></header><p>${escape(notation.text(text))}</p>${pattern ? tileGroups(pattern, `${label}の牌の例`) : ''}</article>`;
+    const kana = locale !== 'ja' || label === reading ? '' : `<span class="guide-reading">${reading}</span>`;
+    return `<article class="guide-entry"><header><h3>${escape(label)}</h3>${kana}<span class="guide-value">${escape(notation.text(value))}</span></header><p>${escape(notation.text(text))}</p>${pattern ? tileGroups(pattern, t('{name}の牌の例',{name:label})) : ''}</article>`;
   }).join('')}</div>`;
 }
 
@@ -92,10 +98,11 @@ function callGuide(sanma) {
   const mode = game.table?.callSelection;
   if (mode !== 'hand' && mode !== 'both') return [];
   const method = mode === 'both' ? '手牌か組み合わせのボタン' : '手牌';
-  return [['鳴く牌の選び方', (sanma ? '「ポン」' : '「チー」「ポン」') +
-    'のあとに候補が複数あれば、' + method + 'から選べます。手牌を1枚押して組み合わせが決まると、そのまま鳴きます。' +
-    '決まらなければもう1枚を選びます。最初の牌をもう一度押すと選択を解除できます。' +
-    '赤五を手元に残してポンするには、赤くない五を2枚続けて押します。', 'p055']];
+  return [['鳴く牌の選び方', [
+    (sanma ? '「ポン」' : '「チー」「ポン」') + 'のあとに候補が複数あれば、' + method + 'から選べます。',
+    '手牌を1枚押して組み合わせが決まると、そのまま鳴きます。決まらなければもう1枚を選びます。最初の牌をもう一度押すと選択を解除できます。',
+    '赤五を手元に残してポンするには、赤くない五を2枚続けて押します。',
+  ], 'p055']];
 }
 
 function waitGuide(sanma) {
@@ -111,12 +118,12 @@ function waitGuide(sanma) {
     scores && sanma && '点数に自分の抜きドラを含めます。',
     scores && '表ドラ・槓ドラ・赤ドラを含み、一発・裏ドラ・海底などの偶然役や本場・供託は含みません。',
   ];
-  return [[scores ? '待ち牌ごとの点数' : '待ち牌', text.filter(Boolean).join('')]];
+  return [[scores ? '待ち牌ごとの点数' : '待ち牌', text]];
 }
 
 const help = sanma => ({
   sanma: [
-    ['三人打ちの卓', `${supportsFormat(game,false) ? 'フリー対局で「三人打ち」を選びます。' : ''}自分とCPU二人で、東・南・西の順に打ちます。東風戦は東三局、半荘戦は南三局がオーラスです。${sharedStrategy(game,true) ? '相手を替えてもCPUの打ち方は共通です。' : ''}`],
+    ['三人打ちの卓', [supportsFormat(game,false) && 'フリー対局で「三人打ち」を選びます。', '自分とCPU二人で、東・南・西の順に打ちます。東風戦は東三局、半荘戦は南三局がオーラスです。', sharedStrategy(game,true) && '相手を替えてもCPUの打ち方は共通です。']],
     ['使う牌と鳴き', '萬子は一萬と九萬だけです。一萬の表示で九萬、九萬の表示で一萬がドラになります。赤は五筒と五索が各1枚。ポン・カンはできますが、チーはできません。', 'm19 p0 s0'],
     ...(cpuFor(game,true).strengthSelection ? [['CPUの強さ','フリー対局で相手の強さを選べます。']] : []),
     ['北を抜くか、残すか', 'ツモのあとに「北抜き」を押すと、北を1枚見せて嶺上から1枚引きます。抜いた北は1枚1翻の抜きドラです。手に残せば役牌にならない客風で、七対子や国士無双にも使えます。普通に捨てることもできます。', 'z4'],
@@ -131,7 +138,7 @@ const help = sanma => ({
     ['ツモとロン', '自分が引いた牌でアガるのがツモ、ほかの人の捨て牌でアガるのがロンです。通常のアガリには、少なくとも1つの役が必要です。'],
     ['はじめての役', '鳴かずにテンパイしたら「リーチ」。2〜8の数牌だけなら「タンヤオ」。白・發・中を3枚そろえたら「役牌」。まずはこの3つを覚えると、手の進め方を決めやすくなります。'],
     ['場風・自風', `東場では東、南場では南が全員の場風です。自風は親から順に${sanma ? '東・南・西' : '東・南・西・北'}。親が移ると、自風も変わります。`],
-    ['フリー対局のアバター', `自分の席でアバターを選びます。「自分専用」の人物は対戦相手には出ません。通常の雀士は自分と相手の両方に選べます。${cpuFor(game,sanma).characterStyles ? '打ち方のタイプやグラフはCPUの傾向です。' : !sanma && sharedStrategy(game,false) ? '相手を替えてもCPUの打ち方は共通です。' : ''}`],
+    ['フリー対局のアバター', ['自分の席でアバターを選びます。「自分専用」の人物は対戦相手には出ません。通常の雀士は自分と相手の両方に選べます。', cpuFor(game,sanma).characterStyles ? '打ち方のタイプやグラフはCPUの傾向です。' : !sanma && sharedStrategy(game,false) && '相手を替えてもCPUの打ち方は共通です。']],
     ['プレイヤー名', '環境設定か自分の席の「名前変更」で、作品ごとに8文字まで設定できます。「直接入力」がある作品では、文字盤にない字も端末のキーボードで入力できます。空欄で保存すると「あなた」に戻ります。名前の変更は次の対局から有効です。'],
   ],
   calls: sanma ? [
@@ -165,7 +172,7 @@ const help = sanma => ({
     ['翻と符', '役の翻とドラを足し、待ちの形・刻子・槓子などによる符を合わせて得点を決めます。子の30符1翻のロンは1,000点、30符2翻なら2,000点。親の30符2翻は2,900点です。'],
     ['満貫以上', '5翻、4翻40符以上、3翻70符以上が満貫。6〜7翻は跳満、8〜10翻は倍満、11〜12翻は三倍満、13翻以上は数え役満です。子のロンなら順に8,000、12,000、16,000、24,000、32,000点。親のロンはその1.5倍です。'],
     ['本場と供託', '通常はロンなら放銃した人が支払い、ツモならほかの3人が分けて支払います。1本場につきロンは300点、ツモは1人100点ずつ加算します。リーチの供託は1本1,000点です。'],
-    ['包（責任払い）', '大三元の3組目、大四喜の4組目をポン・大明槓させた人に、点棒移動の画面で「包」が付きます。先に出ている暗槓も組数に含めます。四槓子や大明槓による嶺上開花には責任払いを適用しません。ツモなら該当する役満分をその人が全額払い、別の人が放銃したら2人で折半します。ほかの役満分は通常の支払いです。' + (waitOptions(game.table?.waitPanel).scores ? '待ち牌のツモ欄には「計」で総額を示します。' : '')],
+    ['包（責任払い）', ['大三元の3組目、大四喜の4組目をポン・大明槓させた人に、点棒移動の画面で「包」が付きます。先に出ている暗槓も組数に含めます。四槓子や大明槓による嶺上開花には責任払いを適用しません。ツモなら該当する役満分をその人が全額払い、別の人が放銃したら2人で折半します。ほかの役満分は通常の支払いです。', waitOptions(game.table?.waitPanel).scores && '待ち牌のツモ欄には「計」で総額を示します。']],
     ['包があるときの本場', 'ロンなら放銃した人が払います。ツモなら「包」の人が1本場につき300点を払います。ほかの役満も複合したツモでは、3人が100点ずつ払います。'],
     ['荒牌流局', '山の最後まで誰もアガらなければ、東家から南家・西家・北家の順にテンパイかノーテンを宣言します。テンパイ者は手牌を開きます。テンパイとノーテンの両方がいれば、ノーテンの人が合計3,000点をテンパイの人に支払います。'],
     ['連荘', '東風戦の初期設定はアガリ連荘で、荒牌流局では親がテンパイでも次の人に親が移ります。半荘戦の初期設定はテンパイ連荘で、親がテンパイなら親が続きます。親の和了と途中流局はどちらも連荘です。一局戦は和了・流局で終了します。'],
@@ -181,7 +188,7 @@ const help = sanma => ({
 function helpList(group, sanma) {
   return `<div class="guide-help">${help(sanma)[group].map(([title, text, pattern]) => {
     const label = notation.text(title);
-    return `<article class="guide-entry"><h3>${escape(label)}</h3><p>${escape(notation.text(text))}</p>${pattern ? tileGroups(pattern, `${label}の牌の例`) : ''}</article>`;
+    return `<article class="guide-entry"><h3>${escape(label)}</h3><p>${escape(paragraph(text))}</p>${pattern ? tileGroups(pattern, t('{name}の牌の例',{name:label})) : ''}</article>`;
   }).join('')}</div>`;
 }
 
@@ -191,10 +198,10 @@ export function guideHTML(tab, group, { sanma, title } = {}) {
   const groups = isYaku ? yakuGroups : sanma ? [sanmaGroup, ...helpGroups] : helpGroups;
   const selected = groups.some(([key]) => key === group) ? group : groups[0][0];
   const buttons = groups.map(([key, name]) => `<button type="button" class="guide-group" data-group="${key}" aria-pressed="${key === selected}">${escape(notation.text(name))}</button>`).join('');
-  const selector = title ? `<div class="guide-groups" role="group" aria-label="対局人数">
-    <button type="button" class="guide-group" data-guide-format="yonma" aria-pressed="${!sanma}">四人打ち</button>
-    <button type="button" class="guide-group" data-guide-format="sanma" aria-pressed="${!!sanma}">三人打ち</button></div>` : '';
-  return `<div class="mj-guide">${selector}<div class="guide-groups" role="group" aria-label="${isYaku ? '役の分類' : '遊び方の分類'}">${buttons}</div>${isYaku ? yakuList(selected, sanma) : helpList(selected, sanma)}</div>`;
+  const selector = title ? `<div class="guide-groups" role="group" aria-label="${escape(t('対局人数'))}">
+    <button type="button" class="guide-group" data-guide-format="yonma" aria-pressed="${!sanma}">${escape(t('四人打ち'))}</button>
+    <button type="button" class="guide-group" data-guide-format="sanma" aria-pressed="${!!sanma}">${escape(t('三人打ち'))}</button></div>` : '';
+  return `<div class="mj-guide">${selector}<div class="guide-groups" role="group" aria-label="${escape(t(isYaku ? '役の分類' : '遊び方の分類'))}">${buttons}</div>${isYaku ? yakuList(selected, sanma) : helpList(selected, sanma)}</div>`;
 }
 
 // Statistics and replay editing use canonical names, excluding bonus indicators.

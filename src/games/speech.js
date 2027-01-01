@@ -18,9 +18,12 @@ export function voicePath(speech, id) {
   return speech?.voices?.replace('{id}', recording);
 }
 
-export function speechFor({players: roster, dialogue, speech}) {
+export function speechFor({players: roster, dialogue, speech, sourceDialogue, languageAudio}) {
   const {lines = {}, familiar = {}} = dialogue || {};
-  const {cues = {}, scriptHash} = speech?.recording || {};
+  const callsAudio = languageAudio ? languageAudio.calls : speech;
+  const lineAudio = languageAudio ? languageAudio.lines : speech;
+  const {cues = {}, scriptHash} = lineAudio?.recording || {};
+  const sourceScript = id => sourceDialogue ? {...sourceDialogue.lines?.[id], familiar:Object.values(sourceDialogue.familiar?.[id] ?? {})} : scriptFor(id);
   const scriptFor = id => ({ ...lines[id], familiar:Object.values(familiar[id] || {}) });
   // A shared avatar should not double the chance of greeting that character.
   const tableGreetings = (id,players) => [...new Set(players.map(p => p?.characterId))]
@@ -30,11 +33,13 @@ export function speechFor({players: roster, dialogue, speech}) {
   // Player-only voices stop after the eight calls. Guests append a greeting
   // to the same file and can also have a separate conversation recording.
   function voiceFile(id) {
-    if (roster.some(person => person.id === id)) return voicePath(speech,id);
+    if (roster.some(person => person.id === id)) return voicePath(callsAudio,id);
   }
 
+  const dialogueFile = id => voicePath(lineAudio,id);
+
   function lineClip(id, trigger, text) {
-    const file = voiceFile(id);
+    const file = trigger === 'formal' ? voiceFile(id) : dialogueFile(id);
     if (!file) return;
     if (trigger === 'greeting' && roster.find(p => p.id === id)?.greeting) return { file, offset: 8 };
     if (trigger === 'formal') {
@@ -42,7 +47,7 @@ export function speechFor({players: roster, dialogue, speech}) {
       if (offset >= 0) return { file, offset, duration: offset < 6 ? .52 : 1 };
       return;
     }
-    const script = scriptFor(id);
+    const script = sourceScript(id);
     if (trigger === 'idle' && script.familiar.includes(text)) trigger = 'familiar';
     const index = script[trigger]?.indexOf(text);
     const span = cues[id]?.[trigger]?.[index];
@@ -56,9 +61,9 @@ export function speechFor({players: roster, dialogue, speech}) {
       .filter(([kind]) => s[kind]?.length)
       .map(([kind, label]) => [label, kind, s[kind]]);
     if (pose === 'rest' && s.familiar.length) selection.push(['顔なじみ', 'familiar', s.familiar]);
-    if (!speech?.voices) return selection;
+    if (pose === 'rest' && person.greeting && lineAudio?.voices) selection.unshift(['挨拶', 'greeting', [person.greeting]]);
+    if (!callsAudio?.voices) return selection;
     if (pose === 'rest') {
-      if (person.greeting) selection.unshift(['挨拶', 'greeting', [person.greeting]]);
       selection.push(['流局', 'formal', calls.slice(6)]);
     }
     if (pose === 'call') selection.push(['発声', 'formal', calls.slice(0, 3)]);
@@ -66,5 +71,5 @@ export function speechFor({players: roster, dialogue, speech}) {
     if (pose === 'win') selection.push(['発声', 'formal', calls.slice(4, 6)]);
     return selection;
   }
-  return { voiceFile,lineClip,auditions,lines,familiar,cues,scriptHash,scriptFor,tableGreetings };
+  return { voiceFile,dialogueFile,lineClip,auditions,lines,familiar,cues,scriptHash,scriptFor,tableGreetings };
 }

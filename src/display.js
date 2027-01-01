@@ -1,3 +1,4 @@
+import { t } from './i18n/index.js';
 import { icon } from './icons.js';
 import { game } from './games/catalog.js';
 
@@ -85,7 +86,7 @@ export function setDisplay(choice) {
 
 export function syncDisplay() {
   document.body.classList.toggle('table-expanded', expanded);
-  const label = expanded ? '拡大表示を終了' : '卓を拡大';
+  const label = expanded ? t('拡大表示を終了') : t('卓を拡大');
   for (const expand of document.querySelectorAll('[data-cmd="expand"]')) {
     expand.innerHTML = icon(expanded ? 'minimize' : 'maximize') +
       (expand.hasAttribute('data-icon-button') ? '' : '<span>' + label + '</span>');
@@ -95,9 +96,9 @@ export function syncDisplay() {
   }
   for (const button of document.querySelectorAll('[data-cmd="orient"]')) {
     const auto = mode === 'auto';
-    button.title = auto ? '横画面でプレイ' : '画面の向きを自動に戻す';
+    button.title = auto ? t('横画面でプレイ') : t('画面の向きを自動に戻す');
     button.setAttribute('aria-label', button.title);
-    button.innerHTML = icon(auto ? 'rotate-cw-square' : 'rotate-ccw-square') + '<span>' + (auto ? '横画面' : '自動') + '</span>';
+    button.innerHTML = icon(auto ? 'rotate-cw-square' : 'rotate-ccw-square') + '<span>' + (auto ? t('横画面') : t('自動')) + '</span>';
   }
   for (const button of document.querySelectorAll('[data-display]')) {
     const action = button.dataset.display;
@@ -111,27 +112,27 @@ export function toggleOrientation() {
 }
 
 export function orientationButton() {
-  return frame && touch && !locked ? '<button class="rail-tool symbol-tool" data-icon-button data-cmd="orient" aria-label="横画面でプレイ">' + icon('rotate-cw-square') + '</button>' : '';
+  return frame && touch && !locked ? `<button class="rail-tool symbol-tool" data-icon-button data-cmd="orient" aria-label="${t('横画面でプレイ')}">` + icon('rotate-cw-square') + '</button>' : '';
 }
 
 export function displaySettings() {
   if (!frame || !touch) return '';
-  if (locked) return `<section class="view-settings"><strong>${mode === 'landscape' ? '横' : '縦'}画面専用</strong>
-    <div role="group" aria-label="画面の向き"><button data-display="reverse">反転</button></div>
-    <p>上下が逆の場合は「反転」を押してください。</p>${homeHelp()}</section>`;
-  const choices = { auto: '自動', portrait: '縦画面', landscape: '横画面', reverse: '反転' };
-  return `<section class="view-settings"><strong>画面の向き</strong>
-    <div role="group" aria-label="画面の向き">${Object.entries(choices).map(([choice, text]) =>
+  if (locked) return `<section class="view-settings"><strong>${t(mode === 'landscape' ? '横画面専用' : '縦画面専用')}</strong>
+    <div role="group" aria-label="${t('画面の向き')}"><button data-display="reverse">${t('反転')}</button></div>
+    <p>${t('上下が逆の場合は「反転」を押してください。')}</p>${homeHelp()}</section>`;
+  const choices = { auto: t('自動'), portrait: t('縦画面'), landscape: t('横画面'), reverse: t('反転') };
+  return `<section class="view-settings"><strong>${t('画面の向き')}</strong>
+    <div role="group" aria-label="${t('画面の向き')}">${Object.entries(choices).map(([choice, text]) =>
       `<button data-display="${choice}">${text}</button>`).join('')}</div>
-    <p>端末の向きがロックされていても切り替えられます。上下が逆の場合は「反転」を押してください。</p>
+    <p>${t('端末の向きがロックされていても切り替えられます。上下が逆の場合は「反転」を押してください。')}</p>
     ${homeHelp()}</section>`;
 }
 
 export function homeHelp() {
   if (!frame || standalone || !('standalone' in host.navigator)) return '';
-  return `<details class="home-help"><summary>ホーム画面から広く遊ぶ</summary>
-    <p>Safari の共有メニューで「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして追加し、アイコンから起動すると、アドレスバーなしで遊べます。</p>
-    <p>対局と設定は Safari と別に保存されます。進行中の対局は元の画面で続けてください。</p></details>`;
+  return `<details class="home-help"><summary>${t('ホーム画面から広く遊ぶ')}</summary>
+    <p>${t('Safari の共有メニューで「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして追加し、アイコンから起動すると、アドレスバーなしで遊べます。')}</p>
+    <p>${t('対局と設定は Safari と別に保存されます。進行中の対局は元の画面で続けてください。')}</p></details>`;
 }
 
 export function installDisplay() {

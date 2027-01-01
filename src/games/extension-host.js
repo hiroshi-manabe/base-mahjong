@@ -1,3 +1,4 @@
+import { i18n } from '../i18n/index.js';
 // A component owns its time budget, input and state. Optional code never
 // fulfills a worker acknowledgement or holds up a transition.
 export function runExtension(entry, owner, setup, { durationMs, onFailure, startupMs = 2500 } = {}) {
@@ -38,7 +39,7 @@ export function runExtension(entry, owner, setup, { durationMs, onFailure, start
     if (remaining <= 0) return expire();
     const { context, commit } = mounted;
     stage = 'render';
-    await module.default(Object.freeze({ art:entry.art, ...context, signal, durationMs: durationMs == null ? undefined : remaining }));
+    await module.default(Object.freeze({ art:entry.art, i18n, ...context, signal, durationMs: durationMs == null ? undefined : remaining }));
     if (signal.aborted) return;
     if (performance.now() >= deadline) return expire();
     // Persistent screens have a startup deadline only. The completed screen

@@ -106,6 +106,18 @@
           if (!id || !Object.hasOwn(titles,id)) id = first;
         }
         const selected = titles[id];
+        const chooseLanguage = /* language-selection */ null;
+        let preferred;
+        try { preferred = localStorage.getItem('base-mahjong.language.'+id); } catch { /* optional */ }
+        const language = chooseLanguage(selected.languages,new URLSearchParams(location.search).get('lang'),preferred,navigator.languages);
+        document.documentElement.lang = language;
+        const localized = selected.languages?.supported[language];
+        if (localized) {
+          selected.title = localized.title;
+          ['boot-default','boot-slow','boot-error','boot-retry'].forEach((id,i)=>{
+            document.getElementById(id).textContent = localized.boot[i];
+          });
+        }
         if (selected.graphic) document.getElementById('boot-screen').classList.add('graphic');
         if (selected.viewport) document.documentElement.dataset.viewport ??= 'game';
         document.documentElement.dataset.design = selected.design;
@@ -113,6 +125,7 @@
         if (!canSwitch || selected.switcher === false) document.documentElement.dataset.switcher = 'off';
         document.getElementById('boot-title').textContent = site.loadingTitle || selected.title;
         if (id !== (site.defaultGame || 'base')) document.title = selected.title + ' | ' + (site.title || 'ベース麻雀');
+        if (language !== 'ja') document.title = selected.title;
         document.querySelector('link[rel="icon"]').href = './'+(site.icon || selected.mark+'.svg');
         const logo = site.loadingLogo || selected.mark+'.svg';
         document.documentElement.dataset.loadingLogo = logo;

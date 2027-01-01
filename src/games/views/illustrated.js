@@ -1,3 +1,4 @@
+import { t, locale } from '../../i18n/index.js';
 import { homeHelp } from '../../display.js';
 import { icon } from '../../icons.js';
 import { escape, lengths } from '../../table.js';
@@ -20,7 +21,7 @@ export function titleHTML(resume, prefs) {
   const heading = escape(game.rosterTitle);
   const sub = escape(title.bookSubtitle || '');
   const visible = cast.filter(p => availability(p.id).visibility === 'visible').map(p => p.id);
-  const label = heading + '　' + visible.length + '人' + (sub ? 'の' + sub : '');
+  const label = locale !== 'ja' ? [heading,visible.length,sub].join(' ') : heading + '　' + visible.length + '人' + (sub ? 'の' + sub : '');
   const featured = title.featured?.filter(id => visible.includes(id)) || visible.slice(0, 4);
   const faces = featured.map(id => avatar(id)).join('');
   return `<div class="moon-home moon-title">
@@ -30,14 +31,14 @@ export function titleHTML(resume, prefs) {
       <div class="moon-wordmark"><h1 ${title.seal ? `data-seal="${escape(title.seal)}"` : ''} aria-label="${escape(game.title)}">${escape(game.title)}</h1>
         ${title.subtitle ? `<p>${escape(title.subtitle)}</p>` : ''}</div>
       <div class="moon-invite">
-        ${resume !== null ? primary('resume','つづきから') +
-          `<div class="moon-resume"><span>${escape(resume)}</span><button data-cmd="choose">新規対局 ${icon('chevron-right')}</button></div>`
-        : primary('choose','フリー対局')}
-        ${title.quick ? `<button class="moon-resume" data-cmd="quick" data-format="${title.quick}">すぐ打つ・${lengths[title.quick]} ${icon('chevron-right')}</button>` : ''}
+        ${resume !== null ? primary('resume',t('つづきから')) +
+          `<div class="moon-resume"><span>${escape(resume)}</span><button data-cmd="choose">${t('新規対局')} ${icon('chevron-right')}</button></div>`
+        : primary('choose',t('フリー対局'))}
+        ${title.quick ? `<button class="moon-resume" data-cmd="quick" data-format="${title.quick}">${t('すぐ打つ・')}${lengths[title.quick]} ${icon('chevron-right')}</button>` : ''}
         ${modeLinks('title')}
         <button class="moon-book-link" data-guest-book aria-label="${label}">
           <span>${faces}</span><b>${heading}</b><span>${sub}</span> ${icon('chevron-right')}</button>
-        ${themes ? `<div class="moon-themes"><strong>卓の装い</strong>${themes}</div>` : ''}
+        ${themes ? `<div class="moon-themes"><strong>${t('卓の装い')}</strong>${themes}</div>` : ''}
       </div>
     </section>
     ${footer({ bookLink: false })}${homeHelp()}
@@ -45,13 +46,13 @@ export function titleHTML(resume, prefs) {
 }
 
 export function lineupHTML(seats, playerName) {
-  return seatPositions(seats).map((pos, i) => {
+  return seatPositions(seats).map(label=>t(label)).map((pos, i) => {
     const person = i === 0 ? character(seats[i]) : opponentProfile(seats[i], seats.length === 3);
-    const label = person ? caption(person, setup, i === 0) : 'ランダム';
-    return `<button data-pick="${i}" aria-label="${pos}${i === 0 && playerName ? '　' + escape(playerName) : ''}　${i === 0 ? 'アバター ' : ''}${label}を変更">
+    const label = person ? caption(person, setup, i === 0) : t('ランダム');
+    return `<button data-pick="${i}" aria-label="${pos}${i === 0 && playerName ? '　' + escape(playerName) : ''}　${i === 0 ? t('アバター')+' ' : ''}${label}${t('を変更')}">
       ${person ? avatar(person.id) : `<i>${icon('shuffle')}</i>`}
       ${seatLabel(pos,i,playerName)}<strong>${label}</strong>
-      <small>${i === 0 ? 'アバター' : '変更'} ${icon('chevron-right')}</small>
+      <small>${i === 0 ? t('アバター') : t('変更')} ${icon('chevron-right')}</small>
     </button>`;
   }).join('');
 }
@@ -61,7 +62,7 @@ export function selectionHTML(rules, seats, playerName) {
     ${toolbar('moon-bar', true)}
     <section class="moon-seating">
       ${roomTitle(rules)}
-      <fieldset><legend class="sr-only">対局形式</legend>
+      <fieldset><legend class="sr-only">${t('対局形式')}</legend>
         ${rooms(rules).map(([key, description]) =>
           `<label><input type="radio" name="length" value="${key}" aria-label="${lengths[key]}" ${rules.length === key ? 'checked' : ''}>
           ${setup.images?.[key] ? `<img alt="" draggable="false" src="${image(setup.images[key])}">` : ''}
@@ -69,23 +70,23 @@ export function selectionHTML(rules, seats, playerName) {
         ).join('')}
       </fieldset>
       <div class="moon-rules">${matchControls(rules)}</div>
-      <div class="moon-opponents"><h2>対局者</h2><button data-randomize>相手をランダムに</button>
-        <button data-shuffle aria-label="対戦相手${seats.length-1}人をシャッフル">${icon('shuffle')}シャッフル</button></div>
+      <div class="moon-opponents"><h2>${t('対局者')}</h2><button data-randomize>${t('相手をランダムに')}</button>
+        <button data-shuffle aria-label="${t('対戦相手{n}人をシャッフル',{n:seats.length-1})}">${icon('shuffle')}${t('シャッフル')}</button></div>
       <div class="moon-seats" data-lineup>${lineupHTML(seats, playerName)}</div>
-      <p>${sharedStrategy(game, rules.sanma) ? '起家とランダムの席は抽選です。CPUの打ち方は共通です。' : 'ランダムの席と起家は、対局開始時に抽選します。'}</p>
-      ${primary('sit','対局開始')}
+      <p>${sharedStrategy(game, rules.sanma) ? t('起家とランダムの席は抽選です。CPUの打ち方は共通です。') : t('ランダムの席と起家は、対局開始時に抽選します。')}</p>
+      ${primary('sit',t('対局開始'))}
     </section>
   </div>`;
 }
 
 export const book = {
   panelClass: 'moon-portrait',
-  profileLabel: '立ち絵',
+  profileLabel: t('立ち絵'),
   artClass: 'guest-print',
   confirmClass: 'moon-primary',
   confirmIcon: icon('check'),
   caption: (person, isAvatar) => `<b>${caption(person, gallerySpec, isAvatar)}</b>`,
-  randomProfile: (isAvatar, opponents) => `<div class="moon-random">${icon('shuffle')}<strong>ランダム</strong>
+  randomProfile: (isAvatar, opponents) => `<div class="moon-random">${icon('shuffle')}<strong>${t('ランダム')}</strong>
     <p>${randomChoice(isAvatar, opponents)}</p></div>`,
   panel({ person, profile, card, art, nav, quote, menu, audition, stats, isAvatar, sanma }) {
     const style = person.style ? `<strong>${escape(person.style)}</strong>` : '';
@@ -104,7 +105,7 @@ export const book = {
       ${formats}
       <div class="guest-index">
         <div class="guest-head">
-          ${avatarHint || `<strong>${gallery ? escape(gallerySpec.heading || game.title + 'の雀士') : seatName + '<span>の雀士</span>'}</strong>`}
+          ${avatarHint || `<strong>${gallery ? escape(gallerySpec.heading || t('{title}の雀士',{title:game.title})) : locale === 'ja' ? seatName + '<span>の雀士</span>' : t('{seat}の対局者',{seat:seatName})}</strong>`}
           ${person?.style && !isAvatar ? `<small>${escape(person.style)}</small>` : ''}${random}
         </div>
         <div class="guest-list">${list}</div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 // Discards taken by another player remain public even when omitted from
 // the painted river. Separate rivers cannot establish inter-seat timing.
 export function safeWinds(players, code) {
@@ -6,7 +7,7 @@ export function safeWinds(players, code) {
     p.discards.some(d => d.tile.replace('0', '5') === kind)).map(p => p.wind);
 }
 
-const labels = { score: '持ち点', self: '自家差', leader: '首位差' };
+const labels = { score: t('持ち点'), self: t('自家差'), leader: t('首位差') };
 const signed = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero' });
 
 export function scoreViews(option) {
@@ -31,7 +32,7 @@ export function mountScoreGaps(felt, option, players, previous) {
     const next = views[(index + 1) % views.length];
     title.textContent = mode === 'score' ? name : labels[mode];
     button.dataset.gapView = mode;
-    button.title = name + '、' + count + '、' + labels[mode] + 'を表示中。' + labels[next] + 'に切り替え';
+    button.title = name + '、' + count + '、' + labels[mode] + t('を表示中。') + labels[next] + t('に切り替え');
     button.setAttribute('aria-label', button.title);
     for (const seat of seats) {
       const score = players.find(p => p.id === Number(seat.dataset.riverOwner)).score;
@@ -40,7 +41,7 @@ export function mountScoreGaps(felt, option, players, previous) {
       amount.textContent = text;
       amount.classList.toggle('long-score', text.length > 6);
       if (mode === 'score') seat.removeAttribute('aria-description');
-      else seat.setAttribute('aria-description', labels[mode] + ' ' + text + '点');
+      else seat.setAttribute('aria-description', labels[mode] + ' ' + text + t('点'));
     }
   }
   button.onclick = () => {

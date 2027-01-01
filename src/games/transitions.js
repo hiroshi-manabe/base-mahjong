@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import './transitions.css';
 import { game } from './catalog.js';
 import { registrations, region, settings } from './extensions.js';
@@ -137,10 +138,10 @@ function seating(s, layout) {
     return `<div class="deal-card" data-player="${p.id}" style="--i:${i}">
       ${avatar(p.characterId,'deal-portrait')}
       <b>${escape(p.wind)}</b><span data-font="name" dir="auto">${escape(nickname || person?.name || p.name)}</span>
-      <small>${p.id === 0 ? (nickname ? '自分' : 'あなた') : 'CPU'}　${format(p.score)}</small></div>`;
+      <small>${p.id === 0 ? (nickname ? t('自分') : t('あなた')) : 'CPU'}　${format(p.score)}</small></div>`;
   });
   return `<div class="deal-roster" data-layout="${layout}">
-    <div class="deal-heading"><small>${lengths[s.rules.length]}</small>対局開始</div>${cards.join('')}</div>`;
+    <div class="deal-heading"><small>${lengths[s.rules.length]}</small>${t('対局開始')}</div>${cards.join('')}</div>`;
 }
 
 // A deal is a staged visibility mask, never a second shuffle or a change
@@ -232,7 +233,7 @@ export async function openHand(intro, s, note, first, session, entrance) {
       if (config.continueButton) {
         proceed = document.createElement('button');
         proceed.className = 'deal-continue';
-        proceed.textContent = '対局へ';
+        proceed.textContent = t('対局へ');
         intro.append(proceed);
       }
       await wait(seatsMs,proceed);

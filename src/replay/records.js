@@ -1,3 +1,4 @@
+import { t, locale, number as formatted } from '../i18n/index.js'
 import { hasYaku } from '../games/challenges.js'
 import { defaultNotation } from '../games/notation.js'
 // A replay is private study data. Never interpret imported data as a live save
@@ -217,16 +218,18 @@ export function composeMove(record,h,frame,selection) {
   return next
 }
 
-export function goalText(spec, notation = defaultNotation) {
-  if (spec?.goal==='points') return spec.points.toLocaleString('ja-JP')+notation.text('点以上で和了')
-  if (spec?.goal==='yaku') return notation.yaku(spec.yaku)+notation.text('で和了')
-  return spec?.goal==='win'?notation.text('和了する'):'自由練習'
+export function goalText(spec, notation = locale==='ja' ? defaultNotation : {text:t,yaku:t}) {
+  if (spec?.goal==='points') return locale==='ja' ? formatted(spec.points)+notation.text('点以上で和了')
+    : t('{n}点以上で和了',{n:formatted(spec.points)})
+  if (spec?.goal==='yaku') return locale==='ja' ? notation.yaku(spec.yaku)+notation.text('で和了')
+    : t('{yaku}で和了',{yaku:notation.yaku(spec.yaku)})
+  return spec?.goal==='win'?notation.text('和了する'):t('自由練習')
 }
 
-export function verdict(spec, result, notation = defaultNotation) {
+export function verdict(spec, result, notation) {
   if (!spec || spec.goal==='practice' || !result || result.moreWinners) return ''
   const win = [...(result.previousWins??[]),result].find(w=>w.winner===0)
   const success = win && (spec.goal==='win' || (spec.goal==='points' && win.points>=spec.points) ||
     (spec.goal==='yaku' && hasYaku(win.yaku,spec.yaku)))
-  return (success?'達成　':'未達成　')+goalText(spec,notation)
+  return t(success?'達成':'未達成')+'　'+goalText(spec,notation)
 }

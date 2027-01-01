@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.js';
 import { homeHelp } from '../../display.js';
 import { escape } from '../../table.js';
 import { game } from '../catalog.js';
@@ -5,7 +6,7 @@ import { modeAction, modeLinks, statusHTML, titleStatus } from '../mode-links.js
 import { title, image, toolbar } from './common.js';
 
 // The toolbar stays accessible even on pages whose illustration fills the screen.
-const nav = { ...(game.replay?.enabled && {replay:'牌譜'}), book: game.rosterTitle, stats: '成績', help: '遊び方', yaku: '役一覧', credits: 'クレジット' };
+const nav = { ...(game.replay?.enabled && {replay:t('牌譜')}), book: game.rosterTitle, stats: t('成績'), help: t('遊び方'), yaku: t('役一覧'), credits: t('クレジット') };
 const placement = (rect, canvas) => ['left','top','width','height'].map((prop,i) =>
   `${prop}:${rect[i] * 100 / canvas[i%2]}%`).join(';');
 
@@ -16,7 +17,7 @@ export function titleHTML(resume) {
   if (![title.landscape,title.portrait].some(spec=>spec?.tools || spec?.pages?.some(page=>page.tools)))
     return `<div class="art-home">${bar}${stage}${links}</div>`;
   return `<div class="art-home">${stage}<div class="art-drawer" id="art-drawer">
-    <button data-fold>閉じる</button>${bar}${links}</div></div>`;
+    <button data-fold>${t('閉じる')}</button>${bar}${links}</div></div>`;
 }
 
 function controlHTML(control, primary, canResume, canvas) {
@@ -52,9 +53,9 @@ function render(stage, footer, spec, view) {
       <img src="${image(view.background)}" alt="" class="art-background" draggable="false">
       ${layers.map(l=>`<img class="art-layer" style="${placement(l.rect,canvas)};rotate:${l.angle ?? 0}deg" alt="" draggable="false" src="${image(l.image)}">`).join('')}
       ${controls.map(control => controlHTML(control, primary, canResume, canvas)).join('')}
-      ${tools ? `<button data-fold aria-expanded="false" aria-controls="art-drawer" aria-label="メニュー" style="${placement(tools,canvas)}">☰</button>` : ''}
+      ${tools ? `<button data-fold aria-expanded="false" aria-controls="art-drawer" aria-label="${t('メニュー')}" style="${placement(tools,canvas)}">☰</button>` : ''}
     </div>`;
-  const links = canResume ? { resume: 'つづきから', ...nav } : nav;
+  const links = canResume ? { resume: t('つづきから'), ...nav } : nav;
   footer.innerHTML = (canResume ? `<small>${escape(stage.dataset.resume)}</small>` : '') +
     modeLinks('title', undefined, controls) +
     Object.entries(links).filter(([command]) => !commands.has(command)).map(([command, label]) =>

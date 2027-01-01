@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { notation } from './current-notation.js';
 // The seat menu can show the same player information during a match.
 import { icon } from '../icons.js';
@@ -12,8 +13,8 @@ export function opponentProfile(id, sanma, policy) {
 }
 
 export function profileHint(person, sanma) {
-  if (sharedStrategy(game, sanma)) return 'CPUの打ち方は共通です。';
-  return person?.stats?.length ? 'グラフはCPUの打ち方の目安です。' : '';
+  if (sharedStrategy(game, sanma)) return t('CPUの打ち方は共通です。');
+  return person?.stats?.length ? t('グラフはCPUの打ち方の目安です。') : '';
 }
 
 export function tendencies(person, sanma) {
@@ -32,17 +33,17 @@ export function characterCard(person, inlineStats, isAvatar, sanma) {
   const subtitle = role || (isAvatar ? '' : style);
   const showStats = inlineStats && !isAvatar && (description || person.stats);
   const image = standing(id);
-  const faces = [['normal', '通常'], ['happy', 'うれしい'], ['sad', '悲しい']];
+  const faces = [['normal', t('通常')], ['happy', t('うれしい')], ['sad', t('悲しい')]];
   const portraits = faces.map(([mood, label]) => {
     const face = avatar(id, 'portrait', mood);
     return face ? `<figure>${face}<figcaption>${label}</figcaption></figure>` : '';
   }).join('');
   return `<div class="character-card${showStats ? ' base-profile' : ''}">
-    ${image ? `<button class="standing-open" aria-haspopup="dialog" aria-label="${escape(name)}の立ち絵を拡大">
+    ${image ? `<button class="standing-open" aria-haspopup="dialog" aria-label="${t('{name}の立ち絵を拡大',{name:escape(name)})}">
       ${image}${icon('maximize')}
     </button>` : ''}
     <div class="portrait-info">
-      <h3>${escape(name)}${person.reading ? `<span>${escape(person.reading)}</span>` : ''}${subtitle ? `<small>${escape(subtitle)}</small>` : ''}</h3>
+      <h3>${escape(name)}${person.reading && person.reading !== name ? `<span>${escape(person.reading)}</span>` : ''}${subtitle ? `<small>${escape(subtitle)}</small>` : ''}</h3>
       ${portraits ? `<div class="portrait-faces">${portraits}</div>` : ''}
       ${showStats && description ? `<p>${escape(description)}</p>` : ''}
       ${showStats ? tendencies(person, sanma) : ''}
@@ -58,8 +59,8 @@ export function installPortraitView(dialog) {
     if (!opener) return;
     const view = document.createElement('dialog');
     view.className = 'standing-view';
-    view.setAttribute('aria-label', '立ち絵');
-    view.innerHTML = `<button aria-label="立ち絵を閉じる">${icon('x')}</button>`;
+    view.setAttribute('aria-label', t('立ち絵'));
+    view.innerHTML = `<button aria-label="${t('立ち絵を閉じる')}">${icon('x')}</button>`;
     view.querySelector('button').append(opener.querySelector('img').cloneNode());
     view.addEventListener('click', () => view.close());
     view.addEventListener('close', () => view.remove());
@@ -70,7 +71,7 @@ export function installPortraitView(dialog) {
 }
 
 export function randomChoice(isAvatar, opponents) {
-  return isAvatar ? '対局開始時にアバターを抽選します。' : `対局開始時に、対戦相手${opponents}人が重ならないように抽選します。`;
+  return isAvatar ? t('対局開始時にアバターを抽選します。') : t('対局開始時に、対戦相手{n}人が重ならないように抽選します。',{n:opponents});
 }
 
 export function profileHTML(id, sanma = false, policy) {

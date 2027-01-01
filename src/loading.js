@@ -1,3 +1,4 @@
+import { t } from './i18n/index.js';
 import './loading.css';
 
 const panel = document.querySelector('#table-loading');
@@ -10,6 +11,13 @@ const retry = panel.querySelector('[data-loading-retry]');
 const silent = panel.querySelector('[data-loading-silent]');
 const track = panel.querySelector('.loading-track');
 let slowTimer;
+let loadingMusic = false;
+
+export function musicProgress(percent) {
+  loadingMusic = percent != null;
+  detail.textContent = loadingMusic ? t('対局BGMを準備中…') + ' ' + percent + '%' : t('対局エンジンを読み込み中…');
+  silent.hidden = !loadingMusic || choices.hidden;
+}
 
 function focusWaitingControl(button) {
   if (document.activeElement === table) button.focus({ preventScroll: true });
@@ -17,8 +25,8 @@ function focusWaitingControl(button) {
 
 export function showTableLoading(restoring, retryStart, startSilent) {
   clearTimeout(slowTimer);
-  stage.textContent = restoring ? '対局を再開します' : '卓を準備しています';
-  detail.textContent = '対局エンジンを読み込み中…';
+  stage.textContent = restoring ? t('対局を再開します') : t('卓を準備しています');
+  musicProgress(null);
   choices.hidden = true;
   retry.hidden = true;
   silent.hidden = true;
@@ -28,8 +36,8 @@ export function showTableLoading(restoring, retryStart, startSilent) {
   felt.setAttribute('aria-busy', 'true');
   panel.hidden = false;
   slowTimer = setTimeout(() => {
-    if (detail.textContent.includes('BGM')) silent.hidden = false;
-    else detail.textContent = '準備に時間がかかっています。';
+    if (loadingMusic) silent.hidden = false;
+    else detail.textContent = t('準備に時間がかかっています。');
     choices.hidden = false;
     focusWaitingControl(choices.querySelector('[data-cmd="title"]'));
   }, 8000);
@@ -37,18 +45,18 @@ export function showTableLoading(restoring, retryStart, startSilent) {
 
 export function engineReady(restoring) {
   silent.hidden = true;
-  stage.textContent = restoring ? '保存した局面を復元中…' : '配牌中…';
+  stage.textContent = restoring ? t('保存した局面を復元中…') : t('配牌中…');
   if (choices.hidden) detail.textContent = '';
 }
 
-export function tableLoadFailed(reason = '') {
+export function tableLoadFailed(musicFailed = false) {
   clearTimeout(slowTimer);
-  stage.textContent = '対局を開始できませんでした';
-  detail.textContent = reason + 'もう一度読み込んでください。';
+  stage.textContent = t('対局を開始できませんでした');
+  detail.textContent = (musicFailed ? t('対局BGMを読み込めませんでした。') : '') + t('もう一度読み込んでください。');
   track.hidden = true;
   choices.hidden = false;
   retry.hidden = false;
-  silent.hidden = !reason.includes('BGM');
+  silent.hidden = !musicFailed;
   felt.removeAttribute('aria-busy');
   focusWaitingControl(retry);
 }

@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.js';
 import { icon } from '../../icons.js';
 import { escape, lengths } from '../../table.js';
 import { availability, avatar, cast, character } from '../content.js';
@@ -29,7 +30,7 @@ function area(layout, key, html, attrs='', group) {
 function backButton(layout, onConditions) {
   const previous = layout.conditions && !onConditions;
   const cmd = previous ? 'conditions' : 'title';
-  const label = previous ? '条件に戻る' : 'タイトルへ';
+  const label = previous ? t('条件に戻る') : t('タイトルへ');
   function paint(page, prefix) {
     const step = onConditions && page.conditions;
     const [x,y,w,h] = step?.back || page.back;
@@ -55,12 +56,12 @@ function grid(layout, list, count) {
 }
 
 export function lineupHTML(seats, playerName) {
-  return seatPositions(seats).map((position,i)=>{
+  return seatPositions(seats).map(label=>t(label)).map((position,i)=>{
     const person = i ? opponentProfile(seats[i],seats.length === 3) : character(seats[i]);
-    const label = person ? caption(person,setup,!i) : 'ランダム';
-    return `<button data-pick="${i}" aria-label="${position}　${!i ? 'アバター ' : ''}${label}を変更">
+    const label = person ? caption(person,setup,!i) : t('ランダム');
+    return `<button data-pick="${i}" aria-label="${position}　${!i ? t('アバター') + ' ' : ''}${label}${t('を変更')}">
       ${person ? avatar(person.id) : `<i>${icon('shuffle')}</i>`}
-      ${seatLabel(position,i,playerName)}<strong>${label}</strong><small>${i ? 'CPU' : 'アバター'} ${icon('chevron-right')}</small>
+      ${seatLabel(position,i,playerName)}<strong>${label}</strong><small>${i ? 'CPU' : t('アバター')} ${icon('chevron-right')}</small>
     </button>`;
   }).join('');
 }
@@ -71,22 +72,22 @@ export function selectionHTML(rules, seats, playerName, step) {
   const lengthsHTML = rooms(rules).map(([key])=>
     `<label><input type="radio" name="length" value="${key}" aria-label="${lengths[key]}" ${rules.length === key ? 'checked' : ''}>
       ${lengths[key]}</label>`).join('');
-  const lengthAttrs = 'role="radiogroup" aria-label="対局形式"';
+  const lengthAttrs = `role="radiogroup" aria-label="${t('対局形式')}"`;
   if (spec.conditions && step !== 'seats') {
     const part = (key,html) => area(spec,key,html,'','conditions');
     const back = backButton(spec,true);
     return frame(spec,'seat-scene',
-      slot('header','<h1>対局条件</h1>'+toolbarTools()) +
+      slot('header',`<h1>${t('対局条件')}</h1>`+toolbarTools()) +
       part('panel','') +
       part('options',roomTitle(rules)+`<div class="condition-lengths" ${lengthAttrs}>${lengthsHTML}</div>`+matchControls(rules)) +
-      (spec.conditions.back ? part('back',back) : slot('back',back)) + part('create','<button data-cmd="seating">配席へ</button>'),
+      (spec.conditions.back ? part('back',back) : slot('back',back)) + part('create',`<button data-cmd="seating">${t('配席へ')}</button>`),
       'data-step="conditions"');
   }
   let roster = '';
   if (spec.roster) {
     const people = cast.filter(p=>availability(p.id).opponent);
     const list = people.map(p=>`<button data-roster-id="${p.id}">${avatar(p.id)}<span>${escape(p.name)}</span></button>`).join('');
-    roster = slot('roster',grid(spec,list,people.length),'aria-label="対戦相手の候補" role="group"');
+    roster = slot('roster',grid(spec,list,people.length),`aria-label="${t('対戦相手の候補')}" role="group"`);
   }
   return frame(spec,'seat-scene',
     slot('header',roomTitle(rules)+toolbarTools()) +
@@ -94,9 +95,9 @@ export function selectionHTML(rules, seats, playerName, step) {
     slot('options',matchControls(rules)) +
     roster +
     slot('seats',lineupHTML(seats,playerName),`data-lineup data-columns="${Math.min(spec.seatColumns || 4,seats.length)}"`) +
-    slot('shuffle',`<button data-shuffle>${icon('shuffle')}シャッフル</button><button data-randomize>ランダムに戻す</button>`) +
+    slot('shuffle',`<button data-shuffle>${icon('shuffle')}${t('シャッフル')}</button><button data-randomize>${t('ランダムに戻す')}</button>`) +
     slot('back',backButton(spec,false)) +
-    slot('start','<button data-cmd="sit">対局開始</button>'),'data-step="seats"');
+    slot('start',`<button data-cmd="sit">${t('対局開始')}</button>`),'data-step="seats"');
 }
 
 // Only the seat picker uses this layout. The gallery keeps its own navigation,
@@ -104,7 +105,7 @@ export function selectionHTML(rules, seats, playerName, step) {
 export function pickerLayout({ isAvatar, list, count, random, detail, confirm, avatarHint, seatName }) {
   const spec = book.layout;
   return frame(spec,'cast-scene',
-    area(spec,'grid', `<div class="setup-grid-tools">${avatarHint || `<strong>${seatName}の対局者</strong>`}${random}</div>
+    area(spec,'grid', `<div class="setup-grid-tools">${avatarHint || `<strong>${t('{seat}の対局者',{seat:seatName})}</strong>`}${random}</div>
       ${grid(spec,list,count)}`) +
     area(spec,'detail',detail,'aria-live="polite"') +
     area(spec,'confirm',confirm),isAvatar ? 'data-avatar' : '');

@@ -1,3 +1,4 @@
+import { storyText, t } from '../i18n/index.js';
 import { matchFormats, restoreModeResult } from './mode-session.js';
 
 // Scenario files are compiled into ordinary ES modules. Only the host
@@ -70,7 +71,7 @@ export function storyMode(program, options) {
   const {points,stops} = bookmarks(program);
   const version = options.version ?? 1;
   return async function run(host) {
-    const {entry,params,signal,matches,navigation,statistics,layer,players,roster,prefs} = host;
+    const {i18n,entry,params,signal,matches,navigation,statistics,layer,players,roster,prefs} = host;
     const { _story = {}, ...progress } = host.progress.read();
     // One mode shares flags across chapters. A rival's current page,
     // however, belongs only to the route that selected that rival.
@@ -85,7 +86,7 @@ export function storyMode(program, options) {
     const effects = options.effects?.({layer,signal,assets,prefs});
     let pending = matches.result;
     const result = pending ?? (saved?.result ? restoreModeResult(saved.result) : null);
-    const ctx = { entry,params,signal,layer,players,roster,prefs,navigation,statistics,progress,view,assets,formats:host.formats,
+    const ctx = {i18n, entry,params,signal,layer,players,roster,prefs,navigation,statistics,progress,view,assets,formats:host.formats,
       helpers:options.helpers ?? {},art,chapterStyle,
       result,rank:result?.player.rank ?? null,effects };
     let pc = saved ? stops.get(saved.point) : lookup(labels,entry);
@@ -111,7 +112,7 @@ export function storyMode(program, options) {
 
     async function show(choices, resume = false) {
       const current = page = new AbortController();
-      const buttons = choices.map(({text,action})=>({text:expand(text,ctx),choose() {
+      const buttons = choices.map(({text,action})=>({text:expand(t(storyText(text)),ctx),choose() {
         if (signal.aborted || current.signal.aborted) return;
         current.abort();
         return execute(action);
@@ -174,7 +175,7 @@ export function storyMode(program, options) {
           case 'say':
           case 'select': {
             const say = inst.op==='say';
-            text = say ? expand(inst.text,ctx) : '';
+            text = say ? expand(storyText(inst.text),ctx) : '';
             const selection = say ? (!starts.has(pc+1) && ops[pc+1]) : inst;
             const choices = selection?.op==='select'
               ? selection.choices.map(c=>({text:c.text,action:()=>{ pc=labels[c.target]; return advance(); }}))

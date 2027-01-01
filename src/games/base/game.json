@@ -1,5 +1,15 @@
 {
   "formatVersion": 1,
+  "languages": {
+    "default": "ja",
+    "supported": {
+      "ja": {},
+      "en": { "content": "./locales/en.json", "dialogue": "en", "dialogueVoice": "ja", "announcements": "ja" },
+      "zh-Hans": { "content": "./locales/zh-Hans.json", "dialogue": "zh-Hans", "dialogueVoice": "ja", "announcements": "ja" },
+      "zh-Hant": { "content": "./locales/zh-Hant.json", "dialogue": "zh-Hant", "dialogueVoice": "ja", "announcements": "ja" },
+      "ko": { "content": "./locales/ko.json", "dialogue": "ko", "dialogueVoice": "ja", "announcements": "ja" }
+    }
+  },
   "table": { "callSelection": "both" },
   "replay": { "enabled": true, "wall": true, "practiceWall": true },
   "formats": {

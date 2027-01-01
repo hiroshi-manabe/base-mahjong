@@ -1,3 +1,5 @@
+import { t, locale } from '../i18n/index.js'
+import { label, seatLabel, displayNames } from './labels.js'
 import { cpuFor } from '../games/formats.js'
 import { game } from '../games/catalog.js'
 import { notation } from '../games/current-notation.js'
@@ -14,12 +16,12 @@ import './room.css'
 
 const opt = game.replay
 const speeds = opt.speeds || [.5,1,2,4]
-const button = (cmd,text,style='') => `<button data-r="${cmd}" class="${style}">${text}</button>`
+const button = (cmd,text,style='') => `<button data-r="${cmd}" class="${style}">${label(text)}</button>`
 const header = (title,back='') => `<header class="bm-heading">${back}<h2>${escape(title)}</h2>${button('close','閉じる')}</header>`
 const options = (list,value) => list.map((item,i)=>
   `<option value="${i}"${i===value?' selected':''}>${escape(item)}</option>`).join('')
 const status = '<div role="status" class="bm-message"></div>'
-const dateFormat = new Intl.DateTimeFormat('ja-JP',{dateStyle:'short',timeStyle:'short'})
+const dateFormat = new Intl.DateTimeFormat(locale,{dateStyle:'short',timeStyle:'short'})
 
 function download(record, anonymous, paipu) {
   const blob = new Blob([exportReplay(record,{anonymous,paipu})],{type:'application/json'})
@@ -36,7 +38,7 @@ export function openRoom(config) {
   const room = document.createElement('dialog')
   room.className='bm-room'
   room.dataset.density=opt.density || 'normal'
-  room.setAttribute('aria-label','牌譜と局面')
+  room.setAttribute('aria-label',t('牌譜と局面'))
   document.body.append(room)
   const find = s => room.querySelector(s)
   let owner
@@ -60,7 +62,7 @@ export function openRoom(config) {
   }
   function message(text) {
     const node=find('.bm-message')
-    if (node) node.textContent=text
+    if (node) node.textContent=t(text)
   }
   function edit(record,handIndex=0) {
     const signal = reset()
@@ -73,27 +75,27 @@ export function openRoom(config) {
 
   async function list(target) {
     const signal=reset()
-    mount(header('牌譜と局面')+status+'<p>読み込み中…</p>')
+    mount(header(t('牌譜と局面'))+status+`<p>${label('読み込み中…')}</p>`)
     const {rows,temporary} = await library.read()
     if (signal.aborted) return
     const selected=target && rows.find(r=>r.id===target)
     if (selected) return study(selected.record)
     const saved = rows.map(({date,auto,record:r},i)=>`<li data-index="${i}">
-      <button data-r="open"><small>${dateFormat.format(date)}　${auto?r.scenario?'練習':'対局':'保存'}${r.estimated?'・推定あり':''}</small>
+      <button data-r="open"><small>${dateFormat.format(date)}　${label(auto?r.scenario?'練習':'対局':'保存')}${r.estimated?label('・推定あり'):''}</small>
       <b>${escape(caption(r))}</b>
-      <span>${r.focus?roundTitle(r.hands[r.focus.hand])+' ・ '+r.focus.event+'手順目':r.hands.length+'局'}　${r.names.map(escape).join(' ／ ')}</span></button>
+      <span>${r.focus?escape(roundTitle(r.hands[r.focus.hand]))+' ・ '+label('{n}手順目',{n:r.focus.event}):label('{n}局',{n:r.hands.length})}　${displayNames(r).map(escape).join(' ／ ')}</span></button>
       ${button('remove','削除')}</li>`).join('')
-    mount(header('牌譜と局面')+`<div class="bm-library">
+    mount(header(t('牌譜と局面'))+`<div class="bm-library">
       <div class="bm-actions">${opt.editor!==false?button('new','局面を作る','bm-main'):''}
       ${opt.exchange!==false?button('import','ファイルを開く')+'<input type="file" accept=".json,application/json" hidden>':''}</div>
       ${status}
-      <section class="bm-sample"><div><small>練習問題</small><h3>東単騎への一手</h3>
-      <p>一手ずつ進めたり、好きな席から打ち直したりできます。</p></div>
-      ${counts.map(n=>`<button data-r="example" data-count="${n}">${n===3?'三':'四'}人打ち</button>`).join('')}</section>
-      <h3>この端末の記録</h3><p>終了した対局と練習を各${opt.limit??30}件まで自動保存します。自分で保存した局面は削除するまで残ります。</p>
-      ${temporary?'<p>端末に保存できない記録は、このページを閉じると消えます。</p>':''}
-      <ul>${saved || '<li>まだ記録がありません。対局中のメニューからも局面を保存できます。</li>'}</ul>
-      ${opt.exchange!==false?'<p>ベース麻雀の牌譜と、電脳麻将の対応する四人打ち牌譜を読み込めます。JSON 形式で 2 MiB 以内、1ファイルに1対局です。</p>':''}</div>`)
+      <section class="bm-sample"><div><small>${label('練習問題')}</small><h3>${label('東単騎への一手')}</h3>
+      <p>${label('一手ずつ進めたり、好きな席から打ち直したりできます。')}</p></div>
+      ${counts.map(n=>`<button data-r="example" data-count="${n}">${label(n===3?'三人打ち':'四人打ち')}</button>`).join('')}</section>
+      <h3>${label('この端末の記録')}</h3><p>${label('終了した対局と練習を各{limit}件まで自動保存します。自分で保存した局面は削除するまで残ります。',{limit:opt.limit??30})}</p>
+      ${temporary?`<p>${label('端末に保存できない記録は、このページを閉じると消えます。')}</p>`:''}
+      <ul>${saved || `<li>${label('まだ記録がありません。対局中のメニューからも局面を保存できます。')}</li>`}</ul>
+      ${opt.exchange!==false?`<p>${label('ベース麻雀の牌譜と、電脳麻将の対応する四人打ち牌譜を読み込めます。JSON 形式で 2 MiB 以内、1ファイルに1対局です。')}</p>`:''}</div>`)
     if (target) message('指定の牌譜が見つかりませんでした。')
     const input=find('input[type=file]')
     if (input) input.onchange=async()=>{
@@ -119,7 +121,7 @@ export function openRoom(config) {
         case 'example':return study(example(+b.dataset.count))
         case 'open':return study(row.record)
         case 'remove':
-          if (!window.confirm('この記録を削除しますか？')) return
+          if (!window.confirm(t('この記録を削除しますか？'))) return
           if (!await library.remove(row.id)) return message('削除できませんでした。')
           if (!signal.aborted) list()
       }
@@ -135,50 +137,51 @@ export function openRoom(config) {
     const frame=()=>steps[index]
     const bookmark=()=>({...record,focus:{hand,event:index,seat}})
     const cpu=cpuFor(game,!!record.rules.sanma)
-    const spec=record.scenario || {title:'練習局',goal:'practice',points:8000,yaku:'立直'}
+    const spec=record.scenario || {title:t('練習局'),goal:'practice',points:8000,yaku:'立直'}
+    const names = displayNames(record)
     const nextChoice=dir=>{
       for(let i=index+dir;steps[i];i+=dir) if (steps[i].choices[seat]) return i
     }
     const wallButton=opt.wall?button('wall','牌山'):''
     const tools=`<div class="bm-tools">
       <div class="bm-actions">
-        <select data-hand aria-label="局">${options(record.hands.map(roundTitle),hand)}</select>
-        <select data-seat aria-label="視点"></select>
+        <select data-hand aria-label="${label('局')}">${options(record.hands.map(roundTitle),hand)}</select>
+        <select data-seat aria-label="${label('視点')}"></select>
         ${opt.reveal!==false?button('reveal','全員の手牌'):''}
         ${wallButton}${button('board','卓で見る')}
       </div>
       <div class="bm-play">
         ${button('prev','前へ')}${button('play','再生','bm-main')}${button('next','次へ')}
-        <select aria-label="再生速度" data-speed>${options(speeds.map(s=>s+'倍'),speeds.indexOf(speed))}</select>
-        <input type="range" aria-label="手順" data-step min="0" step="1">
-        <select aria-label="手順を選択" data-event></select>
+        <select aria-label="${label('再生速度')}" data-speed>${options(speeds.map(speed=>t('{speed}倍',{speed})),speeds.indexOf(speed))}</select>
+        <input type="range" aria-label="${label('手順')}" data-step min="0" step="1">
+        <select aria-label="${label('手順を選択')}" data-event></select>
       </div></div>`
     mount(header(caption(record),button('list','一覧'))+status+
-      (record.estimated?'<p class="bm-warning">推定あり　未公開の山・見送り・ルールを補っています。打ち直した先のツモは一例です。</p>':'')+
+      (record.estimated?`<p class="bm-warning">${label('推定あり　未公開の山・見送り・ルールを補っています。打ち直した先のツモは一例です。')}</p>`:'')+
       (opt.position==='bottom'?'':tools)+'<div class="bm-position"></div><div class="bm-panel"></div>'+
       (opt.position==='bottom'?tools:'')+`
       <div class="bm-practice">
         ${opt.takeover!==false?`<div class="bm-actions">
         <strong>${escape(goalText(record.scenario,notation))}</strong>
         ${button('before','前の選択')}${button('after','次の選択')}
-        ${cpu.strengthSelection?`<label>CPU <select data-strength>${options(['入門','標準','強い'],['easy','normal','strong'].indexOf(record.rules.level ?? cpu.strength))}</select></label>`:''}
+        ${cpu.strengthSelection?`<label>CPU <select data-strength>${options(['入門','標準','強い'].map(key=>t(key)),['easy','normal','strong'].indexOf(record.rules.level ?? cpu.strength))}</select></label>`:''}
         ${button('branch','この席で打つ','bm-main')}</div><p class="bm-tip"></p>`:''}
         <div class="bm-actions">${button('save','この局面を保存')}
         ${opt.editor!==false?button('edit','配牌を編集'):''}
         </div>
       </div>
-      ${opt.editor!==false?`<details ${writing?'open':''}><summary>手順を編集</summary><div class="bm-write"></div></details>`:''}
-      ${opt.editor!==false && opt.takeover!==false?`<details><summary>この局面から練習問題を作る</summary>
-      <p>この局と選択中の手順・視点をコピーします。元の記録は変更しません。</p>
+      ${opt.editor!==false?`<details ${writing?'open':''}><summary>${label('手順を編集')}</summary><div class="bm-write"></div></details>`:''}
+      ${opt.editor!==false && opt.takeover!==false?`<details><summary>${label('この局面から練習問題を作る')}</summary>
+      <p>${label('この局と選択中の手順・視点をコピーします。元の記録は変更しません。')}</p>
       <form class="bm-actions bm-task">
-        <label>問題名 <input name="title" required maxlength="40" size="14" value="${escape(spec.title)}"></label>
-        <select aria-label="目標" name="goal">${options(['自由練習',notation.term('和了'),'打点','役'],['practice','win','points','yaku'].indexOf(spec.goal))}</select>
-        <label data-target-points>最低点 <input type="number" name="points" step="100" min="100" max="999900" value="${spec.points}"></label>
-        <select name="yaku" aria-label="目標の役"></select><button type="submit">問題を開く</button>
+        <label>${label('問題名')} <input name="title" required maxlength="40" size="14" value="${escape(spec.title)}"></label>
+        <select aria-label="${label('目標')}" name="goal">${options([t('自由練習'),notation.term('和了'),t('打点'),t('役')],['practice','win','points','yaku'].indexOf(spec.goal))}</select>
+        <label data-target-points>${label('最低点')} <input type="number" name="points" step="100" min="100" max="999900" value="${spec.points}"></label>
+        <select name="yaku" aria-label="${label('目標の役')}"></select><button type="submit">${label('問題を開く')}</button>
       </form></details>`:''}
-      ${opt.exchange!==false?`<details><summary>書き出し・共有</summary>
-      <p>全員の手牌と牌山を含みます。問題名などに個人情報がないか確認してください。</p>
-      <div class="bm-actions"><label><input type="checkbox" checked data-private> 名前を伏せる</label>
+      ${opt.exchange!==false?`<details><summary>${label('書き出し・共有')}</summary>
+      <p>${label('全員の手牌と牌山を含みます。問題名などに個人情報がないか確認してください。')}</p>
+      <div class="bm-actions"><label><input type="checkbox" checked data-private> ${label('名前を伏せる')}</label>
       ${button('download','牌譜を保存（JSON）')}${!record.rules.sanma?button('paipu','電脳麻将形式'):''}</div></details>`:''}`)
     const task=find('.bm-task')
     if (task) {
@@ -192,7 +195,7 @@ export function openRoom(config) {
       goal.onchange()
       task.onsubmit=e=>{
         e.preventDefault()
-        const scenario={title:task.elements.namedItem('title').value.trim() || '練習局',
+        const scenario={title:task.elements.namedItem('title').value.trim() || t('練習局'),
           goal:['practice','win','points','yaku'][+goal.value],points:points.disabled?8000:points.valueAsNumber,yaku:yaku.value}
         study({...record,scenario,hands:[record.hands[hand]],focus:{hand:0,event:index,seat}})
       }
@@ -209,38 +212,38 @@ export function openRoom(config) {
       find('[data-step]').max=steps.length-1
       find('[data-step]').value=index
       find('[data-event]').value=index
-      if (!controlsOnly) find('.bm-position').innerHTML=studyHTML(f,seat,all)
+      if (!controlsOnly) find('.bm-position').innerHTML=studyHTML(f,seat,all,names)
       for (const parent of [room,bar]) {
         parent.querySelector('[data-r=prev]').disabled=!index && !hand
         parent.querySelector('[data-r=next]').disabled=index===steps.length-1 && hand===record.hands.length-1
-        parent.querySelector('[data-r=play]').textContent=timer?'停止':'再生'
+        parent.querySelector('[data-r=play]').textContent=t(timer?'停止':'再生')
         parent.querySelector('[data-r=reveal]')?.setAttribute('aria-pressed',String(all))
       }
       if (opt.takeover!==false) {
         find('[data-r=before]').disabled=nextChoice(-1)==null
         find('[data-r=after]').disabled=nextChoice(1)==null
         find('[data-r=branch]').disabled=!f.choices[seat]
-        find('.bm-tip').textContent=f.choices[seat]?'この局だけを練習します。中断中の対局や成績には影響しません。':'視点を切り替えるか、この席の選択がある手順に移動してください。'
+        find('.bm-tip').textContent=t(f.choices[seat]?'この局だけを練習します。中断中の対局や成績には影響しません。':'視点を切り替えるか、この席の選択がある手順に移動してください。')
       }
       if (!controlsOnly && opt.editor!==false) find('.bm-write').innerHTML=authorForm(f)
       if (board) {
         bar.querySelector('small').textContent=text
         if (!controlsOnly) {
-          const [view,last,open]=projectedFrame(f,seat,localCast(record,seat),all)
+          const [view,last,open]=projectedFrame(f,seat,localCast(record,seat),all,names)
           view.replacements=replacementCount(steps,index)
           board.draw(view,last,open)
         }
       }
       const round=roundTitle(record.hands[hand])
       const wall=inspector && inspectWall({round:record.hands[hand].round,table:f.table,seat,steps,index,estimated:record.estimated})
-      inspector?.update({snapshot:wall,table:f.table,text:round+'　'+text,index,max:steps.length-1,
+      inspector?.update({snapshot:wall,table:f.table,names,text:round+'　'+text,index,max:steps.length-1,
         prev:!!(hand || index),next:index<steps.length-1 || hand<record.hands.length-1,playing:!!timer})
       feed.update(Object.freeze({hand,event:index,seat,all,title:text,round,...(wall && {wall}),
         scores:Object.freeze(f.table.players.map(p=>p.score)),hands:Object.freeze(f.racks.map(({tiles,drawn},i)=>
           all || i===seat ? Object.freeze(drawn?[...tiles,drawn]:[...tiles]) : null))}))
     }
     function menus() {
-      find('[data-seat]').innerHTML=options(frame().table.players.map(p=>p.wind+'家　'+p.name),seat)
+      find('[data-seat]').innerHTML=options(frame().table.players.map(p=>seatLabel(p.wind)+'　'+names[p.id]),seat)
       find('[data-event]').innerHTML=options(steps.map((f,i)=>i+'　'+eventTitle(f,seat,all)),index)
       find('[data-hand]').value=hand
     }
@@ -316,7 +319,7 @@ export function openRoom(config) {
       resume.cpu=resume.lineup.slice(1).map(()=>strength?{strength:resume.rules.level}:null)
       const back=bookmark()
       close()
-      onPlay(resume,{scenario:record.scenario??{title:'打ち直し',goal:'practice',points:8000,yaku:'立直'},
+      onPlay(resume,{scenario:record.scenario??{title:t('打ち直し'),goal:'practice',points:8000,yaku:'立直'},
         inspect:opt.practiceWall ? (table,signal)=>practicePanel(resume.round,record.estimated,table,signal,opt.wallLayout) : null,
         estimated:record.estimated,verdict:r=>verdict(record.scenario,r,notation),back:()=>openRoom({...config,initial:back})})
     }

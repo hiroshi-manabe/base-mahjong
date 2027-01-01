@@ -1,3 +1,5 @@
+import { t, number, locale } from '../i18n/index.js'
+import { label, displayNames } from './labels.js'
 import { tile, tileName } from '../tiles.js'
 import { escape } from '../table.js'
 import { notation } from '../games/current-notation.js'
@@ -10,55 +12,55 @@ const winds = ['東', '南', '西', '北']
 
 const layout = `
 <header>
-  <button type="button" data-back>戻る</button>
-  <h2>局面作成</h2>
-  <button type="submit">この局を開く</button>
+  <button type="button" data-back>${label('戻る')}</button>
+  <h2>${label('局面作成')}</h2>
+  <button type="submit">${label('この局を開く')}</button>
 </header>
 <p class="bm-notice" role="alert"></p>
 <div class="bm-body">
   <section class="bm-deal">
     <div class="bm-line">
-      <h3>配牌</h3>
-      <select name="count" aria-label="人数"></select>
-      <button type="button" data-undo>元に戻す</button>
+      <h3>${label('配牌')}</h3>
+      <select name="count" aria-label="${label('人数')}"></select>
+      <button type="button" data-undo>${label('元に戻す')}</button>
     </div>
     <div class="bm-seats"></div>
     <div class="bm-rack"></div>
     <div class="bm-next">
-      <div><h3>ツモ順 <small>親の第一ツモから順に</small></h3><div class="bm-draws"></div></div>
-      <div><h3>表示牌</h3><div class="bm-indicator"></div></div>
+      <div><h3>${label('ツモ順')} <small>${label('親の第一ツモから順に')}</small></h3><div class="bm-draws"></div></div>
+      <div><h3>${label(locale === 'ja' ? '表示牌' : 'ドラ表示')}</h3><div class="bm-indicator"></div></div>
     </div>
     <div class="bm-line bm-pick">
       <strong aria-live="polite"></strong>
-      <button type="button" data-clear>1枚消す</button>
-      <button type="button" data-row>列を消す</button>
+      <button type="button" data-clear>${label('1枚消す')}</button>
+      <button type="button" data-row>${label('列を消す')}</button>
     </div>
     <div class="bm-palette"></div>
-    <p>枠を選んでから牌を押すと次の枠に進みます。数字は残り枚数です。空欄は局を開くときに自動で埋まります。</p>
-    <p class="bm-source">元の配牌と牌山から一局分のコピーを作ります。打牌や鳴きの履歴は引き継ぎません。</p>
+    <p>${label('枠を選んでから牌を押すと次の枠に進みます。数字は残り枚数です。空欄は局を開くときに自動で埋まります。')}</p>
+    <p class="bm-source"></p>
   </section>
   <section class="bm-options">
-    <h3>練習の設定</h3>
-    <label>タイトル<input name="title" maxlength="40" placeholder="練習局"></label>
+    <h3>${label('練習の設定')}</h3>
+    <label>${label('タイトル')}<input name="title" maxlength="40" placeholder="${label('練習局')}"></label>
     <div class="bm-fields">
-      <label>目標<select name="goal">
-        <option value="practice">自由練習</option><option value="win">${escape(notation.text('和了する'))}</option>
-        <option value="points">得点を狙う</option><option value="yaku">役を作る</option>
+      <label>${label('目標')}<select name="goal">
+        <option value="practice">${label('自由練習')}</option><option value="win">${escape(notation.text('和了する'))}</option>
+        <option value="points">${label('得点を狙う')}</option><option value="yaku">${label('役を作る')}</option>
       </select></label>
       <label>${escape(notation.text('和了点の下限'))}<input name="points" type="number" min="100" max="999900" step="100" inputmode="numeric" required></label>
       <label>${escape(notation.text('和了役'))}<select name="yaku"></select></label>
     </div>
-    <h3>場の設定</h3>
+    <h3>${label('場の設定')}</h3>
     <div class="bm-fields bm-round">
-      <label>場風<select name="zhuangfeng"></select></label>
-      <label>局<select name="jushu"></select></label>
-      <label>親<select name="dealer"></select></label>
+      <label>${label('場風')}<select name="zhuangfeng"></select></label>
+      <label>${label('局')}<select name="jushu"></select></label>
+      <label>${label('親')}<select name="dealer"></select></label>
     </div>
     <div class="bm-fields">
-      <label>本場<input name="changbang" type="number" min="0" max="999" inputmode="numeric" required></label>
-      <label>供託（本）<input name="lizhibang" type="number" min="0" max="999" inputmode="numeric" required></label>
+      <label>${label('本場')}<input name="changbang" type="number" min="0" max="999" inputmode="numeric" required></label>
+      <label>${label('供託（本）')}<input name="lizhibang" type="number" min="0" max="999" inputmode="numeric" required></label>
     </div>
-    <h3>持ち点 <small>100点単位</small></h3>
+    <h3>${label('持ち点')} <small>${label('100点単位')}</small></h3>
     <div class="bm-fields bm-scores"></div>
     <p class="bm-total" aria-live="polite"></p>
     <button type="button" data-balance></button>
@@ -94,10 +96,10 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
   const notice = find('.bm-notice')
   const count = record?.names.length ?? (counts.includes(4) ? 4 : 3)
   const drafts = new Map([[count, draftDeal(count, record, handIndex)]])
-  let draft, seat, group, slot
+  let draft, seat, group, slot, names
   const undo = []
 
-  choices(field('count'), counts.map(n => [n, n === 3 ? '三人打ち' : '四人打ち']), count)
+  choices(field('count'), counts.map(n => [n, t(n === 3 ? '三人打ち' : '四人打ち')]), count)
   field('count').disabled = counts.length === 1
   field('count').onchange = () => {
     const n = Number(field('count').value)
@@ -108,9 +110,11 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
   form.onsubmit = event => {
     event.preventDefault()
     try {
-      onOpen(compose(draft))
+      const copy = compose(draft)
+      if (!draft.scenario.title.trim()) copy.scenario.title = t('練習局')
+      onOpen(copy)
     } catch (error) {
-      notice.textContent = error.message
+      notice.textContent = t(error.message)
       notice.scrollIntoView({ block: 'nearest' })
     }
   }
@@ -158,8 +162,8 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
   }
 
   function render() {
-    draft.names.forEach((name, id) => {
-      const wind = winds[windOf(draft, id)]
+    names.forEach((name, id) => {
+      const wind = t(winds[windOf(draft, id)])
       const button = find('[data-seat="' + id + '"]')
       button.setAttribute('aria-pressed', seat === id)
       button.firstChild.textContent = wind
@@ -169,8 +173,8 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
     for (const { button, row, i } of slots) {
       const code = tiles(row)[i]
       const selected = row === group && i === slot
-      const label = row === 'indicator' ? notation.text('ドラ表示牌') : (row === 'hand' ? '配牌 ' : 'ツモ ') + (i + 1) + '枚目'
-      const face = code ? tileName(code) : '空き'
+      const label = row === 'indicator' ? notation.text('ドラ表示牌') : t(row === 'hand' ? '配牌 {n}枚目' : 'ツモ {n}枚目', {n:i+1})
+      const face = code ? tileName(code) : t('空き')
       button.setAttribute('aria-pressed', selected)
       button.setAttribute('aria-label', label + '　' + face)
       if (code) button.innerHTML = tile(code, { size: 'mini' })
@@ -185,7 +189,7 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
       const copies = stock.get(code)
       button.disabled = !copies
       button.lastChild.textContent = copies
-      button.setAttribute('aria-label', tileName(code) + ' 残り' + copies + '枚')
+      button.setAttribute('aria-label', t('{tile} 残り{n}枚', { tile:tileName(code), n:copies }))
     }
     find('[data-undo]').disabled = !undo.length
     find('[data-clear]').disabled = !tiles(group)[slot]
@@ -205,11 +209,11 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
     const target = find('.bm-total')
     const button = find('[data-balance]')
     target.classList.toggle('bm-error', delta !== 0)
-    target.textContent = !Number.isFinite(delta) ? '持ち点と供託を入力してください。'
-      : delta ? Math.abs(delta).toLocaleString('ja-JP') + '点' + (delta > 0 ? '不足' : '超過')
-        : '供託込みで ' + (draft.defen.reduce((a, b) => a + b) + draft.lizhibang * 1000).toLocaleString('ja-JP') + ' 点'
+    target.textContent = !Number.isFinite(delta) ? t('持ち点と供託を入力してください。')
+      : delta ? t(delta > 0 ? '{n}点不足' : '{n}点超過', {n:number(Math.abs(delta))})
+        : t('供託込みで {n} 点', {n:number(draft.defen.reduce((a, b) => a + b) + draft.lizhibang * 1000)})
     button.hidden = !delta || !!(delta % 100) || draft.defen.at(-1) + delta < 0
-    button.textContent = draft.names.at(-1) + 'の持ち点で調整'
+    button.textContent = t('{name}の持ち点で調整', {name:names.at(-1)})
   }
   find('[data-balance]').onclick = () => {
     const last = draft.names.length - 1
@@ -224,11 +228,14 @@ export function mountEditor(root, { record, handIndex, counts = [4, 3], onOpen, 
     undo.length = 0
     notice.textContent = ''
     find('.bm-source').hidden = !draft.original
-    if (draft.estimated) find('.bm-source').textContent = '元の牌譜で確認できないツモは空欄です。指定した牌はコピー先のツモ順に反映します。打牌や鳴きの履歴は引き継ぎません。'
-    const { names, scenario } = draft
+    find('.bm-source').textContent = draft.estimated
+      ? t('元の牌譜で確認できないツモは空欄です。指定した牌はコピー先のツモ順に反映します。打牌や鳴きの履歴は引き継ぎません。')
+      : t('元の配牌と牌山から一局分のコピーを作ります。打牌や鳴きの履歴は引き継ぎません。')
+    const { scenario } = draft
+    names = displayNames(draft.original ? record : draft)
     const three = names.length === 3
-    choices(field('zhuangfeng'), names.map((_, i) => [i, winds[i]]), draft.zhuangfeng)
-    choices(field('jushu'), names.map((_, i) => [i, (i + 1) + '局']), draft.jushu)
+    choices(field('zhuangfeng'), names.map((_, i) => [i, t(winds[i])]), draft.zhuangfeng)
+    choices(field('jushu'), names.map((_, i) => [i, t('{hand}局', {hand:i+1})]), draft.jushu)
     choices(field('dealer'), names.map((name, i) => [i, name]), draft.dealer)
     choices(field('yaku'), goalYaku(three, scenario.yaku).map(y => [y, notation.yaku(y)]), scenario.yaku)
     for (const key of ['title', 'goal', 'points']) field(key).value = scenario[key]
