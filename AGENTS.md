@@ -100,6 +100,10 @@ Keep [direct and added kans distinguishable](docs/mahjong-game-design.md#大明�
 
 The [two-tier layout](docs/mahjong-game-design.md#二段配置と副露の順序) may show the same arrangement for different call orders. Inferring the full sequence from tile positions is optional. The discard viewer shows the order in which the groups were formed.
 
+## Localized typography
+
+Keep [each loading label in a consistent typeface for its language](docs/mahjong-game-design.md#読み込み中の書体の統一) from first paint through the title and table. A heading and a status line can use different faces. Within each label, avoid mixing Japanese and Chinese glyphs because a font covers only part of the text. Use local fonts before any modules or web fonts load. After building, run `node tests/loading.mjs` for both games. Check the actual painted glyphs, including slow, error and retry messages, the table title and worker startup.
+
 ## Opponent dialogue
 
 Preserve these four [dialogue invariants](docs/mahjong-game-design.md#対局者のセリフ) in both games, including every alternative, fallback and voice cue.

@@ -67,6 +67,46 @@ async function ensurePaint(page, name, title = 'ベース麻雀') {
     await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length);
   }
 }
+
+// Check each label separately. A heading and a status can use different
+// typefaces, but the characters of a Chinese or Korean word must stay together.
+async function checkLoadingFonts(page, name, lang, ...selectors) {
+  assert.equal(await page.locator('html').getAttribute('lang'), lang);
+  const client = name === 'chromium' && await page.context().newCDPSession(page);
+  if (client) {
+    await client.send('DOM.enable');
+    await client.send('CSS.enable');
+  }
+  for (const selector of selectors) {
+    const el = page.locator(selector);
+    await el.waitFor();
+    // The entry module may still be withheld. Firefox resolves fonts.ready
+    // only after that request completes, so inspect the visible local faces now.
+    const stack = await el.evaluate(node => getComputedStyle(node).fontFamily);
+    const text = await el.textContent();
+    const label = [page.url(), selector, text].join(' ');
+    const regional = { 'zh-Hans': /\bSC\b/, 'zh-Hant': /\bTC\b/, ko: /\bKR\b/ };
+    assert.match(stack, regional[lang], label);
+    assert.doesNotMatch(stack.split(',')[0], /Hiragino|Yu (Mincho|Gothic)|Meiryo|CJK JP|Tsukikage Brush/i, label);
+    if (!client) continue;
+    const { root } = await client.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    const measure = () => client.send('CSS.getPlatformFontsForNode', { nodeId });
+    let { fonts } = await measure();
+    // A platform can legitimately use a different face for an ellipsis or
+    // space. Recheck just the script in the original leaf while loading is held.
+    const letters = text.replace(/[^\p{Script=Han}\p{Script=Hangul}]/gu, '');
+    assert(letters, label);
+    if (fonts.length > 1 && letters !== text) {
+      await el.evaluate((node, value) => { node.textContent = value; }, letters);
+      try { ({ fonts } = await measure()); }
+      finally { await el.evaluate((node, value) => { node.textContent = value; }, text); }
+    }
+    assert.equal(fonts.length, 1, label + ' ' + JSON.stringify(fonts));
+  }
+  if (client) await client.detach();
+}
+
 async function withoutJavaScript(browser) {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
@@ -77,31 +117,55 @@ async function withoutJavaScript(browser) {
     assert.equal(await page.locator('#boot-screen .loading-track').isVisible(), false);
   } finally { await page.close(); }
 }
-async function boot(browser, name, file, fail) {
-  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+async function boot(browser, name, file, fail, game) {
+  const page = await browser.newPage({ locale: 'ja-JP', reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(6000);
+  // Hold the worker message steady rather than measuring a changing BGM percentage.
+  if (game) await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({music:false})),
+    game === 'base' ? 'tsukikage.v1.prefs' : 'base-mahjong.tsukikage.v1.prefs');
   const gate = hold(asset[file]);
   try {
-    await page.goto(url, { waitUntil: 'commit' });
-    await ensurePaint(page, name);
+    await page.goto(game ? url + '?game=' + game + '&lang=zh-Hans' : url, { waitUntil: 'commit' });
+    await ensurePaint(page, name, { base: '基础麻将', tsukikage: '月影麻将' }[game]);
     await gate.waitForRequest();
+    if (game) await checkLoadingFonts(page, name, 'zh-Hans', '#boot-title', '#boot-default');
     if (fail) {
       gate.release(503);
       await page.locator('#boot-error').waitFor();
+      if (game) await checkLoadingFonts(page, name, 'zh-Hans', '#boot-error', '#boot-retry');
       await page.keyboard.press('Tab');
       assert(await page.locator('#boot-retry').evaluate(el => el === document.activeElement));
       await page.keyboard.press('Enter');
     } else {
       await page.locator('#boot-slow').waitFor({ timeout: 12000 });
       assert(await page.locator('#boot-retry').isVisible());
+      if (game) await checkLoadingFonts(page, name, 'zh-Hans', '#boot-slow', '#boot-retry');
       gate.release();
     }
     await page.locator('#foyer [data-cmd="choose"]').waitFor();
     await page.locator('#boot-screen').waitFor({ state: 'detached' });
+    if (game) await engineFonts(page, name);
   } finally {
     gate.release();
     await page.close();
   }
+}
+
+async function engineFonts(page, name) {
+  const gate = hold(asset.worker);
+  try {
+    // A wide table also shows the title while the worker loads.
+    await page.setViewportSize({ width: 1152, height: 720 });
+    await checkLoadingFonts(page, name, 'zh-Hans', '#foyer h1');
+    await page.locator('#foyer [data-cmd="choose"]').click();
+    await page.locator('[data-cmd="sit"]').click();
+    await gate.waitForRequest();
+    await checkLoadingFonts(page, name, 'zh-Hans', '.rail-name h1', '[data-loading-stage]', '[data-loading-detail]');
+    gate.release(503);
+    await page.locator('[data-loading-retry]').waitFor();
+    await checkLoadingFonts(page, name, 'zh-Hans', '[data-loading-stage]', '[data-loading-detail]',
+      '[data-loading-retry]', '#table-loading [data-cmd="title"]');
+  } finally { gate.release(); }
 }
 
 // Hold the initial HTML inside the inline atlas. The requested title
@@ -110,6 +174,7 @@ async function selectedTitle(browser, name) {
   for (const [query, storage, title] of [
     ['?game=tsukikage', false, '月影麻雀'], ['', true, '月影麻雀'],
     ['?game=base', true, 'ベース麻雀'], ['?game=constructor', true, 'ベース麻雀'],
+    ['?game=base&lang=zh-Hant', false, '基礎麻將'], ['?game=tsukikage&lang=ko', false, '월영 마작'],
   ]) {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     await page.addInitScript(allow => {
@@ -121,6 +186,8 @@ async function selectedTitle(browser, name) {
       await page.goto(url + query, { waitUntil: 'commit' });
       await ensurePaint(page, name, title);
       await gate.waitForRequest();
+      const lang = new URLSearchParams(query).get('lang');
+      if (lang) await checkLoadingFonts(page, name, lang, '#boot-title', '#boot-default');
       gate.release();
       await page.locator('#foyer [data-cmd="choose"]').waitFor();
       assert.equal(await page.locator('#foyer h1').textContent(), title);
@@ -270,8 +337,8 @@ try {
     const browser = await browsers[name].launch();
     try {
       await withoutJavaScript(browser);
-      await boot(browser, name, 'entry', false);
-      await boot(browser, name, 'entry', true);
+      await boot(browser, name, 'entry', false, 'base');
+      await boot(browser, name, 'entry', true, 'tsukikage');
       await boot(browser, name, 'style', true);
       await selectedTitle(browser, name);
       await delayedTileArt(browser);

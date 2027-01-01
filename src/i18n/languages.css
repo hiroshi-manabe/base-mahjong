@@ -42,6 +42,11 @@
   & .base-home .base-bar, & .moon-bar { font-family:var(--sans); }
   & .moon-home .moon-wordmark:lang(ko) h1 { font-size:.75em; }
 }
+/* The Japanese brush subset would style only some of the Han characters. */
+:root:is(:lang(zh), :lang(ko)) {
+  --kogyoku-action: var(--serif);
+  & body[data-design="illustrated"] .rail-name h1 { font-family:var(--serif); }
+}
 :root:lang(en) {
   & .title-wordmark h1 { letter-spacing:-.03em; font-size:min(10vw,68px); }
   & .moon-home .moon-wordmark h1 { font-size:.47em; letter-spacing:-.04em; }

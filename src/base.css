@@ -9,8 +9,7 @@
   --muted: #a3b1af;
   --faint: #829492;
   --mint: #8dc9ba;
-  --sans: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, system-ui, sans-serif;
-  --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', Georgia, serif;
+  /* The locale-specific stacks are already in index.html's #boot-style. */
   font-family: var(--sans);
   font-synthesis: none;
   color: var(--paper);
